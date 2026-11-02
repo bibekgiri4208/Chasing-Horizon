@@ -270,6 +270,43 @@ reverse, hold handbrake + throttle through the gradual rise/limiter, try partial
 throttle, release and hear revs settle, pause/resume, reset.
 Make sure the Game view's **Mute Audio** button is off when listening in Unity.
 
+## PC image quality
+
+The **PC** quality tier uses Forward+ rendering with **4x MSAA**, **1.25x render
+scale** (2400 × 1350 internally for a 1920 × 1080 output), and full-resolution
+opaque textures. The Track camera adds **High SMAA** instead of FXAA to smooth
+road markings without temporal ghost trails. Asphalt uses trilinear filtering
+and 16x anisotropy to keep shallow-angle road texture cleaner.
+
+The road stripes, arrows and skidpad circles also use **Filtered Road Paint**:
+screen-space derivative filtering integrates each stripe across its pixel
+footprint, so distant markings fade continuously instead of becoming a chain of
+hard, flickering pixels. Circles are evaluated analytically rather than showing
+polygon edges. An invisible geometry margin supports that filtering; it does
+not widen the actual paint. Paint receives sun shadows but does not cast its own
+tiny floating shadows or add colliders. The original block lettering is retained.
+**Tools → Chasing Horizon → Upgrade Road Markings Only** updates just the three
+paint meshes/materials, preserving the facility's existing object IDs and layout.
+
+Directional shadows use a **4096 atlas**, **four cascades**, and **100 m distance**.
+The cascade splits prioritize the car and nearby obstacles; reduced normal bias
+keeps small objects' shadows closer to their bases. High-quality soft shadows
+and screen-space ambient occlusion remain enabled. Mobile settings are unchanged.
+
+Desktop builds retain native-resolution borderless fullscreen, with a **1920 ×
+1080** default for windowed mode and resizable windows. Player settings do **not**
+change the Unity Editor's Game view resolution: select **1920 × 1080** (or your
+monitor's native resolution) there, turn off **Low Resolution Aspect Ratios** if
+shown, use **1x** display scale, and ensure **PC** is the active quality tier.
+A small or scaled-down Game view can still look soft despite the render settings.
+
+These settings cost more GPU time: 1.25x scale renders about **56% more pixels**.
+If frame rate suffers, lower **Render Scale** to **1.0** in
+`Assets/Settings/PC_RPAsset.asset` first; keep 4x MSAA and High SMAA enabled.
+Check car silhouettes, thin lane paint and moving shadows while driving at
+your target resolution; frame-rate and shadow-bias tuning still need an in-game
+check on the target hardware.
+
 ## Chase camera
 
 The **Racing Chase Camera** component appears on the main camera during Play.

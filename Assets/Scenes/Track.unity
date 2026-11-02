@@ -363,10 +363,10 @@ MonoBehaviour:
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
   m_RenderPostProcessing: 1
-  m_Antialiasing: 1
+  m_Antialiasing: 2
   m_AntialiasingQuality: 2
   m_StopNaN: 0
-  m_Dithering: 0
+  m_Dithering: 1
   m_ClearDepth: 1
   m_AllowXRRendering: 1
   m_AllowHDROutput: 1
@@ -383,6 +383,103 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!1001 &914370941
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1076514286872231611, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7e8a0545c25dfa4fa7e63a98c4d8657, type: 2}
+    - target: {fileID: 2666211606949274626, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7e8a0545c25dfa4fa7e63a98c4d8657, type: 2}
+    - target: {fileID: 2900851732713436931, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 22c9e01207456ac46972196e922fb12b, type: 2}
+    - target: {fileID: 3584983498126029858, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c5648f1d4cb36f84481c571eea07620d, type: 2}
+    - target: {fileID: 3584983498126029858, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c5648f1d4cb36f84481c571eea07620d, type: 2}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 28.705257
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.22259161
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 7.702444
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3969402502633142593, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4326871860016606098, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 22c9e01207456ac46972196e922fb12b, type: 2}
+    - target: {fileID: 4890579726789236834, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7e8a0545c25dfa4fa7e63a98c4d8657, type: 2}
+    - target: {fileID: 5861735394719858244, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: m_Name
+      value: Tofu85_WB
+      objectReference: {fileID: 0}
+    - target: {fileID: 6310407404117181683, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7e8a0545c25dfa4fa7e63a98c4d8657, type: 2}
+    - target: {fileID: 6544502137679747058, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 22c9e01207456ac46972196e922fb12b, type: 2}
+    - target: {fileID: 8152213909969128779, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 22c9e01207456ac46972196e922fb12b, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 20922c75f5e8bdf47a2e35336e6a1d7a, type: 3}
 --- !u!1 &987722899
 GameObject:
   m_ObjectHideFlags: 0
@@ -524,6 +621,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4042398219420268499, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2d48583fc6b76c14abf65423f5881af0, type: 2}
+    - target: {fileID: 4042398219420268499, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2d48583fc6b76c14abf65423f5881af0, type: 2}
     - target: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_Name
       value: Drift car red
@@ -649,3 +754,4 @@ SceneRoots:
   - {fileID: 1089358122}
   - {fileID: 1103905180}
   - {fileID: 5512838623852106547}
+  - {fileID: 914370941}

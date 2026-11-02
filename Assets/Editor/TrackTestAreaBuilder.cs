@@ -50,16 +50,16 @@ public static class TrackTestAreaBuilder
             paving.Rect(94f, 106f, 127f, 145f, SurfaceY);
             Bake("Paved Test Ground", paving, surfaces, asphalt, true);
 
-            var paint = new Geometry();
-            var safety = new Geometry();
-            var accents = new Geometry();
+            var paint = new Geometry(true);
+            var safety = new Geometry(true);
+            var accents = new Geometry(true);
             ObstacleLanes(paint, safety, accents);
             Skidpad(paint, safety, accents);
             BrakingStraight(paint, safety, accents);
             ApronAndReturn(paint, safety, accents);
-            Bake("White Road Paint", paint, markings, white);
-            Bake("Amber Safety Paint", safety, markings, orange);
-            Bake("Teal Station Paint", accents, markings, teal);
+            Bake("White Road Paint", paint, markings, MakePaintMaterial("Filtered White Paint", white));
+            Bake("Amber Safety Paint", safety, markings, MakePaintMaterial("Filtered Amber Paint", orange));
+            Bake("Teal Station Paint", accents, markings, MakePaintMaterial("Filtered Teal Paint", teal));
             AddCurbs(furniture);
             Sign("Welcome", new Vector3(56f, 2.7f, -3.8f), 17f,
                 "HORIZON", "PROVING GROUND", furniture);
@@ -77,6 +77,47 @@ public static class TrackTestAreaBuilder
             PrefabUtility.UnloadPrefabContents(root);
         }
         Debug.Log("Track test ground rebuilt. Scene, car spawn and terrain unchanged.");
+    }
+
+    [MenuItem("Tools/Chasing Horizon/Upgrade Road Markings Only")]
+    public static void UpgradeRoadMarkings()
+    {
+        white = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Road White.mat");
+        orange = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Safety Orange.mat");
+        teal = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Station Teal.mat");
+        GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            Transform markings = root.transform.Find(GeneratedName + "/Paint - No Colliders");
+            if (markings == null) throw new InvalidOperationException("Build the test ground before upgrading its markings.");
+            var paint = new Geometry(true);
+            var safety = new Geometry(true);
+            var accents = new Geometry(true);
+            ObstacleLanes(paint, safety, accents);
+            Skidpad(paint, safety, accents);
+            BrakingStraight(paint, safety, accents);
+            ApronAndReturn(paint, safety, accents);
+            UpdateMarking("White Road Paint", paint, markings, MakePaintMaterial("Filtered White Paint", white));
+            UpdateMarking("Amber Safety Paint", safety, markings, MakePaintMaterial("Filtered Amber Paint", orange));
+            UpdateMarking("Teal Station Paint", accents, markings, MakePaintMaterial("Filtered Teal Paint", teal));
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            AssetDatabase.SaveAssets();
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+        Debug.Log("Road markings upgraded; existing object IDs, layout and colliders preserved.");
+    }
+
+    private static void UpdateMarking(string name, Geometry geometry, Transform parent, Material material)
+    {
+        Transform marking = parent.Find(name);
+        if (marking == null) throw new InvalidOperationException("Missing road marking: " + name);
+        marking.GetComponent<MeshFilter>().sharedMesh = StoreMesh(name, geometry);
+        MeshRenderer renderer = marking.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
     }
 
     private static void LayoutOriginalObstacles(Transform root)
@@ -282,7 +323,7 @@ public static class TrackTestAreaBuilder
         if (!collision) UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
     }
 
-    private static GameObject Bake(string name, Geometry geometry, Transform parent, Material material, bool collision = false)
+    private static Mesh StoreMesh(string name, Geometry geometry)
     {
         string path = Folder + "/" + name + ".asset";
         Mesh mesh = geometry.ToMesh(name);
@@ -294,10 +335,18 @@ public static class TrackTestAreaBuilder
             UnityEngine.Object.DestroyImmediate(mesh);
             mesh = existing;
         }
+        return mesh;
+    }
+
+    private static GameObject Bake(string name, Geometry geometry, Transform parent, Material material, bool collision = false)
+    {
+        Mesh mesh = StoreMesh(name, geometry);
         GameObject go = Group(name, parent).gameObject;
         go.isStatic = true;
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = material;
+        if (material.shader.name == "Chasing Horizon/Filtered Road Paint")
+            go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
         if (collision) go.AddComponent<MeshCollider>().sharedMesh = mesh;
         return go;
     }
@@ -315,6 +364,23 @@ public static class TrackTestAreaBuilder
         material.SetColor("_BaseColor", color);
         material.SetFloat("_Smoothness", smoothness);
         material.SetFloat("_Metallic", 0f);
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    private static Material MakePaintMaterial(string name, Material source)
+    {
+        Shader shader = Shader.Find("Chasing Horizon/Filtered Road Paint");
+        if (shader == null) throw new InvalidOperationException("Filtered road paint shader is missing.");
+        string path = Folder + "/" + name + ".mat";
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(shader) { name = name };
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.shader = shader;
+        material.SetColor("_BaseColor", source.GetColor("_BaseColor"));
         EditorUtility.SetDirty(material);
         return material;
     }
@@ -339,7 +405,8 @@ public static class TrackTestAreaBuilder
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.wrapMode = TextureWrapMode.Repeat;
-            importer.anisoLevel = 4;
+            importer.anisoLevel = 16;
+            importer.filterMode = FilterMode.Trilinear;
             importer.SaveAndReimport();
         }
         asphalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
@@ -432,26 +499,78 @@ public static class TrackTestAreaBuilder
 
     private sealed class Geometry
     {
+        // Give the fragment shader room to integrate a pixel beyond the physical edge.
+        private const float PaintFringe = 2f;
+        private readonly bool filtered;
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<int> indices = new List<int>();
         private readonly List<Vector2> uv = new List<Vector2>();
+        private readonly List<Vector4> shapes = new List<Vector4>();
+
+        public Geometry(bool filtered = false)
+        {
+            this.filtered = filtered;
+        }
 
         public void Triangle(Vector2 a, Vector2 b, Vector2 c, float y)
         {
             // Normalize winding so every horizontal marking faces up.
             if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0f)
             { Vector2 swap = b; b = c; c = swap; }
-            int start = vertices.Count;
-            foreach (Vector2 point in new[] { a, b, c })
+            if (!filtered)
             {
-                vertices.Add(new Vector3(point.x, y, point.y));
-                uv.Add(point * 0.25f);
+                AddTriangle(a, b, c, a * 0.25f, b * 0.25f, c * 0.25f, Vector4.zero, y);
+                return;
             }
+            float sideA = Vector2.Distance(b, c), sideB = Vector2.Distance(a, c), sideC = Vector2.Distance(a, b);
+            float perimeter = sideA + sideB + sideC;
+            float twiceArea = Mathf.Abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+            if (twiceArea < 0.000001f) return;
+            Vector2 barycenter = new Vector2(sideA, sideB) / perimeter;
+            Vector2 center = (a * sideA + b * sideB + c * sideC) / perimeter;
+            float expansion = 1f + PaintFringe * perimeter / twiceArea;
+            AddTriangle(center + (a - center) * expansion, center + (b - center) * expansion,
+                center + (c - center) * expansion,
+                barycenter + (Vector2.right - barycenter) * expansion,
+                barycenter + (Vector2.up - barycenter) * expansion,
+                barycenter * (1f - expansion), new Vector4(0f, 0f, 2f, 0f), y);
+        }
+
+        private void AddTriangle(Vector2 a, Vector2 b, Vector2 c, Vector2 ua, Vector2 ub, Vector2 uc, Vector4 shape, float y)
+        {
+            if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0f)
+            {
+                Vector2 swap = b; b = c; c = swap;
+                swap = ub; ub = uc; uc = swap;
+            }
+            int start = vertices.Count;
+            vertices.Add(new Vector3(a.x, y, a.y));
+            vertices.Add(new Vector3(b.x, y, b.y));
+            vertices.Add(new Vector3(c.x, y, c.y));
+            uv.Add(ua); uv.Add(ub); uv.Add(uc);
+            shapes.Add(shape); shapes.Add(shape); shapes.Add(shape);
             indices.Add(start); indices.Add(start + 1); indices.Add(start + 2);
+        }
+
+        private void FilteredQuad(Vector2 center, Vector2 right, Vector2 forward, float halfWidth, float halfLength, float y)
+        {
+            float x = halfWidth + PaintFringe, z = halfLength + PaintFringe;
+            Vector2 a = new Vector2(-x, -z), b = new Vector2(-x, z), c = new Vector2(x, z), d = new Vector2(x, -z);
+            Vector4 shape = new Vector4(halfWidth, halfLength, 0f, 0f);
+            AddTriangle(center + right * a.x + forward * a.y, center + right * b.x + forward * b.y,
+                center + right * c.x + forward * c.y, a, b, c, shape, y);
+            AddTriangle(center + right * a.x + forward * a.y, center + right * c.x + forward * c.y,
+                center + right * d.x + forward * d.y, a, c, d, shape, y);
         }
 
         public void Rect(float left, float right, float near, float far, float y)
         {
+            if (filtered)
+            {
+                FilteredQuad(new Vector2((left + right) * 0.5f, (near + far) * 0.5f), Vector2.right, Vector2.up,
+                    (right - left) * 0.5f, (far - near) * 0.5f, y);
+                return;
+            }
             Triangle(new Vector2(left, near), new Vector2(left, far), new Vector2(right, far), y);
             Triangle(new Vector2(left, near), new Vector2(right, far), new Vector2(right, near), y);
         }
@@ -459,6 +578,12 @@ public static class TrackTestAreaBuilder
         public void Line(Vector2 start, Vector2 end, float width)
         {
             Vector2 direction = (end - start).normalized;
+            if (filtered)
+            {
+                FilteredQuad((start + end) * 0.5f, new Vector2(direction.y, -direction.x), direction,
+                    width * 0.5f, Vector2.Distance(start, end) * 0.5f, PaintY);
+                return;
+            }
             Vector2 side = new Vector2(-direction.y, direction.x) * (width * 0.5f);
             Triangle(start - side, end - side, end + side, PaintY);
             Triangle(start - side, end + side, start + side, PaintY);
@@ -474,6 +599,24 @@ public static class TrackTestAreaBuilder
 
         public void Ring(Vector2 center, float radius, float width, bool dashed = false)
         {
+            if (filtered)
+            {
+                // The annulus is only raster support; the shader draws the exact circle,
+                // including dashed edges. No visible polygon facets or joins between strips.
+                const int supportSegments = 128;
+                float inner = Mathf.Max(0f, radius - width * 0.5f - PaintFringe);
+                float outer = radius + width * 0.5f + PaintFringe;
+                Vector4 shape = new Vector4(radius, width * 0.5f, 1f, dashed ? 1f : 0f);
+                for (int i = 0; i < supportSegments; i++)
+                {
+                    float a = i * Mathf.PI * 2f / supportSegments, b = (i + 1) * Mathf.PI * 2f / supportSegments;
+                    Vector2 d0 = new Vector2(Mathf.Sin(a), Mathf.Cos(a)), d1 = new Vector2(Mathf.Sin(b), Mathf.Cos(b));
+                    Vector2 p0 = d0 * inner, p1 = d0 * outer, p2 = d1 * outer, p3 = d1 * inner;
+                    AddTriangle(center + p0, center + p1, center + p2, p0, p1, p2, shape, PaintY);
+                    AddTriangle(center + p0, center + p2, center + p3, p0, p2, p3, shape, PaintY);
+                }
+                return;
+            }
             const int segments = 192;
             for (int i = 0; i < segments; i++)
             {
@@ -502,7 +645,17 @@ public static class TrackTestAreaBuilder
                         {
                             float x = left + (i * 6 + col) * pixel;
                             float z = bottomZ + (6 - row) * pixel;
-                            Rect(x, x + pixel, z, z + pixel, PaintY);
+                            if (!filtered) Rect(x, x + pixel, z, z + pixel, PaintY);
+                            else
+                            {
+                                // Adjacent bitmap cells share hard edges: do not introduce
+                                // semi-transparent seams inside the original block font.
+                                Vector4 solid = new Vector4(0f, 0f, 3f, 0f);
+                                Vector2 a = new Vector2(x, z), b = new Vector2(x, z + pixel);
+                                Vector2 c = new Vector2(x + pixel, z + pixel), d = new Vector2(x + pixel, z);
+                                AddTriangle(a, b, c, a, b, c, solid, PaintY);
+                                AddTriangle(a, c, d, a, c, d, solid, PaintY);
+                            }
                         }
             }
         }
@@ -513,6 +666,7 @@ public static class TrackTestAreaBuilder
             mesh.SetVertices(vertices);
             mesh.SetTriangles(indices, 0);
             mesh.SetUVs(0, uv);
+            if (filtered) mesh.SetUVs(1, shapes);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
