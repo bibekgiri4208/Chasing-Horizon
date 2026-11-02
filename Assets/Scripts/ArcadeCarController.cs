@@ -85,11 +85,21 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     public float SpeedKmh => body == null ? 0f : body.linearVelocity.magnitude * 3.6f;
     public Rigidbody Body => body;
+    public const float IdleEngineRpm = 1000f;
+    public const float MaxEngineRpm = 6500f;
     public int Gear { get; private set; } = 1;
-    public float EngineRpm { get; private set; } = 1000f;
+    public float EngineRpm { get; private set; } = IdleEngineRpm;
+    public float ForwardSpeedKmh { get; private set; }
+    public float EngineLoad { get; private set; }
+    public bool IsBraking { get; private set; }
     public float SlipAngle { get; private set; }
     public float SteeringInput => steering;
     public float ThrottleInput => smoothThrottle;
+    public float DriveInput => throttle;
+    public bool IsHandbraking => handbrake;
+    public float TopSpeedKmh => topSpeed;
+    public float ReverseSpeedKmh => reverseSpeed;
+    public int ResetRevision { get; private set; }
     public Vector3 LocalAcceleration { get; private set; }
     public float GroundedFraction { get; private set; }
 
@@ -262,7 +272,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         ApplyAntiRoll(wheels[0], wheels[1]);
         ApplyAntiRoll(wheels[2], wheels[3]);
         UpdateWheelSpin(dt);
-        UpdateEngineDisplay(dt);
+        UpdateEngineFeedback(dt, groundNormal, surfaceVelocity);
     }
 
     private void UpdateSuspension(Wheel wheel)
@@ -337,7 +347,14 @@ public sealed class ArcadeCarController : MonoBehaviour
         float excess = forwardSpeed > topSpeed / 3.6f ? forwardSpeed - topSpeed / 3.6f
             : forwardSpeed < -reverseSpeed / 3.6f ? forwardSpeed + reverseSpeed / 3.6f : 0f;
         if (excess != 0f)
-            driveAcceleration = -Mathf.Clamp(excess / dt + gravityAlongRoad, -brakingDeceleration, brakingDeceleration);
+        {
+            float correction = -Mathf.Clamp(excess / dt + gravityAlongRoad, -brakingDeceleration, brakingDeceleration);
+            // The cap may add braking, never replace stronger driver braking
+            // with a tiny correction or apply throttle to hold speed uphill.
+            driveAcceleration = excess > 0f
+                ? Mathf.Min(driveAcceleration, Mathf.Min(0f, correction))
+                : Mathf.Max(driveAcceleration, Mathf.Max(0f, correction));
+        }
         body.AddForce(forward * (driveAcceleration * support), ForceMode.Acceleration);
 
         float tireResponse = Mathf.Lerp(driftGrip, lateralGrip, grip);
@@ -376,13 +393,25 @@ public sealed class ArcadeCarController : MonoBehaviour
         }
     }
 
-    private void UpdateEngineDisplay(float dt)
+    private void UpdateEngineFeedback(float dt, Vector3 groundNormal, Vector3 surfaceVelocity)
     {
-        // Display/audio information only. Gear changes never alter driving forces.
-        float fraction = Mathf.Clamp01(SpeedKmh / topSpeed);
-        Gear = smoothThrottle < -0.01f ? 1 : Mathf.Clamp(1 + Mathf.FloorToInt(fraction * 5f), 1, 5);
-        float revs = SpeedKmh < 1f ? 1000f : Mathf.Lerp(1800f, 6500f, Mathf.Clamp01(fraction * 5f - (Gear - 1)));
-        EngineRpm = Mathf.Lerp(EngineRpm, revs, 1f - Mathf.Exp(-10f * dt));
+        // One source of engine state for the car, instruments and audio. The
+        // arcade drivetrain has no physical gears, so do not invent RPM drops.
+        Vector3 normal = GroundedFraction > 0f ? groundNormal : Vector3.up;
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, normal).normalized;
+        ForwardSpeedKmh = Vector3.Dot(body.linearVelocity - surfaceVelocity, forward) * 3.6f;
+        IsBraking = throttle * (ForwardSpeedKmh / 3.6f) < -0.5f;
+        EngineLoad = IsBraking || Mathf.Abs(throttle) < 0.01f ? 0f : Mathf.Abs(smoothThrottle);
+        bool reverse = ForwardSpeedKmh < -0.5f || (Mathf.Abs(ForwardSpeedKmh) < 0.5f && throttle < 0f);
+        float limit = reverse ? reverseSpeed : topSpeed;
+        // Suspension settling must not modulate the idle with tiny road-speed jitter.
+        float engineSpeed = Mathf.Abs(ForwardSpeedKmh) < 0.2f ? 0f : Mathf.Abs(ForwardSpeedKmh);
+        float speedFraction = Mathf.Clamp01(engineSpeed / Mathf.Max(1f, limit));
+        float targetRpm = Mathf.Lerp(IdleEngineRpm, MaxEngineRpm, speedFraction);
+        if ((GroundedFraction == 0f || handbrake) && EngineLoad > 0f)
+            targetRpm = Mathf.Max(targetRpm, Mathf.Lerp(IdleEngineRpm, MaxEngineRpm, EngineLoad));
+        Gear = 1;
+        EngineRpm = Mathf.Lerp(EngineRpm, targetRpm, 1f - Mathf.Exp(-18f * dt));
     }
 
     private float GetAckermannAngle(float angle, bool left)
@@ -434,6 +463,7 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     public void ResetCar()
     {
+        ResetRevision++;
         body.linearVelocity = Vector3.zero;
         body.angularVelocity = Vector3.zero;
         Vector3 resetPosition = spawnPosition + Vector3.up * 0.35f;
@@ -446,7 +476,9 @@ public sealed class ArcadeCarController : MonoBehaviour
         handbrake = false;
         grip = 1f;
         Gear = 1;
-        EngineRpm = 1000f;
+        EngineRpm = IdleEngineRpm;
+        ForwardSpeedKmh = EngineLoad = 0f;
+        IsBraking = false;
         SlipAngle = GroundedFraction = 0f;
         previousVelocity = LocalAcceleration = Vector3.zero;
         bodyLeanRotation = Quaternion.identity;

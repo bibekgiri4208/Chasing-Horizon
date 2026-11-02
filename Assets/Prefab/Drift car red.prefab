@@ -555,6 +555,7 @@ GameObject:
   - component: {fileID: 7800000000000000001}
   - component: {fileID: 7800000000000000002}
   - component: {fileID: 7800000000000000003}
+  - component: {fileID: 7800000000000000004}
   m_Layer: 0
   m_Name: Drift car red
   m_TagString: Untagged
@@ -675,6 +676,36 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   followWithMainCamera: 1
+--- !u!114 &7800000000000000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7813438013765902689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f03f327a5d7547d7b15c1e77b408fa82, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Cmr2LancerAudio
+  frontLow: {fileID: 8300000, guid: a2739f82479e7f14092a710ff90bf7eb, type: 3}
+  frontMid: {fileID: 8300000, guid: 239245ff45763e84685461bf6d9bef62, type: 3}
+  frontHigh: {fileID: 8300000, guid: d6a522e491c796d48959c016c870317e, type: 3}
+  rearLow: {fileID: 8300000, guid: 54e86ad5e5e580a41a37e098082f56ef, type: 3}
+  rearMid: {fileID: 8300000, guid: a863df9e97d815c41acec948f30a6524, type: 3}
+  rearHigh: {fileID: 8300000, guid: 8aee1073048c87f42abb7aa0b1620845, type: 3}
+  useRearBank: 0
+  chatter: {fileID: 8300000, guid: 11f9f300f353d0e4093e03925160c21f, type: 3}
+  whine: {fileID: 8300000, guid: ee4981a7caa951b4eaa5b3c756411c1a, type: 3}
+  masterVolume: 0.85
+  chatterVolume: 0.22
+  whineVolume: 0.035
+  spatialBlend: 1
+  loopCrossfadeMs: 3
+  frontSampleRpm: {x: 4200, y: 4160, z: 6120}
+  rearSampleRpm: {x: 3500, y: 4210, z: 6190}
+  lowToMidRpm: {x: 1800, y: 3500}
+  midToHighRpm: {x: 3800, y: 5600}
 --- !u!1 &8268243805083116009
 GameObject:
   m_ObjectHideFlags: 0

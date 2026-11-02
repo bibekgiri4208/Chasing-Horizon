@@ -13,7 +13,8 @@ camera to its racing chase camera; no camera assignment is required.
 | Reset to starting position | R | Select / View |
 
 Drag `Assets/Prefab/Drift car red.prefab` into any other scene with a collidable
-surface to drive there. `Track.unity` does not currently contain a car.
+surface to drive there. Both `Main menu.unity` and `Track.unity` contain instances
+of this prefab, including its Lancer audio setup.
 
 The controller uses **custom raycast suspension and arcade driving forces**.
 There are no WheelColliders, wheel-torque simulation, traction-control cuts, or
@@ -61,9 +62,74 @@ After changing tuning, check these on a wide, flat collidable surface:
 - Corners at 60 and 90 km/h: responsive turning without sustained sideways sliding.
 - Brake from 90 km/h: the car remains steerable and stops before entering reverse
   if you release the brake; hold the brake to reverse once stopped.
+- Release throttle or brake while sitting on the speed cap: the limiter must not
+  replace stronger coasting/braking with a tiny correction that holds top speed.
 - Handbrake turn: the rear can slide intentionally, then regains grip on release.
 - Jump/landing: no acceleration or steering torque in midair; suspension settles on landing.
 - Reset during a slide: velocity, steering, grip and suspension state reset.
+
+## CMR2 Lancer audio
+
+`Cmr2LancerAudio` is already attached to the car prefab and uses the Lancer pack
+in `Assets/Audio/PC Computer - Colin McRae Rally 20 - Lancer/lancer`.
+Press Play with the scene's AudioListener enabled to hear it. No clip assignment
+or extra AudioSources are needed; the component creates and manages its emitters.
+
+| Original files | Reconstruction role |
+| --- | --- |
+| `fs-lancer.wav` | Continuous low engine loop, including idle; NOT a flutter effect. |
+| `fm/ft-lancer.wav` | Mid/high engine timbres, pitch-matched to the same controller RPM. |
+| `rs/rm/rt-lancer.wav` | Alternate recording bank; select **Use Rear Bank** before Play to audition it instead. Banks are not layered together. |
+| `detidle.wav`, `det1.wav`–`det4.wav` | Retained in the source pack but deliberately not played. They are not verified continuous idle/engine sounds. |
+| `chatter.wav` | One-shot turbo release only after lifting off while moving with boost. Never an idle loop or fake shift effect. |
+| `whine.wav` | Speed-dependent transmission whine, stronger in reverse. |
+
+There is **one engine state**, owned by `ArcadeCarController`, not an independent
+soundtrack/gearbox in the audio script. `ForwardSpeedKmh` measures signed road
+speed (excluding falling velocity), `EngineLoad` follows driving vs braking, and
+`EngineRpm` follows forward/reverse speed with a short response time. The arcade
+drivetrain has no physical gear shifts, so there are no artificial RPM drops or
+shift-triggered flutter. Handbrake/airborne throttle can free-rev; releasing it
+returns to the speed-coupled RPM. None of this changes driving forces.
+`Cmr2LancerAudio.Rpm` / `.Gear` directly expose the controller's values.
+
+With the default 90 km/h cap, settled road-speed feedback is approximately
+1000 RPM at rest, 2830 RPM at 30 km/h, 4670 RPM at 60 km/h, and 6500 RPM at
+90 km/h. Tiny suspension-speed jitter below 0.2 km/h is excluded from idle RPM.
+These are simplified arcade feedback values, not a simulated multi-gear engine.
+
+Only one three-loop engine bank runs. Its low loop continues seamlessly from idle
+into driving. Low and mid recordings have nearly the same native engine pitch:
+**Front Sample RPM** defaults to 4200 / 4160 / 6120, separately from the timbre
+crossover thresholds. Matching these pitches avoids mixing different apparent
+engine speeds during crossfades. A 1000 RPM idle needs approximately **0.24x** on
+the low recording; clamping it to 0.5x would sound like a 2100 RPM idle instead.
+Throttle changes engine loudness immediately through the driving-load signal;
+braking does not act like reverse throttle until the car is actually reversing.
+
+The original PCM sample rates (22,050 / 32,000 Hz) are preserved, compression and
+normalization are disabled, and Doppler/reverb are disabled on the emitters.
+Loop copies get a 3 ms boundary overlap to suppress clicks; the source WAVs are
+unchanged. Set **Loop Crossfade Ms** to zero before Play for raw loop boundaries.
+**Master Volume**, **Chatter Volume**, and **Whine Volume** control the balance.
+The five emitters are fully 3D by default and attached to the car, not a 2D
+background layer. Whine is quiet (0.035) to avoid masking the engine.
+Audio pauses with `Time.timeScale = 0`, stops when the car/controller is disabled,
+and clears turbo tails when stopped/reset. Restart Play after updating the audio
+script so the old generated idle/overrun sources are removed.
+
+This is a sample-based **reconstruction**, not a verified emulation of CMR2's
+original mixer. The supplied ReadMe only identifies the game and extractor; it
+does not specify sample roles, base RPMs, gain curves or playback logic. Pitch
+calibration is informed by the recordings' engine harmonics, not original game
+parameters. Matching the original exactly still needs a gameplay audio
+reference or the game's sound parameters and an audible A/B comparison.
+Keep the supplied ReadMe and credits with the assets.
+
+Quick audio checks: idle without flutter, accelerate with continuously rising
+pitch, hold a steady speed, lift at high RPM, brake
+without revving, reverse, hold handbrake + throttle, release, pause/resume, reset.
+Make sure the Game view's **Mute Audio** button is off when listening in Unity.
 
 ## Chase camera
 
