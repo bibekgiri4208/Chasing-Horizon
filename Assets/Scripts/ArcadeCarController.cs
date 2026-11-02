@@ -13,39 +13,40 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField] private Transform rearRight;
 
     [Header("Driving")]
-    [SerializeField, Min(1f)] private float topSpeed = 180f;
-    [SerializeField, Min(1f)] private float reverseSpeed = 35f;
-    [SerializeField, Min(0f)] private float motorTorque = 1900f;
-    [SerializeField, Min(0f)] private float brakeTorque = 6500f;
-    [SerializeField, Range(1f, 50f)] private float steeringAngle = 32f;
-    [SerializeField, Range(1f, 20f)] private float highSpeedSteeringAngle = 7f;
-    [SerializeField, Min(0f)] private float steeringResponse = 65f;
+    [Tooltip("Forward speed in km/h. Tuned for the compact car and playable corner sizes.")]
+    [SerializeField, Min(1f)] private float topSpeed = 90f;
+    [SerializeField, Min(1f)] private float reverseSpeed = 18f;
+    [Tooltip("Acceleration in m/s², independent of gears, wheel RPM and suspension load.")]
+    [SerializeField, Min(0.1f)] private float acceleration = 8f;
+    [SerializeField, Min(0.1f)] private float brakingDeceleration = 16f;
+    [SerializeField, Min(0f)] private float coastingDeceleration = 1.5f;
+    [SerializeField, Min(0.1f)] private float throttleResponse = 10f;
     [SerializeField] private Vector3 centerOfMass = new Vector3(0f, -0.12f, 0.05f);
 
-    [Header("Power delivery")]
-    [SerializeField, Min(0.1f)] private float throttleResponse = 3f;
-    [SerializeField, Range(0f, 1f)] private float rearDriveBias = 0.72f;
-    [SerializeField, Range(0f, 1f)] private float tractionControl = 0.45f;
-    [SerializeField, Min(0f)] private float engineBraking = 140f;
-    [SerializeField, Min(0.01f)] private float gearShiftTime = 0.18f;
-    [SerializeField, Min(0f)] private float aerodynamicDrag = 0.45f;
-
-    [Header("Cornering and drift")]
-    [SerializeField, Min(1f)] private float steeringReturnSpeed = 110f;
-    [SerializeField, Min(1f)] private float corneringAcceleration = 18f;
-    [SerializeField, Range(0f, 1f)] private float counterSteerAssist = 0.3f;
-    [SerializeField, Range(0f, 0.5f)] private float powerOversteer = 0.18f;
-    [SerializeField, Min(0.05f)] private float gripRecoveryTime = 0.55f;
-    [SerializeField, Range(0.5f, 0.8f)] private float frontBrakeBias = 0.62f;
+    [Header("Arcade steering")]
+    [SerializeField, Range(1f, 50f)] private float steeringAngle = 34f;
+    [SerializeField, Range(1f, 30f)] private float highSpeedSteeringAngle = 18f;
+    [Tooltip("Steering input response per second. Full keyboard lock takes about 0.1 seconds.")]
+    [SerializeField, Min(0.1f)] private float steeringResponse = 10f;
+    [SerializeField, Min(0.1f)] private float steeringReturnSpeed = 12f;
+    [Tooltip("Maximum turn rate in degrees/second at low and high speed, not a tire-slip limit.")]
+    [SerializeField, Min(1f)] private float turnRate = 95f;
+    [SerializeField, Min(1f)] private float highSpeedTurnRate = 65f;
+    [SerializeField, Min(0.1f)] private float turnResponse = 10f;
+    [Tooltip("How quickly sideways motion is removed while gripping the road (per second).")]
+    [SerializeField, Min(0.1f)] private float lateralGrip = 12f;
+    [SerializeField, Min(1f)] private float maxCorneringAcceleration = 40f;
+    [SerializeField, Min(0.1f)] private float driftGrip = 2f;
+    [SerializeField, Min(0.05f)] private float gripRecoveryTime = 0.3f;
     [SerializeField, Range(0f, 1f)] private float bodyLean = 1f;
 
-    [Header("Suspension and grip")]
+    [Header("Suspension")]
     [SerializeField, Min(0.01f)] private float suspensionTravel = 0.18f;
     [SerializeField, Min(1f)] private float suspensionSpring = 32000f;
     [SerializeField, Min(0f)] private float suspensionDamper = 4000f;
     [SerializeField, Min(0f)] private float antiRollForce = 3800f;
     [SerializeField, Min(0f)] private float downforce = 2.2f;
-    [SerializeField, Range(0.1f, 1f)] private float handbrakeGrip = 0.42f;
+    [SerializeField] private LayerMask groundLayers = ~0;
 
     [Header("Camera")]
     [Tooltip("Automatically makes the scene's Main Camera follow this car.")]
@@ -54,13 +55,19 @@ public sealed class ArcadeCarController : MonoBehaviour
     private sealed class Wheel
     {
         public Transform visual;
-        public WheelCollider collider;
         public Quaternion modelRotation;
         public Vector3 centerOffset;
-        public float sidewaysStiffness;
+        public Vector3 localMount;
+        public float radius;
+        public float suspensionLength;
+        public float suspensionForce;
+        public float spinAngle;
+        public bool grounded;
+        public RaycastHit hit;
     }
 
     private readonly Wheel[] wheels = new Wheel[4];
+    private readonly RaycastHit[] groundHits = new RaycastHit[16];
     private Rigidbody body;
     private Vector3 spawnPosition;
     private Quaternion spawnRotation;
@@ -69,15 +76,12 @@ public sealed class ArcadeCarController : MonoBehaviour
     private float currentSteering;
     private bool handbrake;
     private float smoothThrottle;
-    private float smoothBrake;
-    private float rearGrip = 1f;
-    private float shiftTimer;
+    private float grip = 1f;
     private float wheelbase;
     private float trackWidth;
     private Vector3 previousVelocity;
     private Quaternion bodyRestRotation;
     private Quaternion bodyLeanRotation = Quaternion.identity;
-    private static readonly float[] GearSpeedFractions = { 0.24f, 0.43f, 0.64f, 0.83f, 1f };
 
     public float SpeedKmh => body == null ? 0f : body.linearVelocity.magnitude * 3.6f;
     public Rigidbody Body => body;
@@ -108,6 +112,9 @@ public sealed class ArcadeCarController : MonoBehaviour
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         body.solverIterations = 12;
         body.solverVelocityIterations = 4;
+        // Speed is controlled below in acceleration units, not by an additional
+        // speed-dependent Rigidbody drag curve.
+        body.linearDamping = 0f;
 
         // Fit the chassis only, not the wheels. A box is stable and inexpensive.
         Bounds chassis = GetMeshBounds(carBody);
@@ -115,15 +122,13 @@ public sealed class ArcadeCarController : MonoBehaviour
         chassisCollider.center = chassis.center;
         chassisCollider.size = Vector3.Scale(chassis.size, new Vector3(0.92f, 0.85f, 0.94f));
 
-        // Physics wheels are separate, unrotated siblings of the visual wheels.
-        // In particular, FL/RL's authored 180-degree rotation must NOT affect physics.
+        // Suspension geometry is in car-root space, independent of mirrored mesh rotations.
         wheels[0] = CreateWheel(frontLeft);
         wheels[1] = CreateWheel(frontRight);
         wheels[2] = CreateWheel(rearLeft);
         wheels[3] = CreateWheel(rearRight);
-        wheelbase = Mathf.Abs(wheels[0].collider.transform.localPosition.z - wheels[2].collider.transform.localPosition.z);
-        trackWidth = Mathf.Abs(wheels[0].collider.transform.localPosition.x - wheels[1].collider.transform.localPosition.x);
-        wheels[0].collider.ConfigureVehicleSubsteps(5f, 12, 15);
+        wheelbase = Mathf.Abs(wheels[0].localMount.z - wheels[2].localMount.z) * transform.lossyScale.z;
+        trackWidth = Mathf.Abs(wheels[0].localMount.x - wheels[1].localMount.x) * transform.lossyScale.x;
     }
 
     private void Start()
@@ -140,45 +145,14 @@ public sealed class ArcadeCarController : MonoBehaviour
     private Wheel CreateWheel(Transform visual)
     {
         Bounds bounds = GetMeshBounds(visual);
-        GameObject wheelObject = new GameObject(visual.name + " Physics");
-        wheelObject.layer = gameObject.layer;
-        wheelObject.transform.SetParent(transform, false);
-        // At target compression the wheel should sit at the original mesh center.
-        wheelObject.transform.localPosition = bounds.center + Vector3.up * suspensionTravel * 0.5f;
-        WheelCollider wheelCollider = wheelObject.AddComponent<WheelCollider>();
-        wheelCollider.radius = Mathf.Max(0.05f, Mathf.Max(bounds.extents.y, bounds.extents.z));
-        wheelCollider.mass = 20f;
-        wheelCollider.suspensionDistance = suspensionTravel;
-        wheelCollider.forceAppPointDistance = 0.1f;
-        wheelCollider.wheelDampingRate = 0.5f;
-        JointSpring spring = wheelCollider.suspensionSpring;
-        spring.spring = suspensionSpring;
-        spring.damper = suspensionDamper;
-        spring.targetPosition = 0.5f;
-        wheelCollider.suspensionSpring = spring;
-
-        WheelFrictionCurve forward = wheelCollider.forwardFriction;
-        forward.extremumSlip = 0.4f;
-        forward.extremumValue = 1f;
-        forward.asymptoteSlip = 0.8f;
-        forward.asymptoteValue = 0.5f;
-        forward.stiffness = 1.5f;
-        wheelCollider.forwardFriction = forward;
-        WheelFrictionCurve sideways = wheelCollider.sidewaysFriction;
-        sideways.extremumSlip = 0.2f;
-        sideways.extremumValue = 1f;
-        sideways.asymptoteSlip = 0.5f;
-        sideways.asymptoteValue = 0.75f;
-        sideways.stiffness = visual == frontLeft || visual == frontRight ? 1.7f : 1.6f;
-        wheelCollider.sidewaysFriction = sideways;
-
         return new Wheel
         {
             visual = visual,
-            collider = wheelCollider,
             modelRotation = Quaternion.Inverse(transform.rotation) * visual.rotation,
             centerOffset = Quaternion.Inverse(visual.rotation) * (transform.TransformPoint(bounds.center) - visual.position),
-            sidewaysStiffness = sideways.stiffness
+            localMount = bounds.center + Vector3.up * suspensionTravel * 0.5f,
+            radius = Mathf.Max(0.05f, Mathf.Max(bounds.extents.y, bounds.extents.z)) * transform.lossyScale.y,
+            suspensionLength = suspensionTravel
         };
     }
 
@@ -248,102 +222,167 @@ public sealed class ArcadeCarController : MonoBehaviour
     {
         float dt = Time.fixedDeltaTime;
         Vector3 localVelocity = transform.InverseTransformDirection(body.linearVelocity);
-        float forwardSpeed = localVelocity.z;
-        float speed = Mathf.Abs(forwardSpeed);
-        Vector3 acceleration = Vector3.ClampMagnitude((body.linearVelocity - previousVelocity) / dt, 35f);
+        Vector3 measuredAcceleration = Vector3.ClampMagnitude((body.linearVelocity - previousVelocity) / dt, 35f);
         previousVelocity = body.linearVelocity;
-        LocalAcceleration = Vector3.Lerp(LocalAcceleration, transform.InverseTransformDirection(acceleration), 1f - Mathf.Exp(-8f * dt));
-        SlipAngle = Mathf.Atan2(localVelocity.x, Mathf.Max(1f, speed)) * Mathf.Rad2Deg;
+        LocalAcceleration = Vector3.Lerp(LocalAcceleration, transform.InverseTransformDirection(measuredAcceleration), 1f - Mathf.Exp(-8f * dt));
+        SlipAngle = Mathf.Atan2(localVelocity.x, Mathf.Max(1f, Mathf.Abs(localVelocity.z))) * Mathf.Rad2Deg;
+
         int grounded = 0;
+        Vector3 groundNormal = Vector3.zero;
+        Vector3 surfaceVelocity = Vector3.zero;
         foreach (Wheel wheel in wheels)
-            if (wheel.collider.isGrounded)
+        {
+            UpdateSuspension(wheel);
+            if (wheel.grounded)
+            {
                 grounded++;
+                groundNormal += wheel.hit.normal;
+                if (wheel.hit.rigidbody != null)
+                    surfaceVelocity += wheel.hit.rigidbody.GetPointVelocity(wheel.hit.point);
+            }
+        }
         GroundedFraction = grounded * 0.25f;
+        groundNormal = grounded > 0 ? groundNormal.normalized : transform.up;
+        if (grounded > 0)
+            surfaceVelocity /= grounded;
 
-        float speedFraction = Mathf.Clamp01(SpeedKmh / topSpeed);
-        float steerLimit = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, speedFraction);
-        // Keep full parking lock but stop keyboard input demanding impossible
-        // lateral acceleration at speed. Inner/outer wheels use Ackermann geometry.
-        float corneringLimit = Mathf.Atan2(corneringAcceleration * wheelbase, speed * speed) * Mathf.Rad2Deg + 2f;
-        steerLimit = Mathf.Min(steerLimit, corneringLimit);
-        float shapedSteering = Mathf.Lerp(steering, steering * Mathf.Abs(steering), speedFraction * 0.65f);
-        float counterSteer = forwardSpeed > 4f && grounded >= 2
-            ? Mathf.Clamp(SlipAngle * counterSteerAssist, -10f, 10f) * Mathf.InverseLerp(4f, 12f, forwardSpeed) : 0f;
-        float desiredSteering = Mathf.Clamp(shapedSteering * steerLimit + counterSteer, -steeringAngle, steeringAngle);
-        float response = Mathf.Abs(steering) < 0.05f ? steeringReturnSpeed : Mathf.Lerp(steeringResponse, steeringResponse * 0.5f, speedFraction);
-        currentSteering = Mathf.MoveTowards(currentSteering, desiredSteering, response * dt);
+        currentSteering = Mathf.MoveTowards(currentSteering, steering,
+            (Mathf.Abs(steering) < 0.01f ? steeringReturnSpeed : steeringResponse) * dt);
+        grip = Mathf.MoveTowards(grip, handbrake ? 0f : 1f, dt / (handbrake ? 0.12f : gripRecoveryTime));
 
-        bool changingDirection = throttle * forwardSpeed < -0.5f;
-        float requestedThrottle = changingDirection ? 0f : throttle;
-        smoothThrottle = Mathf.MoveTowards(smoothThrottle, requestedThrottle,
-            (Mathf.Abs(requestedThrottle) > Mathf.Abs(smoothThrottle) ? throttleResponse : throttleResponse * 2f) * dt);
-        smoothBrake = Mathf.MoveTowards(smoothBrake, changingDirection ? Mathf.Abs(throttle) : 0f, dt * 7f);
-        float engineTorque = UpdatePowertrain(speed * 3.6f, dt);
-        float speedLimit = throttle >= 0f ? topSpeed : reverseSpeed;
-        float limiter = 1f - Mathf.InverseLerp(speedLimit * 0.92f, speedLimit, speed * 3.6f);
-        float drive = changingDirection ? 0f : smoothThrottle * engineTorque * limiter;
-        float powerSlide = powerOversteer * Mathf.Clamp01(smoothThrottle) * Mathf.InverseLerp(4f, 18f, speed)
-            * Mathf.InverseLerp(3f, 18f, Mathf.Abs(SlipAngle));
-        float targetGrip = handbrake && speed > 2f ? handbrakeGrip : 1f - powerSlide;
-        rearGrip = Mathf.MoveTowards(rearGrip, targetGrip, dt / (handbrake ? 0.12f : gripRecoveryTime));
+        if (grounded > 0)
+        {
+            ApplyDriving(groundNormal, surfaceVelocity, grounded, dt);
+            float aeroLoad = Mathf.Min(downforce * body.linearVelocity.sqrMagnitude, body.mass * Physics.gravity.magnitude * 0.5f);
+            body.AddForce(-groundNormal * (aeroLoad * GroundedFraction));
+        }
+        else
+            smoothThrottle = Mathf.MoveTowards(smoothThrottle, throttle, throttleResponse * dt);
 
+        ApplyAntiRoll(wheels[0], wheels[1]);
+        ApplyAntiRoll(wheels[2], wheels[3]);
+        UpdateWheelSpin(dt);
+        UpdateEngineDisplay(dt);
+    }
+
+    private void UpdateSuspension(Wheel wheel)
+    {
+        Vector3 up = transform.up;
+        Vector3 mount = transform.TransformPoint(wheel.localMount);
+        int count = Physics.RaycastNonAlloc(mount, -up, groundHits,
+            suspensionTravel + wheel.radius, groundLayers, QueryTriggerInteraction.Ignore);
+        wheel.grounded = false;
+        wheel.suspensionLength = suspensionTravel;
+        wheel.suspensionForce = 0f;
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = groundHits[i];
+            if (hit.collider.transform.IsChildOf(transform) || hit.distance >= nearest || Vector3.Dot(hit.normal, up) < 0.25f)
+                continue;
+            nearest = hit.distance;
+            wheel.hit = hit;
+            wheel.grounded = true;
+        }
+        if (!wheel.grounded)
+            return;
+
+        wheel.suspensionLength = Mathf.Clamp(nearest - wheel.radius, 0f, suspensionTravel);
+        Vector3 contactVelocity = wheel.hit.rigidbody == null ? Vector3.zero
+            : wheel.hit.rigidbody.GetPointVelocity(wheel.hit.point);
+        float suspensionSpeed = Vector3.Dot(body.GetPointVelocity(mount) - contactVelocity, up);
+        float compression = suspensionTravel - wheel.suspensionLength;
+        // Velocity damping does not spike when a ray first finds the road on landing.
+        wheel.suspensionForce = Mathf.Clamp(compression * suspensionSpring - suspensionSpeed * suspensionDamper,
+            0f, body.mass * Physics.gravity.magnitude * 1.5f);
+        Vector3 force = up * wheel.suspensionForce;
+        body.AddForceAtPosition(force, mount);
+        if (wheel.hit.rigidbody != null && !wheel.hit.rigidbody.isKinematic)
+            wheel.hit.rigidbody.AddForceAtPosition(-force, wheel.hit.point);
+    }
+
+    private void ApplyDriving(Vector3 normal, Vector3 surfaceVelocity, int grounded, float dt)
+    {
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, normal).normalized;
+        Vector3 right = Vector3.Cross(normal, forward).normalized;
+        Vector3 velocity = body.linearVelocity - surfaceVelocity;
+        float forwardSpeed = Vector3.Dot(velocity, forward);
+        float lateralSpeed = Vector3.Dot(velocity, right);
+        float support = Mathf.Clamp01(grounded * 0.5f);
+        bool braking = throttle * forwardSpeed < -0.5f;
+        if (braking || throttle * smoothThrottle < 0f)
+            smoothThrottle = 0f;
+        smoothThrottle = Mathf.MoveTowards(smoothThrottle, braking ? 0f : throttle, throttleResponse * dt);
+
+        float gravityAlongRoad = Vector3.Dot(Physics.gravity, forward);
+        float driveAcceleration;
+        if (braking)
+            driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad,
+                -brakingDeceleration * Mathf.Abs(throttle), brakingDeceleration * Mathf.Abs(throttle));
+        else if (Mathf.Abs(throttle) > 0.01f)
+        {
+            float limit = (smoothThrottle >= 0f ? topSpeed : reverseSpeed) / 3.6f;
+            float direction = Mathf.Sign(smoothThrottle);
+            // Constant acceleration from launch; only soften the final 8% near the cap.
+            float speedHeadroom = Mathf.Clamp01((limit - forwardSpeed * direction) / (limit * 0.08f));
+            driveAcceleration = smoothThrottle * acceleration * speedHeadroom;
+        }
+        else
+            driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad, -coastingDeceleration, coastingDeceleration);
+
+        if (handbrake)
+            driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad, -6f, 6f);
+
+        // Brake overspeed (including downhill travel) instead of snapping velocity.
+        float excess = forwardSpeed > topSpeed / 3.6f ? forwardSpeed - topSpeed / 3.6f
+            : forwardSpeed < -reverseSpeed / 3.6f ? forwardSpeed + reverseSpeed / 3.6f : 0f;
+        if (excess != 0f)
+            driveAcceleration = -Mathf.Clamp(excess / dt + gravityAlongRoad, -brakingDeceleration, brakingDeceleration);
+        body.AddForce(forward * (driveAcceleration * support), ForceMode.Acceleration);
+
+        float tireResponse = Mathf.Lerp(driftGrip, lateralGrip, grip);
+        float lateralAcceleration = -lateralSpeed * (1f - Mathf.Exp(-tireResponse * dt)) / dt;
+        lateralAcceleration = Mathf.Clamp(lateralAcceleration, -maxCorneringAcceleration, maxCorneringAcceleration);
+        body.AddForce(right * (lateralAcceleration * support), ForceMode.Acceleration);
+
+        if (grounded >= 2)
+        {
+            float speedFraction = Mathf.Clamp01(Mathf.Abs(forwardSpeed) * 3.6f / topSpeed);
+            float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, speedFraction);
+            float yawLimit = Mathf.Lerp(turnRate, highSpeedTurnRate, speedFraction) * Mathf.Deg2Rad;
+            float targetYaw = forwardSpeed * Mathf.Tan(currentSteering * lockAngle * Mathf.Deg2Rad) / Mathf.Max(0.1f, wheelbase);
+            targetYaw = Mathf.Clamp(targetYaw, -yawLimit, yawLimit);
+            float yawRate = Vector3.Dot(body.angularVelocity, normal);
+            float yawAcceleration = (targetYaw - yawRate) * (1f - Mathf.Exp(-turnResponse * dt)) / dt;
+            body.AddTorque(normal * Mathf.Clamp(yawAcceleration, -12f, 12f), ForceMode.Acceleration);
+        }
+    }
+
+    private void UpdateWheelSpin(float dt)
+    {
+        float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, Mathf.Clamp01(SpeedKmh / topSpeed));
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
-            bool rear = i >= 2;
-            float driveShare = (rear ? rearDriveBias : 1f - rearDriveBias) * 0.5f;
-            float wheelDrive = drive * driveShare;
-            float wheelBrake = smoothBrake * brakeTorque * (rear ? 1f - frontBrakeBias : frontBrakeBias) * 0.5f;
-            if (wheel.collider.GetGroundHit(out WheelHit hit))
-            {
-                // Progressive traction control / ABS, rather than instant grip clamps.
-                float spin = Mathf.InverseLerp(0.35f, 1.2f, Mathf.Abs(hit.forwardSlip));
-                wheelDrive *= 1f - spin * tractionControl;
-                wheelBrake *= 1f - Mathf.InverseLerp(0.65f, 1.5f, Mathf.Abs(hit.forwardSlip)) * 0.65f;
-            }
-            wheel.collider.steerAngle = rear ? 0f : GetAckermannAngle(currentSteering, i == 0);
-            wheel.collider.motorTorque = rear && handbrake ? 0f : wheelDrive;
-            if (Mathf.Abs(throttle) < 0.05f)
-                wheelBrake += engineBraking * driveShare;
-            wheel.collider.brakeTorque = rear && handbrake ? brakeTorque * 0.45f : wheelBrake;
-            WheelFrictionCurve friction = wheel.collider.sidewaysFriction;
-            friction.stiffness = wheel.sidewaysStiffness * (rear ? rearGrip : 1f);
-            wheel.collider.sidewaysFriction = friction;
+            float angle = i < 2 ? GetAckermannAngle(currentSteering * lockAngle, i == 0) : 0f;
+            Vector3 forward = transform.rotation * Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+            Vector3 velocity = body.GetPointVelocity(transform.TransformPoint(wheel.localMount));
+            if (wheel.grounded && wheel.hit.rigidbody != null)
+                velocity -= wheel.hit.rigidbody.GetPointVelocity(wheel.hit.point);
+            float rollingSpeed = Vector3.Dot(velocity, forward);
+            if (handbrake && i >= 2)
+                rollingSpeed = 0f;
+            wheel.spinAngle = Mathf.Repeat(wheel.spinAngle + rollingSpeed / wheel.radius * Mathf.Rad2Deg * dt, 360f);
         }
-
-        ApplyAntiRoll(wheels[0].collider, wheels[1].collider);
-        ApplyAntiRoll(wheels[2].collider, wheels[3].collider);
-        if (grounded > 0)
-            body.AddForce(-transform.up * (downforce * body.linearVelocity.sqrMagnitude));
-        body.AddForce(-body.linearVelocity * (aerodynamicDrag * body.linearVelocity.magnitude));
     }
 
-    private float UpdatePowertrain(float speedKmh, float dt)
+    private void UpdateEngineDisplay(float dt)
     {
-        shiftTimer = Mathf.Max(0f, shiftTimer - dt);
-        if (smoothThrottle < -0.05f)
-        {
-            Gear = 1;
-            EngineRpm = Mathf.Lerp(1000f, 6500f, Mathf.Clamp01(speedKmh / reverseSpeed));
-            return motorTorque * 0.7f;
-        }
-
-        if (shiftTimer <= 0f)
-        {
-            int previousGear = Gear;
-            if (Gear < GearSpeedFractions.Length && speedKmh > topSpeed * GearSpeedFractions[Gear - 1] * 0.92f)
-                Gear++;
-            else if (Gear > 1 && speedKmh < topSpeed * GearSpeedFractions[Gear - 2] * 0.68f)
-                Gear--;
-            if (previousGear != Gear)
-                shiftTimer = gearShiftTime;
-        }
-        float revFraction = Mathf.Clamp01(speedKmh / (topSpeed * GearSpeedFractions[Gear - 1]));
-        EngineRpm = Mathf.Lerp(1000f, 7000f, revFraction);
-        float torqueBand = 0.72f + Mathf.Sin(revFraction * Mathf.PI) * 0.28f;
-        float gearing = Mathf.Lerp(1.15f, 0.55f, (Gear - 1f) / (GearSpeedFractions.Length - 1f));
-        float shiftPower = Mathf.Lerp(1f, 0.2f, Mathf.Clamp01(shiftTimer / gearShiftTime));
-        return motorTorque * torqueBand * gearing * shiftPower;
+        // Display/audio information only. Gear changes never alter driving forces.
+        float fraction = Mathf.Clamp01(SpeedKmh / topSpeed);
+        Gear = smoothThrottle < -0.01f ? 1 : Mathf.Clamp(1 + Mathf.FloorToInt(fraction * 5f), 1, 5);
+        float revs = SpeedKmh < 1f ? 1000f : Mathf.Lerp(1800f, 6500f, Mathf.Clamp01(fraction * 5f - (Gear - 1)));
+        EngineRpm = Mathf.Lerp(EngineRpm, revs, 1f - Mathf.Exp(-10f * dt));
     }
 
     private float GetAckermannAngle(float angle, bool left)
@@ -355,19 +394,14 @@ public sealed class ArcadeCarController : MonoBehaviour
         return Mathf.Sign(angle) * Mathf.Atan2(wheelbase, Mathf.Max(0.1f, radius + (inner ? -1f : 1f) * trackWidth * 0.5f)) * Mathf.Rad2Deg;
     }
 
-    private void ApplyAntiRoll(WheelCollider left, WheelCollider right)
+    private void ApplyAntiRoll(Wheel left, Wheel right)
     {
-        bool leftGrounded = left.GetGroundHit(out WheelHit leftHit);
-        bool rightGrounded = right.GetGroundHit(out WheelHit rightHit);
-        float leftTravel = leftGrounded
-            ? Mathf.Clamp01((-left.transform.InverseTransformPoint(leftHit.point).y - left.radius) / left.suspensionDistance) : 1f;
-        float rightTravel = rightGrounded
-            ? Mathf.Clamp01((-right.transform.InverseTransformPoint(rightHit.point).y - right.radius) / right.suspensionDistance) : 1f;
-        float force = (leftTravel - rightTravel) * antiRollForce;
-        if (leftGrounded)
-            body.AddForceAtPosition(left.transform.up * -force, left.transform.position);
-        if (rightGrounded)
-            body.AddForceAtPosition(right.transform.up * force, right.transform.position);
+        if (!left.grounded || !right.grounded)
+            return;
+        float force = (left.suspensionLength - right.suspensionLength) / suspensionTravel * antiRollForce;
+        force = Mathf.Clamp(force, -right.suspensionForce * 0.5f, left.suspensionForce * 0.5f);
+        body.AddForceAtPosition(-transform.up * force, transform.TransformPoint(left.localMount));
+        body.AddForceAtPosition(transform.up * force, transform.TransformPoint(right.localMount));
     }
 
     private void LateUpdate()
@@ -377,12 +411,16 @@ public sealed class ArcadeCarController : MonoBehaviour
             0f, Mathf.Clamp(LocalAcceleration.x * 0.22f, -3f, 3f) * bodyLean);
         bodyLeanRotation = Quaternion.Slerp(bodyLeanRotation, lean, 1f - Mathf.Exp(-6f * Time.deltaTime));
         carBody.localRotation = bodyRestRotation * bodyLeanRotation;
-        foreach (Wheel wheel in wheels)
+        float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, Mathf.Clamp01(SpeedKmh / topSpeed));
+        for (int i = 0; i < wheels.Length; i++)
         {
-            wheel.collider.GetWorldPose(out Vector3 position, out Quaternion rotation);
-            // Apply model orientation AFTER the physics spin/steer, preserving the
-            // mirrored left wheels without reversing their world-space rolling axis.
-            rotation *= wheel.modelRotation;
+            Wheel wheel = wheels[i];
+            Vector3 position = transform.TransformPoint(wheel.localMount) - transform.up * wheel.suspensionLength;
+            float angle = i < 2 ? GetAckermannAngle(currentSteering * lockAngle, i == 0) : 0f;
+            // Preserve mirrored mesh orientation, but derive rolling from road speed
+            // instead of a spinning physics wheel disconnected from car movement.
+            Quaternion rotation = transform.rotation * Quaternion.Euler(0f, angle, 0f)
+                * Quaternion.Euler(wheel.spinAngle, 0f, 0f) * wheel.modelRotation;
             wheel.visual.SetPositionAndRotation(position - rotation * wheel.centerOffset, rotation);
         }
     }
@@ -390,15 +428,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     private void OnDisable()
     {
         throttle = steering = currentSteering = 0f;
-        smoothThrottle = smoothBrake = 0f;
+        smoothThrottle = 0f;
         handbrake = false;
-        foreach (Wheel wheel in wheels)
-        {
-            if (wheel == null || wheel.collider == null)
-                continue;
-            wheel.collider.motorTorque = 0f;
-            wheel.collider.brakeTorque = brakeTorque;
-        }
     }
 
     public void ResetCar()
@@ -411,9 +442,9 @@ public sealed class ArcadeCarController : MonoBehaviour
         // Update the interpolated transform immediately, before snapping the camera.
         transform.SetPositionAndRotation(resetPosition, spawnRotation);
         currentSteering = 0f;
-        throttle = steering = smoothThrottle = smoothBrake = shiftTimer = 0f;
+        throttle = steering = smoothThrottle = 0f;
         handbrake = false;
-        rearGrip = 1f;
+        grip = 1f;
         Gear = 1;
         EngineRpm = 1000f;
         SlipAngle = GroundedFraction = 0f;
@@ -422,12 +453,10 @@ public sealed class ArcadeCarController : MonoBehaviour
         carBody.localRotation = bodyRestRotation;
         foreach (Wheel wheel in wheels)
         {
-            wheel.collider.motorTorque = 0f;
-            wheel.collider.brakeTorque = brakeTorque;
-            wheel.collider.steerAngle = 0f;
-            WheelFrictionCurve friction = wheel.collider.sidewaysFriction;
-            friction.stiffness = wheel.sidewaysStiffness;
-            wheel.collider.sidewaysFriction = friction;
+            wheel.grounded = false;
+            wheel.hit = default;
+            wheel.suspensionLength = suspensionTravel;
+            wheel.suspensionForce = wheel.spinAngle = 0f;
         }
         body.WakeUp();
         if (Camera.main != null && Camera.main.TryGetComponent(out RacingChaseCamera chase) && chase.Target == this)

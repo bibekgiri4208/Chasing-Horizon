@@ -591,7 +591,7 @@ Rigidbody:
   m_GameObject: {fileID: 7813438013765902689}
   serializedVersion: 5
   m_Mass: 1100
-  m_LinearDamping: 0.05
+  m_LinearDamping: 0
   m_AngularDamping: 0.5
   m_CenterOfMass: {x: 0, y: -0.12, z: 0.05}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
@@ -647,33 +647,33 @@ MonoBehaviour:
   frontRight: {fileID: 8536153155321509603}
   rearLeft: {fileID: 3895054083143908828}
   rearRight: {fileID: 1577955633676242698}
-  topSpeed: 180
-  reverseSpeed: 35
-  motorTorque: 1900
-  brakeTorque: 6500
-  steeringAngle: 32
-  highSpeedSteeringAngle: 7
-  steeringResponse: 65
+  topSpeed: 90
+  reverseSpeed: 18
+  acceleration: 8
+  brakingDeceleration: 16
+  coastingDeceleration: 1.5
+  throttleResponse: 10
   centerOfMass: {x: 0, y: -0.12, z: 0.05}
-  throttleResponse: 3
-  rearDriveBias: 0.72
-  tractionControl: 0.45
-  engineBraking: 140
-  gearShiftTime: 0.18
-  aerodynamicDrag: 0.45
-  steeringReturnSpeed: 110
-  corneringAcceleration: 18
-  counterSteerAssist: 0.3
-  powerOversteer: 0.18
-  gripRecoveryTime: 0.55
-  frontBrakeBias: 0.62
+  steeringAngle: 34
+  highSpeedSteeringAngle: 18
+  steeringResponse: 10
+  steeringReturnSpeed: 12
+  turnRate: 95
+  highSpeedTurnRate: 65
+  turnResponse: 10
+  lateralGrip: 12
+  maxCorneringAcceleration: 40
+  driftGrip: 2
+  gripRecoveryTime: 0.3
   bodyLean: 1
   suspensionTravel: 0.18
   suspensionSpring: 32000
   suspensionDamper: 4000
   antiRollForce: 3800
   downforce: 2.2
-  handbrakeGrip: 0.42
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
   followWithMainCamera: 1
 --- !u!1 &8268243805083116009
 GameObject:
