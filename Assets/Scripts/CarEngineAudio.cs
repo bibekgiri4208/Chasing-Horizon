@@ -5,7 +5,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(50)]
 [RequireComponent(typeof(ArcadeCarController))]
-public sealed class Cmr2LancerAudio : MonoBehaviour
+public sealed class CarEngineAudio : MonoBehaviour
 {
     [Header("Continuous engine loops")]
     [SerializeField] private AudioClip frontLow;

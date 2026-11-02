@@ -27,12 +27,27 @@ Drag `Assets/Prefab/Drift car red.prefab` into any other scene with a collidable
 surface to drive there. Both `Main menu.unity` and `Track.unity` contain instances
 of this prefab, including its Lancer audio setup.
 
-In `Track.unity`, **Track Test Area** groups an obstacle course near the starting
-car: a gentle jump ramp straight ahead (16 m to its entry), a larger ramp to the
-right (11 m right / 26 m ahead), six slalom posts to the left, three low rounded
-suspension bumps farther left, and two offset collision barriers. Ramps have
-solid sloped mesh colliders and clear landing space. Orange/white markings make
-the obstacles visible. The car spawn and original terrain are unchanged.
+In `Track.unity`, **Track Test Area** is a paved proving ground with three zones.
+All distances below are local to the starting car, which still faces forward:
+
+| Zone | Location / use |
+| --- | --- |
+| **01 Handling** | Four marked lanes ahead: 9 cm suspension bumps at 21 m left; six slalom posts at 10 m left, spaced 10 m apart; the 1.1 m ramp straight ahead at 38 m; the 1.8 m ramp 14 m right at 62 m. Dashed boxes identify clear landing areas. |
+| **02 Skidpad** | 61 m right / 65 m ahead. Inner and outer circles at 12 / 27 m, with a dashed 19.5 m driving radius. Use it for steady cornering, handbrake slides and grip recovery. The centre is painted, not a solid island. |
+| **03 Braking** | The long straight on the far right, with a checkered start, 25 / 50 / 75 / 100 m references and an amber brake line. Ten-metre stopping references follow the brake line, then an open runoff. The adjacent lane provides a return route. |
+
+Two offset barriers form a low-speed chicane beyond the slalom. The front apron,
+pit bays and rear cross-connection let you move between tests without crossing a
+jump landing. Signs, arrows and amber hatching separate stations. Road paint has
+**no colliders**; only paving, original obstacles, low boundary curbs and sign
+supports affect physics. The straight's far end is deliberately not walled off.
+The car spawn, original terrain, handling and audio are unchanged.
+
+The facility is baked into `Assets/Prefab/Track Test Area.prefab`; nothing is
+generated during Play. To regenerate it, use **Tools → Chasing Horizon → Rebuild
+Track Test Ground**. This replaces the **Proving Ground - Generated** subtree and
+resets the original obstacle positions, so save custom edits separately first.
+The editor builder lives in `Assets/Editor/TrackTestAreaBuilder.cs`.
 
 The controller uses **custom raycast suspension and a wheel-coupled arcade
 drivetrain**. There are no WheelColliders or tire-solver traction-control cuts.
@@ -114,7 +129,7 @@ After changing tuning, check these on a wide, flat collidable surface:
 
 ## CMR2 Lancer audio
 
-`Cmr2LancerAudio` is already attached to the car prefab and uses the Lancer pack
+`CarEngineAudio` is already attached to the car prefab and uses the Lancer pack
 in `Assets/Audio/PC Computer - Colin McRae Rally 20 - Lancer/lancer`.
 Press Play with the scene's AudioListener enabled to hear it. No clip assignment
 or extra AudioSources are needed; the component creates and manages its emitters.
@@ -172,7 +187,7 @@ the chatter clip, including when entering a handbrake slide from boosted driving
 The controller's idle stays at 1800 RPM. Idle sample selection and EQ are handled
 separately in the audio component and do not alter the drivetrain.
 
-`Cmr2LancerAudio.Rpm` / `.Gear` read the controller directly. Other useful
+`CarEngineAudio.Rpm` / `.Gear` read the controller directly. Other useful
 diagnostics are `WheelRpm`, `CoupledEngineRpm`, `OverallGearRatio`,
 `EngineTorqueNm`, `DriveAcceleration`, `IsShifting` and `IsClutchSlipping`.
 Every loop's pitch is `EngineRpm / its recording-reference RPM`. Audio only
