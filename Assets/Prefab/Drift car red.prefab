@@ -552,6 +552,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 699163155041732363}
+  - component: {fileID: 7800000000000000001}
+  - component: {fileID: 7800000000000000002}
+  - component: {fileID: 7800000000000000003}
   m_Layer: 0
   m_Name: Drift car red
   m_TagString: Untagged
@@ -579,6 +582,99 @@ Transform:
   - {fileID: 3895054083143908828}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &7800000000000000001
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7813438013765902689}
+  serializedVersion: 5
+  m_Mass: 1100
+  m_LinearDamping: 0.05
+  m_AngularDamping: 0.5
+  m_CenterOfMass: {x: 0, y: -0.12, z: 0.05}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 1
+  m_Constraints: 0
+  m_CollisionDetection: 2
+--- !u!65 &7800000000000000002
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7813438013765902689}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.26, y: 0.68, z: 2.48}
+  m_Center: {x: 0, y: 0.265, z: -0.02}
+--- !u!114 &7800000000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7813438013765902689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea32ad11798c43f990190fe52d1c9b9b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcadeCarController
+  carBody: {fileID: 7472164720586362971}
+  frontLeft: {fileID: 4483069079452679785}
+  frontRight: {fileID: 8536153155321509603}
+  rearLeft: {fileID: 3895054083143908828}
+  rearRight: {fileID: 1577955633676242698}
+  topSpeed: 180
+  reverseSpeed: 35
+  motorTorque: 1900
+  brakeTorque: 6500
+  steeringAngle: 32
+  highSpeedSteeringAngle: 7
+  steeringResponse: 65
+  centerOfMass: {x: 0, y: -0.12, z: 0.05}
+  throttleResponse: 3
+  rearDriveBias: 0.72
+  tractionControl: 0.45
+  engineBraking: 140
+  gearShiftTime: 0.18
+  aerodynamicDrag: 0.45
+  steeringReturnSpeed: 110
+  corneringAcceleration: 18
+  counterSteerAssist: 0.3
+  powerOversteer: 0.18
+  gripRecoveryTime: 0.55
+  frontBrakeBias: 0.62
+  bodyLean: 1
+  suspensionTravel: 0.18
+  suspensionSpring: 32000
+  suspensionDamper: 4000
+  antiRollForce: 3800
+  downforce: 2.2
+  handbrakeGrip: 0.42
+  followWithMainCamera: 1
 --- !u!1 &8268243805083116009
 GameObject:
   m_ObjectHideFlags: 0
