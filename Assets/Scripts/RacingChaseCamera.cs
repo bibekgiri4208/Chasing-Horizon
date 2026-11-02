@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
@@ -31,6 +32,12 @@ public sealed class RacingChaseCamera : MonoBehaviour
     [SerializeField, Min(0.05f)] private float collisionRadius = 0.25f;
     [SerializeField, Min(0.01f)] private float obstacleReturnTime = 0.35f;
 
+    [Header("Free look (V toggles, mouse orbits around the car)")]
+    [Tooltip("Degrees per mouse pixel. Mouse delta is already per-frame; no delta-time multiplier is needed.")]
+    [SerializeField, Range(0.01f, 1f)] private float mouseSensitivity = 0.15f;
+    [SerializeField, Range(0f, 45f)] private float minimumOrbitPitch = 5f;
+    [SerializeField, Range(45f, 85f)] private float maximumOrbitPitch = 70f;
+
     private readonly RaycastHit[] obstacleHits = new RaycastHit[32];
     private Camera view;
     private Vector3 followPosition;
@@ -46,8 +53,16 @@ public sealed class RacingChaseCamera : MonoBehaviour
     private float armVelocity;
     private Quaternion heading = Quaternion.identity;
     private bool initialized;
+    private bool freeLook;
+    private float orbitYaw;
+    private float orbitPitch;
+    private float modeTransitionRemaining;
+    private bool cursorCaptured;
+    private CursorLockMode previousCursorLock;
+    private bool previousCursorVisible;
 
     public ArcadeCarController Target => target;
+    public bool IsFreeLooking => freeLook;
 
     private void Awake()
     {
@@ -62,8 +77,114 @@ public sealed class RacingChaseCamera : MonoBehaviour
 
     public void SetTarget(ArcadeCarController car)
     {
+        if (target != car)
+            SetFreeLook(false);
         target = car;
         SnapToTarget();
+    }
+
+    private void Update()
+    {
+        if (target == null || !Application.isFocused || Time.timeScale <= 0f)
+        {
+            ReleaseCursor();
+            return;
+        }
+        ReadLookInput();
+    }
+
+    private void ReadLookInput()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.vKey.wasPressedThisFrame)
+        {
+            SetFreeLook(!freeLook);
+            return; // Ignore mouse delta from before this toggle/cursor capture.
+        }
+        if (!freeLook)
+            return;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            ReleaseCursor();
+            return;
+        }
+        // Unity's editor can also release the cursor itself on Escape.
+        if (cursorCaptured && Cursor.lockState != CursorLockMode.Locked)
+            ReleaseCursor();
+        Mouse mouse = Mouse.current;
+        if (mouse == null)
+            return;
+        if (!cursorCaptured && mouse.leftButton.wasPressedThisFrame)
+        {
+            CaptureCursor();
+            return;
+        }
+        if (cursorCaptured)
+            ApplyMouseLook(mouse.delta.ReadValue());
+    }
+
+    public void SetFreeLook(bool enabled)
+    {
+        if (freeLook == enabled || (enabled && target == null))
+            return;
+        if (!initialized)
+            SnapToTarget();
+        if (enabled)
+        {
+            // Start from the current camera side/elevation, not a preset angle.
+            Vector3 offset = transform.position - CollisionOrigin();
+            orbitYaw = Mathf.Atan2(-offset.x, -offset.z) * Mathf.Rad2Deg;
+            orbitPitch = Mathf.Clamp(Mathf.Atan2(offset.y, new Vector2(offset.x, offset.z).magnitude)
+                * Mathf.Rad2Deg, minimumOrbitPitch, maximumOrbitPitch);
+            CaptureCursor();
+        }
+        else
+        {
+            yaw = orbitYaw;
+            yawVelocity = 0f;
+            ReleaseCursor();
+        }
+        freeLook = enabled;
+        modeTransitionRemaining = 0.4f;
+    }
+
+    private void ApplyMouseLook(Vector2 delta)
+    {
+        orbitYaw = Mathf.Repeat(orbitYaw + delta.x * mouseSensitivity, 360f);
+        orbitPitch = Mathf.Clamp(orbitPitch - delta.y * mouseSensitivity, minimumOrbitPitch, maximumOrbitPitch);
+    }
+
+    private void CaptureCursor()
+    {
+        if (cursorCaptured)
+            return;
+        previousCursorLock = Cursor.lockState;
+        previousCursorVisible = Cursor.visible;
+        cursorCaptured = true;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    private void ReleaseCursor()
+    {
+        if (!cursorCaptured)
+            return;
+        Cursor.lockState = previousCursorLock;
+        Cursor.visible = previousCursorVisible;
+        cursorCaptured = false;
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (!focused)
+            ReleaseCursor();
+    }
+
+    private void OnDisable()
+    {
+        ReleaseCursor();
+        freeLook = false;
+        initialized = false;
     }
 
     public void SnapToTarget()
@@ -73,6 +194,9 @@ public sealed class RacingChaseCamera : MonoBehaviour
         if (view == null)
             view = GetComponent<Camera>();
         yaw = GetTargetYaw();
+        orbitYaw = yaw;
+        orbitPitch = Mathf.Clamp(Mathf.Atan2(height - lookHeight, distance) * Mathf.Rad2Deg, minimumOrbitPitch, maximumOrbitPitch);
+        modeTransitionRemaining = 0f;
         heading = Quaternion.Euler(0f, yaw, 0f);
         yawVelocity = bank = accelerationOffset = armVelocity = 0f;
         followPosition = target.transform.position;
@@ -115,7 +239,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
             positionSmoothTime, Mathf.Infinity, dt);
         followPosition.y = y;
         followVelocity.y = yVelocity;
-        yaw = Mathf.SmoothDampAngle(yaw, GetTargetYaw(), ref yawVelocity, yawSmoothTime, Mathf.Infinity, dt);
+        yaw = freeLook ? orbitYaw : Mathf.SmoothDampAngle(yaw, GetTargetYaw(), ref yawVelocity, yawSmoothTime, Mathf.Infinity, dt);
         heading = Quaternion.Euler(0f, yaw, 0f);
         float blend = 1f - Mathf.Exp(-4f * dt);
         speedEffect = Mathf.Lerp(speedEffect, SpeedEffect(), blend);
@@ -124,11 +248,26 @@ public sealed class RacingChaseCamera : MonoBehaviour
         float desiredBank = -Mathf.Clamp(target.LocalAcceleration.x / 12f, -1f, 1f) * cornerBank;
         bank = Mathf.Lerp(bank, desiredBank, 1f - Mathf.Exp(-3f * dt));
         GetFraming(out Vector3 desiredPosition, out Vector3 lookPoint);
-        lookPoint += planarVelocity * lookSmoothTime;
-        smoothLookPoint = Vector3.SmoothDamp(smoothLookPoint, lookPoint, ref lookVelocity, lookSmoothTime, Mathf.Infinity, dt);
+        if (freeLook)
+        {
+            // Keep the car centred; no automatic heading, look-ahead or banking
+            // fights the mouse while looking sideways/backwards.
+            smoothLookPoint = lookPoint;
+            lookVelocity = Vector3.zero;
+        }
+        else
+        {
+            lookPoint += planarVelocity * lookSmoothTime;
+            smoothLookPoint = Vector3.SmoothDamp(smoothLookPoint, lookPoint, ref lookVelocity, lookSmoothTime, Mathf.Infinity, dt);
+        }
+        float transition = modeTransitionRemaining > 0f ? 1f - Mathf.Exp(-12f * dt) : 1f;
+        modeTransitionRemaining = Mathf.Max(0f, modeTransitionRemaining - dt);
+        desiredPosition = Vector3.Lerp(transform.position, desiredPosition, transition);
         transform.position = AvoidObstacles(desiredPosition, dt, false);
-        transform.rotation = Quaternion.LookRotation(smoothLookPoint - transform.position, Vector3.up)
-            * Quaternion.Euler(accelerationOffset * 0.65f, 0f, bank);
+        Quaternion rotation = Quaternion.LookRotation(smoothLookPoint - transform.position, Vector3.up);
+        if (!freeLook)
+            rotation *= Quaternion.Euler(accelerationOffset * 0.65f, 0f, bank);
+        transform.rotation = Quaternion.Slerp(transform.rotation, rotation, transition);
         view.fieldOfView = Mathf.Lerp(baseFieldOfView, fastFieldOfView, speedEffect);
     }
 
@@ -155,6 +294,15 @@ public sealed class RacingChaseCamera : MonoBehaviour
 
     private void GetFraming(out Vector3 position, out Vector3 lookPoint)
     {
+        if (freeLook)
+        {
+            float range = distance + extraDistanceAtSpeed * speedEffect;
+            float radius = Mathf.Sqrt(range * range + (height - lookHeight) * (height - lookHeight));
+            position = followPosition + Vector3.up * lookHeight
+                + Quaternion.Euler(orbitPitch, orbitYaw, 0f) * (Vector3.back * radius);
+            lookPoint = CollisionOrigin();
+            return;
+        }
         Vector3 forward = heading * Vector3.forward;
         position = followPosition + Vector3.up * (height - accelerationOffset * 0.12f)
             - forward * (distance + extraDistanceAtSpeed * speedEffect + accelerationOffset);

@@ -11,6 +11,17 @@ camera to its racing chase camera; no camera assignment is required.
 | Steer | A/D / Left/Right | Left stick |
 | Handbrake / drift | Space | East face button (B / Circle) |
 | Reset to starting position | R | Select / View |
+| Toggle chase / free-look camera | V | — |
+| Look around in free-look mode | Move mouse | — |
+| Release free-look cursor / capture again | Esc / left click in Game view | — |
+
+**V** switches between the normal automatic chase view and a free-look orbit
+camera. Free look stays attached to the moving car, so driving controls continue
+to work while the mouse looks around, including behind the car. Press **V** again
+to smoothly return to the chase view. It is not a detached WASD flying camera.
+Free look captures/hides the mouse cursor; **Esc**, pausing or losing focus releases
+it. Left-click the Game view to capture it again. Disabling the camera restores
+the previous cursor state. Camera collision avoidance remains active in both modes.
 
 Drag `Assets/Prefab/Drift car red.prefab` into any other scene with a collidable
 surface to drive there. Both `Main menu.unity` and `Track.unity` contain instances
