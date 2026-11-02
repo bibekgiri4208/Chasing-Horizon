@@ -16,6 +16,13 @@ Drag `Assets/Prefab/Drift car red.prefab` into any other scene with a collidable
 surface to drive there. Both `Main menu.unity` and `Track.unity` contain instances
 of this prefab, including its Lancer audio setup.
 
+In `Track.unity`, **Track Test Area** groups an obstacle course near the starting
+car: a gentle jump ramp straight ahead (16 m to its entry), a larger ramp to the
+right (11 m right / 26 m ahead), six slalom posts to the left, three low rounded
+suspension bumps farther left, and two offset collision barriers. Ramps have
+solid sloped mesh colliders and clear landing space. Orange/white markings make
+the obstacles visible. The car spawn and original terrain are unchanged.
+
 The controller uses **custom raycast suspension and a wheel-coupled arcade
 drivetrain**. There are no WheelColliders or tire-solver traction-control cuts.
 Engine torque is converted into longitudinal force through the gearbox; the
@@ -56,6 +63,29 @@ Wheel visuals use ground travel for spin and ray length for suspension. The
 original **180° Y rotations on FL and RL are preserved**. Use a unit-scale car
 root and adjust the model's size before tuning suspension.
 
+### Visible body momentum
+
+The shell has a small, damped spring response to **measured local acceleration**:
+acceleration lifts the nose, braking dips it, cornering leans it outward, and
+bumps/landings briefly compress it. This is visual body movement, **not physical
+tyre-load transfer**. Longitudinal/lateral driving forces still act through the
+Rigidbody centre; wheel suspension, grip, steering, acceleration, gearbox and
+engine audio are unchanged. The wheels stay independent and follow their ground
+rays rather than tilting with the body mesh.
+
+**Visual Body Momentum** defaults: pitch 0.42° per m/s² (about 1.34° at full
+acceleration), roll 0.28° per m/s², capped at 3.5° pitch / 4° roll. Extra vertical
+mesh travel is capped at 1.5 cm. **Body Spring Frequency** is 2.1 Hz and
+**Body Spring Damping** is 0.78: a short, restrained rebound rather than a loose,
+floaty chassis. The spring uses an analytic time step to remain stable through
+low frame rates. Airborne body offsets settle toward neutral; actual jump and
+landing attitude still belongs to the Rigidbody. Reset/disable clears the
+offsets and spring velocity. **Body Lean** scales the effect; zero disables it.
+
+Check launch/lift, braking, left/right corners, reversing and jump/landing from
+the chase camera. Confirm the shell does not visibly clip the wheel arches;
+limits are tuning bounds, not a guarantee for differently scaled car models.
+
 ## Handling checks
 
 After changing tuning, check these on a wide, flat collidable surface:
@@ -80,9 +110,10 @@ or extra AudioSources are needed; the component creates and manages its emitters
 
 | Original files | Reconstruction role |
 | --- | --- |
-| `fs-lancer.wav` | Continuous low engine loop, including idle; NOT a flutter effect. |
+| `fs-lancer.wav` | Low driving-engine loop; no longer the main idle sound. |
+| `rm-lancer.wav` (Idle Loop) | Exhaust idle/low-rev layer, level-matched to the driving bank with a gentle 25 Hz subsonic cut. |
 | `fm/ft-lancer.wav` | Mid/high engine timbres, pitch-matched to the same controller RPM. |
-| `rs/rm/rt-lancer.wav` | Alternate recording bank; select **Use Rear Bank** before Play to audition it instead. Banks are not layered together. |
+| `rs/rm/rt-lancer.wav` | Alternate driving bank; select **Use Rear Bank** before Play to audition it instead. Only one driving bank is selected; the separate idle layer blends into it. |
 | `detidle.wav`, `det1.wav`–`det4.wav` | Retained in the source pack but deliberately not played. They are not verified continuous idle/engine sounds. |
 | `chatter.wav` | One-shot turbo release only after lifting off while moving with boost. Never an idle loop or fake shift effect. |
 | `whine.wav` | Speed-dependent transmission whine, stronger in reverse. |
@@ -127,8 +158,8 @@ throttle settles at an intermediate RPM; releasing throttle lets revs fall with
 flywheel-like inertia rather than snapping to idle. `IsEngineUnloaded` and
 `IsRevLimiterActive` expose this state. Limiter cuts never build boost or trigger
 the chatter clip, including when entering a handbrake slide from boosted driving.
-Idle remains the existing 1800 RPM fallback; this drivetrain change does not
-replace or claim to fix the idle recording.
+The controller's idle stays at 1800 RPM. Idle sample selection and EQ are handled
+separately in the audio component and do not alter the drivetrain.
 
 `Cmr2LancerAudio.Rpm` / `.Gear` read the controller directly. Other useful
 diagnostics are `WheelRpm`, `CoupledEngineRpm`, `OverallGearRatio`,
@@ -141,19 +172,37 @@ Repeatable drivetrain checks are in `Tests/Powertrain`; run
 SDK. These verify equations, torque/force identity and shift causality, not
 subjective sound quality or original-game sample calibration.
 
-Only one three-loop engine bank runs. Its low loop continues seamlessly from idle
-into driving. Low and mid recordings have nearly the same native engine pitch:
+One three-loop bank handles driving, with a separate **Idle Loop** at rest.
+The prefab uses `rm-lancer.wav` for that idle instead of the previous `fs-lancer`
+driving loop. **Idle To Driving RPM** spans 1950–3300 RPM, with a smooth
+equal-power blend and 0.18 s timbre response. Neither raw pedal input nor road
+speed switches the idle recording off. It also follows RPM during stationary
+revving and returns as revs settle. Mechanical RPM, shifting and handling are
+unchanged, as are the driving recordings and their pitch calibration.
+**Idle Sample RPM** is 4210; **Idle Gain** is a recording trim of 0.48, not
+another quiet-idle multiplier. Raw clip RMS is approximately 0.378 for RM versus
+0.219 for FS: `0.378 * 0.48` closely matches `0.219 * 0.82` before filtering.
+The **Idle High Pass Hz** is now 25 (Q 0.707), below the roughly 60 Hz idle firing
+tone that the previous 70 Hz filter was cutting. The driving sources remain
+unfiltered. Idle uses the same under-hood position and close player-car mix.
+
+This is an alternative recording from the supplied pack, not a verified original
+CMR2 idle take. **Idle Loop** can be replaced independently; use that recording's
+native RPM in **Idle Sample RPM**. Clearing Idle Loop safely falls back to the
+low driving loop rather than muting the engine. Restart Play after changing clips.
+
+Low and mid driving recordings have nearly the same native engine pitch:
 **Front Sample RPM** defaults to 4200 / 4160 / 6120, separately from the timbre
 crossover thresholds. Matching these pitches avoids mixing different apparent
-engine speeds during crossfades. The earlier 1000 RPM idle slowed this high-RPM
-recording to **0.24x**, exaggerating its low-frequency wobble. The current 1800 RPM
-fallback uses approximately **0.43x**, with a quieter **Idle Volume** of 0.24.
-It is still a repitched running-engine recording, not a verified dedicated idle
-take; a clean recorded idle is needed for an authentic original-game idle timbre.
-Throttle changes engine loudness immediately through the driving-load signal;
-braking does not act like reverse throttle until the car is actually reversing.
-**Unloaded Volume** (0.65) keeps stationary/free-rev playback from using the full
-driving-load roar, including while bouncing on the unloaded limiter.
+engine speeds during crossfades. **Idle Volume** is 0.48. Idle and driving layers
+share one load/volume envelope, with an audible-load attack of 0.125 s and release
+of 0.05 s. Near idle, only 25% of the full-load loudness increase is available;
+the rest opens up progressively with actual RPM, reaching the existing 0.95
+full-load target at 3300 RPM. This avoids a full-volume roar on the first gas
+frame without disconnecting pitch from the engine. Voice fades use the same
+0.05 s response in both directions to avoid crossfade bumps. Braking is not
+reverse throttle until actually reversing. **Unloaded Volume** (0.65) is blended
+in as RPM rises, keeping free revs lighter without cutting idle on a key press.
 
 The original PCM sample rates (22,050 / 32,000 Hz) are preserved, compression and
 normalization are disabled, and Doppler/reverb are disabled on the emitters.
@@ -166,7 +215,7 @@ defaults to 0.65, keeping a centred direct component while the remaining 35%
 follows the car's 3D emitter. This limits off-screen panning and level pumping as
 the chase camera swings or pulls back. **Player Full Volume Radius** is 12 m.
 Engine and turbo emitters sit at **Engine Emitter Offset** `(0, 0.35, 0.45)`
-inside the engine bay; transmission whine sits lower in the chassis. All five
+inside the engine bay; transmission whine sits lower in the chassis. All six
 emitters remain children of the car and follow its movement/rotation.
 
 The player mix bypasses listener effects and reverb zones, disables widening/

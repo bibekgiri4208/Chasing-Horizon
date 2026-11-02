@@ -38,7 +38,19 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField, Min(1f)] private float maxCorneringAcceleration = 40f;
     [SerializeField, Min(0.1f)] private float driftGrip = 2f;
     [SerializeField, Min(0.05f)] private float gripRecoveryTime = 0.3f;
+
+    [Header("Visual body momentum (does not change grip or driving forces)")]
     [SerializeField, Range(0f, 1f)] private float bodyLean = 1f;
+    [SerializeField, Min(0f)] private float bodyPitchPerAcceleration = 0.42f;
+    [SerializeField, Min(0f)] private float bodyRollPerAcceleration = 0.28f;
+    [SerializeField, Range(0f, 6f)] private float bodyMaxPitch = 3.5f;
+    [SerializeField, Range(0f, 6f)] private float bodyMaxRoll = 4f;
+    [Tooltip("Small extra compression on bumps/landing, in metres per m/s². Wheel suspension is unchanged.")]
+    [SerializeField, Min(0f)] private float bodyHeavePerAcceleration = 0.001f;
+    [SerializeField, Range(0f, 0.03f)] private float bodyMaxHeave = 0.015f;
+    [SerializeField, Range(0.5f, 5f)] private float bodySpringFrequency = 2.1f;
+    [Tooltip("Near 1 settles firmly; lower values give more rebound. This is not a physics suspension setting.")]
+    [SerializeField, Range(0.4f, 0.95f)] private float bodySpringDamping = 0.78f;
 
     [Header("Suspension")]
     [SerializeField, Min(0.01f)] private float suspensionTravel = 0.18f;
@@ -85,8 +97,12 @@ public sealed class ArcadeCarController : MonoBehaviour
     private float drivenWheelRadius;
     private ArcadePowertrain powertrain;
     private Vector3 previousVelocity;
+    private Vector3 bodyRestPosition;
     private Quaternion bodyRestRotation;
-    private Quaternion bodyLeanRotation = Quaternion.identity;
+    private bool bodyPoseInitialized;
+    // Pitch (degrees), heave (metres), roll (degrees), and their spring velocities.
+    private Vector3 bodyMotion;
+    private Vector3 bodyMotionVelocity;
 
     public float SpeedKmh => body == null ? 0f : body.linearVelocity.magnitude * 3.6f;
     public Rigidbody Body => body;
@@ -132,7 +148,9 @@ public sealed class ArcadeCarController : MonoBehaviour
 
         spawnPosition = transform.position;
         spawnRotation = transform.rotation;
+        bodyRestPosition = carBody.localPosition;
         bodyRestRotation = carBody.localRotation;
+        bodyPoseInitialized = true;
         previousVelocity = body.linearVelocity;
         body.centerOfMass = centerOfMass;
         body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -454,11 +472,7 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void LateUpdate()
     {
-        Quaternion lean = Quaternion.Euler(
-            Mathf.Clamp(-LocalAcceleration.z * 0.16f, -2f, 2f) * bodyLean,
-            0f, Mathf.Clamp(LocalAcceleration.x * 0.22f, -3f, 3f) * bodyLean);
-        bodyLeanRotation = Quaternion.Slerp(bodyLeanRotation, lean, 1f - Mathf.Exp(-6f * Time.deltaTime));
-        carBody.localRotation = bodyRestRotation * bodyLeanRotation;
+        UpdateBodyMotion(Time.deltaTime);
         float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, Mathf.Clamp01(SpeedKmh / topSpeed));
         for (int i = 0; i < wheels.Length; i++)
         {
@@ -473,12 +487,62 @@ public sealed class ArcadeCarController : MonoBehaviour
         }
     }
 
+    private void UpdateBodyMotion(float dt)
+    {
+        if (dt <= 0f)
+            return;
+        if (bodyLean <= 0f)
+        {
+            ResetBodyMotion();
+            return;
+        }
+
+        // Measured acceleration, not pedal/steering animation: squat under real
+        // propulsion, dive when braking, lean outward in a corner. In flight the
+        // mesh settles to neutral while the Rigidbody owns the jump's attitude.
+        float support = GroundedFraction * bodyLean;
+        Vector3 target = new Vector3(
+            Mathf.Clamp(-LocalAcceleration.z * bodyPitchPerAcceleration, -bodyMaxPitch, bodyMaxPitch),
+            Mathf.Clamp(-LocalAcceleration.y * bodyHeavePerAcceleration, -bodyMaxHeave, bodyMaxHeave),
+            Mathf.Clamp(LocalAcceleration.x * bodyRollPerAcceleration, -bodyMaxRoll, bodyMaxRoll)) * support;
+
+        // Exact damped-spring step for a constant target; rebound and damping
+        // remain stable even across a long render frame.
+        float omega = 2f * Mathf.PI * Mathf.Max(0.1f, bodySpringFrequency);
+        float damping = Mathf.Clamp(bodySpringDamping, 0.01f, 0.99f);
+        float decayRate = damping * omega;
+        float frequency = omega * Mathf.Sqrt(1f - damping * damping);
+        float decay = Mathf.Exp(-decayRate * dt);
+        float cosine = Mathf.Cos(frequency * dt);
+        float sine = Mathf.Sin(frequency * dt);
+        Vector3 displacement = bodyMotion - target;
+        Vector3 velocity = bodyMotionVelocity;
+        bodyMotion = target + decay * (displacement * cosine + (velocity + decayRate * displacement) * (sine / frequency));
+        bodyMotionVelocity = decay * (velocity * cosine - (decayRate * velocity + omega * omega * displacement) * (sine / frequency));
+
+        // Bound shell offsets without changing the independent wheel positions.
+        carBody.localRotation = Quaternion.Euler(
+            Mathf.Clamp(bodyMotion.x, -bodyMaxPitch, bodyMaxPitch), 0f,
+            Mathf.Clamp(bodyMotion.z, -bodyMaxRoll, bodyMaxRoll)) * bodyRestRotation;
+        carBody.localPosition = bodyRestPosition + Vector3.up * Mathf.Clamp(bodyMotion.y, -bodyMaxHeave, bodyMaxHeave);
+    }
+
+    private void ResetBodyMotion()
+    {
+        bodyMotion = bodyMotionVelocity = Vector3.zero;
+        if (carBody == null || !bodyPoseInitialized)
+            return;
+        carBody.localPosition = bodyRestPosition;
+        carBody.localRotation = bodyRestRotation;
+    }
+
     private void OnDisable()
     {
         throttle = steering = currentSteering = 0f;
         smoothThrottle = 0f;
         handbrake = false;
         powertrain?.Reset();
+        ResetBodyMotion();
     }
 
     public void ResetCar()
@@ -500,8 +564,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         IsBraking = false;
         SlipAngle = GroundedFraction = 0f;
         previousVelocity = LocalAcceleration = Vector3.zero;
-        bodyLeanRotation = Quaternion.identity;
-        carBody.localRotation = bodyRestRotation;
+        ResetBodyMotion();
         foreach (Wheel wheel in wheels)
         {
             wheel.grounded = false;
