@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+
+internal static class Program
+{
+    private static int Main()
+    {
+        try
+        {
+            foreach (float dt in new[] { 0.01f, 0.02f, 1f / 30f })
+            {
+                Idle(dt);
+                LockedClutch(dt);
+                LaunchAndShifts(dt);
+                Reverse(dt);
+                Unloaded(dt);
+                TorqueActuallyDrives(dt);
+            }
+            InvalidRatios();
+            Console.WriteLine("All drivetrain checks passed.");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            return 1;
+        }
+    }
+
+    private static ArcadePowertrain.Input Input(float dt, float speed, float throttle)
+        => new ArcadePowertrain.Input
+        {
+            deltaTime = dt, forwardSpeedMps = speed, throttle = throttle,
+            wheelRadius = 0.2f, mass = 1100f, accelerationLimit = 3.2f,
+            topSpeedKmh = 90f, reverseSpeedKmh = 18f
+        };
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception(message);
+    }
+
+    private static void Near(float a, float b, float epsilon, string message)
+        => Check(Math.Abs(a - b) <= epsilon, message + $": {a} != {b}");
+
+    private static void Invariants(ArcadePowertrain model, ArcadePowertrain.Input input)
+    {
+        Check(!float.IsNaN(model.Rpm) && !float.IsNaN(model.DriveAcceleration), "Non-finite output");
+        Check(model.Rpm >= ArcadePowertrain.IdleRpm && model.Rpm <= ArcadePowertrain.RedlineRpm, "RPM outside limits");
+        Check(Math.Abs(model.DriveAcceleration) <= input.accelerationLimit + 0.001f, "Acceleration exceeds chosen cap");
+        Check(model.Load >= 0f && model.Load <= 1f, "Invalid load");
+        float wheelRpm = Math.Abs(input.forwardSpeedMps) / (2f * (float)Math.PI * input.wheelRadius) * 60f;
+        Near(model.WheelRpm, wheelRpm, 0.001f, "Wheel RPM not derived from actual road speed/radius");
+        Near(model.CoupledRpm, wheelRpm * model.GearRatio * model.FinalDrive, 0.01f, "Wrong physical ratio");
+        if (!model.ClutchSlipping && !model.IsShifting && !model.IsUnloaded)
+            Near(model.Rpm, model.CoupledRpm, 0.01f, "Locked engine and road speed disagree");
+        float torqueForce = model.EngineTorqueNm * model.GearRatio * model.FinalDrive * 0.9f / input.wheelRadius;
+        Near(Math.Abs(model.DriveAcceleration) * input.mass, torqueForce, 0.01f, "Movement does not use reported engine torque");
+        if (!model.IsUnloaded)
+            Near(model.Load, Math.Abs(model.DriveAcceleration) / input.accelerationLimit, 0.0001f, "Audio load and driving force disagree");
+    }
+
+    private static void Idle(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        for (int i = 0; i < 200; i++) model.Step(Input(dt, 0f, 0f));
+        Near(model.Rpm, ArcadePowertrain.IdleRpm, 0.01f, "Unstable idle");
+        Near(model.DriveAcceleration, 0f, 0f, "Idle generates propulsion");
+        Check(model.Gear == 1 && model.Load == 0f && !model.IsRevLimiterActive, "Idle state wrong");
+    }
+
+    private static void LockedClutch(float dt)
+    {
+        foreach (float kmh in new[] { 12f, 24f, 40f, 60f, 85f })
+        {
+            var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+            var input = Input(dt, kmh / 3.6f, 0.7f);
+            for (int i = 0; i < Math.Ceiling(3f / dt); i++) model.Step(input);
+            Check(!model.ClutchSlipping && !model.IsShifting, "Cannot settle into a locked gear at " + kmh);
+            Invariants(model, input);
+            float rpm = model.Rpm;
+            input.throttle = 0f;
+            model.Step(input);
+            Near(model.Rpm, rpm, 0.01f, "Lifting throttle changes locked engine RPM without a speed/gear change");
+            Near(model.DriveAcceleration, 0f, 0f, "Lift still drives wheels");
+        }
+    }
+
+    private static void LaunchAndShifts(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        float speed = 0f, throttle = 0f, zeroTo60 = -1f;
+        float smallestShiftForce = 3.2f;
+        var gears = new HashSet<int>();
+        for (int i = 0; i < Math.Ceiling(14f / dt); i++)
+        {
+            throttle = Math.Min(1f, throttle + 10f * dt);
+            var input = Input(dt, speed, throttle);
+            model.Step(input);
+            Invariants(model, input);
+            gears.Add(model.Gear);
+            if (model.IsShifting) smallestShiftForce = Math.Min(smallestShiftForce, model.DriveAcceleration);
+            speed += model.DriveAcceleration * dt;
+            if (zeroTo60 < 0f && speed * 3.6f >= 60f) zeroTo60 = (i + 1) * dt;
+            Check(speed * 3.6f <= 90.01f, "Powertrain exceeds speed cap");
+        }
+        Check(gears.Count == 5, "Did not use all five forward gears");
+        Check(smallestShiftForce < 1.2f, "Shift affects sound but not movement");
+        Check(zeroTo60 > 5f && zeroTo60 < 6f, "Rocket/sluggish acceleration returned: " + zeroTo60);
+        Check(speed * 3.6f > 89f, "Cannot reach top speed");
+        Console.WriteLine($"dt={dt:F4}: 0-60={zeroTo60:F2}s; gears=1..5; min shift acceleration={smallestShiftForce:F2}; cap={speed * 3.6f:F1}");
+    }
+
+    private static void Reverse(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var opposed = Input(dt, 10f, -1f);
+        model.Step(opposed);
+        Check(model.Gear > 0 && model.DriveAcceleration == 0f, "Reverse power applied before braking");
+        model.Reset();
+        float speed = 0f;
+        for (int i = 0; i < Math.Ceiling(5f / dt); i++)
+        {
+            var input = Input(dt, speed, -1f);
+            model.Step(input);
+            Invariants(model, input);
+            speed += model.DriveAcceleration * dt;
+        }
+        Check(model.Gear == -1 && speed * 3.6f < -17.9f && speed * 3.6f > -18.01f, "Reverse gear/cap wrong");
+    }
+
+    private static void Unloaded(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var input = Input(dt, 0f, 1f);
+        input.unloaded = true;
+        bool sawCut = false;
+        for (int i = 0; i < Math.Ceiling(3f / dt); i++)
+        {
+            model.Step(input);
+            Invariants(model, input);
+            sawCut |= model.IsRevLimiterActive;
+            Check(model.DriveAcceleration == 0f, "Disconnected clutch drives car");
+        }
+        Check(sawCut && model.Rpm >= 5849f && model.Rpm <= 6201f, "Unloaded limiter failed");
+        input.throttle = 0f;
+        for (int i = 0; i < Math.Ceiling(2f / dt); i++) model.Step(input);
+        Near(model.Rpm, ArcadePowertrain.IdleRpm, 0.01f, "Unloaded release does not return to idle");
+        model.Reset();
+        Check(model.Gear == 1 && model.Load == 0f && !model.IsShifting && !model.IsRevLimiterActive, "Reset retains gearbox state");
+    }
+
+    private static void TorqueActuallyDrives(float dt)
+    {
+        var strong = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var weak = new ArcadePowertrain(new ArcadePowertrain.Settings { peakTorqueNm = 5f });
+        var input = Input(dt, 2f, 1f);
+        strong.Step(input); weak.Step(input);
+        Check(weak.DriveAcceleration < strong.DriveAcceleration * 0.5f, "Engine torque is still cosmetic");
+    }
+
+    private static void InvalidRatios()
+    {
+        foreach (float[] ratios in new[] { new float[0], new[] { 1f, 2f }, new[] { 1f, 0f } })
+        {
+            bool rejected = false;
+            try { new ArcadePowertrain(new ArcadePowertrain.Settings { forwardRatios = ratios }); }
+            catch (ArgumentException) { rejected = true; }
+            Check(rejected, "Invalid ratios were silently accepted");
+        }
+    }
+}

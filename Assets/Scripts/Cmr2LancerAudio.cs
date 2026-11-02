@@ -25,9 +25,22 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float masterVolume = 0.85f;
     [SerializeField, Range(0f, 1f)] private float chatterVolume = 0.22f;
     [SerializeField, Range(0f, 1f)] private float whineVolume = 0.035f;
+    [Tooltip("World-space blend when Player Car Mix is disabled.")]
     [SerializeField, Range(0f, 1f)] private float spatialBlend = 1f;
+    [SerializeField, Range(0f, 1f)] private float idleVolume = 0.24f;
+    [Tooltip("Unloaded revs should not have the full driving-load roar.")]
+    [SerializeField, Range(0f, 1f)] private float unloadedVolume = 0.65f;
     [Tooltip("Loop-boundary overlap in milliseconds. Original WAVs are unchanged.")]
     [SerializeField, Range(0f, 10f)] private float loopCrossfadeMs = 3f;
+
+    [Header("Player-car presence")]
+    [Tooltip("Keep the player's engine close and dry instead of treating it as a distant world car. Disable for NPC cars.")]
+    [SerializeField] private bool playerCarMix = true;
+    [Tooltip("Centred, unattenuated share of the player-car sound. The remainder follows the car's 3D emitter.")]
+    [SerializeField, Range(0f, 1f)] private float playerDirectMix = 0.65f;
+    [Tooltip("The chase camera can move within this radius without making the engine fade into the distance.")]
+    [SerializeField, Min(1f)] private float playerFullVolumeRadius = 12f;
+    [SerializeField] private Vector3 engineEmitterOffset = new Vector3(0f, 0.35f, 0.45f);
 
     [Header("Recording pitch calibration (not blend thresholds)")]
     [Tooltip("Native recording RPM, low / mid / high. Low and mid were recorded at nearly the same pitch.")]
@@ -46,11 +59,17 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
     private ArcadeCarController car;
     private AudioSource whineSource;
     private AudioSource chatterSource;
-    private float lastLoad;
+    private float lastDemand;
     private float chatterCooldown;
     private int resetRevision;
     private bool started;
     private bool paused;
+    private bool spatialMixInitialized;
+    private bool appliedPlayerMix;
+    private float appliedDirectMix;
+    private float appliedWorldBlend;
+    private float appliedRadius;
+    private Vector3 appliedEmitterOffset;
 
     public float Rpm => car == null ? ArcadeCarController.IdleEngineRpm : car.EngineRpm;
     public int Gear => car == null ? 1 : car.Gear;
@@ -66,6 +85,7 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
             engine[i] = CreateSource("Engine " + i, clips[i], true);
         whineSource = CreateSource("Transmission", whine, true);
         chatterSource = CreateSource("Throttle-release chatter", null, false);
+        ApplySpatialMix();
     }
 
     private AudioSource CreateSource(string label, AudioClip clip, bool loop)
@@ -77,15 +97,43 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
         source.loop = loop;
         source.clip = loop ? PrepareLoop(clip) : clip;
         source.volume = 0f;
-        source.spatialBlend = spatialBlend;
         source.dopplerLevel = 0f;
         source.rolloffMode = AudioRolloffMode.Logarithmic;
-        source.minDistance = 5f;
         source.maxDistance = 80f;
-        source.priority = loop ? 64 : 80;
         source.reverbZoneMix = 0f;
+        source.bypassReverbZones = true;
+        source.spatialize = false;
+        source.spread = 0f;
+        source.panStereo = 0f;
         sources.Add(source);
         return source;
+    }
+
+    private void ApplySpatialMix()
+    {
+        if (spatialMixInitialized && appliedPlayerMix == playerCarMix && appliedDirectMix == playerDirectMix
+            && appliedWorldBlend == spatialBlend && appliedRadius == playerFullVolumeRadius && appliedEmitterOffset == engineEmitterOffset)
+            return;
+
+        foreach (AudioSource source in sources)
+        {
+            // A close, centred direct component keeps the player's motor attached
+            // to the on-screen car while camera lag/orbit affects only the 3D share.
+            source.spatialBlend = playerCarMix ? 1f - playerDirectMix : spatialBlend;
+            source.minDistance = playerCarMix ? Mathf.Max(1f, playerFullVolumeRadius) : 5f;
+            source.priority = playerCarMix ? 32 : 64;
+            source.bypassListenerEffects = playerCarMix;
+        }
+        foreach (AudioSource source in engine)
+            source.transform.localPosition = engineEmitterOffset;
+        chatterSource.transform.localPosition = engineEmitterOffset;
+        whineSource.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+        appliedPlayerMix = playerCarMix;
+        appliedDirectMix = playerDirectMix;
+        appliedWorldBlend = spatialBlend;
+        appliedRadius = playerFullVolumeRadius;
+        appliedEmitterOffset = engineEmitterOffset;
+        spatialMixInitialized = true;
     }
 
     private AudioClip PrepareLoop(AudioClip original)
@@ -129,6 +177,7 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
 
     private void StartEngine()
     {
+        ApplySpatialMix();
         ResetSoundState();
         double startTime = AudioSettings.dspTime + 0.05;
         foreach (AudioSource source in sources)
@@ -139,7 +188,7 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
 
     private void ResetSoundState()
     {
-        Boost = lastLoad = chatterCooldown = 0f;
+        Boost = lastDemand = chatterCooldown = 0f;
         resetRevision = car.ResetRevision;
         foreach (AudioSource source in sources)
             source.volume = 0f;
@@ -156,6 +205,7 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
         }
         if (!started)
             StartEngine();
+        ApplySpatialMix();
         bool shouldPause = Time.timeScale == 0f;
         if (shouldPause != paused)
         {
@@ -175,6 +225,7 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
         if (car.ResetRevision != resetRevision)
             ResetSoundState();
         float load = car.EngineLoad;
+        float demand = car.IsBraking ? 0f : Mathf.Abs(car.DriveInput);
         float speed = Mathf.Abs(car.ForwardSpeedKmh);
         bool reverse = car.ForwardSpeedKmh < -0.5f;
         float limit = reverse ? car.ReverseSpeedKmh : car.TopSpeedKmh;
@@ -183,17 +234,17 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
         // Release once, and only after the moving car has built boost. No random,
         // periodic, idle, or fictitious gear-shift flutter.
         chatterCooldown = Mathf.Max(0f, chatterCooldown - dt);
-        if (lastLoad > 0.4f && load < 0.1f && Boost > 0.2f && speed > 5f && chatterCooldown <= 0f && chatter != null)
+        if (!car.IsEngineUnloaded && !car.IsShifting && lastDemand > 0.4f && demand < 0.1f && Boost > 0.2f && speed > 5f && chatterCooldown <= 0f && chatter != null)
         {
             chatterSource.volume = masterVolume * chatterVolume;
             chatterSource.PlayOneShot(chatter, Boost);
             chatterCooldown = Mathf.Max(0.7f, chatter.length * 0.5f);
         }
         float targetBoost = load * Mathf.InverseLerp(2600f, 5500f, Rpm)
-            * Mathf.InverseLerp(3f, 12f, speed) * car.GroundedFraction;
+            * Mathf.InverseLerp(3f, 12f, speed) * car.GroundedFraction * (car.IsEngineUnloaded ? 0f : 1f);
         Boost = Mathf.MoveTowards(Boost, targetBoost, dt * (targetBoost > Boost ? 2.5f : 5f));
-        lastLoad = load;
-        if (speed < 1f && load < 0.1f)
+        lastDemand = demand;
+        if (car.IsEngineUnloaded || (speed < 1f && load < 0.1f))
             chatterSource.Stop();
 
         // Timbre selection is independent from pitch calibration. Adjacent clips
@@ -205,7 +256,11 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
         bandWeights[2] = Mathf.Sqrt(midToHigh);
         Vector3 sampleRpm = useRearBank ? rearSampleRpm : frontSampleRpm;
         float[] gain = useRearBank ? RearGain : FrontGain;
-        float amplitude = Mathf.Lerp(0.30f, 0.95f, load);
+        float moving = Mathf.InverseLerp(0.5f, 5f, speed);
+        float offThrottleVolume = Mathf.Lerp(idleVolume, 0.30f, moving);
+        float amplitude = Mathf.Lerp(offThrottleVolume, 0.95f, load);
+        if (car.IsEngineUnloaded && (load > 0.01f || Rpm > ArcadeCarController.IdleEngineRpm + 100f))
+            amplitude *= unloadedVolume;
         for (int i = 0; i < engine.Length; i++)
             SetVoice(engine[i], amplitude * bandWeights[i] * gain[i], Rpm / Mathf.Max(500f, sampleRpm[i]), dt);
 
@@ -215,9 +270,11 @@ public sealed class Cmr2LancerAudio : MonoBehaviour
 
     private void SetVoice(AudioSource source, float volume, float pitch, float dt)
     {
-        source.volume = Mathf.Lerp(source.volume, Mathf.Clamp01(volume * masterVolume), 1f - Mathf.Exp(-25f * dt));
-        // The low engine recording is ~4200 RPM, so 1000 RPM idle needs ~0.24x,
-        // not the old 0.5x minimum which forced it to sound like ~2100 RPM.
+        float targetVolume = Mathf.Clamp01(volume * masterVolume);
+        float response = targetVolume > source.volume ? 55f : 25f;
+        source.volume = Mathf.Lerp(source.volume, targetVolume, 1f - Mathf.Exp(-response * dt));
+        // Calibrate all loops against the same engine RPM; do not clamp each
+        // recording to a different apparent idle speed.
         source.pitch = Mathf.Clamp(pitch, 0.15f, 3f);
     }
 

@@ -16,8 +16,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     [Tooltip("Forward speed in km/h. Tuned for the compact car and playable corner sizes.")]
     [SerializeField, Min(1f)] private float topSpeed = 90f;
     [SerializeField, Min(1f)] private float reverseSpeed = 18f;
-    [Tooltip("Acceleration in m/s², independent of gears, wheel RPM and suspension load.")]
-    [SerializeField, Min(0.1f)] private float acceleration = 8f;
+    [Tooltip("Maximum powered acceleration in m/s². Gear shifts can briefly reduce it, never boost it.")]
+    [SerializeField, Min(0.1f)] private float acceleration = 3.2f;
     [SerializeField, Min(0.1f)] private float brakingDeceleration = 16f;
     [SerializeField, Min(0f)] private float coastingDeceleration = 1.5f;
     [SerializeField, Min(0.1f)] private float throttleResponse = 10f;
@@ -47,6 +47,9 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField, Min(0f)] private float antiRollForce = 3800f;
     [SerializeField, Min(0f)] private float downforce = 2.2f;
     [SerializeField] private LayerMask groundLayers = ~0;
+
+    [Header("Wheel-coupled drivetrain")]
+    [SerializeField] private ArcadePowertrain.Settings drivetrain = new ArcadePowertrain.Settings();
 
     [Header("Camera")]
     [Tooltip("Automatically makes the scene's Main Camera follow this car.")]
@@ -79,19 +82,33 @@ public sealed class ArcadeCarController : MonoBehaviour
     private float grip = 1f;
     private float wheelbase;
     private float trackWidth;
+    private float drivenWheelRadius;
+    private ArcadePowertrain powertrain;
     private Vector3 previousVelocity;
     private Quaternion bodyRestRotation;
     private Quaternion bodyLeanRotation = Quaternion.identity;
 
     public float SpeedKmh => body == null ? 0f : body.linearVelocity.magnitude * 3.6f;
     public Rigidbody Body => body;
-    public const float IdleEngineRpm = 1000f;
-    public const float MaxEngineRpm = 6500f;
-    public int Gear { get; private set; } = 1;
-    public float EngineRpm { get; private set; } = IdleEngineRpm;
+    // The supplied continuous loops are high-RPM recordings. A rally-style fast
+    // idle avoids stretching them down to an unnatural quarter-speed rumble.
+    public const float IdleEngineRpm = ArcadePowertrain.IdleRpm;
+    public const float MaxEngineRpm = ArcadePowertrain.RedlineRpm;
+    public int Gear => powertrain == null ? 1 : powertrain.Gear;
+    public float EngineRpm => powertrain == null ? IdleEngineRpm : powertrain.Rpm;
     public float ForwardSpeedKmh { get; private set; }
-    public float EngineLoad { get; private set; }
+    public float EngineLoad => powertrain == null ? 0f : powertrain.Load;
     public bool IsBraking { get; private set; }
+    public bool IsEngineUnloaded => powertrain != null && powertrain.IsUnloaded;
+    public bool IsRevLimiterActive => powertrain != null && powertrain.IsRevLimiterActive;
+    public bool IsShifting => powertrain != null && powertrain.IsShifting;
+    public bool IsClutchSlipping => powertrain != null && powertrain.ClutchSlipping;
+    public float WheelRpm => powertrain == null ? 0f : powertrain.WheelRpm;
+    public float CoupledEngineRpm => powertrain == null ? 0f : powertrain.CoupledRpm;
+    public float OverallGearRatio => powertrain == null ? 0f : powertrain.GearRatio * powertrain.FinalDrive;
+    public float DriveAcceleration => powertrain == null ? 0f : powertrain.DriveAcceleration;
+    public float EngineTorqueNm => powertrain == null ? 0f : powertrain.EngineTorqueNm;
+    public float DrivenWheelRadius => drivenWheelRadius;
     public float SlipAngle { get; private set; }
     public float SteeringInput => steering;
     public float ThrottleInput => smoothThrottle;
@@ -139,6 +156,16 @@ public sealed class ArcadeCarController : MonoBehaviour
         wheels[3] = CreateWheel(rearRight);
         wheelbase = Mathf.Abs(wheels[0].localMount.z - wheels[2].localMount.z) * transform.lossyScale.z;
         trackWidth = Mathf.Abs(wheels[0].localMount.x - wheels[1].localMount.x) * transform.lossyScale.x;
+        drivenWheelRadius = (wheels[2].radius + wheels[3].radius) * 0.5f;
+        try
+        {
+            powertrain = new ArcadePowertrain(drivetrain);
+        }
+        catch (System.ArgumentException error)
+        {
+            Debug.LogError("Invalid drivetrain: " + error.Message, this);
+            enabled = false;
+        }
     }
 
     private void Start()
@@ -260,19 +287,18 @@ public sealed class ArcadeCarController : MonoBehaviour
             (Mathf.Abs(steering) < 0.01f ? steeringReturnSpeed : steeringResponse) * dt);
         grip = Mathf.MoveTowards(grip, handbrake ? 0f : 1f, dt / (handbrake ? 0.12f : gripRecoveryTime));
 
+        UpdatePowertrain(dt, groundNormal, surfaceVelocity);
+
         if (grounded > 0)
         {
             ApplyDriving(groundNormal, surfaceVelocity, grounded, dt);
             float aeroLoad = Mathf.Min(downforce * body.linearVelocity.sqrMagnitude, body.mass * Physics.gravity.magnitude * 0.5f);
             body.AddForce(-groundNormal * (aeroLoad * GroundedFraction));
         }
-        else
-            smoothThrottle = Mathf.MoveTowards(smoothThrottle, throttle, throttleResponse * dt);
 
         ApplyAntiRoll(wheels[0], wheels[1]);
         ApplyAntiRoll(wheels[2], wheels[3]);
         UpdateWheelSpin(dt);
-        UpdateEngineFeedback(dt, groundNormal, surfaceVelocity);
     }
 
     private void UpdateSuspension(Wheel wheel)
@@ -319,24 +345,14 @@ public sealed class ArcadeCarController : MonoBehaviour
         float forwardSpeed = Vector3.Dot(velocity, forward);
         float lateralSpeed = Vector3.Dot(velocity, right);
         float support = Mathf.Clamp01(grounded * 0.5f);
-        bool braking = throttle * forwardSpeed < -0.5f;
-        if (braking || throttle * smoothThrottle < 0f)
-            smoothThrottle = 0f;
-        smoothThrottle = Mathf.MoveTowards(smoothThrottle, braking ? 0f : throttle, throttleResponse * dt);
 
         float gravityAlongRoad = Vector3.Dot(Physics.gravity, forward);
         float driveAcceleration;
-        if (braking)
+        if (IsBraking)
             driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad,
                 -brakingDeceleration * Mathf.Abs(throttle), brakingDeceleration * Mathf.Abs(throttle));
         else if (Mathf.Abs(throttle) > 0.01f)
-        {
-            float limit = (smoothThrottle >= 0f ? topSpeed : reverseSpeed) / 3.6f;
-            float direction = Mathf.Sign(smoothThrottle);
-            // Constant acceleration from launch; only soften the final 8% near the cap.
-            float speedHeadroom = Mathf.Clamp01((limit - forwardSpeed * direction) / (limit * 0.08f));
-            driveAcceleration = smoothThrottle * acceleration * speedHeadroom;
-        }
+            driveAcceleration = powertrain.DriveAcceleration;
         else
             driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad, -coastingDeceleration, coastingDeceleration);
 
@@ -393,25 +409,28 @@ public sealed class ArcadeCarController : MonoBehaviour
         }
     }
 
-    private void UpdateEngineFeedback(float dt, Vector3 groundNormal, Vector3 surfaceVelocity)
+    private void UpdatePowertrain(float dt, Vector3 groundNormal, Vector3 surfaceVelocity)
     {
-        // One source of engine state for the car, instruments and audio. The
-        // arcade drivetrain has no physical gears, so do not invent RPM drops.
         Vector3 normal = GroundedFraction > 0f ? groundNormal : Vector3.up;
         Vector3 forward = Vector3.ProjectOnPlane(transform.forward, normal).normalized;
-        ForwardSpeedKmh = Vector3.Dot(body.linearVelocity - surfaceVelocity, forward) * 3.6f;
-        IsBraking = throttle * (ForwardSpeedKmh / 3.6f) < -0.5f;
-        EngineLoad = IsBraking || Mathf.Abs(throttle) < 0.01f ? 0f : Mathf.Abs(smoothThrottle);
-        bool reverse = ForwardSpeedKmh < -0.5f || (Mathf.Abs(ForwardSpeedKmh) < 0.5f && throttle < 0f);
-        float limit = reverse ? reverseSpeed : topSpeed;
-        // Suspension settling must not modulate the idle with tiny road-speed jitter.
-        float engineSpeed = Mathf.Abs(ForwardSpeedKmh) < 0.2f ? 0f : Mathf.Abs(ForwardSpeedKmh);
-        float speedFraction = Mathf.Clamp01(engineSpeed / Mathf.Max(1f, limit));
-        float targetRpm = Mathf.Lerp(IdleEngineRpm, MaxEngineRpm, speedFraction);
-        if ((GroundedFraction == 0f || handbrake) && EngineLoad > 0f)
-            targetRpm = Mathf.Max(targetRpm, Mathf.Lerp(IdleEngineRpm, MaxEngineRpm, EngineLoad));
-        Gear = 1;
-        EngineRpm = Mathf.Lerp(EngineRpm, targetRpm, 1f - Mathf.Exp(-18f * dt));
+        float forwardSpeed = Vector3.Dot(body.linearVelocity - surfaceVelocity, forward);
+        ForwardSpeedKmh = forwardSpeed * 3.6f;
+        IsBraking = throttle * forwardSpeed < -0.5f;
+        if (IsBraking || throttle * smoothThrottle < 0f)
+            smoothThrottle = 0f;
+        smoothThrottle = Mathf.MoveTowards(smoothThrottle, IsBraking ? 0f : throttle, throttleResponse * dt);
+        powertrain.Step(new ArcadePowertrain.Input
+        {
+            deltaTime = dt,
+            forwardSpeedMps = forwardSpeed,
+            throttle = IsBraking || Mathf.Abs(throttle) < 0.01f ? 0f : smoothThrottle,
+            wheelRadius = drivenWheelRadius,
+            mass = body.mass,
+            accelerationLimit = acceleration,
+            topSpeedKmh = topSpeed,
+            reverseSpeedKmh = reverseSpeed,
+            unloaded = GroundedFraction == 0f || handbrake
+        });
     }
 
     private float GetAckermannAngle(float angle, bool left)
@@ -459,6 +478,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         throttle = steering = currentSteering = 0f;
         smoothThrottle = 0f;
         handbrake = false;
+        powertrain?.Reset();
     }
 
     public void ResetCar()
@@ -475,9 +495,8 @@ public sealed class ArcadeCarController : MonoBehaviour
         throttle = steering = smoothThrottle = 0f;
         handbrake = false;
         grip = 1f;
-        Gear = 1;
-        EngineRpm = IdleEngineRpm;
-        ForwardSpeedKmh = EngineLoad = 0f;
+        powertrain?.Reset();
+        ForwardSpeedKmh = 0f;
         IsBraking = false;
         SlipAngle = GroundedFraction = 0f;
         previousVelocity = LocalAcceleration = Vector3.zero;

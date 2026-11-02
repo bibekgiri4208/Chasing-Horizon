@@ -52,6 +52,9 @@
 ExportedObj/
 .consulo/
 *.csproj
+!Tests/Powertrain/Powertrain.Checks.csproj
+/Tests/Powertrain/bin/
+/Tests/Powertrain/obj/
 *.unityproj
 *.sln
 *.slnx

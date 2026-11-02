@@ -1,0 +1,223 @@
+using System;
+
+// Pure drivetrain state. The controller applies DriveAcceleration; audio reads
+// Rpm and Load from this SAME step. No time/speed-to-pitch curve lives in audio.
+public sealed class ArcadePowertrain
+{
+    public const float IdleRpm = 1800f;
+    public const float RedlineRpm = 6500f;
+
+    [Serializable]
+    public sealed class Settings
+    {
+        public float[] forwardRatios = { 4.5f, 2.5f, 1.6f, 1.15f, 0.9f };
+        public float peakTorqueNm = 160f;
+        public float efficiency = 0.9f;
+        public float upshiftRpm = 6200f;
+        public float downshiftRpm = 2600f;
+        public float shiftDuration = 0.16f;
+        public float minimumShiftTorque = 0.25f;
+        public float launchSlipRpm = 600f;
+        public float freeRevRiseRate = 6500f;
+        public float freeRevFallRate = 4500f;
+        public float freeRevLimit = 6200f;
+        public float freeRevLimiterDrop = 350f;
+    }
+
+    public struct Input
+    {
+        public float deltaTime;
+        public float forwardSpeedMps;
+        public float throttle;
+        public float wheelRadius;
+        public float mass;
+        public float accelerationLimit;
+        public float topSpeedKmh;
+        public float reverseSpeedKmh;
+        public bool unloaded;
+    }
+
+    private readonly Settings settings;
+    private float shiftElapsed;
+    private float shiftStartRpm;
+    private float shiftCooldown;
+    private bool initialized;
+
+    public int Gear { get; private set; } = 1;
+    public float Rpm { get; private set; } = IdleRpm;
+    public float Load { get; private set; }
+    public float WheelRpm { get; private set; }
+    public float GearRatio { get; private set; }
+    public float FinalDrive { get; private set; }
+    public float CoupledRpm { get; private set; }
+    public float DriveAcceleration { get; private set; }
+    public float EngineTorqueNm { get; private set; }
+    public float ShiftTorque { get; private set; } = 1f;
+    public bool IsShifting { get; private set; }
+    public bool ClutchSlipping { get; private set; }
+    public bool IsUnloaded { get; private set; }
+    public bool IsRevLimiterActive { get; private set; }
+
+    public ArcadePowertrain(Settings settings)
+    {
+        this.settings = settings ?? new Settings();
+        ValidateRatios(this.settings.forwardRatios);
+    }
+
+    public void Step(Input input)
+    {
+        float dt = Clamp(input.deltaTime, 0f, 0.1f);
+        float radius = Math.Max(0.05f, input.wheelRadius);
+        float topSpeed = Math.Max(1f, input.topSpeedKmh) / 3.6f;
+        float reverseSpeed = Math.Max(1f, input.reverseSpeedKmh) / 3.6f;
+        float demand = Clamp(Math.Abs(input.throttle), 0f, 1f);
+        if (input.throttle * input.forwardSpeedMps < -0.5f)
+            demand = 0f; // Opposite pedal is a brake request, never reverse power at speed.
+        float speed = Math.Abs(input.forwardSpeedMps);
+        WheelRpm = speed / (2f * (float)Math.PI * radius) * 60f;
+        // Calibrate the final drive against the measured tire radius and speed
+        // cap, then use actual ratios throughout the whole rev range.
+        float lastRatio = settings.forwardRatios[settings.forwardRatios.Length - 1];
+        FinalDrive = RedlineRpm * 2f * (float)Math.PI * radius / (60f * topSpeed * lastRatio);
+        bool reverse = input.forwardSpeedMps < -0.5f || (speed < 0.5f && input.throttle < 0f);
+        IsUnloaded = input.unloaded;
+        DriveAcceleration = EngineTorqueNm = 0f;
+        shiftCooldown = Math.Max(0f, shiftCooldown - dt);
+
+        if (!initialized)
+        {
+            Gear = reverse ? -1 : 1;
+            while (Gear > 0 && Gear < settings.forwardRatios.Length
+                && WheelRpm * settings.forwardRatios[Gear - 1] * FinalDrive > settings.upshiftRpm)
+                Gear++;
+            initialized = true;
+        }
+
+        if (reverse != (Gear < 0))
+        {
+            Gear = reverse ? -1 : 1;
+            IsShifting = false;
+            shiftCooldown = 0.2f;
+        }
+        GearRatio = Gear < 0
+            ? RedlineRpm * 2f * (float)Math.PI * radius / (60f * reverseSpeed * FinalDrive)
+            : settings.forwardRatios[Gear - 1];
+        CoupledRpm = WheelRpm * GearRatio * FinalDrive;
+
+        if (IsUnloaded)
+        {
+            IsShifting = false;
+            ShiftTorque = 0f;
+            ClutchSlipping = true;
+            UpdateUnloaded(dt, demand);
+            return;
+        }
+        IsRevLimiterActive = false;
+
+        if (!IsShifting && shiftCooldown <= 0f && Gear > 0)
+        {
+            int nextGear = Gear;
+            if (Gear < settings.forwardRatios.Length && CoupledRpm >= settings.upshiftRpm)
+                nextGear++;
+            else if (Gear > 1 && CoupledRpm < settings.downshiftRpm)
+            {
+                float lowerRpm = WheelRpm * settings.forwardRatios[Gear - 2] * FinalDrive;
+                if (lowerRpm < settings.upshiftRpm * 0.95f)
+                    nextGear--;
+            }
+            if (nextGear != Gear)
+                BeginShift(nextGear);
+        }
+
+        GearRatio = Gear < 0 ? GearRatio : settings.forwardRatios[Gear - 1];
+        CoupledRpm = WheelRpm * GearRatio * FinalDrive;
+        float launchRpm = IdleRpm + demand * Math.Max(0f, settings.launchSlipRpm);
+        float targetRpm = Clamp(Math.Max(launchRpm, CoupledRpm), IdleRpm, RedlineRpm);
+        ClutchSlipping = CoupledRpm < launchRpm || CoupledRpm > RedlineRpm;
+        ShiftTorque = 1f;
+        if (IsShifting)
+        {
+            shiftElapsed += dt;
+            float progress = Clamp(shiftElapsed / Math.Max(0.05f, settings.shiftDuration), 0f, 1f);
+            float blend = progress * progress * (3f - 2f * progress);
+            Rpm = Lerp(shiftStartRpm, targetRpm, blend);
+            ShiftTorque = Lerp(1f, Clamp(settings.minimumShiftTorque, 0f, 1f), (float)Math.Sin(progress * Math.PI));
+            ClutchSlipping = true;
+            if (progress >= 1f)
+            {
+                IsShifting = false;
+                ShiftTorque = 1f;
+                ClutchSlipping = CoupledRpm < launchRpm || CoupledRpm > RedlineRpm;
+                Rpm = targetRpm;
+            }
+        }
+        else if (ClutchSlipping)
+            Rpm = MoveTowards(Rpm, targetRpm, settings.freeRevFallRate * dt);
+        else
+            Rpm = targetRpm; // Locked clutch: exact wheel RPM x gear x final drive.
+
+        float ratio = GearRatio * FinalDrive;
+        float mass = Math.Max(1f, input.mass);
+        float efficiency = Clamp(settings.efficiency, 0.1f, 1f);
+        float limit = Math.Max(0f, input.accelerationLimit);
+        float availableForce = Math.Max(0f, settings.peakTorqueNm) * demand * ratio * efficiency / radius;
+        float requestedForce = Math.Min(availableForce, mass * limit * demand);
+        float speedCap = Gear < 0 ? reverseSpeed : topSpeed;
+        float headroom = Clamp((speedCap - speed) / (speedCap * 0.08f), 0f, 1f);
+        float wheelForce = requestedForce * ShiftTorque * headroom;
+        DriveAcceleration = (Gear < 0 ? -1f : 1f) * wheelForce / mass;
+        EngineTorqueNm = wheelForce * radius / (ratio * efficiency);
+        Load = limit > 0f ? Clamp(Math.Abs(DriveAcceleration) / limit, 0f, 1f) : 0f;
+    }
+
+    private void BeginShift(int nextGear)
+    {
+        shiftStartRpm = Rpm;
+        shiftElapsed = 0f;
+        shiftCooldown = Math.Max(0.05f, settings.shiftDuration) + 0.2f;
+        Gear = nextGear;
+        IsShifting = true;
+    }
+
+    private void UpdateUnloaded(float dt, float demand)
+    {
+        float ceiling = Clamp(settings.freeRevLimit, IdleRpm + 1000f, RedlineRpm);
+        float recovery = Math.Max(IdleRpm, ceiling - settings.freeRevLimiterDrop);
+        if (demand < 0.95f)
+            IsRevLimiterActive = false;
+        else if (Rpm >= ceiling - 1f)
+            IsRevLimiterActive = true;
+        else if (Rpm <= recovery + 1f)
+            IsRevLimiterActive = false;
+        float target = IsRevLimiterActive ? recovery : Lerp(IdleRpm, ceiling, demand);
+        float rate = target > Rpm ? settings.freeRevRiseRate : settings.freeRevFallRate;
+        Rpm = MoveTowards(Rpm, target, Math.Max(0f, rate) * dt);
+        Load = IsRevLimiterActive ? 0f : demand;
+    }
+
+    public void Reset()
+    {
+        Gear = 1;
+        Rpm = IdleRpm;
+        Load = WheelRpm = CoupledRpm = DriveAcceleration = EngineTorqueNm = 0f;
+        GearRatio = settings.forwardRatios[0];
+        FinalDrive = shiftElapsed = shiftStartRpm = shiftCooldown = 0f;
+        ShiftTorque = 1f;
+        IsShifting = ClutchSlipping = IsUnloaded = IsRevLimiterActive = false;
+        initialized = false;
+    }
+
+    private static void ValidateRatios(float[] ratios)
+    {
+        if (ratios == null || ratios.Length == 0)
+            throw new ArgumentException("At least one forward gear is required.");
+        for (int i = 0; i < ratios.Length; i++)
+            if (float.IsNaN(ratios[i]) || float.IsInfinity(ratios[i]) || ratios[i] <= 0f || (i > 0 && ratios[i] >= ratios[i - 1]))
+                throw new ArgumentException("Forward ratios must be positive and strictly decreasing.");
+    }
+
+    private static float Clamp(float value, float min, float max) => Math.Max(min, Math.Min(max, value));
+    private static float Lerp(float a, float b, float t) => a + (b - a) * t;
+    private static float MoveTowards(float value, float target, float delta)
+        => value < target ? Math.Min(value + delta, target) : Math.Max(value - delta, target);
+}

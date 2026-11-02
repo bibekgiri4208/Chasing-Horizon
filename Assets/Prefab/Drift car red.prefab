@@ -650,7 +650,7 @@ MonoBehaviour:
   rearRight: {fileID: 1577955633676242698}
   topSpeed: 90
   reverseSpeed: 18
-  acceleration: 8
+  acceleration: 3.2
   brakingDeceleration: 16
   coastingDeceleration: 1.5
   throttleResponse: 10
@@ -675,6 +675,24 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 4294967295
+  drivetrain:
+    forwardRatios:
+    - 4.5
+    - 2.5
+    - 1.6
+    - 1.15
+    - 0.9
+    peakTorqueNm: 160
+    efficiency: 0.9
+    upshiftRpm: 6200
+    downshiftRpm: 2600
+    shiftDuration: 0.16
+    minimumShiftTorque: 0.25
+    launchSlipRpm: 600
+    freeRevRiseRate: 6500
+    freeRevFallRate: 4500
+    freeRevLimit: 6200
+    freeRevLimiterDrop: 350
   followWithMainCamera: 1
 --- !u!114 &7800000000000000004
 MonoBehaviour:
@@ -701,7 +719,13 @@ MonoBehaviour:
   chatterVolume: 0.22
   whineVolume: 0.035
   spatialBlend: 1
+  idleVolume: 0.24
+  unloadedVolume: 0.65
   loopCrossfadeMs: 3
+  playerCarMix: 1
+  playerDirectMix: 0.65
+  playerFullVolumeRadius: 12
+  engineEmitterOffset: {x: 0, y: 0.35, z: 0.45}
   frontSampleRpm: {x: 4200, y: 4160, z: 6120}
   rearSampleRpm: {x: 3500, y: 4210, z: 6190}
   lowToMidRpm: {x: 1800, y: 3500}
