@@ -558,6 +558,7 @@ GameObject:
   - component: {fileID: 7800000000000000004}
   - component: {fileID: 7800000000000000005}
   - component: {fileID: 7800000000000000006}
+  - component: {fileID: 7800000000000000007}
   m_Layer: 0
   m_Name: Drift car red
   m_TagString: Untagged
@@ -770,6 +771,29 @@ MonoBehaviour:
   initialSize: 0.55
   smokeTint: {r: 0.88, g: 0.89, b: 0.9, a: 0.95}
   wind: {x: 0.22, y: 0, z: 0.08}
+--- !u!114 &7800000000000000007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7813438013765902689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a43fc8d7dfd34750b2a92b1003d3c387, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CarBrakeLights
+  lenses: {fileID: 4796848739703266025}
+  brakeLights:
+  - {fileID: 5669256714858420077}
+  - {fileID: 3219472641175181389}
+  sourceGlows:
+  - {fileID: 2855787959444041946}
+  - {fileID: 1351660834171796355}
+  emissionColor: {r: 1, g: 0.008, b: 0.002, a: 1}
+  brakeEmission: 1.8
+  fadeInDuration: 0.14
+  fadeOutDuration: 0.28
 --- !u!114 &7800000000000000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -811,6 +835,105 @@ MonoBehaviour:
   rearSampleRpm: {x: 3500, y: 4210, z: 6190}
   lowToMidRpm: {x: 1800, y: 3500}
   midToHighRpm: {x: 3800, y: 5600}
+--- !u!1001 &5009965831966632208
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7472164720586362971}
+    m_Modifications:
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8558300264962838633, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+      propertyPath: m_Name
+      value: Brake Lights
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+--- !u!114 &1351660834171796355 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6288407437895078547, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+  m_PrefabInstance: {fileID: 5009965831966632208}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc4d76f733087744991913c9d19d5274, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
+--- !u!114 &2855787959444041946 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7072680451664042442, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+  m_PrefabInstance: {fileID: 5009965831966632208}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc4d76f733087744991913c9d19d5274, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
+--- !u!108 &3219472641175181389 stripped
+Light:
+  m_CorrespondingSourceObject: {fileID: 7578190578276561245, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+  m_PrefabInstance: {fileID: 5009965831966632208}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &4796848739703266025 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 510927534712173561, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+  m_PrefabInstance: {fileID: 5009965831966632208}
+  m_PrefabAsset: {fileID: 0}
+--- !u!108 &5669256714858420077 stripped
+Light:
+  m_CorrespondingSourceObject: {fileID: 804956382432689789, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+  m_PrefabInstance: {fileID: 5009965831966632208}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8942295327678527439 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4152199394971541215, guid: 6887a20bdac999b40adca8819aebc729, type: 3}
+  m_PrefabInstance: {fileID: 5009965831966632208}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &8268243805083116009
 GameObject:
   m_ObjectHideFlags: 0
@@ -931,7 +1054,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 8942295327678527439}
   m_Father: {fileID: 699163155041732363}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5489256997032222681

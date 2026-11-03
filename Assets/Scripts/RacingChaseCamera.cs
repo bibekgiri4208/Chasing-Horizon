@@ -85,9 +85,14 @@ public sealed class RacingChaseCamera : MonoBehaviour
     {
         view = GetComponent<Camera>();
         view.nearClipPlane = 0.1f;
+        // Preserve Unity's SRP lamp-source glows and HDR particle highlights.
+        // Nearby brake-light illumination comes from the prefab's Unity Lights.
+        view.allowHDR = true;
+        var cameraData = view.GetUniversalAdditionalCameraData();
+        cameraData.renderPostProcessing = true;
         // Tire smoke uses scene depth to soften intersections with the road/car,
         // including on pipeline quality levels that disable depth by default.
-        view.GetUniversalAdditionalCameraData().requiresDepthTexture = true;
+        cameraData.requiresDepthTexture = true;
     }
 
     private void OnEnable()
