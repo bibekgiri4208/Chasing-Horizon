@@ -138,6 +138,33 @@ Check launch/lift, braking, left/right corners, reversing and jump/landing from
 the chase camera. Confirm the shell does not visibly clip the wheel arches;
 limits are tuning bounds, not a guarantee for differently scaled car models.
 
+## Drift tyre marks
+
+Both playable car prefabs include **Tire Skid Marks**. Sliding above 12 km/h
+leaves two soft-edged rubber trails at the rear suspension contact points.
+Slip is measured at each tyre, not inferred from pressing a steering key.
+The handbrake can also leave marks while the rear tyres slide locked in a
+straight line. Ordinary gripping turns and stationary revving do not emit marks.
+
+Marks stay on the road rather than following the car. They break at jumps,
+surface changes, sharp discontinuities, reset/teleport and loss of grip contact;
+they do not bridge through the air or back to the spawn. By default, terrain and
+surfaces attached to Rigidbodies are excluded. **Markable Layers** filters other
+surfaces. Mark width comes from the actual wheel mesh, preserving Tofu86's camber.
+
+Trails last **35 seconds**, fading over the final **8 seconds**. Soft edges,
+subtle tread grooves and distance filtering keep them from looking like solid
+black ribbons. They darken the existing road/paint lighting, cast no shadows and
+have no colliders. The effect does not change grip, suspension or driving forces.
+One world-space mesh per car uses a bounded **4096-segment ring**, not a growing
+collection of GameObjects. Disabling emission lets old marks finish fading;
+destroying the car or unloading the scene releases its generated mesh.
+
+Adjust detection thresholds, width, lifetime and segment budget on **Tire Skid
+Marks** in the car prefab; edit tint/opacity in `Assets/Effects/Tire Marks.mat`.
+Restart Play after changing buffer/lifetime settings. This effect adds rubber
+marks only, not tyre smoke.
+
 ## Handling checks
 
 After changing tuning, check these on a wide, flat collidable surface:

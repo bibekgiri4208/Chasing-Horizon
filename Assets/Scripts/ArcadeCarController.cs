@@ -75,6 +75,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         public Vector3 centerOffset;
         public Vector3 localMount;
         public float radius;
+        public float width;
         public float suspensionLength;
         public float suspensionForce;
         public float spinAngle;
@@ -136,6 +137,42 @@ public sealed class ArcadeCarController : MonoBehaviour
     public int ResetRevision { get; private set; }
     public Vector3 LocalAcceleration { get; private set; }
     public float GroundedFraction { get; private set; }
+
+    // Read-only suspension telemetry for visuals; effects never run their own
+    // wheel raycasts or change the controller's grip/driving forces.
+    public readonly struct WheelContact
+    {
+        public readonly Vector3 point, normal, velocity;
+        public readonly float width, load;
+        public readonly Collider surface;
+
+        public WheelContact(Vector3 point, Vector3 normal, Vector3 velocity, float width, float load, Collider surface)
+        {
+            this.point = point;
+            this.normal = normal;
+            this.velocity = velocity;
+            this.width = width;
+            this.load = load;
+            this.surface = surface;
+        }
+    }
+
+    // Indices: front left/right = 0/1, rear left/right = 2/3.
+    public bool TryGetWheelContact(int index, out WheelContact contact)
+    {
+        contact = default;
+        if (body == null || index < 0 || index >= wheels.Length)
+            return false;
+        Wheel wheel = wheels[index];
+        if (wheel == null || !wheel.grounded || wheel.hit.collider == null)
+            return false;
+        Vector3 velocity = body.GetPointVelocity(wheel.hit.point);
+        if (wheel.hit.rigidbody != null)
+            velocity -= wheel.hit.rigidbody.GetPointVelocity(wheel.hit.point);
+        contact = new WheelContact(wheel.hit.point, wheel.hit.normal,
+            Vector3.ProjectOnPlane(velocity, wheel.hit.normal), wheel.width, wheel.suspensionForce, wheel.hit.collider);
+        return true;
+    }
 
     private void Awake()
     {
@@ -218,6 +255,8 @@ public sealed class ArcadeCarController : MonoBehaviour
             centerOffset = Quaternion.Inverse(visual.rotation) * (transform.TransformPoint(bounds.center) - visual.position),
             localMount = bounds.center + Vector3.up * suspensionTravel * 0.5f,
             radius = Mathf.Max(0.05f, Mathf.Max(bounds.extents.y, bounds.extents.z)) * transform.lossyScale.y,
+            width = Mathf.Max(0.04f, Mathf.Min(size.x, Mathf.Min(size.y, size.z))
+                * visual.TransformVector(localSpinAxis).magnitude),
             suspensionLength = suspensionTravel
         };
     }
