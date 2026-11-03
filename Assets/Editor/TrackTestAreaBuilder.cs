@@ -397,31 +397,63 @@ public static class TrackTestAreaBuilder
         return material;
     }
 
-    private static void AddAsphaltGrain()
+    [MenuItem("Tools/Chasing Horizon/Refresh Asphalt Finish Only")]
+    public static void RefreshAsphaltFinish()
+    {
+        asphalt = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Test Asphalt.mat");
+        if (asphalt == null) throw new InvalidOperationException("Build the test ground before refreshing its asphalt.");
+        AddAsphaltGrain(true);
+        EditorUtility.SetDirty(asphalt);
+        AssetDatabase.SaveAssets();
+        Debug.Log("Asphalt finish refreshed; ground geometry, scene and car unchanged.");
+    }
+
+    private static void AddAsphaltGrain(bool refreshTexture = false)
     {
         string path = Folder + "/Asphalt Grain.png";
-        if (!File.Exists(path))
+        if (refreshTexture || !File.Exists(path))
         {
-            var texture = new Texture2D(128, 128, TextureFormat.RGB24, false);
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGB24, false);
             var random = new System.Random(2407);
-            var pixels = new Color[128 * 128];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                float grain = 0.82f + (float)random.NextDouble() * 0.18f;
-                pixels[i] = new Color(grain, grain, grain);
-            }
+            var noise = new float[size * size];
+            for (int i = 0; i < noise.Length; i++)
+                noise[i] = 0.86f + (float)random.NextDouble() * 0.1f;
+            var pixels = new Color[noise.Length];
+            // Preserve the old mean brightness (0.91), but suppress single-texel
+            // salt-and-pepper contrast before mip generation. Wrap the filter so
+            // the generated surface remains seamless when tiled over the road.
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float grain = 0f;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                            grain += noise[((y + dy + size) % size) * size + (x + dx + size) % size]
+                                * (dx == 0 ? 2f : 1f) * (dy == 0 ? 2f : 1f);
+                    grain /= 16f;
+                    pixels[y * size + x] = new Color(grain, grain, grain);
+                }
             texture.SetPixels(pixels);
             texture.Apply();
             File.WriteAllBytes(path, texture.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(texture);
             AssetDatabase.ImportAsset(path);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.wrapMode = TextureWrapMode.Repeat;
-            importer.anisoLevel = 16;
-            importer.filterMode = FilterMode.Trilinear;
-            importer.SaveAndReimport();
         }
-        asphalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.wrapMode = TextureWrapMode.Repeat;
+        importer.mipmapEnabled = true;
+        importer.anisoLevel = 16;
+        importer.filterMode = FilterMode.Trilinear;
+        var desktop = importer.GetPlatformTextureSettings("Standalone");
+        desktop.overridden = true;
+        desktop.format = TextureImporterFormat.RGB24;
+        desktop.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.SetPlatformTextureSettings(desktop);
+        importer.SaveAndReimport();
+        Texture2D surface = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "/Asphalt Surface Albedo.png");
+        asphalt.SetTexture("_BaseMap", surface != null ? surface : AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+        if (surface != null) asphalt.SetFloat("_Smoothness", TrackVisualQuality.AsphaltSmoothness);
     }
 
     // Batch entry point also used to verify the baked assets in a disposable project.
@@ -680,6 +712,7 @@ public static class TrackTestAreaBuilder
             mesh.SetUVs(0, uv);
             if (filtered) mesh.SetUVs(1, shapes);
             mesh.RecalculateNormals();
+            if (!filtered) mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             return mesh;
         }

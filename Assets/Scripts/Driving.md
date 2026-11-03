@@ -298,11 +298,58 @@ Make sure the Game view's **Mute Audio** button is off when listening in Unity.
 
 ## PC image quality
 
-The **PC** quality tier uses Forward+ rendering with **4x MSAA**, **1.25x render
-scale** (2400 × 1350 internally for a 1920 × 1080 output), and full-resolution
+The **PC** quality tier uses Forward+ rendering with **4x MSAA**, **1.5x render
+scale** (2880 × 1620 internally for a 1920 × 1080 output), and full-resolution
 opaque textures. The Track camera adds **High SMAA** instead of FXAA to smooth
-road markings without temporal ghost trails. Asphalt uses trilinear filtering
-and 16x anisotropy to keep shallow-angle road texture cleaner.
+road markings without temporal ghost trails. **64-bit HDR buffers** and a
+**64-step HDR colour-grading LUT** improve highlight/gradient precision. This PC
+pipeline is shared by the desktop scenes; mobile renderer settings are unchanged.
+
+Tofu86's body, rim and tyre atlases keep their **native 1080px / 720px sizes**
+instead of being resized to power-of-two dimensions. Desktop imports are
+uncompressed, mipmapped and use trilinear / **16x anisotropic filtering**, keeping
+small decals and angled surfaces cleaner without inventing higher-resolution art.
+
+The paving uses **1024 × 1024 seamless albedo, normal and metallic/smoothness
+maps**, with individual centimetre-scale aggregate chips in a darker binder,
+stronger stone-edge normals and a rougher dry finish. A separate **32-metre wear
+layer** adds broad weathering, stretched rubber scuffs and sparse broken
+tar-repair seams, instead of repeating large stains with every 4-metre aggregate
+tile. Mipmaps, trilinear and
+16x anisotropic filtering keep small stones from becoming distant white noise.
+Paving tangents are added for correct normal-map shading; mesh positions, UVs,
+triangles and collision geometry are unchanged. The old `Asphalt Grain.png` is
+retained as a fallback, not the active surface after the quality upgrade.
+**Tools → Chasing Horizon → Refresh Asphalt Surface Only** regenerates just
+these maps/material settings without opening or saving a scene. Road markings,
+geometry, lighting, sky and driving physics are not changed by this operation.
+
+PC ambient occlusion uses **stable interleaved-gradient sampling**, **12 samples**,
+full resolution and the high-quality bilateral filter. This replaces animated
+blue-noise sampling, which can look grainy without temporal accumulation. Its
+lighter 0.32 intensity / 0.25 m radius keeps contact shading around the car and
+obstacles without making road noise prominent. Distant AO fades out by 45 m.
+Output dithering is disabled on both game cameras. Film grain is already zero;
+motion blur and depth-of-field blur remain off. The painted sky is unchanged.
+Track bloom is reduced from intensity 3 to **0.2**, with a **1.1 threshold** and
+high-quality filtering: normal white paint/bodywork no longer produces a large
+glowing halo, while very bright highlights retain a little bloom.
+These changes remove noise at the source, rather than hiding it with blur or
+aggressive sharpening. The sky artwork, sun, bloom balance and car controls are
+unchanged by the broader Track quality upgrade.
+
+Track uses balanced **trilight ambient fill** so unlit sides are not completely
+flat/black, plus a **512px HDR environment reflection** covering the facility.
+The cubemap captures only static scenery, not a frozen image of the player car.
+It is baked once and referenced in **Custom** mode on **Track Environment
+Reflection**; no six-camera reflection rendering runs during Play. Car paint
+and alloy-rim smoothness are tuned to use this environment lighting.
+
+**Tools → Chasing Horizon → Upgrade Track Visual Quality** reapplies these
+settings, regenerates the surface maps and rebakes the reflection. It opens and
+saves `Track.unity`, so save your current scene first. Re-run it after changing
+the static surroundings or sky. The editor utility is
+`Assets/Editor/TrackVisualQuality.cs`; no runtime generator is added.
 
 The road stripes, arrows and skidpad circles also use **Filtered Road Paint**:
 screen-space derivative filtering integrates each stripe across its pixel
@@ -315,9 +362,9 @@ tiny floating shadows or add colliders. The original block lettering is retained
 paint meshes/materials, preserving the facility's existing object IDs and layout.
 
 Directional shadows use a **4096 atlas**, **four cascades**, and **100 m distance**.
-The cascade splits prioritize the car and nearby obstacles; reduced normal bias
+The cascade splits prioritize the car and nearby obstacles (8 / 22 / 50 m); reduced normal bias
 keeps small objects' shadows closer to their bases. High-quality soft shadows
-and screen-space ambient occlusion remain enabled. Mobile settings are unchanged.
+and screen-space ambient occlusion remain enabled. Mobile renderer settings are unchanged.
 
 Desktop builds retain native-resolution borderless fullscreen, with a **1920 ×
 1080** default for windowed mode and resizable windows. Player settings do **not**
@@ -326,8 +373,12 @@ monitor's native resolution) there, turn off **Low Resolution Aspect Ratios** if
 shown, use **1x** display scale, and ensure **PC** is the active quality tier.
 A small or scaled-down Game view can still look soft despite the render settings.
 
-These settings cost more GPU time: 1.25x scale renders about **56% more pixels**.
-If frame rate suffers, lower **Render Scale** to **1.0** in
+These settings cost more GPU time: 1.5x scale renders **125% more pixels** than
+native resolution, about **44% more** than the previous 1.25x setting. HDR buffers
+also use more bandwidth and the new surface maps use additional texture memory.
+High-sample AO also costs more than the previous eight-sample mode, but is limited
+to nearby surfaces; frame-time impact should be checked on your target PC.
+If frame rate suffers, lower **Render Scale** to **1.25** or **1.0** in
 `Assets/Settings/PC_RPAsset.asset` first; keep 4x MSAA and High SMAA enabled.
 Check car silhouettes, thin lane paint and moving shadows while driving at
 your target resolution; frame-rate and shadow-bias tuning still need an in-game
