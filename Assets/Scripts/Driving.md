@@ -22,6 +22,37 @@ Play starts and reuses these saved settings instead of creating a new component.
 | Look around in free-look mode | Move mouse | — |
 | Release free-look cursor / capture again | Esc / left click in Game view | — |
 
+### Tofu86: easy arcade drift
+
+Tofu86 now has a **Hot Slide-inspired, assisted drift tune**, not an exact copy
+of that game's physics. Hold **W / right trigger**, build a little speed, then
+steer to slide. No handbrake hold or expert countersteering is required.
+
+- Automatic power drifts start above roughly **22 km/h** with meaningful steering.
+  Small stick corrections stay in grip mode; stronger steering changes drift
+  angle and corner radius.
+- Keep accelerating and steering to hold the slide. Steer the other way to link
+  into an opposite drift. Automatic yaw assistance catches excess rotation,
+  and the front wheels visibly countersteer without losing the original camber.
+- Release steering to straighten smoothly; lifting throttle or braking also
+  exits the drift. **Space / B / Circle** is an optional stronger entry kick.
+  Release it and continue on the throttle; holding it still slows/unloads the car.
+- Momentum is redirected with bounded ground forces, not killed by sideways drag
+  or replaced with a fake drift boost. Assist stops in the air. Reset clears it.
+  Existing rear tyre trails respond to the resulting real wheel-contact slip.
+
+Tofu86 uses a **4.8 m/s² acceleration cap**, **220 Nm peak torque** and gentler
+0.8 m/s² coasting, reaching 60 km/h in about **3.8 seconds** in the flat-ground
+checks. Forward/reverse caps remain **90 / 18 km/h**; the assisted forward cap
+uses total ground speed so sideways movement cannot bypass it. Suspension, wheel
+camber, camera settings, sound recordings and input bindings are unchanged.
+
+The red car retains its previous grippy handling. **Easy Arcade Drift** is
+opt-in on each prefab: enabled on Tofu86 only. **Drift Maximum Angle** (36°),
+**Drift Path Turn Scale** (0.85), **Drift Yaw Assist** (4), entry rate (3.5/s) and
+exit rate (1.8/s) tune angle, path curvature, stability and transitions. Entry and
+exit use hysteresis to avoid flickering between grip and drift near thresholds.
+
 **V** switches between the normal automatic chase view and a free-look orbit
 camera. Free look stays attached to the moving car, so driving controls continue
 to work while the mouse looks around, including behind the car. Press **V** again
@@ -54,7 +85,7 @@ pit bays and rear cross-connection let you move between tests without crossing a
 jump landing. Signs, arrows and amber hatching separate stations. Road paint has
 **no colliders**; only paving, original obstacles, low boundary curbs and sign
 supports affect physics. The straight's far end is deliberately not walled off.
-The car spawn, original terrain, handling and audio are unchanged.
+The facility builder leaves car spawn, original terrain, handling and audio alone.
 
 Filtered road paint is excluded from lightmap baking and receives probe/sun
 lighting instead. Its second UV channel stores shader shape data, not lightmap
@@ -74,14 +105,16 @@ Engine torque is converted into longitudinal force through the gearbox; the
 Rigidbody handles gravity, collisions, suspension and jumps. Driving never
 teleports or rotates the transform.
 
-Powered acceleration responds immediately and is capped at 3.2 m/s², with brief
+The **red-car grip tune** responds immediately and is capped at 3.2 m/s², with brief
 torque dips during gear changes, never an extra launch boost.
 Steering responds in about 0.1 seconds, with useful turning authority at
 full speed rather than a realistic tire-slip steering restriction. Sideways grip
 keeps ordinary corners planted. Hold the handbrake to loosen grip and slide;
 release it to recover grip over 0.3 seconds. Brake before very tight corners.
 
-Defaults are saved in each prefab under `Assets/Prefab/Cars`, so scene instances
+The following table describes that original **red-car grip tune**; Tofu86's
+drift-specific overrides are listed above. Defaults are saved in each prefab
+under `Assets/Prefab/Cars`, so scene instances
 inherit them unless overridden. Stop and restart Play after changing the script.
 
 | Setting | Default | Effect |
@@ -124,8 +157,9 @@ Rigidbody centre; wheel suspension, grip, steering, acceleration, gearbox and
 engine audio are unchanged. The wheels stay independent and follow their ground
 rays rather than tilting with the body mesh.
 
-**Visual Body Momentum** defaults: pitch 0.18° per m/s² (about 0.58° at full
-acceleration), roll 0.12° per m/s², capped at 1.2° pitch / 1.5° roll. Extra vertical
+**Visual Body Momentum** defaults: pitch 0.18° per m/s² (about 0.58° at the red
+car's acceleration cap, 0.86° for Tofu86), roll 0.12° per m/s², capped at 1.2°
+pitch / 1.5° roll. Extra vertical
 mesh travel is capped at 4 mm to reduce wheel-arch overlap. **Body Spring Frequency**
 is 2.1 Hz and **Body Spring Damping** is 0.9: subtle movement with almost no rebound,
 rather than a loose, floaty chassis. The spring uses an analytic time step to
@@ -171,12 +205,16 @@ After changing tuning, check these on a wide, flat collidable surface:
 
 - Full-throttle launch: immediate response, bounded acceleration, short shift
   dips matching audible gear changes, and a 90 km/h cap.
-- Corners at 60 and 90 km/h: responsive turning without sustained sideways sliding.
+- Red-car corners at 60 and 90 km/h: responsive turning without sustained sideways sliding.
+- Tofu86 power turns at 36, 60 and 90 km/h: easy entry without handbrake, a stable
+  slide without spinning, and rear tyre trails. Link left/right slides and release
+  steering to recover grip; verify total speed stays around the forward cap.
 - Brake from 90 km/h: the car remains steerable and stops before entering reverse
   if you release the brake; hold the brake to reverse once stopped.
 - Release throttle or brake while sitting on the speed cap: the limiter must not
   replace stronger coasting/braking with a tiny correction that holds top speed.
-- Handbrake turn: the rear can slide intentionally, then regains grip on release.
+- Handbrake turn: the rear can slide intentionally. The red car regains grip on
+  release; Tofu86 can continue drifting if throttle/steering are still held.
 - Jump/landing: no acceleration or steering torque in midair; suspension settles on landing.
 - Reset during a slide: velocity, steering, grip and suspension state reset.
 

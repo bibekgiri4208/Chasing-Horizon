@@ -39,6 +39,18 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float driftGrip = 2f;
     [SerializeField, Min(0.05f)] private float gripRecoveryTime = 0.3f;
 
+    [Header("Easy arcade drift (opt-in per car)")]
+    [Tooltip("Power-steering drifts with automatic countersteer and momentum-preserving path grip. Off keeps the original handling.")]
+    [SerializeField] private bool arcadeDrift;
+    [SerializeField, Min(5f)] private float driftMinimumSpeed = 22f;
+    [SerializeField, Range(0.1f, 0.9f)] private float driftSteeringThreshold = 0.3f;
+    [SerializeField, Range(10f, 50f)] private float driftMaximumAngle = 36f;
+    [SerializeField, Range(0.3f, 1.2f)] private float driftPathTurnScale = 0.85f;
+    [SerializeField, Min(0.1f)] private float driftYawAssist = 4f;
+    [SerializeField, Min(0.1f)] private float driftEntryRate = 3.5f;
+    [SerializeField, Min(0.1f)] private float driftExitRate = 1.8f;
+    [SerializeField, Min(0f)] private float driftHandbrakeDeceleration = 3f;
+
     [Header("Visual body momentum (does not change grip or driving forces)")]
     [SerializeField, Range(0f, 1f)] private float bodyLean = 1f;
     [SerializeField, Min(0f)] private float bodyPitchPerAcceleration = 0.18f;
@@ -94,6 +106,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     private bool handbrake;
     private float smoothThrottle;
     private float grip = 1f;
+    private bool driftEngaged;
+    private float driftBlend;
     private float wheelbase;
     private float trackWidth;
     private float drivenWheelRadius;
@@ -137,6 +151,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     public int ResetRevision { get; private set; }
     public Vector3 LocalAcceleration { get; private set; }
     public float GroundedFraction { get; private set; }
+    public bool IsArcadeDrifting => arcadeDrift && driftBlend > 0.5f && Mathf.Abs(SlipAngle) > 10f;
 
     // Read-only suspension telemetry for visuals; effects never run their own
     // wheel raycasts or change the controller's grip/driving forces.
@@ -356,6 +371,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         currentSteering = Mathf.MoveTowards(currentSteering, steering,
             (Mathf.Abs(steering) < 0.01f ? steeringReturnSpeed : steeringResponse) * dt);
         grip = Mathf.MoveTowards(grip, handbrake ? 0f : 1f, dt / (handbrake ? 0.12f : gripRecoveryTime));
+        UpdateArcadeDrift(grounded, groundNormal, surfaceVelocity, dt);
 
         UpdatePowertrain(dt, groundNormal, surfaceVelocity);
 
@@ -407,6 +423,25 @@ public sealed class ArcadeCarController : MonoBehaviour
             wheel.hit.rigidbody.AddForceAtPosition(-force, wheel.hit.point);
     }
 
+    private void UpdateArcadeDrift(int grounded, Vector3 normal, Vector3 surfaceVelocity, float dt)
+    {
+        if (!arcadeDrift || grounded < 2)
+        {
+            driftEngaged = false;
+            driftBlend = 0f;
+            return;
+        }
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, normal).normalized;
+        float forwardSpeed = Vector3.Dot(body.linearVelocity - surfaceVelocity, forward);
+        float speedThreshold = driftMinimumSpeed / 3.6f * (driftEngaged ? 0.65f : 1f);
+        float steerThreshold = driftSteeringThreshold * (driftEngaged ? 0.45f : 1f);
+        if (handbrake) steerThreshold = Mathf.Min(steerThreshold, 0.05f);
+        driftEngaged = forwardSpeed >= speedThreshold && Mathf.Abs(steering) >= steerThreshold
+            && throttle >= -0.05f && (throttle > 0.1f || handbrake);
+        driftBlend = Mathf.MoveTowards(driftBlend, driftEngaged ? 1f : 0f,
+            (driftEngaged ? driftEntryRate : driftExitRate) * dt);
+    }
+
     private void ApplyDriving(Vector3 normal, Vector3 surfaceVelocity, int grounded, float dt)
     {
         Vector3 forward = Vector3.ProjectOnPlane(transform.forward, normal).normalized;
@@ -415,8 +450,11 @@ public sealed class ArcadeCarController : MonoBehaviour
         float forwardSpeed = Vector3.Dot(velocity, forward);
         float lateralSpeed = Vector3.Dot(velocity, right);
         float support = Mathf.Clamp01(grounded * 0.5f);
+        Vector3 planarVelocity = Vector3.ProjectOnPlane(velocity, normal);
+        bool assisted = arcadeDrift && forwardSpeed > 0.5f;
+        Vector3 driveDirection = assisted ? planarVelocity.normalized : forward;
 
-        float gravityAlongRoad = Vector3.Dot(Physics.gravity, forward);
+        float gravityAlongRoad = Vector3.Dot(Physics.gravity, driveDirection);
         float driveAcceleration;
         if (IsBraking)
             driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad,
@@ -427,10 +465,15 @@ public sealed class ArcadeCarController : MonoBehaviour
             driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad, -coastingDeceleration, coastingDeceleration);
 
         if (handbrake)
-            driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad, -6f, 6f);
+        {
+            float handbrakeDeceleration = assisted ? Mathf.Lerp(6f, driftHandbrakeDeceleration, driftBlend) : 6f;
+            driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad,
+                -handbrakeDeceleration, handbrakeDeceleration);
+        }
 
         // Brake overspeed (including downhill travel) instead of snapping velocity.
-        float excess = forwardSpeed > topSpeed / 3.6f ? forwardSpeed - topSpeed / 3.6f
+        float speedForLimit = assisted ? planarVelocity.magnitude : forwardSpeed;
+        float excess = speedForLimit > topSpeed / 3.6f ? speedForLimit - topSpeed / 3.6f
             : forwardSpeed < -reverseSpeed / 3.6f ? forwardSpeed + reverseSpeed / 3.6f : 0f;
         if (excess != 0f)
         {
@@ -441,20 +484,48 @@ public sealed class ArcadeCarController : MonoBehaviour
                 ? Mathf.Min(driveAcceleration, Mathf.Min(0f, correction))
                 : Mathf.Max(driveAcceleration, Mathf.Max(0f, correction));
         }
-        body.AddForce(forward * (driveAcceleration * support), ForceMode.Acceleration);
+        body.AddForce(driveDirection * (driveAcceleration * support), ForceMode.Acceleration);
 
         float tireResponse = Mathf.Lerp(driftGrip, lateralGrip, grip);
-        float lateralAcceleration = -lateralSpeed * (1f - Mathf.Exp(-tireResponse * dt)) / dt;
-        lateralAcceleration = Mathf.Clamp(lateralAcceleration, -maxCorneringAcceleration, maxCorneringAcceleration);
-        body.AddForce(right * (lateralAcceleration * support), ForceMode.Acceleration);
+        float speedFraction = Mathf.Clamp01(Mathf.Abs(forwardSpeed) * 3.6f / topSpeed);
+        float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, speedFraction);
+        float yawLimit = Mathf.Lerp(turnRate, highSpeedTurnRate, speedFraction) * Mathf.Deg2Rad;
+        float targetYaw = forwardSpeed * Mathf.Tan(currentSteering * lockAngle * Mathf.Deg2Rad) / Mathf.Max(0.1f, wheelbase);
+        targetYaw = Mathf.Clamp(targetYaw, -yawLimit, yawLimit);
+
+        if (assisted)
+        {
+            float speed = planarVelocity.magnitude;
+            float noseAngle = -Mathf.Atan2(lateralSpeed, forwardSpeed);
+            float pathYaw = currentSteering * yawLimit * driftPathTurnScale * Mathf.Clamp01(forwardSpeed / 4f);
+            float curveYaw = Mathf.Lerp(noseAngle * tireResponse, pathYaw, driftBlend);
+            curveYaw = Mathf.Clamp(curveYaw, -maxCorneringAcceleration / speed, maxCorneringAcceleration / speed);
+
+            // Redirect road momentum through an acceleration, rather than
+            // deleting sideways velocity or adding a hidden drift speed boost.
+            // The exact rotation preserves planar speed even at larger timesteps.
+            Vector3 curvedVelocity = Quaternion.AngleAxis(curveYaw * dt * Mathf.Rad2Deg, normal) * planarVelocity;
+            body.AddForce((curvedVelocity - planarVelocity) * (support / dt), ForceMode.Acceleration);
+
+            float steerMagnitude = Mathf.Abs(currentSteering);
+            float desiredAngle = Mathf.Lerp(driftMaximumAngle * 0.4f, driftMaximumAngle, steerMagnitude);
+            if (handbrake) desiredAngle += 8f;
+            desiredAngle *= Mathf.Sign(currentSteering) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(steerMagnitude / 0.2f));
+            float assistedYaw = pathYaw + (desiredAngle * Mathf.Deg2Rad - noseAngle) * driftYawAssist;
+            targetYaw = Mathf.Lerp(targetYaw, assistedYaw, driftBlend);
+            // Automatic countersteer catches over-rotation and makes left/right
+            // transitions forgiving; it never rotates/teleports the Transform.
+            targetYaw = Mathf.Clamp(targetYaw, -140f * Mathf.Deg2Rad, 140f * Mathf.Deg2Rad);
+        }
+        else
+        {
+            float lateralAcceleration = -lateralSpeed * (1f - Mathf.Exp(-tireResponse * dt)) / dt;
+            lateralAcceleration = Mathf.Clamp(lateralAcceleration, -maxCorneringAcceleration, maxCorneringAcceleration);
+            body.AddForce(right * (lateralAcceleration * support), ForceMode.Acceleration);
+        }
 
         if (grounded >= 2)
         {
-            float speedFraction = Mathf.Clamp01(Mathf.Abs(forwardSpeed) * 3.6f / topSpeed);
-            float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, speedFraction);
-            float yawLimit = Mathf.Lerp(turnRate, highSpeedTurnRate, speedFraction) * Mathf.Deg2Rad;
-            float targetYaw = forwardSpeed * Mathf.Tan(currentSteering * lockAngle * Mathf.Deg2Rad) / Mathf.Max(0.1f, wheelbase);
-            targetYaw = Mathf.Clamp(targetYaw, -yawLimit, yawLimit);
             float yawRate = Vector3.Dot(body.angularVelocity, normal);
             float yawAcceleration = (targetYaw - yawRate) * (1f - Mathf.Exp(-turnResponse * dt)) / dt;
             body.AddTorque(normal * Mathf.Clamp(yawAcceleration, -12f, 12f), ForceMode.Acceleration);
@@ -463,11 +534,11 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void UpdateWheelSpin(float dt)
     {
-        float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, Mathf.Clamp01(SpeedKmh / topSpeed));
+        float visualSteering = GetVisualSteering();
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
-            float angle = i < 2 ? GetAckermannAngle(currentSteering * lockAngle, i == 0) : 0f;
+            float angle = i < 2 ? GetAckermannAngle(visualSteering, i == 0) : 0f;
             Vector3 forward = transform.rotation * Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
             Vector3 velocity = body.GetPointVelocity(transform.TransformPoint(wheel.localMount));
             if (wheel.grounded && wheel.hit.rigidbody != null)
@@ -503,6 +574,15 @@ public sealed class ArcadeCarController : MonoBehaviour
         });
     }
 
+    private float GetVisualSteering()
+    {
+        float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, Mathf.Clamp01(SpeedKmh / topSpeed));
+        float inputAngle = currentSteering * lockAngle;
+        if (!arcadeDrift) return inputAngle;
+        float countersteer = Mathf.Clamp(SlipAngle * 0.75f + inputAngle * 0.25f, -lockAngle, lockAngle);
+        return Mathf.Lerp(inputAngle, countersteer, driftBlend);
+    }
+
     private float GetAckermannAngle(float angle, bool left)
     {
         if (Mathf.Abs(angle) < 0.1f)
@@ -525,12 +605,12 @@ public sealed class ArcadeCarController : MonoBehaviour
     private void LateUpdate()
     {
         UpdateBodyMotion(Time.deltaTime);
-        float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, Mathf.Clamp01(SpeedKmh / topSpeed));
+        float visualSteering = GetVisualSteering();
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
             Vector3 position = transform.TransformPoint(wheel.localMount) - transform.up * wheel.suspensionLength;
-            float angle = i < 2 ? GetAckermannAngle(currentSteering * lockAngle, i == 0) : 0f;
+            float angle = i < 2 ? GetAckermannAngle(visualSteering, i == 0) : 0f;
             // Steer the complete authored wheel pose, then roll around its own
             // axle. Spinning around car-root X before the model rotation would
             // rotate camber through the rolling cycle and make tilted wheels wobble.
@@ -594,6 +674,8 @@ public sealed class ArcadeCarController : MonoBehaviour
         throttle = steering = currentSteering = 0f;
         smoothThrottle = 0f;
         handbrake = false;
+        driftEngaged = false;
+        driftBlend = 0f;
         powertrain?.Reset();
         ResetBodyMotion();
     }
@@ -612,6 +694,8 @@ public sealed class ArcadeCarController : MonoBehaviour
         throttle = steering = smoothThrottle = 0f;
         handbrake = false;
         grip = 1f;
+        driftEngaged = false;
+        driftBlend = 0f;
         powertrain?.Reset();
         ForwardSpeedKmh = 0f;
         IsBraking = false;

@@ -838,22 +838,31 @@ MonoBehaviour:
   rearRight: {fileID: 5309748558510701143}
   topSpeed: 90
   reverseSpeed: 18
-  acceleration: 3.2
+  acceleration: 4.8
   brakingDeceleration: 16
-  coastingDeceleration: 1.5
+  coastingDeceleration: 0.8
   throttleResponse: 10
   centerOfMass: {x: 0, y: -0.12, z: 0.05}
-  steeringAngle: 34
-  highSpeedSteeringAngle: 18
+  steeringAngle: 38
+  highSpeedSteeringAngle: 22
   steeringResponse: 10
   steeringReturnSpeed: 12
-  turnRate: 95
-  highSpeedTurnRate: 65
-  turnResponse: 10
+  turnRate: 100
+  highSpeedTurnRate: 75
+  turnResponse: 8
   lateralGrip: 12
   maxCorneringAcceleration: 40
   driftGrip: 2
   gripRecoveryTime: 0.3
+  arcadeDrift: 1
+  driftMinimumSpeed: 22
+  driftSteeringThreshold: 0.3
+  driftMaximumAngle: 36
+  driftPathTurnScale: 0.85
+  driftYawAssist: 4
+  driftEntryRate: 3.5
+  driftExitRate: 1.8
+  driftHandbrakeDeceleration: 3
   bodyLean: 1
   bodyPitchPerAcceleration: 0.18
   bodyRollPerAcceleration: 0.12
@@ -878,7 +887,7 @@ MonoBehaviour:
     - 1.6
     - 1.15
     - 0.9
-    peakTorqueNm: 160
+    peakTorqueNm: 220
     efficiency: 0.9
     upshiftRpm: 6200
     downshiftRpm: 2600
