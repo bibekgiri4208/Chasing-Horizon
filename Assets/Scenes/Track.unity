@@ -397,22 +397,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RacingChaseCamera
   target: {fileID: 0}
-  distance: 3.2
-  height: 1.2
+  distance: 3.6
+  height: 1.15
   lookHeight: 0.45
   lookAhead: 2
   positionSmoothTime: 0.18
   verticalSmoothTime: 0.32
-  yawSmoothTime: 0.38
+  yawSmoothTime: 0.32
   lookSmoothTime: 0.16
   velocityHeadingInfluence: 0.45
+  driftHeadingInfluence: 0.8
+  driftYawSmoothTime: 0.24
+  driftSmoothTime: 0.28
+  driftSideOffset: 0.4
+  driftExtraDistance: 0.45
   velocityLookAhead: 0.09
-  cornerBank: 1.2
-  accelerationMovement: 0.55
+  motionStrength: 1
+  cornerBank: 2.4
+  driftBank: 3.6
+  maximumBank: 6
+  bankSmoothTime: 0.24
+  accelerationPitch: 1.6
+  accelerationMovement: 0.45
   baseFieldOfView: 60
-  fastFieldOfView: 76
-  fullEffectSpeed: 140
-  extraDistanceAtSpeed: 1.25
+  fastFieldOfView: 75
+  fullEffectSpeed: 90
+  extraDistanceAtSpeed: 1
   obstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -537,6 +547,10 @@ PrefabInstance:
     - target: {fileID: 6950527433163507209, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_Name
       value: Tofu86
+      objectReference: {fileID: 0}
+    - target: {fileID: 6950527433163507209, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -698,7 +712,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

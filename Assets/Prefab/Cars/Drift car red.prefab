@@ -557,6 +557,7 @@ GameObject:
   - component: {fileID: 7800000000000000003}
   - component: {fileID: 7800000000000000004}
   - component: {fileID: 7800000000000000005}
+  - component: {fileID: 7800000000000000006}
   m_Layer: 0
   m_Name: Drift car red
   m_TagString: Untagged
@@ -651,22 +652,32 @@ MonoBehaviour:
   rearRight: {fileID: 1577955633676242698}
   topSpeed: 90
   reverseSpeed: 18
-  acceleration: 3.2
+  acceleration: 4.8
   brakingDeceleration: 16
-  coastingDeceleration: 1.5
+  coastingDeceleration: 0.8
   throttleResponse: 10
   centerOfMass: {x: 0, y: -0.12, z: 0.05}
-  steeringAngle: 34
-  highSpeedSteeringAngle: 18
+  steeringAngle: 38
+  highSpeedSteeringAngle: 22
   steeringResponse: 10
   steeringReturnSpeed: 12
-  turnRate: 95
-  highSpeedTurnRate: 65
-  turnResponse: 10
+  turnRate: 100
+  highSpeedTurnRate: 75
+  turnResponse: 8
   lateralGrip: 12
   maxCorneringAcceleration: 40
   driftGrip: 2
   gripRecoveryTime: 0.3
+  arcadeDrift: 1
+  driftMinimumSpeed: 22
+  driftSteeringThreshold: 0.3
+  driftMaximumAngle: 36
+  driftPathTurnScale: 0.85
+  driftYawAssist: 4
+  driftEntryRate: 3.5
+  driftExitRate: 1.8
+  driftHandbrakeDeceleration: 3
+  driftDirectionChangeTime: 0.3
   bodyLean: 1
   bodyPitchPerAcceleration: 0.18
   bodyRollPerAcceleration: 0.12
@@ -691,7 +702,7 @@ MonoBehaviour:
     - 1.6
     - 1.15
     - 0.9
-    peakTorqueNm: 160
+    peakTorqueNm: 220
     efficiency: 0.9
     upshiftRpm: 6200
     downshiftRpm: 2600
@@ -731,6 +742,34 @@ MonoBehaviour:
   sampleDistance: 0.12
   maximumGap: 1.5
   surfaceOffset: 0.006
+--- !u!114 &7800000000000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7813438013765902689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51ecb03a0f0d4b4aa039db60399ac429, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TireSmoke
+  minimumSpeedKmh: 12
+  startSlipAngle: 10
+  minimumLateralSpeed: 1.2
+  heatBuildRate: 1.3
+  heatCoolRate: 0.65
+  smokeLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  smokeOnTerrain: 0
+  smokeMaterial: {fileID: 2100000, guid: d9dfb148c7de40cfb8386ba469e4b451, type: 2}
+  particlesPerSecondPerTire: 100
+  maximumParticlesPerTire: 600
+  lifetime: 2.6
+  initialSize: 0.55
+  smokeTint: {r: 0.88, g: 0.89, b: 0.9, a: 0.95}
+  wind: {x: 0.22, y: 0, z: 0.08}
 --- !u!114 &7800000000000000004
 MonoBehaviour:
   m_ObjectHideFlags: 0

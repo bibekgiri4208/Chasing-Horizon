@@ -194,6 +194,23 @@ public sealed class ArcadeCarController : MonoBehaviour
         return true;
     }
 
+    // Call after this controller's LateUpdate. Effects need the interpolated,
+    // rendered tire position, not the suspension ray hit from a physics step ago.
+    public bool TryGetWheelVisualContact(int index, out Vector3 point, out float radius)
+    {
+        point = default;
+        radius = 0f;
+        if (index < 0 || index >= wheels.Length)
+            return false;
+        Wheel wheel = wheels[index];
+        if (wheel == null || wheel.visual == null || !wheel.grounded || wheel.hit.collider == null)
+            return false;
+        Vector3 center = wheel.visual.position + wheel.visual.rotation * wheel.centerOffset;
+        radius = wheel.radius;
+        point = center - wheel.hit.normal * radius;
+        return true;
+    }
+
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
