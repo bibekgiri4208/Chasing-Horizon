@@ -1,8 +1,15 @@
 # Driving the car
 
-Press Play in `Assets/Scenes/Main menu.unity`, which already contains the car
-and a ground collider. The car automatically connects the **MainCamera**-tagged
+Press Play in `Assets/Scenes/Track.unity` to drive **Tofu86** on the test ground.
+`Assets/Scenes/Main menu.unity` still uses the red drift car.
+The active car automatically connects the **MainCamera**-tagged
 camera to its racing chase camera; no camera assignment is required.
+
+In `Track.unity`, **Main Camera** already has a **Racing Chase Camera** component.
+Before entering Play mode, select it and edit **Chase framing → Distance** in the
+Inspector (default 4.5 metres), then save the scene. Height, look-ahead, smoothing
+and speed-based framing are editable there too. The car fills in **Target** when
+Play starts and reuses these saved settings instead of creating a new component.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -23,9 +30,15 @@ Free look captures/hides the mouse cursor; **Esc**, pausing or losing focus rele
 it. Left-click the Game view to capture it again. Disabling the camera restores
 the previous cursor state. Camera collision avoidance remains active in both modes.
 
-Drag `Assets/Prefab/Drift car red.prefab` into any other scene with a collidable
-surface to drive there. Both `Main menu.unity` and `Track.unity` contain instances
-of this prefab, including its Lancer audio setup.
+Both `Assets/Prefab/Cars/Tofu86.prefab` and
+`Assets/Prefab/Cars/Drift car red.prefab` are playable: drag either into a scene
+with a collidable surface. Each includes the same driving controls, raycast
+suspension, automatic gearbox, body/wheel animation, chase-camera hookup and
+existing Lancer audio setup (Tofu86 does not yet have a separate engine recording).
+In `Track.unity`, the old display-only Tofu is replaced by the playable prefab at
+the same position. The red car is retained but disabled. To drive it instead,
+disable **Tofu86** and enable **Drift car red** before Play. Keep only one player
+car active, since both read the same input and automatically claim the camera.
 
 In `Track.unity`, **Track Test Area** is a paved proving ground with three zones.
 All distances below are local to the starting car, which still faces forward:
@@ -42,6 +55,12 @@ jump landing. Signs, arrows and amber hatching separate stations. Road paint has
 **no colliders**; only paving, original obstacles, low boundary curbs and sign
 supports affect physics. The straight's far end is deliberately not walled off.
 The car spawn, original terrain, handling and audio are unchanged.
+
+Filtered road paint is excluded from lightmap baking and receives probe/sun
+lighting instead. Its second UV channel stores shader shape data, not lightmap
+charts; enabling **Contribute GI** on these three paint objects can trigger
+Unity's `meshAtlasIndex >= 0` baking assertion. The builder preserves this exclusion
+when rebuilding the ground or upgrading its markings.
 
 The facility is baked into `Assets/Prefab/Track Test Area.prefab`; nothing is
 generated during Play. To regenerate it, use **Tools → Chasing Horizon → Rebuild
@@ -62,7 +81,7 @@ full speed rather than a realistic tire-slip steering restriction. Sideways grip
 keeps ordinary corners planted. Hold the handbrake to loosen grip and slide;
 release it to recover grip over 0.3 seconds. Brake before very tight corners.
 
-Defaults are saved in `Assets/Prefab/Drift car red.prefab`, so scene instances
+Defaults are saved in each prefab under `Assets/Prefab/Cars`, so scene instances
 inherit them unless overridden. Stop and restart Play after changing the script.
 
 | Setting | Default | Effect |
@@ -85,8 +104,14 @@ and only act with road contact; steering torque needs at least two grounded whee
 Airborne motion is left to gravity and collision physics. Gear, RPM, torque and
 audio load all come from the same drivetrain step, before its force is applied.
 
-Wheel visuals use ground travel for spin and ray length for suspension. The
-original **180° Y rotations on FL and RL are preserved**. Use a unit-scale car
+Wheel visuals use ground travel for spin and ray length for suspension. Each
+wheel's rolling axle is inferred from the thinnest dimension of its local mesh
+bounds, including tire/rim children. Rolling happens around that axle **after**
+the authored model orientation, preserving Tofu86's drift camber without wobble.
+Steering turns the complete tilted wheel assembly. Mirrored wheels on the red
+car still roll in the correct direction; their original **180° Y rotations on
+FL and RL are preserved**. This is visual camber, not a change to tire grip or
+suspension forces. Use a unit-scale car
 root and adjust the model's size before tuning suspension.
 
 ### Visible body momentum
@@ -99,13 +124,14 @@ Rigidbody centre; wheel suspension, grip, steering, acceleration, gearbox and
 engine audio are unchanged. The wheels stay independent and follow their ground
 rays rather than tilting with the body mesh.
 
-**Visual Body Momentum** defaults: pitch 0.42° per m/s² (about 1.34° at full
-acceleration), roll 0.28° per m/s², capped at 3.5° pitch / 4° roll. Extra vertical
-mesh travel is capped at 1.5 cm. **Body Spring Frequency** is 2.1 Hz and
-**Body Spring Damping** is 0.78: a short, restrained rebound rather than a loose,
-floaty chassis. The spring uses an analytic time step to remain stable through
-low frame rates. Airborne body offsets settle toward neutral; actual jump and
-landing attitude still belongs to the Rigidbody. Reset/disable clears the
+**Visual Body Momentum** defaults: pitch 0.18° per m/s² (about 0.58° at full
+acceleration), roll 0.12° per m/s², capped at 1.2° pitch / 1.5° roll. Extra vertical
+mesh travel is capped at 4 mm to reduce wheel-arch overlap. **Body Spring Frequency**
+is 2.1 Hz and **Body Spring Damping** is 0.9: subtle movement with almost no rebound,
+rather than a loose, floaty chassis. The spring uses an analytic time step to
+remain stable through low frame rates. Airborne body offsets settle toward
+neutral; actual jump and landing attitude still belongs to the Rigidbody.
+Reset/disable clears the
 offsets and spring velocity. **Body Lean** scales the effect; zero disables it.
 
 Check launch/lift, braking, left/right corners, reversing and jump/landing from

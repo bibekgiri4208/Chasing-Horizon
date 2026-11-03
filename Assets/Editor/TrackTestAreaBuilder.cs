@@ -117,6 +117,18 @@ public static class TrackTestAreaBuilder
         marking.GetComponent<MeshFilter>().sharedMesh = StoreMesh(name, geometry);
         MeshRenderer renderer = marking.GetComponent<MeshRenderer>();
         renderer.sharedMaterial = material;
+        ConfigurePaintRenderer(renderer);
+    }
+
+    private static void ConfigurePaintRenderer(MeshRenderer renderer)
+    {
+        // TEXCOORD1 contains per-marking shape data, not lightmap UVs. Sending
+        // these degenerate UV charts to the lightmapper triggers meshAtlasIndex
+        // assertions. Paint is lit by the sun/probes and must not enter the bake.
+        StaticEditorFlags flags = GameObjectUtility.GetStaticEditorFlags(renderer.gameObject);
+        GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, flags & ~StaticEditorFlags.ContributeGI);
+        renderer.receiveGI = ReceiveGI.LightProbes;
+        renderer.scaleInLightmap = 0f;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
     }
 
@@ -346,7 +358,7 @@ public static class TrackTestAreaBuilder
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = material;
         if (material.shader.name == "Chasing Horizon/Filtered Road Paint")
-            go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            ConfigurePaintRenderer(go.GetComponent<MeshRenderer>());
         if (collision) go.AddComponent<MeshCollider>().sharedMesh = mesh;
         return go;
     }

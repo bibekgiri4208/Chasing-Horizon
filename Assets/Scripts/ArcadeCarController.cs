@@ -41,16 +41,16 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     [Header("Visual body momentum (does not change grip or driving forces)")]
     [SerializeField, Range(0f, 1f)] private float bodyLean = 1f;
-    [SerializeField, Min(0f)] private float bodyPitchPerAcceleration = 0.42f;
-    [SerializeField, Min(0f)] private float bodyRollPerAcceleration = 0.28f;
-    [SerializeField, Range(0f, 6f)] private float bodyMaxPitch = 3.5f;
-    [SerializeField, Range(0f, 6f)] private float bodyMaxRoll = 4f;
+    [SerializeField, Min(0f)] private float bodyPitchPerAcceleration = 0.18f;
+    [SerializeField, Min(0f)] private float bodyRollPerAcceleration = 0.12f;
+    [SerializeField, Range(0f, 6f)] private float bodyMaxPitch = 1.2f;
+    [SerializeField, Range(0f, 6f)] private float bodyMaxRoll = 1.5f;
     [Tooltip("Small extra compression on bumps/landing, in metres per m/s². Wheel suspension is unchanged.")]
-    [SerializeField, Min(0f)] private float bodyHeavePerAcceleration = 0.001f;
-    [SerializeField, Range(0f, 0.03f)] private float bodyMaxHeave = 0.015f;
+    [SerializeField, Min(0f)] private float bodyHeavePerAcceleration = 0.0003f;
+    [SerializeField, Range(0f, 0.03f)] private float bodyMaxHeave = 0.004f;
     [SerializeField, Range(0.5f, 5f)] private float bodySpringFrequency = 2.1f;
     [Tooltip("Near 1 settles firmly; lower values give more rebound. This is not a physics suspension setting.")]
-    [SerializeField, Range(0.4f, 0.95f)] private float bodySpringDamping = 0.78f;
+    [SerializeField, Range(0.4f, 0.95f)] private float bodySpringDamping = 0.9f;
 
     [Header("Suspension")]
     [SerializeField, Min(0.01f)] private float suspensionTravel = 0.18f;
@@ -71,6 +71,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     {
         public Transform visual;
         public Quaternion modelRotation;
+        public Vector3 localSpinAxis;
         public Vector3 centerOffset;
         public Vector3 localMount;
         public float radius;
@@ -200,10 +201,20 @@ public sealed class ArcadeCarController : MonoBehaviour
     private Wheel CreateWheel(Transform visual)
     {
         Bounds bounds = GetMeshBounds(visual);
+        Bounds modelBounds = GetMeshBounds(visual, visual);
+        // Tires are thinnest along their axle. Determine that axis in the
+        // wheel's own frame: some imports use X, others Y (Tofu86), and the
+        // authored rotation can include both mirroring and drift camber.
+        Vector3 size = modelBounds.size;
+        Vector3 localSpinAxis = size.x <= size.y && size.x <= size.z ? Vector3.right
+            : size.y <= size.z ? Vector3.up : Vector3.forward;
+        if (Vector3.Dot(visual.TransformDirection(localSpinAxis), transform.right) < 0f)
+            localSpinAxis = -localSpinAxis;
         return new Wheel
         {
             visual = visual,
             modelRotation = Quaternion.Inverse(transform.rotation) * visual.rotation,
+            localSpinAxis = localSpinAxis,
             centerOffset = Quaternion.Inverse(visual.rotation) * (transform.TransformPoint(bounds.center) - visual.position),
             localMount = bounds.center + Vector3.up * suspensionTravel * 0.5f,
             radius = Mathf.Max(0.05f, Mathf.Max(bounds.extents.y, bounds.extents.z)) * transform.lossyScale.y,
@@ -211,11 +222,13 @@ public sealed class ArcadeCarController : MonoBehaviour
         };
     }
 
-    private Bounds GetMeshBounds(Transform model)
+    private Bounds GetMeshBounds(Transform model, Transform referenceFrame = null)
     {
         // Mesh-space bounds work even when the imported mesh is not CPU-readable
         // or its pivot is not centered. Include the rim children as well.
-        Bounds result = new Bounds(transform.InverseTransformPoint(model.position), Vector3.zero);
+        if (referenceFrame == null)
+            referenceFrame = transform;
+        Bounds result = new Bounds(referenceFrame.InverseTransformPoint(model.position), Vector3.zero);
         bool hasBounds = false;
         foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>())
         {
@@ -228,7 +241,7 @@ public sealed class ArcadeCarController : MonoBehaviour
                     (corner & 1) == 0 ? -1f : 1f,
                     (corner & 2) == 0 ? -1f : 1f,
                     (corner & 4) == 0 ? -1f : 1f));
-                point = transform.InverseTransformPoint(filter.transform.TransformPoint(point));
+                point = referenceFrame.InverseTransformPoint(filter.transform.TransformPoint(point));
                 if (!hasBounds)
                 {
                     result = new Bounds(point, Vector3.zero);
@@ -479,10 +492,11 @@ public sealed class ArcadeCarController : MonoBehaviour
             Wheel wheel = wheels[i];
             Vector3 position = transform.TransformPoint(wheel.localMount) - transform.up * wheel.suspensionLength;
             float angle = i < 2 ? GetAckermannAngle(currentSteering * lockAngle, i == 0) : 0f;
-            // Preserve mirrored mesh orientation, but derive rolling from road speed
-            // instead of a spinning physics wheel disconnected from car movement.
+            // Steer the complete authored wheel pose, then roll around its own
+            // axle. Spinning around car-root X before the model rotation would
+            // rotate camber through the rolling cycle and make tilted wheels wobble.
             Quaternion rotation = transform.rotation * Quaternion.Euler(0f, angle, 0f)
-                * Quaternion.Euler(wheel.spinAngle, 0f, 0f) * wheel.modelRotation;
+                * wheel.modelRotation * Quaternion.AngleAxis(wheel.spinAngle, wheel.localSpinAxis);
             wheel.visual.SetPositionAndRotation(position - rotation * wheel.centerOffset, rotation);
         }
     }
