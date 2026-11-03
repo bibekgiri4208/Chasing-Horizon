@@ -309,7 +309,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
         lookPoint = target.transform.position + Vector3.up * lookHeight + forward * lookAhead;
         if (target.Body != null)
             lookPoint += Vector3.ClampMagnitude(Vector3.ProjectOnPlane(target.Body.linearVelocity, Vector3.up) * velocityLookAhead, 3f);
-        lookPoint += heading * Vector3.right * (target.SteeringInput * speedEffect * 0.4f);
+        lookPoint += heading * Vector3.right * (target.CameraSteeringInput * speedEffect * 0.4f);
     }
 
     private Vector3 CollisionOrigin()

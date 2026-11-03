@@ -863,6 +863,7 @@ MonoBehaviour:
   driftEntryRate: 3.5
   driftExitRate: 1.8
   driftHandbrakeDeceleration: 3
+  driftDirectionChangeTime: 0.3
   bodyLean: 1
   bodyPitchPerAcceleration: 0.18
   bodyRollPerAcceleration: 0.12

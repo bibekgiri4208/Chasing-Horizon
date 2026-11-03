@@ -50,6 +50,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float driftEntryRate = 3.5f;
     [SerializeField, Min(0.1f)] private float driftExitRate = 1.8f;
     [SerializeField, Min(0f)] private float driftHandbrakeDeceleration = 3f;
+    [Tooltip("Smooths opposite-direction drift transfers only; initial entry and held slides stay responsive.")]
+    [SerializeField, Range(0.1f, 0.7f)] private float driftDirectionChangeTime = 0.3f;
 
     [Header("Visual body momentum (does not change grip or driving forces)")]
     [SerializeField, Range(0f, 1f)] private float bodyLean = 1f;
@@ -108,6 +110,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     private float grip = 1f;
     private bool driftEngaged;
     private float driftBlend;
+    private bool driftTransferring;
+    private float driftTargetAngle, driftPathYaw, driftPathYawVelocity, driftPathSteering;
     private float wheelbase;
     private float trackWidth;
     private float drivenWheelRadius;
@@ -143,6 +147,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     public float DrivenWheelRadius => drivenWheelRadius;
     public float SlipAngle { get; private set; }
     public float SteeringInput => steering;
+    public float CameraSteeringInput => arcadeDrift ? Mathf.Lerp(steering, driftPathSteering, driftBlend) : steering;
     public float ThrottleInput => smoothThrottle;
     public float DriveInput => throttle;
     public bool IsHandbraking => handbrake;
@@ -429,6 +434,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         {
             driftEngaged = false;
             driftBlend = 0f;
+            ResetDriftTransfer();
             return;
         }
         Vector3 forward = Vector3.ProjectOnPlane(transform.forward, normal).normalized;
@@ -497,7 +503,13 @@ public sealed class ArcadeCarController : MonoBehaviour
         {
             float speed = planarVelocity.magnitude;
             float noseAngle = -Mathf.Atan2(lateralSpeed, forwardSpeed);
-            float pathYaw = currentSteering * yawLimit * driftPathTurnScale * Mathf.Clamp01(forwardSpeed / 4f);
+            float pathYawRange = yawLimit * driftPathTurnScale * Mathf.Clamp01(forwardSpeed / 4f);
+            float pathYaw = currentSteering * pathYawRange;
+            float steerMagnitude = Mathf.Abs(currentSteering);
+            float desiredAngle = Mathf.Lerp(driftMaximumAngle * 0.4f, driftMaximumAngle, steerMagnitude);
+            if (handbrake) desiredAngle += 8f;
+            desiredAngle *= Mathf.Sign(currentSteering) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(steerMagnitude / 0.2f));
+            UpdateDriftTransfer(ref desiredAngle, ref pathYaw, noseAngle, pathYawRange, dt);
             float curveYaw = Mathf.Lerp(noseAngle * tireResponse, pathYaw, driftBlend);
             curveYaw = Mathf.Clamp(curveYaw, -maxCorneringAcceleration / speed, maxCorneringAcceleration / speed);
 
@@ -507,10 +519,6 @@ public sealed class ArcadeCarController : MonoBehaviour
             Vector3 curvedVelocity = Quaternion.AngleAxis(curveYaw * dt * Mathf.Rad2Deg, normal) * planarVelocity;
             body.AddForce((curvedVelocity - planarVelocity) * (support / dt), ForceMode.Acceleration);
 
-            float steerMagnitude = Mathf.Abs(currentSteering);
-            float desiredAngle = Mathf.Lerp(driftMaximumAngle * 0.4f, driftMaximumAngle, steerMagnitude);
-            if (handbrake) desiredAngle += 8f;
-            desiredAngle *= Mathf.Sign(currentSteering) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(steerMagnitude / 0.2f));
             float assistedYaw = pathYaw + (desiredAngle * Mathf.Deg2Rad - noseAngle) * driftYawAssist;
             targetYaw = Mathf.Lerp(targetYaw, assistedYaw, driftBlend);
             // Automatic countersteer catches over-rotation and makes left/right
@@ -528,8 +536,57 @@ public sealed class ArcadeCarController : MonoBehaviour
         {
             float yawRate = Vector3.Dot(body.angularVelocity, normal);
             float yawAcceleration = (targetYaw - yawRate) * (1f - Mathf.Exp(-turnResponse * dt)) / dt;
-            body.AddTorque(normal * Mathf.Clamp(yawAcceleration, -12f, 12f), ForceMode.Acceleration);
+            float yawAccelerationLimit = assisted && driftTransferring ? 6f : 12f;
+            body.AddTorque(normal * Mathf.Clamp(yawAcceleration, -yawAccelerationLimit, yawAccelerationLimit), ForceMode.Acceleration);
         }
+    }
+
+    private void UpdateDriftTransfer(ref float desiredAngle, ref float pathYaw, float noseAngle, float pathYawRange, float dt)
+    {
+        if (!driftEngaged || driftBlend < 0.5f)
+            driftTransferring = false;
+        else if (!driftTransferring && steering * driftTargetAngle < 0f
+            && Mathf.Abs(steering) >= driftSteeringThreshold * 0.45f && Mathf.Abs(noseAngle) > 5f * Mathf.Deg2Rad)
+        {
+            driftTransferring = true;
+            driftPathYawVelocity = 0f;
+        }
+
+        if (driftTransferring)
+        {
+            float requestedAngle = desiredAngle;
+            float requestedPathYaw = pathYaw;
+            // Swing the rear across progressively instead of replacing a
+            // positive slip target with a negative one in a few keyboard ticks.
+            driftTargetAngle = Mathf.MoveTowards(driftTargetAngle, requestedAngle,
+                driftMaximumAngle / driftDirectionChangeTime * dt);
+            // Let the chassis unwind before pulling its travel direction into
+            // the other corner. Otherwise the whole car appears to sidestep.
+            float release = 1f;
+            if (noseAngle * requestedPathYaw < 0f)
+                release = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Abs(noseAngle) * Mathf.Rad2Deg / 12f));
+            driftPathYaw = Mathf.SmoothDamp(driftPathYaw, requestedPathYaw * release,
+                ref driftPathYawVelocity, driftDirectionChangeTime * 0.75f, Mathf.Infinity, dt);
+            desiredAngle = driftTargetAngle;
+            pathYaw = driftPathYaw;
+            if (Mathf.Abs(driftTargetAngle - requestedAngle) < 0.1f
+                && Mathf.Abs(noseAngle * Mathf.Rad2Deg - requestedAngle) < 5f
+                && Mathf.Abs(driftPathYaw - requestedPathYaw) < 0.015f)
+                driftTransferring = false;
+        }
+        else
+        {
+            driftTargetAngle = desiredAngle;
+            driftPathYaw = pathYaw;
+            driftPathYawVelocity = 0f;
+        }
+        driftPathSteering = pathYawRange > 0.0001f ? Mathf.Clamp(pathYaw / pathYawRange, -1f, 1f) : currentSteering;
+    }
+
+    private void ResetDriftTransfer()
+    {
+        driftTransferring = false;
+        driftTargetAngle = driftPathYaw = driftPathYawVelocity = driftPathSteering = 0f;
     }
 
     private void UpdateWheelSpin(float dt)
@@ -676,6 +733,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         handbrake = false;
         driftEngaged = false;
         driftBlend = 0f;
+        ResetDriftTransfer();
         powertrain?.Reset();
         ResetBodyMotion();
     }
@@ -696,6 +754,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         grip = 1f;
         driftEngaged = false;
         driftBlend = 0f;
+        ResetDriftTransfer();
         powertrain?.Reset();
         ForwardSpeedKmh = 0f;
         IsBraking = false;

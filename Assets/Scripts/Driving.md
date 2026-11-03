@@ -52,6 +52,13 @@ opt-in on each prefab: enabled on Tofu86 only. **Drift Maximum Angle** (36°),
 **Drift Path Turn Scale** (0.85), **Drift Yaw Assist** (4), entry rate (3.5/s) and
 exit rate (1.8/s) tune angle, path curvature, stability and transitions. Entry and
 exit use hysteresis to avoid flickering between grip and drift near thresholds.
+Opposite-direction transfers use **Drift Direction Change Time** (0.3 s) to ramp
+the slip target and path curvature: the chassis unwinds before the trajectory
+pulls into the other turn. Yaw acceleration is softened during that crossover,
+and camera look-ahead follows the transferred steering rather than instantly
+jumping to the opposite key. This does not slow initial entry or change held
+drift angles. Reset, disabling the controller and leaving the ground clear the
+transfer state. The red car's handling and camera response are unchanged.
 
 **V** switches between the normal automatic chase view and a free-look orbit
 camera. Free look stays attached to the moving car, so driving controls continue
