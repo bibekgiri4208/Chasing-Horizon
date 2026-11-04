@@ -508,6 +508,14 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3162176366298279735, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c5648f1d4cb36f84481c571eea07620d, type: 2}
+    - target: {fileID: 3162176366298279735, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c5648f1d4cb36f84481c571eea07620d, type: 2}
     - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_LocalPosition.x
       value: 28.705257
