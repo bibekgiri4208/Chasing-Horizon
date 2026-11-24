@@ -434,22 +434,45 @@ public static class MainMenuBuilder
         RenderTexture previousActive = RenderTexture.active;
         float previousScale = canvas.scaleFactor;
         var target = new RenderTexture(1672, 941, 24, RenderTextureFormat.ARGB32);
+        var world = new RenderTexture(1672, 941, 24, RenderTextureFormat.ARGB32);
+        var uiCameraObject = new GameObject("Menu preview compositing camera") { hideFlags = HideFlags.HideAndDontSave };
+        var uiCamera = uiCameraObject.AddComponent<Camera>();
+        uiCamera.enabled = false;
+        uiCamera.clearFlags = CameraClearFlags.SolidColor;
+        uiCamera.backgroundColor = Color.black;
+        uiCamera.cullingMask = 1 << canvas.gameObject.layer;
+        uiCamera.allowHDR = false;
+        uiCamera.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+        GameObject backplate = null;
         var texture = new Texture2D(1672, 941, TextureFormat.RGB24, false);
         try
         {
-            camera.targetTexture = target;
+            // Reproduce the runtime overlay order: grade the world, then draw
+            // the crisp native menu on top, without running its text through DOF.
+            camera.targetTexture = world;
+            controller.FrameShowcase();
+            // Allow SRP to populate its reflection atlas for this target first.
+            camera.Render();
+            camera.Render();
+            uiCamera.targetTexture = target;
+            uiCamera.transform.SetPositionAndRotation(camera.transform.position, camera.transform.rotation);
             scaler.enabled = false;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = camera;
+            canvas.worldCamera = uiCamera;
             canvas.planeDistance = 1f;
             canvas.scaleFactor = 1f;
-            controller.FrameShowcase();
+            backplate = new GameObject("Preview background", typeof(RectTransform), typeof(RawImage));
+            backplate.hideFlags = HideFlags.HideAndDontSave;
+            backplate.layer = canvas.gameObject.layer;
+            RectTransform rect = (RectTransform)backplate.transform;
+            rect.SetParent(canvas.transform, false);
+            rect.SetAsFirstSibling();
+            Stretch(rect, Vector2.zero, Vector2.zero);
+            backplate.GetComponent<RawImage>().texture = world;
             foreach (Graphic graphic in canvas.GetComponentsInChildren<Graphic>())
                 graphic.SetAllDirty();
             Canvas.ForceUpdateCanvases();
-            // Warm the SRP camera once before reading the final UI/lighting pass.
-            camera.Render();
-            camera.Render();
+            uiCamera.Render();
             RenderTexture.active = target;
             texture.ReadPixels(new Rect(0, 0, 1672, 941), 0, 0);
             texture.Apply();
@@ -460,6 +483,7 @@ public static class MainMenuBuilder
         }
         finally
         {
+            if (backplate) UnityEngine.Object.DestroyImmediate(backplate);
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.worldCamera = null;
             canvas.scaleFactor = previousScale;
@@ -467,6 +491,10 @@ public static class MainMenuBuilder
             camera.targetTexture = previousTarget;
             controller.FrameShowcase();
             RenderTexture.active = previousActive;
+            uiCamera.targetTexture = null;
+            UnityEngine.Object.DestroyImmediate(uiCameraObject);
+            world.Release();
+            UnityEngine.Object.DestroyImmediate(world);
             target.Release();
             UnityEngine.Object.DestroyImmediate(target);
             UnityEngine.Object.DestroyImmediate(texture);

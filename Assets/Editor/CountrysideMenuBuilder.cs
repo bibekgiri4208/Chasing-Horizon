@@ -20,9 +20,9 @@ public static class CountrysideMenuBuilder
     static System.Random rng;
     static float R(float a, float b) => Mathf.Lerp(a,b,(float)rng.NextDouble());
     static Color RGB(int hex) => new Color32((byte)(hex>>16),(byte)(hex>>8),(byte)hex,255);
-    static float Far(float x) => 7.8f + 1.45f*Mathf.Sin(x*.20f);
-    static float Near(float x) => 1.12f - .38f*x + .055f*Mathf.Sin(x*.7f);
-    static float Meadow(float x,float z) {
+    internal static float Far(float x) => 7.8f + 1.45f*Mathf.Sin(x*.20f);
+    internal static float Near(float x) => 1.12f - .38f*x + .055f*Mathf.Sin(x*.7f);
+    internal static float Meadow(float x,float z) {
         float d=Mathf.Max(0,z-Far(x));
         return .025f + Mathf.Min(d,26f)*.056f +
             Mathf.Min(d*.11f,1f)*(.19f*Mathf.Sin(x*.54f+z*.28f)+.14f*Mathf.Cos(z*.56f));
@@ -66,6 +66,7 @@ public static class CountrysideMenuBuilder
         RenderSettings.ambientEquatorColor=RGB(0x9ea7ba);
         RenderSettings.ambientGroundColor=RGB(0x756d80);
         BuildRoad(); BuildMeadows(); BuildHills(); BuildTrees(); BuildFlora();
+        BlossomBendLighting.Apply(root,menu);
         EditorSceneManager.MarkSceneDirty(scene);
         AssetDatabase.SaveAssets();
         if(!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save countryside menu.");
