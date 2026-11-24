@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -21,11 +22,11 @@ public sealed class TireSmoke : MonoBehaviour
 
     [Header("World-space plume")]
     [SerializeField] private Material smokeMaterial;
-    [SerializeField, Range(10f, 150f)] private float particlesPerSecondPerTire = 100f;
-    [SerializeField, Range(64, 1200)] private int maximumParticlesPerTire = 600;
-    [SerializeField, Range(1f, 6f)] private float lifetime = 2.6f;
-    [SerializeField, Range(0.1f, 1f)] private float initialSize = 0.55f;
-    [SerializeField] private Color smokeTint = new Color(0.88f, 0.89f, 0.9f, 0.95f);
+    [SerializeField, Range(10f, 150f)] private float particlesPerSecondPerTire = 18f;
+    [SerializeField, Range(64, 1200)] private int maximumParticlesPerTire = 80;
+    [SerializeField, Range(1f, 6f)] private float lifetime = 1.55f;
+    [SerializeField, Range(0.1f, 1f)] private float initialSize = 0.48f;
+    [SerializeField] private Color smokeTint = Color.white;
     [SerializeField] private Vector3 wind = new Vector3(0.22f, 0f, 0.08f);
 
     private sealed class Emitter
@@ -38,10 +39,13 @@ public sealed class TireSmoke : MonoBehaviour
     }
 
     private readonly Emitter[] emitters = { new Emitter(), new Emitter() };
+    private static readonly List<ParticleSystemVertexStream> SmokeStreams = new List<ParticleSystemVertexStream>
+    {
+        ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color,
+        ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend
+    };
     private ArcadeCarController car;
     private GameObject smokeObject;
-    private Material runtimeMaterial;
-    private Texture2D cloudTexture;
     private int resetRevision;
 
     private void Awake()
@@ -60,9 +64,6 @@ public sealed class TireSmoke : MonoBehaviour
             return false;
         }
 
-        cloudTexture = CreateCloudTexture();
-        runtimeMaterial = new Material(smokeMaterial) { name = "Tire smoke - " + name, hideFlags = HideFlags.DontSave };
-        runtimeMaterial.SetTexture("_BaseMap", cloudTexture);
         smokeObject = new GameObject("Tire Smoke - " + name) { hideFlags = HideFlags.DontSave };
         SceneManager.MoveGameObjectToScene(smokeObject, gameObject.scene);
         for (int i = 0; i < emitters.Length; i++)
@@ -85,11 +86,11 @@ public sealed class TireSmoke : MonoBehaviour
         main.loop = true;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
-        main.maxParticles = fresh ? 96 : maximumParticlesPerTire;
+        main.maxParticles = fresh ? 24 : maximumParticlesPerTire;
         main.startLifetime = fresh ? new ParticleSystem.MinMaxCurve(0.18f, 0.32f)
             : new ParticleSystem.MinMaxCurve(lifetime * 0.8f, lifetime * 1.1f);
         main.startSize = new ParticleSystem.MinMaxCurve(initialSize * (fresh ? 0.45f : 0.75f), initialSize * (fresh ? 0.8f : 1.25f));
-        main.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
+        main.startRotation = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
         main.startSpeed = 0f;
         main.startColor = smokeTint;
         main.gravityModifier = fresh ? 0f : -0.035f;
@@ -97,28 +98,37 @@ public sealed class TireSmoke : MonoBehaviour
         emission.enabled = false; // Contact-distance interpolation below owns emission.
         var shape = particles.shape;
         shape.enabled = false;
+        var sheet = particles.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.mode = ParticleSystemAnimationMode.Grid;
+        sheet.numTilesX = 8;
+        sheet.numTilesY = 4;
+        sheet.animation = ParticleSystemAnimationType.SingleRow;
+        sheet.rowMode = ParticleSystemAnimationRowMode.Random;
+        // Stop on the last cell so blending never wraps the dying puff back to its first pose.
+        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, fresh ? 3f / 8f : 7f / 8f));
 
         var size = particles.sizeOverLifetime;
         size.enabled = true;
         size.size = new ParticleSystem.MinMaxCurve(1f, fresh
-            ? new AnimationCurve(new Keyframe(0f, 0.8f), new Keyframe(1f, 1.8f))
-            : new AnimationCurve(new Keyframe(0f, 0.8f), new Keyframe(0.12f, 2f), new Keyframe(0.5f, 3.8f), new Keyframe(1f, 5.5f)));
+            ? new AnimationCurve(new Keyframe(0f, 0.32f), new Keyframe(0.28f, 0.86f), new Keyframe(1f, 1.65f))
+            : new AnimationCurve(new Keyframe(0f, 0.26f), new Keyframe(0.17f, 1.65f), new Keyframe(0.58f, 2.95f), new Keyframe(1f, 3.55f)));
         var color = particles.colorOverLifetime;
         color.enabled = true;
         var fade = new Gradient();
         fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.9f, 0.92f, 0.95f), 1f) },
             fresh
-                ? new[] { new GradientAlphaKey(0.65f, 0f), new GradientAlphaKey(0.7f, 0.12f),
+                ? new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.7f, 0.09f),
                     new GradientAlphaKey(0.35f, 0.5f), new GradientAlphaKey(0f, 1f) }
-                : new[] { new GradientAlphaKey(0.55f, 0f), new GradientAlphaKey(0.7f, 0.035f),
-                    new GradientAlphaKey(0.5f, 0.3f), new GradientAlphaKey(0.18f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                : new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.91f, 0.09f),
+                    new GradientAlphaKey(0.78f, 0.38f), new GradientAlphaKey(0.42f, 0.72f), new GradientAlphaKey(0f, 1f) });
         color.color = new ParticleSystem.MinMaxGradient(fade);
 
         var velocity = particles.velocityOverLifetime;
         velocity.enabled = true;
         velocity.space = ParticleSystemSimulationSpace.World;
         velocity.x = wind.x;
-        velocity.y = wind.y + (fresh ? 0.1f : 0.55f);
+        velocity.y = wind.y + (fresh ? 0.09f : 0.22f);
         velocity.z = wind.z;
         var drag = particles.limitVelocityOverLifetime;
         drag.enabled = true;
@@ -132,9 +142,9 @@ public sealed class TireSmoke : MonoBehaviour
         noise.quality = ParticleSystemNoiseQuality.Medium;
         noise.separateAxes = true;
         var turbulence = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.2f, 0.5f), new Keyframe(1f, 1f));
-        noise.strengthX = new ParticleSystem.MinMaxCurve(0.55f, turbulence);
-        noise.strengthY = new ParticleSystem.MinMaxCurve(0.22f, turbulence);
-        noise.strengthZ = new ParticleSystem.MinMaxCurve(0.55f, turbulence);
+        noise.strengthX = new ParticleSystem.MinMaxCurve(0.28f, turbulence);
+        noise.strengthY = new ParticleSystem.MinMaxCurve(0.12f, turbulence);
+        noise.strengthZ = new ParticleSystem.MinMaxCurve(0.28f, turbulence);
         noise.frequency = 0.55f;
         noise.scrollSpeed = 0.22f;
         noise.damping = true;
@@ -143,8 +153,9 @@ public sealed class TireSmoke : MonoBehaviour
         rotation.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
 
         var renderer = particles.GetComponent<ParticleSystemRenderer>();
-        renderer.sharedMaterial = runtimeMaterial;
+        renderer.sharedMaterial = smokeMaterial;
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.SetActiveVertexStreams(SmokeStreams);
         renderer.sortMode = ParticleSystemSortMode.Distance;
         renderer.maxParticleSize = 0.6f;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -203,37 +214,24 @@ public sealed class TireSmoke : MonoBehaviour
             // Heat thickens an already visible source, rather than delaying all
             // visible smoke until the car has travelled several metres away.
             float intensity = emitter.sliding ? Mathf.Lerp(0.5f, 1f, emitter.heat) * Mathf.Lerp(0.65f, 1f, slip) : 0f;
-            // Roll out from the back/outboard edge of the tread, not inside the
-            // wheel/fender where the chassis hides the entire fresh-smoke layer.
-            Vector3 origin = visualContact + contact.normal * Mathf.Max(0.14f, radius * 0.8f)
-                - forward * (radius * 0.4f) + right * ((i == 0 ? -1f : 1f) * contact.width * 0.25f);
+            // Use the rendered tire's horizontal position but the actual support
+            // plane's height. A sliding tire sheds smoke at the trailing edge of
+            // its footprint, including when the direction of travel is sideways.
+            Vector3 patch = contact.point + Vector3.ProjectOnPlane(visualContact - contact.point, contact.normal);
+            Vector3 origin = patch - contact.velocity.normalized * (radius * 0.34f)
+                + right * ((i == 0 ? -1f : 1f) * contact.width * 0.22f)
+                + contact.normal * Mathf.Clamp(radius * 0.055f, 0.006f, 0.018f);
             if (intensity > 0.01f && EnsureParticles())
             {
                 if (!emitter.particles.isPlaying) emitter.particles.Play();
                 if (!emitter.source.isPlaying) emitter.source.Play();
                 // Limit catch-up after a long frame; don't scatter a line of
                 // ancient smoke across an entire hitch/teleport.
-                float emissionDt = Mathf.Min(dt, 0.05f);
-                emitter.remainder += particlesPerSecondPerTire * intensity * emissionDt;
-                emitter.sourceRemainder += particlesPerSecondPerTire * 0.65f * intensity * emissionDt;
-                if (!emitter.hasPoint)
-                {
-                    emitter.remainder = Mathf.Max(1f, emitter.remainder);
-                    emitter.sourceRemainder = Mathf.Max(1f, emitter.sourceRemainder);
-                }
-                int count = Mathf.FloorToInt(emitter.remainder);
-                emitter.remainder -= count;
-                Vector3 from = emitter.hasPoint && dt < 0.1f && Vector3.Distance(emitter.previousPoint, origin) < 3f
-                    ? emitter.previousPoint : origin;
-                for (int p = 0; p < count; p++)
-                {
-                    Vector3 point = Vector3.Lerp(from, origin, (p + 1f) / count);
-                    Emit(emitter.particles, point, contact, right, false);
-                }
-                int sourceCount = Mathf.FloorToInt(emitter.sourceRemainder);
-                emitter.sourceRemainder -= sourceCount;
-                for (int p = 0; p < sourceCount; p++)
-                    Emit(emitter.source, Vector3.Lerp(from, origin, (p + 1f) / sourceCount), contact, right, true);
+                bool continuous = emitter.hasPoint && dt < 0.1f && (origin - emitter.previousPoint).sqrMagnitude < 9f;
+                Vector3 from = continuous ? emitter.previousPoint : origin;
+                float births = particlesPerSecondPerTire * intensity * Mathf.Min(dt, 0.05f);
+                EmitAlongPatch(emitter.particles, ref emitter.remainder, births, continuous, from, origin, contact, right, false, dt);
+                EmitAlongPatch(emitter.source, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, true, dt);
             }
             else
                 emitter.remainder = emitter.sourceRemainder = 0f;
@@ -242,15 +240,26 @@ public sealed class TireSmoke : MonoBehaviour
         }
     }
 
-    private static void Emit(ParticleSystem particles, Vector3 point, ArcadeCarController.WheelContact contact, Vector3 right, bool fresh)
+    private static void EmitAlongPatch(ParticleSystem particles, ref float carry, float births, bool continuous,
+        Vector3 from, Vector3 origin, ArcadeCarController.WheelContact contact, Vector3 right, bool fresh, float dt)
     {
-        particles.Emit(new ParticleSystem.EmitParams
+        // Preserve sub-frame emission phase. Putting a single birth at the end of
+        // whichever frame crossed the threshold makes the trail bunch and skip.
+        float previous = continuous ? carry : 1f;
+        int count = Mathf.FloorToInt(previous + births);
+        carry = previous + births - count;
+        for (int i = 0; i < count; i++)
         {
-            position = point + right * Random.Range(-contact.width, contact.width) * 0.2f,
-            velocity = contact.velocity * (fresh ? Random.Range(0.85f, 1f) : Random.Range(0.35f, 0.5f))
-                + contact.normal * (fresh ? Random.Range(0.25f, 0.45f) : Random.Range(0.9f, 1.3f))
-                + right * Random.Range(-0.18f, 0.18f)
-        }, 1);
+            float fraction = Mathf.Clamp01((1f + i - previous) / births);
+            Vector3 point = Vector3.Lerp(from, origin, fraction);
+            Vector3 carryVelocity = contact.velocity * (fresh ? Random.Range(0.79f, 0.87f) : Random.Range(0.36f, 0.44f));
+            if (continuous) point += carryVelocity * ((1f - fraction) * dt);
+            particles.Emit(new ParticleSystem.EmitParams
+            {
+                position = point + right * Random.Range(-0.07f, 0.07f) * contact.width,
+                velocity = carryVelocity + contact.normal * (fresh ? Random.Range(0.12f, 0.20f) : Random.Range(0.42f, 0.62f))
+            }, 1);
+        }
     }
 
     private bool CanSmoke(ArcadeCarController.WheelContact contact)
@@ -258,36 +267,6 @@ public sealed class TireSmoke : MonoBehaviour
         return contact.surface != null && contact.load > 1f
             && (smokeOnTerrain || !(contact.surface is TerrainCollider))
             && (smokeLayers.value & (1 << contact.surface.gameObject.layer)) != 0;
-    }
-
-    private static Texture2D CreateCloudTexture()
-    {
-        // A soft, non-circular density field, generated once per car. Texture
-        // sampling is much cheaper than evaluating fractal noise per smoke pixel.
-        const int resolution = 128;
-        var texture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, true, true)
-        {
-            name = "Soft turbulent tire smoke", wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Trilinear, hideFlags = HideFlags.DontSave
-        };
-        var pixels = new Color[resolution * resolution];
-        for (int y = 0; y < resolution; y++)
-        for (int x = 0; x < resolution; x++)
-        {
-            Vector2 uv = new Vector2(x / (resolution - 1f), y / (resolution - 1f));
-            float coarse = Mathf.PerlinNoise(uv.x * 3.2f + 7.3f, uv.y * 3.2f + 1.8f);
-            float detail = Mathf.PerlinNoise(uv.x * 6.5f + 2.7f, uv.y * 6.5f + 8.1f);
-            float fine = Mathf.PerlinNoise(uv.x * 12f + 4.5f, uv.y * 12f + 3.2f);
-            float density = coarse * 0.6f + detail * 0.28f + fine * 0.12f;
-            float radius = (uv - Vector2.one * 0.5f).magnitude * 2f;
-            float edge = 1f - Mathf.SmoothStep(0f, 1f,
-                Mathf.InverseLerp(0.25f, 1f, radius + (coarse - 0.5f) * 0.2f));
-            float alpha = edge * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.85f, density));
-            pixels[y * resolution + x] = new Color(density, density, density, alpha);
-        }
-        texture.SetPixels(pixels);
-        texture.Apply(true, true);
-        return texture;
     }
 
     private void ResetEmitters(bool clear)
@@ -314,14 +293,10 @@ public sealed class TireSmoke : MonoBehaviour
         if (Application.isPlaying)
         {
             if (smokeObject != null) Destroy(smokeObject);
-            if (runtimeMaterial != null) Destroy(runtimeMaterial);
-            if (cloudTexture != null) Destroy(cloudTexture);
         }
         else
         {
             if (smokeObject != null) DestroyImmediate(smokeObject);
-            if (runtimeMaterial != null) DestroyImmediate(runtimeMaterial);
-            if (cloudTexture != null) DestroyImmediate(cloudTexture);
         }
     }
 }

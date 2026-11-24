@@ -651,34 +651,36 @@ MonoBehaviour:
   frontRight: {fileID: 8536153155321509603}
   rearLeft: {fileID: 3895054083143908828}
   rearRight: {fileID: 1577955633676242698}
-  topSpeed: 90
-  reverseSpeed: 18
-  acceleration: 4.8
-  brakingDeceleration: 16
-  coastingDeceleration: 0.8
-  throttleResponse: 10
+  topSpeed: 54
+  reverseSpeed: 14
+  acceleration: 3
+  brakingDeceleration: 11
+  coastingDeceleration: 1.6
+  throttleResponse: 5
   centerOfMass: {x: 0, y: -0.12, z: 0.05}
   steeringAngle: 38
   highSpeedSteeringAngle: 22
-  steeringResponse: 10
-  steeringReturnSpeed: 12
-  turnRate: 100
-  highSpeedTurnRate: 75
+  steeringResponse: 5
+  steeringReturnSpeed: 7
+  turnRate: 87
+  highSpeedTurnRate: 62
   turnResponse: 8
   lateralGrip: 12
-  maxCorneringAcceleration: 40
+  maxCorneringAcceleration: 22
   driftGrip: 2
   gripRecoveryTime: 0.3
   arcadeDrift: 1
-  driftMinimumSpeed: 22
-  driftSteeringThreshold: 0.3
-  driftMaximumAngle: 36
-  driftPathTurnScale: 0.85
-  driftYawAssist: 4
-  driftEntryRate: 3.5
-  driftExitRate: 1.8
-  driftHandbrakeDeceleration: 3
-  driftDirectionChangeTime: 0.3
+  driftMinimumSpeed: 16
+  driftSteeringThreshold: 0.36
+  driftMaximumAngle: 32
+  driftPathTurnScale: 0.9
+  driftYawAssist: 4.5
+  driftEntryRate: 2.8
+  driftExitRate: 2.4
+  driftHandbrakeDeceleration: 2.8
+  tightDriftSpeed: 32
+  driftSpeedScrub: 3.5
+  driftDirectionChangeTime: 0.38
   bodyLean: 1
   bodyPitchPerAcceleration: 0.18
   bodyRollPerAcceleration: 0.12
@@ -806,11 +808,11 @@ MonoBehaviour:
     m_Bits: 4294967295
   smokeOnTerrain: 0
   smokeMaterial: {fileID: 2100000, guid: d9dfb148c7de40cfb8386ba469e4b451, type: 2}
-  particlesPerSecondPerTire: 100
-  maximumParticlesPerTire: 600
-  lifetime: 2.6
-  initialSize: 0.55
-  smokeTint: {r: 0.88, g: 0.89, b: 0.9, a: 0.95}
+  particlesPerSecondPerTire: 18
+  maximumParticlesPerTire: 80
+  lifetime: 1.55
+  initialSize: 0.48
+  smokeTint: {r: 1, g: 1, b: 1, a: 1}
   wind: {x: 0.22, y: 0, z: 0.08}
 --- !u!114 &7800000000000000007
 MonoBehaviour:

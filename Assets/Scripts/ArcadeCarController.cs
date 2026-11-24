@@ -50,6 +50,10 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float driftEntryRate = 3.5f;
     [SerializeField, Min(0.1f)] private float driftExitRate = 1.8f;
     [SerializeField, Min(0f)] private float driftHandbrakeDeceleration = 3f;
+    [Tooltip("Target pace at full steering lock in an assisted slide (km/h). Zero disables drift speed management.")]
+    [SerializeField, Min(0f)] private float tightDriftSpeed;
+    [Tooltip("Maximum speed scrub in an assisted slide, in m/s².")]
+    [SerializeField, Min(0f)] private float driftSpeedScrub = 3.5f;
     [Tooltip("Smooths opposite-direction drift transfers only; initial entry and held slides stay responsive.")]
     [SerializeField, Range(0.1f, 0.7f)] private float driftDirectionChangeTime = 0.3f;
 
@@ -492,6 +496,17 @@ public sealed class ArcadeCarController : MonoBehaviour
             float handbrakeDeceleration = assisted ? Mathf.Lerp(6f, driftHandbrakeDeceleration, driftBlend) : 6f;
             driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad,
                 -handbrakeDeceleration, handbrakeDeceleration);
+        }
+
+        if (assisted && tightDriftSpeed > 0f && driftBlend > 0f)
+        {
+            // Use road speed, not nose speed: a sideways car is still moving fast.
+            // Arc width sets the pace; the entry/exit blend keeps a steering tap
+            // from abruptly braking the car. Never add throttle to reach the target.
+            float tightness = Mathf.SmoothStep(0f, 1f, Mathf.Abs(currentSteering)) * driftBlend;
+            float pace = Mathf.Lerp(topSpeed, Mathf.Min(tightDriftSpeed, topSpeed), tightness) / 3.6f;
+            float paceAcceleration = (pace - planarVelocity.magnitude) / 0.8f - gravityAlongRoad;
+            driveAcceleration = Mathf.Min(driveAcceleration, Mathf.Max(-driftSpeedScrub, paceAcceleration));
         }
 
         // Brake overspeed (including downhill travel) instead of snapping velocity.

@@ -953,11 +953,11 @@ MonoBehaviour:
     m_Bits: 4294967295
   smokeOnTerrain: 0
   smokeMaterial: {fileID: 2100000, guid: d9dfb148c7de40cfb8386ba469e4b451, type: 2}
-  particlesPerSecondPerTire: 100
-  maximumParticlesPerTire: 600
-  lifetime: 2.6
+  particlesPerSecondPerTire: 24
+  maximumParticlesPerTire: 96
+  lifetime: 1.55
   initialSize: 0.55
-  smokeTint: {r: 0.88, g: 0.89, b: 0.9, a: 0.95}
+  smokeTint: {r: 1, g: 1, b: 1, a: 1}
   wind: {x: 0.22, y: 0, z: 0.08}
 --- !u!114 &7800000000000000007
 MonoBehaviour:

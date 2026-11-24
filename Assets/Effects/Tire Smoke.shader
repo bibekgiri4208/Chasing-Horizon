@@ -2,7 +2,7 @@ Shader "Chasing Horizon/Tire Smoke"
 {
     Properties
     {
-        _BaseMap ("Cloud Density", 2D) = "white" {}
+        _BaseMap ("Painted Smoke Cells", 2D) = "white" {}
         _BaseColor ("Smoke Tint", Color) = (1, 1, 1, 1)
         _SoftDistance ("Depth Intersection Fade", Float) = 0.12
         _CameraFadeNear ("Camera Fade Start", Float) = 0.35
@@ -13,7 +13,7 @@ Shader "Chasing Horizon/Tire Smoke"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent" }
         Pass
         {
-            Name "Soft Lit Smoke"
+            Name "Painted Smoke"
             Tags { "LightMode"="UniversalForward" }
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
@@ -41,13 +41,15 @@ Shader "Chasing Horizon/Tire Smoke"
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float2 uv : TEXCOORD0;
+                float4 uv : TEXCOORD0;
+                float blend : TEXCOORD1;
                 half4 color : COLOR;
             };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
+                float4 uv : TEXCOORD0;
+                half blend : TEXCOORD4;
                 half4 color : COLOR;
                 float3 positionWS : TEXCOORD1;
                 float eyeDepth : TEXCOORD2;
@@ -60,14 +62,22 @@ Shader "Chasing Horizon/Tire Smoke"
                 output.positionCS = position.positionCS;
                 output.positionWS = position.positionWS;
                 output.eyeDepth = -position.positionVS.z;
-                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                output.uv.xy = TRANSFORM_TEX(input.uv.xy, _BaseMap);
+                output.uv.zw = TRANSFORM_TEX(input.uv.zw, _BaseMap);
+                output.blend = input.blend;
                 output.color = input.color * _BaseColor;
                 output.fog = ComputeFogFactor(position.positionCS.z);
                 return output;
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                half4 cloud = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                half4 a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.xy);
+                half4 b = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.zw);
+                // Coverage-weighted crossfade: transparent margins in either cell
+                // must not darken or flash the other cell's painted silhouette.
+                half2 weights = half2((1-input.blend)*a.a, input.blend*b.a);
+                half coverage = weights.x + weights.y;
+                half3 pigment = (a.rgb*weights.x+b.rgb*weights.y)/max(coverage,0.0001h);
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 float rawDepth = SampleSceneDepth(screenUV);
                 float sceneDepth = LinearEyeDepth(rawDepth, _ZBufferParams);
@@ -75,20 +85,12 @@ Shader "Chasing Horizon/Tire Smoke"
                 // with the road/car fade softly instead of exposing flat cards.
                 half softFade = saturate((sceneDepth - input.eyeDepth) / max(0.01, _SoftDistance));
                 half cameraFade = saturate((input.eyeDepth - _CameraFadeNear) / max(0.01, _CameraFadeFar - _CameraFadeNear));
-                half alpha = cloud.a * input.color.a * softFade * cameraFade;
+                half alpha = coverage * input.color.a * softFade * cameraFade;
 
-                // A rounded volume impostor: wrap sunlight around a soft sphere,
-                // with ambient fill and a little forward scattering. No emission
-                // or additive blending (white smoke must not glow in shadow).
-                float2 sphere = input.uv * 2.0 - 1.0;
-                float3 normalVS = normalize(float3(sphere * 0.65, sqrt(saturate(1.0 - dot(sphere, sphere))) + 0.25));
-                float3 normalWS = normalize(mul((float3x3)UNITY_MATRIX_I_V, normalVS));
+                // Keep the painted shade bands legible, even under a cast shadow.
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                half wrap = saturate(dot(normalWS, sun.direction) * 0.35 + 0.65);
-                half scatter = pow(saturate(dot(normalize(input.positionWS - _WorldSpaceCameraPos), sun.direction)), 4.0) * 0.18;
-                half3 ambient = max(SampleSH(normalWS), half3(0.12, 0.12, 0.12));
-                half3 lighting = ambient * 0.8 + sun.color * (wrap * 0.6 + scatter) * lerp(0.4, 1.0, sun.shadowAttenuation);
-                half3 color = input.color.rgb * lerp(0.65, 1.0, cloud.r) * lighting;
+                half3 lighting = lerp(half3(.62,.69,.78),half3(1,.99,.96),sun.shadowAttenuation);
+                half3 color = input.color.rgb * pigment * lighting;
                 return half4(MixFog(color, input.fog), alpha);
             }
             ENDHLSL
