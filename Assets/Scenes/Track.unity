@@ -562,7 +562,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6950527433163507209, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7800000000000000007, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_Enabled
@@ -717,18 +717,18 @@ PrefabInstance:
     - target: {fileID: 4042398219420268499, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 2d48583fc6b76c14abf65423f5881af0, type: 2}
+      objectReference: {fileID: 2100000, guid: e15f2098ce6d9ac47956a5e258bac9fd, type: 2}
     - target: {fileID: 4042398219420268499, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 2d48583fc6b76c14abf65423f5881af0, type: 2}
+      objectReference: {fileID: 2100000, guid: e15f2098ce6d9ac47956a5e258bac9fd, type: 2}
     - target: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_Name
       value: Drift car red
       objectReference: {fileID: 0}
     - target: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

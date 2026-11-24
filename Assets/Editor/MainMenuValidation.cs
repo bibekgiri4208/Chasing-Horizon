@@ -1,0 +1,130 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+// Run in an isolated project using -batchmode -executeMethod MainMenuValidation.Run.
+// Do not pass -quit: the test exits after exercising the menu in Play Mode.
+public static class MainMenuValidation
+{
+    private const string RunningKey = "ChasingHorizon.MenuValidation.Running";
+    private static int frame;
+    private static bool finished;
+    private static Quaternion originalRotation;
+    private static float previousVolume;
+    private static double started;
+
+    public static void Run()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Run this smoke test in a background batch-mode editor.");
+        // Keep slider tests out of the game's real PlayerPrefs namespace.
+        PlayerSettings.companyName = "Chasing Horizon UI Validation";
+        EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
+        SessionState.SetBool(RunningKey, true);
+        EditorApplication.EnterPlaymode();
+    }
+
+    [InitializeOnLoadMethod]
+    private static void Resume()
+    {
+        if (!SessionState.GetBool(RunningKey, false)) return;
+        frame = 0;
+        finished = false;
+        started = EditorApplication.timeSinceStartup;
+        EditorApplication.update += Tick;
+        Application.logMessageReceived += OnLog;
+    }
+
+    private static void OnLog(string condition, string trace, LogType type)
+    {
+        // Unity 6000.4 can throw while starting its empty sandbox Search index.
+        // This is editor-only and unrelated to the running scene; keep all menu/
+        // rendering exceptions fatal.
+        if (condition.StartsWith("ArgumentOutOfRangeException", StringComparison.Ordinal) &&
+            trace.Contains("UnityEditor.Search.SearchDatabase"))
+            return;
+        if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert)
+            Finish(false, condition + "\n" + trace);
+    }
+
+    private static void Tick()
+    {
+        if (finished) return;
+        if (EditorApplication.timeSinceStartup - started > 90)
+        {
+            Finish(false, "Timed out entering Play Mode or advancing the test.");
+            return;
+        }
+        if (!EditorApplication.isPlaying || EditorApplication.isCompiling) return;
+        if (++frame < 15) return;
+        try
+        {
+            MainMenuController menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+            Require(menu != null, "Menu controller exists");
+            Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf && !menu.settingsPanel.activeSelf,
+                "Only the navigation is visible at startup");
+            Require(EventSystem.current != null, "Event system exists");
+            Require(menu.displayCar.GetComponent<Rigidbody>().isKinematic, "Showcase physics are frozen");
+            Require(menu.menuCamera.GetComponent<RacingChaseCamera>() == null, "No chase camera is spawned");
+            foreach (MenuCardGraphic card in menu.GetComponentsInChildren<MenuCardGraphic>())
+                Require(card.GetComponent<CanvasRenderer>() != null, "Card has a CanvasRenderer");
+            MainMenuBuilder.CapturePreview();
+            Require(Application.CanStreamedLevelBeLoaded("Track"), "Play destination is available");
+            Button[] buttons = menu.navigation.GetComponentsInChildren<Button>();
+            Require(buttons.Length == 4, "Four navigation buttons exist");
+            foreach (Button button in buttons)
+                Require(button.onClick.GetPersistentEventCount() == 1, button.name + " has a click action");
+
+            originalRotation = menu.displayCar.rotation;
+            buttons[1].onClick.Invoke();
+            Require(menu.garagePanel.activeSelf && !menu.navigation.activeSelf, "Garage opens");
+            menu.RotateCarRight();
+            Require(Quaternion.Angle(menu.displayCar.rotation, originalRotation) > 25f, "Garage rotates the car");
+            menu.garageBack.onClick.Invoke();
+            Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf, "Garage Back returns");
+            Require(Quaternion.Angle(menu.displayCar.rotation, originalRotation) < 0.1f, "Showcase angle resets");
+
+            buttons[2].onClick.Invoke();
+            Require(menu.settingsPanel.activeSelf && !menu.navigation.activeSelf, "Settings opens");
+            previousVolume = menu.volume.value;
+            menu.volume.value = 0.37f;
+            Require(Mathf.Abs(AudioListener.volume - 0.37f) < 0.001f, "Master-volume slider controls audio");
+            Require(menu.volumeValue.text == "37%", "Volume value updates");
+            menu.volume.value = previousVolume;
+            menu.settingsBack.onClick.Invoke();
+            Require(menu.navigation.activeSelf && !menu.settingsPanel.activeSelf, "Settings Back returns");
+            foreach (float aspect in new[] { 4f / 3f, 16f / 9f, 21f / 9f })
+            {
+                menu.menuCamera.aspect = aspect;
+                menu.FrameShowcase();
+                Vector3 point = menu.menuCamera.WorldToViewportPoint(menu.showcaseCenter);
+                Require(point.x > 0.59f && point.x < 0.64f, "Car remains to the right at aspect " + aspect);
+            }
+            menu.menuCamera.ResetAspect();
+            menu.FrameShowcase();
+            Finish(true, "PASS: startup, button actions, garage rotation/reset, settings/audio, input, build destination, 4:3/16:9/21:9 framing.");
+        }
+        catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    private static void Require(bool value, string message)
+    {
+        if (!value) throw new InvalidOperationException(message);
+    }
+
+    private static void Finish(bool passed, string message)
+    {
+        if (finished) return;
+        finished = true;
+        SessionState.SetBool(RunningKey, false);
+        EditorApplication.update -= Tick;
+        Application.logMessageReceived -= OnLog;
+        File.WriteAllText("Library/MainMenuValidation.result", message);
+        Debug.Log(message);
+        EditorApplication.Exit(passed ? 0 : 1);
+    }
+}

@@ -1,0 +1,169 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+public sealed class MainMenuController : MonoBehaviour
+{
+    [Header("Navigation")]
+    public GameObject navigation;
+    public GameObject garagePanel;
+    public GameObject settingsPanel;
+    public Button playButton;
+    public Button garageBack;
+    public Button settingsBack;
+    public Text status;
+    [SerializeField] private string raceScene = "Track";
+
+    [Header("Showcase (scene instance only)")]
+    public Transform displayCar;
+    public Camera menuCamera;
+    public Vector3 showcaseCenter;
+    public float showcaseDistance = 5f;
+    public float showcaseHeight = 0.8f;
+    public float showcaseYaw = 16f;
+    [Range(0f, 0.3f)] public float showcaseHorizontalOffset = 0.11f;
+
+    [Header("Settings")]
+    public Slider volume;
+    public Toggle fullscreen;
+    public Text volumeValue;
+    private Quaternion originalCarRotation;
+    private float previousAspect = -1f;
+    private bool loading;
+
+    private void Start()
+    {
+        Time.timeScale = 1f;
+        originalCarRotation = displayCar != null ? displayCar.rotation : Quaternion.identity;
+        AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat("Menu.MasterVolume", 0.8f));
+        volume.SetValueWithoutNotify(AudioListener.volume);
+        fullscreen.SetIsOnWithoutNotify(Screen.fullScreen);
+        RefreshVolumeLabel();
+        volume.onValueChanged.AddListener(SetVolume);
+        fullscreen.onValueChanged.AddListener(SetFullscreen);
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
+        FrameShowcase();
+    }
+
+    private void Update()
+    {
+        if (menuCamera != null && !Mathf.Approximately(previousAspect, menuCamera.aspect))
+            FrameShowcase();
+        if (loading) return;
+        bool back = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
+                    (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
+        if (back && (garagePanel.activeSelf || settingsPanel.activeSelf)) Back();
+        // Make keyboard/controller navigation available without imposing a hover state at startup.
+        bool navigate = (Keyboard.current != null && (Keyboard.current.upArrowKey.wasPressedThisFrame ||
+                         Keyboard.current.downArrowKey.wasPressedThisFrame || Keyboard.current.tabKey.wasPressedThisFrame)) ||
+                        (Gamepad.current != null && (Gamepad.current.dpad.ReadValue().sqrMagnitude > 0.1f ||
+                         Gamepad.current.leftStick.ReadValue().sqrMagnitude > 0.3f));
+        if (navigate && EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null)
+            Select(garagePanel.activeSelf ? garageBack : settingsPanel.activeSelf ? settingsBack : playButton);
+    }
+
+    public void FrameShowcase()
+    {
+        if (menuCamera == null) return;
+        float angle = showcaseYaw * Mathf.Deg2Rad;
+        Vector3 outward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+        menuCamera.transform.rotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(-1.7f, 0f, 0f);
+        float distance = showcaseDistance * Mathf.Max(1f, (1672f / 941f) / menuCamera.aspect);
+        float width = 2f * distance * Mathf.Tan(menuCamera.fieldOfView * 0.5f * Mathf.Deg2Rad) * menuCamera.aspect;
+        menuCamera.transform.position = showcaseCenter + outward * distance +
+            Vector3.up * showcaseHeight - menuCamera.transform.right * width * showcaseHorizontalOffset;
+        previousAspect = menuCamera.aspect;
+    }
+
+    public void Play()
+    {
+        if (loading) return;
+        if (!Application.CanStreamedLevelBeLoaded(raceScene))
+        {
+            status.text = "TRACK IS NOT IN THE BUILD SCENE LIST";
+            return;
+        }
+        loading = true;
+        status.text = "LOADING TRACK...";
+        navigation.GetComponent<CanvasGroup>().interactable = false;
+        PlayerPrefs.Save();
+        StartCoroutine(LoadTrack());
+    }
+
+    private IEnumerator LoadTrack()
+    {
+        yield return null; // Let the loading label render before beginning scene loading.
+        AsyncOperation operation = SceneManager.LoadSceneAsync(raceScene);
+        while (operation != null && !operation.isDone) yield return null;
+    }
+
+    public void OpenGarage()
+    {
+        navigation.SetActive(false);
+        garagePanel.SetActive(true);
+        Select(garageBack);
+    }
+
+    public void OpenSettings()
+    {
+        navigation.SetActive(false);
+        settingsPanel.SetActive(true);
+        Select(settingsBack);
+    }
+
+    public void Back()
+    {
+        garagePanel.SetActive(false);
+        settingsPanel.SetActive(false);
+        navigation.SetActive(true);
+        if (displayCar != null) displayCar.rotation = originalCarRotation;
+        PlayerPrefs.Save();
+        Select(playButton);
+    }
+
+    public void RotateCarLeft()
+    {
+        if (displayCar != null) displayCar.Rotate(Vector3.up, -30f, Space.World);
+    }
+
+    public void RotateCarRight()
+    {
+        if (displayCar != null) displayCar.Rotate(Vector3.up, 30f, Space.World);
+    }
+
+    public void Quit()
+    {
+        PlayerPrefs.Save();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    private void SetVolume(float value)
+    {
+        AudioListener.volume = value;
+        PlayerPrefs.SetFloat("Menu.MasterVolume", value);
+        RefreshVolumeLabel();
+    }
+
+    private void RefreshVolumeLabel() => volumeValue.text = Mathf.RoundToInt(volume.value * 100f) + "%";
+    private void SetFullscreen(bool value) => Screen.fullScreen = value;
+
+    private static void Select(Selectable selectable)
+    {
+        if (EventSystem.current != null && selectable != null)
+            EventSystem.current.SetSelectedGameObject(selectable.gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (volume != null) volume.onValueChanged.RemoveListener(SetVolume);
+        if (fullscreen != null) fullscreen.onValueChanged.RemoveListener(SetFullscreen);
+    }
+}

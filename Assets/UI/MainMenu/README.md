@@ -1,0 +1,36 @@
+# Main menu
+
+`Assets/Scenes/Main menu.unity` contains the editable menu and 3D car showcase.
+
+- **Play** loads `Track`.
+- **Garage** previews the existing red coupe, with rotation and a Back button.
+- **Settings** provides master volume and desktop fullscreen controls.
+- **Quit** exits the player (or stops Play Mode in the editor).
+- Mouse/touch, keyboard navigation and gamepad navigation use the Input System.
+- Escape / gamepad B returns from Garage or Settings.
+
+The main layout follows the supplied 1672 × 941 reference. The canvas scales to
+fit, and the camera keeps the car to the right on different landscape aspect ratios.
+Cards and icons are vector UI meshes; text uses the bundled OFL-licensed Barlow
+Condensed Bold Italic font (see `Fonts/OFL.txt`).
+
+The scene's car is a visual-only prefab instance. The playable car prefab and Track
+scene are not modified by the menu builder.
+
+## Authoring
+
+Use **Tools → Chasing Horizon → Build Main Menu** to rebuild the generated UI,
+showcase framing and scene-only lighting. Save any scene edits first. This command
+replaces `Main Menu UI` and resets the menu camera/ground/light setup, so it is not
+necessary for ordinary UI editing.
+
+**Capture Main Menu Preview** renders a 1672 × 941 PNG to
+`%TEMP%/opencode/chasing-horizon-main-menu.png`.
+
+For an isolated background Play Mode smoke test:
+
+```text
+Unity.exe -batchmode -projectPath <isolated-project> -executeMethod MainMenuValidation.Run -logFile <log-path>
+```
+
+The test exits when finished. Do not supply `-quit` for the Play Mode test.
