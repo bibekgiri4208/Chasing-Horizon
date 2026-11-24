@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -23,8 +24,85 @@ public static class BlossomLowPoly
         DressCar(menu);
         var grove=landscape.Find("Orchard and distant groves");
         foreach(var r in grove.GetComponentsInChildren<MeshRenderer>()) DressCrown(r);
+        DressUnderstory(landscape);
+    }
+
+    [MenuItem("Tools/Chasing Horizon/Refresh Bushes and Meadow Breeze")]
+    public static void RefreshUnderstory()
+    {
+        if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        if(scene.path!="Assets/Scenes/Main menu.unity")scene=EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
+        var landscape=GameObject.Find("Countryside - Blossom Bend");
+        if(!landscape)throw new InvalidOperationException("Build the countryside before refreshing its foliage.");
+        DressUnderstory(landscape.transform);
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
+    static void DressUnderstory(Transform landscape)
+    {
+        var shapes=new Dictionary<Mesh,Mesh>();
+        var sage=Pigment("Hedgerow sage",0x718e67);
+        var olive=Pigment("Hedgerow olive",0x8d9d5f);
+        foreach(var r in landscape.Find("Orchard and distant groves").GetComponentsInChildren<MeshRenderer>()){
+            var source=PrefabUtility.GetCorrespondingObjectFromSource(r);
+            if(!source || !source.name.StartsWith("Shrubs_",StringComparison.Ordinal))continue;
+            var src=source.GetComponent<MeshFilter>().sharedMesh;
+            if(!shapes.TryGetValue(src,out var shape)){
+                // The pack shrubs use one leafy submesh. Fewer overlapping lobes
+                // than a tree crown retain each small bush's spreading silhouette.
+                shape=MakeCrown(src,0,source.name.EndsWith("03")?7:5," - hedgerow");
+                shapes.Add(src,shape);
+            }
+            var filter=r.GetComponent<MeshFilter>();filter.sharedMesh=shape;
+            r.sharedMaterial=source.name.EndsWith("02")?olive:sage;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(r);
+        }
+        var painted=BreezeMaterial("Roadside grass breeze",false);
+        foreach(bool fore in new[]{true,false})for(int i=1;i<=3;i++){
+            var tf=landscape.Find((fore?"Front ":"Far ")+"Grass_0"+i);
+            var mesh=tf.GetComponent<MeshFilter>().sharedMesh;
+            WeightBlades(mesh);
+            var mr=tf.GetComponent<MeshRenderer>();mr.sharedMaterial=painted;mr.shadowCastingMode=ShadowCastingMode.Off;
+        }
         ThickenMeadow(landscape);
     }
+
+    static Material BreezeMaterial(string name,bool faceted)
+    {
+        var path=Dir+"/"+name+".mat";
+        var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(!m){
+            m=new Material(Shader.Find("Chasing Horizon/Orchard Breeze"));
+            m.SetFloat("_FaceLight",faceted?1:0);
+            AssetDatabase.CreateAsset(m,path);
+        }
+        return m;
+    }
+
+    // Each connected blade/card in the combined pack meshes has its own base
+    // height. Measuring from it works even up the rolling slope. Keep the RGB
+    // palette intact; the otherwise unused alpha channel stores flex distance.
+    static void WeightBlades(Mesh mesh)
+    {
+        var p=mesh.vertices;var ix=mesh.triangles;var c=mesh.colors32;var parent=new int[p.Length];
+        for(int i=0;i<p.Length;i++)parent[i]=i;
+        int Root(int i){while(i!=parent[i]){parent[i]=parent[parent[i]];i=parent[i];}return i;}
+        for(int i=0;i<ix.Length;i+=3){
+            int root=Root(ix[i]);parent[Root(ix[i+1])]=root;parent[Root(ix[i+2])]=root;
+        }
+        var min=new float[p.Length];var max=new float[p.Length];
+        for(int i=0;i<p.Length;i++){min[i]=float.MaxValue;max[i]=float.MinValue;}
+        for(int i=0;i<p.Length;i++){int j=Root(i);min[j]=Mathf.Min(min[j],p[i].y);max[j]=Mathf.Max(max[j],p[i].y);}
+        for(int i=0;i<p.Length;i++){int j=parent[i];float h=p[i].y-min[j];
+            c[i].a=Flex(h*Mathf.InverseLerp(min[j],max[j],p[i].y));}
+        mesh.colors32=c;PadForWind(mesh);EditorUtility.SetDirty(mesh);
+    }
+    static byte Flex(float metres)=>(byte)Mathf.RoundToInt(255*Mathf.Clamp01(metres/.32f));
+    static void PadForWind(Mesh mesh){mesh.RecalculateBounds();var b=mesh.bounds;b.Expand(.75f);mesh.bounds=b;}
 
     static Material Pigment(string name,int color,bool vertex=false,bool twoSided=false)
     {
@@ -126,7 +204,7 @@ public static class BlossomLowPoly
         PrefabUtility.RecordPrefabInstancePropertyModifications(mf);PrefabUtility.RecordPrefabInstancePropertyModifications(r);
     }
 
-    static Mesh MakeCrown(Mesh src,int leaf)
+    static Mesh MakeCrown(Mesh src,int leaf,int lobes=19,string suffix=" - orchard crown")
     {
         var original=src.vertices;var normals=src.normals;var uv=src.uv;
         var p=new List<Vector3>();var n=new List<Vector3>();var tex=new List<Vector2>();
@@ -142,7 +220,7 @@ public static class BlossomLowPoly
         // Cluster the actual leaf positions, keeping asymmetric branches and
         // individual species silhouettes instead of putting a sphere on each trunk.
         var points=src.GetTriangles(leaf).Distinct().Select(i=>original[i]).ToArray();
-        int count=Mathf.Min(19,points.Length);
+        int count=Mathf.Min(lobes,points.Length);
         var centers=new Vector3[count];centers[0]=points[0];var ids=new int[points.Length];
         for(int j=1;j<count;j++){
             float best=-1;int pick=0;
@@ -183,7 +261,7 @@ public static class BlossomLowPoly
         var mesh=new Mesh{indexFormat=IndexFormat.UInt32};mesh.SetVertices(p);mesh.SetNormals(n);mesh.SetUVs(0,tex);mesh.subMeshCount=sub.Length;
         for(int i=0;i<sub.Length;i++)mesh.SetTriangles(sub[i],i);
         mesh.RecalculateTangents();
-        return Store(src.name+" - orchard crown",mesh);
+        return Store(src.name+suffix,mesh);
     }
 
     static void ThickenMeadow(Transform landscape)
@@ -198,9 +276,18 @@ public static class BlossomLowPoly
                 var side=new Vector3(-along.z,0,along.x)*width;
                 Vector3 o=new Vector3(x,ground-.006f,z)+along*h*Range(r,0,.33f);
                 var tip=o+Vector3.up*h*Range(r,.6f,1.14f)+along*h*Range(r,.22f,.70f)+Vector3.right*h*.18f;
-                int k=p.Count;p.Add(o-side);p.Add(tip);p.Add(o+side);
-                colors.Add(baseCol.linear);colors.Add(tipCol.linear);colors.Add(baseCol.linear);
+                float len=tip.y-o.y;
+                // A narrow second ring makes the blade bow instead of merely
+                // pivoting a rigid triangle. It also leaves the tuft's base full.
+                Vector3 mid=Vector3.Lerp(o,tip,.54f)-along*h*.047f;
+                Color32 baseColor=baseCol.linear,tipColor=tipCol.linear;
+                Color32 midColor=Color.Lerp(baseCol.linear,tipCol.linear,.54f);
+                baseColor.a=0;midColor.a=Flex(len*.54f*.54f);tipColor.a=Flex(len);
+                int k=p.Count;p.Add(o-side);p.Add(mid-side*.60f);p.Add(o+side);p.Add(mid+side*.60f);p.Add(tip);
+                colors.Add(baseColor);colors.Add(midColor);colors.Add(baseColor);colors.Add(midColor);colors.Add(tipColor);
                 tris.Add(k);tris.Add(k+1);tris.Add(k+2);
+                tris.Add(k+2);tris.Add(k+1);tris.Add(k+3);
+                tris.Add(k+1);tris.Add(k+4);tris.Add(k+3);
             }
         }
         for(int i=0;i<1650;i++){
@@ -215,9 +302,10 @@ public static class BlossomLowPoly
             if(z>.4f && Mathf.Abs(x)<z*1.12f)Tuft(x,z,-.016f,Range(r,.065f,.145f));
         }
         var mesh=new Mesh{indexFormat=IndexFormat.UInt32};mesh.SetVertices(p);mesh.SetColors(colors);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();
+        PadForWind(mesh);
         var tf=landscape.Find("Meadow tussocks");var go=tf?tf.gameObject:new GameObject("Meadow tussocks",typeof(MeshFilter),typeof(MeshRenderer));
         go.transform.SetParent(landscape,false);go.GetComponent<MeshFilter>().sharedMesh=Store("Meadow tussocks",mesh);
-        var mr=go.GetComponent<MeshRenderer>();mr.sharedMaterial=Pigment("Dry meadow blades",0xffffff,true,true);
+        var mr=go.GetComponent<MeshRenderer>();mr.sharedMaterial=BreezeMaterial("Tussock breeze",true);
         mr.shadowCastingMode=ShadowCastingMode.Off;
     }
 }
