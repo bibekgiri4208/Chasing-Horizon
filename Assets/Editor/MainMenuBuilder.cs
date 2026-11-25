@@ -340,7 +340,7 @@ public static class MainMenuBuilder
         symbol.raycastTarget = false;
         Text label = Label(rect, "Label", title, new Vector2(primary ? 188 : 191, -1),
             new Vector2(size.x - 230, size.y), primary ? 79 : 59, primary ? Color.white : Ink);
-        label.rectTransform.localScale = new Vector3(1.25f, 1f, 1f);
+        label.rectTransform.localScale = Vector3.Scale(label.rectTransform.localScale, new Vector3(1.25f, 1f, 1f));
         return button;
     }
 
@@ -359,10 +359,14 @@ public static class MainMenuBuilder
 
     private static Text Label(RectTransform parent, string name, string value, Vector2 position, Vector2 size, int fontSize, Color tint)
     {
-        RectTransform rect = At(name, parent, position, size);
+        // Rasterize the dynamic glyphs at twice the linear density, including on
+        // the horizontally stretched nav cards, without enlarging the controls.
+        const int density = 2;
+        RectTransform rect = At(name, parent, position, size * density);
+        rect.localScale = new Vector3(1f / density, 1f / density, 1f);
         Text text = rect.gameObject.AddComponent<Text>();
         text.font = font;
-        text.fontSize = fontSize;
+        text.fontSize = fontSize * density;
         text.fontStyle = FontStyle.Normal; // The font file is already bold italic.
         text.text = value;
         text.color = tint;

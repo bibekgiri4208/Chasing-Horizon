@@ -7,10 +7,17 @@ public sealed class MenuIconGraphic : MaskableGraphic
 {
     public enum Symbol { Play, Garage, Settings, Quit }
     public Symbol symbol;
+    private float meshScale;
+
+    private void LateUpdate()
+    {
+        if (canvas && !Mathf.Approximately(meshScale, canvas.scaleFactor)) SetVerticesDirty();
+    }
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
+        meshScale = canvas ? canvas.scaleFactor : 1f;
         switch (symbol)
         {
             case Symbol.Play:
@@ -99,6 +106,33 @@ public sealed class MenuIconGraphic : MaskableGraphic
             }
             if (!found) break;
         }
+        Feather(vh, points, area > 0f, color);
+    }
+
+    // Fade only the outline, never internal triangulation edges. A one-screen-
+    // pixel fringe also works on overlay canvases that aren't rendered with MSAA.
+    private void Feather(VertexHelper vh, Vector2[] points, bool rightSide, Color tint)
+    {
+        int start = vh.currentVertCount;
+        Color clear = tint;
+        clear.a = 0;
+        float width = .9f / Mathf.Max(.1f, meshScale);
+        for (int i = 0; i < points.Length; i++)
+        {
+            Vector2 p = Point(points[i]);
+            Vector2 a = (p - Point(points[(i + points.Length - 1) % points.Length])).normalized;
+            Vector2 b = (Point(points[(i + 1) % points.Length]) - p).normalized;
+            Vector2 n = (a + b).normalized;
+            Vector2 outward = new Vector2(n.y, -n.x) * (rightSide ? 1f : -1f);
+            vh.AddVert(p, tint, Vector2.zero);
+            vh.AddVert(p + outward * (width / Mathf.Max(.5f, Vector2.Dot(n, b))), clear, Vector2.zero);
+        }
+        for (int i = 0; i < points.Length; i++)
+        {
+            int a = start + 2*i, b = start + 2*((i+1) % points.Length);
+            vh.AddTriangle(a, b, b+1);
+            vh.AddTriangle(a, b+1, a+1);
+        }
     }
 
     private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
@@ -117,24 +151,35 @@ public sealed class MenuIconGraphic : MaskableGraphic
     private void Disc(VertexHelper vh, Vector2 center, float radius, Color tint)
     {
         int start = vh.currentVertCount;
+        var rim = new Vector2[24];
         vh.AddVert(Point(center), tint, Vector2.zero);
         for (int i = 0; i <= 24; i++)
         {
             float angle = i * Mathf.PI * 2f / 24f;
-            vh.AddVert(Point(center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius), tint, Vector2.zero);
+            Vector2 p = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            if (i < rim.Length) rim[i] = p;
+            vh.AddVert(Point(p), tint, Vector2.zero);
             if (i > 0) vh.AddTriangle(start, start + i, start + i + 1);
         }
+        Feather(vh, rim, true, tint);
     }
 
     private void Gear(VertexHelper vh)
     {
         int start = vh.currentVertCount;
         const int count = 80;
+        var outer = new Vector2[count];
+        var inner = new Vector2[count];
         for (int i = 0; i <= count; i++)
         {
             float angle = i * Mathf.PI * 2f / count;
             Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             float radius = i % 8 is >= 2 and <= 5 ? 48f : 38f;
+            if (i < count)
+            {
+                outer[i] = new Vector2(50, 50) + direction * radius;
+                inner[i] = new Vector2(50, 50) + direction * 19f;
+            }
             vh.AddVert(Point(new Vector2(50, 50) + direction * radius), color, Vector2.zero);
             vh.AddVert(Point(new Vector2(50, 50) + direction * 19f), color, Vector2.zero);
             if (i == 0) continue;
@@ -142,5 +187,7 @@ public sealed class MenuIconGraphic : MaskableGraphic
             vh.AddTriangle(a, b, a + 1);
             vh.AddTriangle(a + 1, b, b + 1);
         }
+        Feather(vh, outer, true, color);
+        Feather(vh, inner, false, color);
     }
 }
