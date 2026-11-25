@@ -28,6 +28,9 @@ public sealed class ArcadePowertrain
     {
         public float deltaTime;
         public float forwardSpeedMps;
+        // Powered rear-axle slip in m/s; only affects coupling and gear selection,
+        // not vehicle direction, speed limiting or available acceleration.
+        public float drivenSlipMps;
         public float throttle;
         public float wheelRadius;
         public float mass;
@@ -74,7 +77,8 @@ public sealed class ArcadePowertrain
         if (input.throttle * input.forwardSpeedMps < -0.5f)
             demand = 0f; // Opposite pedal is a brake request, never reverse power at speed.
         float speed = Math.Abs(input.forwardSpeedMps);
-        WheelRpm = speed / (2f * (float)Math.PI * radius) * 60f;
+        float treadSpeed = speed + (input.forwardSpeedMps > 0f && !input.unloaded ? Math.Max(0f, input.drivenSlipMps) : 0f);
+        WheelRpm = treadSpeed / (2f * (float)Math.PI * radius) * 60f;
         // Calibrate the final drive against the measured tire radius and speed
         // cap, then use actual ratios throughout the whole rev range.
         float lastRatio = settings.forwardRatios[settings.forwardRatios.Length - 1];

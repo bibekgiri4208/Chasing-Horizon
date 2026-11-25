@@ -30,6 +30,8 @@ public sealed class CarEngineAudio : MonoBehaviour
     [Header("Effects (never used as engine/idle loops)")]
     [SerializeField] private AudioClip chatter;
     [SerializeField] private AudioClip whine;
+    [SerializeField] private AudioClip tireScrubLoop;
+    [SerializeField, Range(0f, 1f)] private float tireScrubVolume = .28f;
 
     [Header("Mix")]
     [SerializeField, Range(0f, 1f)] private float masterVolume = 0.85f;
@@ -69,6 +71,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     private ArcadeCarController car;
     private AudioSource whineSource;
     private AudioSource chatterSource;
+    private AudioSource scrubSource;
     private AudioSource idleSource;
     private AudioHighPassFilter idleFilter;
     private float idleBlend;
@@ -88,6 +91,8 @@ public sealed class CarEngineAudio : MonoBehaviour
     public float Rpm => car == null ? ArcadeCarController.IdleEngineRpm : car.EngineRpm;
     public int Gear => car == null ? 1 : car.Gear;
     public float Boost { get; private set; }
+    // Pre-master engine gain, useful for tuning without changing listener volume.
+    public float EnginePresence { get; private set; }
 
     private void Awake()
     {
@@ -103,6 +108,8 @@ public sealed class CarEngineAudio : MonoBehaviour
         idleFilter.highpassResonanceQ = 0.707f;
         idleSource.bypassEffects = false;
         whineSource = CreateSource("Transmission", whine, true);
+        if (tireScrubLoop != null)
+            scrubSource = CreateSource("Rear tire scrub", tireScrubLoop, true);
         chatterSource = CreateSource("Throttle-release chatter", null, false);
         ApplySpatialMix();
     }
@@ -148,6 +155,7 @@ public sealed class CarEngineAudio : MonoBehaviour
         idleSource.transform.localPosition = engineEmitterOffset;
         chatterSource.transform.localPosition = engineEmitterOffset;
         whineSource.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+        if (scrubSource != null) scrubSource.transform.localPosition = new Vector3(0f, .1f, -.75f);
         appliedPlayerMix = playerCarMix;
         appliedDirectMix = playerDirectMix;
         appliedWorldBlend = spatialBlend;
@@ -209,7 +217,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     private void ResetSoundState()
     {
         Boost = lastDemand = chatterCooldown = 0f;
-        audioLoad = 0f;
+        audioLoad = EnginePresence = 0f;
         idleBlend = idleSource.clip == null ? 0f : 1f;
         resetRevision = car.ResetRevision;
         foreach (AudioSource source in sources)
@@ -279,16 +287,18 @@ public sealed class CarEngineAudio : MonoBehaviour
         Vector3 sampleRpm = useRearBank ? rearSampleRpm : frontSampleRpm;
         float[] gain = useRearBank ? RearGain : FrontGain;
         float moving = Mathf.InverseLerp(0.5f, 5f, speed);
-        float offThrottleVolume = Mathf.Lerp(idleVolume, 0.30f, moving);
-        // Smooth only the audible load, never the controller's torque/RPM. Keep
-        // lift/shift cuts quick but do not turn a key press into an instant roar.
-        float loadResponse = load > audioLoad ? 8f : 20f;
-        audioLoad = Mathf.Lerp(audioLoad, load, 1f - Mathf.Exp(-loadResponse * dt));
+        // Net wheel force goes to zero at the governor. The exhaust still has
+        // a sustained note under an open throttle, especially in a powered slide.
+        float requestedLoad = Mathf.Max(load, demand * moving * (car.IsShifting ? .58f : .92f));
+        float loadResponse = requestedLoad > audioLoad ? 10f : 7f;
+        audioLoad = Mathf.Lerp(audioLoad, requestedLoad, 1f - Mathf.Exp(-loadResponse * dt));
         float revPresence = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(
             ArcadeCarController.IdleEngineRpm, idleToDrivingRpm.y, Rpm));
-        float amplitude = Mathf.Lerp(offThrottleVolume, 0.95f, audioLoad * Mathf.Lerp(0.25f, 1f, revPresence));
+        float overrun = Mathf.Lerp(idleVolume, .49f + .13f * revPresence, moving);
+        float amplitude = Mathf.Lerp(overrun, .96f, audioLoad * Mathf.Lerp(.32f, 1f, revPresence));
         if (car.IsEngineUnloaded)
             amplitude *= Mathf.Lerp(1f, unloadedVolume, revPresence);
+        EnginePresence = amplitude;
 
         // Same load envelope and calibrated recording level on BOTH sides.
         // Equal-power, RPM-led blending carries the exhaust tone through launch;
@@ -306,6 +316,8 @@ public sealed class CarEngineAudio : MonoBehaviour
 
         float transmission = speedFraction * (reverse ? 1.5f : 1f) * Mathf.Lerp(0.6f, 1f, load);
         SetVoice(whineSource, transmission * whineVolume, Mathf.Lerp(0.5f, 1.5f, speedFraction), dt);
+        if (scrubSource != null)
+            SetVoice(scrubSource, tireScrubVolume * car.RearScrub, .84f + .22f * car.RearScrub + .09f * speedFraction, dt);
     }
 
     private void SetVoice(AudioSource source, float volume, float pitch, float dt)

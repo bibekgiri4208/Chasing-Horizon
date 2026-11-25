@@ -670,6 +670,8 @@ MonoBehaviour:
   driftGrip: 2
   gripRecoveryTime: 0.3
   arcadeDrift: 1
+  handbrakeDriftEntry: 1
+  poweredWheelSlip: 2.6
   driftMinimumSpeed: 16
   driftSteeringThreshold: 0.36
   driftMaximumAngle: 32
@@ -743,6 +745,8 @@ MonoBehaviour:
   idleToDrivingRpm: {x: 1950, y: 3300}
   chatter: {fileID: 8300000, guid: 11f9f300f353d0e4093e03925160c21f, type: 3}
   whine: {fileID: 8300000, guid: ee4981a7caa951b4eaa5b3c756411c1a, type: 3}
+  tireScrubLoop: {fileID: 8300000, guid: 9d96ace43aa248b9964cb393d80a5c11, type: 3}
+  tireScrubVolume: 0.28
   masterVolume: 0.85
   chatterVolume: 0.22
   whineVolume: 0.035
@@ -751,7 +755,7 @@ MonoBehaviour:
   unloadedVolume: 0.65
   loopCrossfadeMs: 3
   playerCarMix: 1
-  playerDirectMix: 0.65
+  playerDirectMix: 1
   playerFullVolumeRadius: 12
   engineEmitterOffset: {x: 0, y: 0.35, z: 0.45}
   frontSampleRpm: {x: 4200, y: 4160, z: 6120}

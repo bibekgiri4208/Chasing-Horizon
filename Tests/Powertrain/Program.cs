@@ -11,6 +11,7 @@ internal static class Program
             {
                 Idle(dt);
                 LockedClutch(dt);
+                PoweredRearAxle(dt);
                 LaunchAndShifts(dt);
                 Reverse(dt);
                 Unloaded(dt);
@@ -109,6 +110,24 @@ internal static class Program
         Check(zeroTo60 > 5f && zeroTo60 < 6f, "Rocket/sluggish acceleration returned: " + zeroTo60);
         Check(speed * 3.6f > 89f, "Cannot reach top speed");
         Console.WriteLine($"dt={dt:F4}: 0-60={zeroTo60:F2}s; gears=1..5; min shift acceleration={smallestShiftForce:F2}; cap={speed * 3.6f:F1}");
+    }
+
+    private static void PoweredRearAxle(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var input = Input(dt, 8f, 1f);
+        input.topSpeedKmh = 54f;
+        input.drivenSlipMps = 2.6f;
+        for (int i = 0; i < Math.Ceiling(2f / dt); i++) model.Step(input);
+        float treadSpeed = model.WheelRpm * 2f * (float)Math.PI * input.wheelRadius / 60f;
+        Near(treadSpeed, 10.6f, .001f, "Powered rear slip is missing from the shaft speed");
+        Near(model.Rpm, model.WheelRpm * model.GearRatio * model.FinalDrive, .02f, "Drift RPM and wheel speed disagree");
+        input.forwardSpeedMps = input.topSpeedKmh / 3.6f - 1f;
+        model.Step(input);
+        Check(model.DriveAcceleration > 0f, "Wheelspin incorrectly triggered the road speed limiter");
+        input.unloaded = true;
+        model.Step(input);
+        Check(model.DriveAcceleration == 0f, "Slip added propulsion with the clutch open");
     }
 
     private static void Reverse(float dt)

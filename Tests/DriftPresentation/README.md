@@ -5,7 +5,10 @@ controllers share the same inputs and automatically target the Main Camera.
 
 ## Camera
 
-- In the red coupe, accelerate and turn above 16 km/h (22 km/h for Tofu86): the view should follow the direction of
+- In the red coupe, accelerate above 16 km/h, steer and tap Space / gamepad B.
+  Hold throttle and steer to sustain or link slides; straighten or lift to recover.
+  Ordinary steering without a kick should grip. For Tofu86, accelerate and turn above 22 km/h.
+  During the slide the view should follow the direction of
   travel while showing the car's sideways attitude, not lock to its rear bumper.
 - Link left/right drifts: side sway and roll should transfer smoothly, with roll
   capped at 6 degrees. Braking adds a small forward pitch; acceleration pulls back.

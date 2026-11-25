@@ -42,6 +42,10 @@ public sealed class ArcadeCarController : MonoBehaviour
     [Header("Easy arcade drift (opt-in per car)")]
     [Tooltip("Power-steering drifts with automatic countersteer and momentum-preserving path grip. Off keeps the original handling.")]
     [SerializeField] private bool arcadeDrift;
+    [Tooltip("Tap handbrake while turning to break traction; hold throttle and steer to carry the slide.")]
+    [SerializeField] private bool handbrakeDriftEntry;
+    [Tooltip("Extra rear tire surface speed at full throttle and slip (m/s).")]
+    [SerializeField, Range(0f, 6f)] private float poweredWheelSlip = 2.6f;
     [SerializeField, Min(5f)] private float driftMinimumSpeed = 22f;
     [SerializeField, Range(0.1f, 0.9f)] private float driftSteeringThreshold = 0.3f;
     [SerializeField, Range(10f, 50f)] private float driftMaximumAngle = 36f;
@@ -97,6 +101,8 @@ public sealed class ArcadeCarController : MonoBehaviour
         public float suspensionLength;
         public float suspensionForce;
         public float spinAngle;
+        public float lastSpinStep;
+        public float spinRate;
         public bool grounded;
         public RaycastHit hit;
     }
@@ -113,6 +119,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     private float smoothThrottle;
     private float grip = 1f;
     private bool driftEngaged;
+    private float driftEntryBuffer, driftReleaseGrace, rearSlipSpeed;
     private float driftBlend;
     private bool driftTransferring;
     private float driftTargetAngle, driftPathYaw, driftPathYawVelocity, driftPathSteering;
@@ -161,6 +168,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     public Vector3 LocalAcceleration { get; private set; }
     public float GroundedFraction { get; private set; }
     public bool IsArcadeDrifting => arcadeDrift && driftBlend > 0.5f && Mathf.Abs(SlipAngle) > 10f;
+    public float RearScrub { get; private set; }
 
     // Read-only suspension telemetry for visuals; effects never run their own
     // wheel raycasts or change the controller's grip/driving forces.
@@ -347,6 +355,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             steering = ((keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) ? 1f : 0f)
                 - ((keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) ? 1f : 0f);
             handbrake = keyboard.spaceKey.isPressed;
+            if (keyboard.spaceKey.wasPressedThisFrame) driftEntryBuffer = .22f;
             if (keyboard.rKey.wasPressedThisFrame)
                 ResetCar();
         }
@@ -361,6 +370,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             if (Mathf.Abs(stickInput) > Mathf.Abs(steering))
                 steering = stickInput;
             handbrake |= gamepad.buttonEast.isPressed;
+            if (gamepad.buttonEast.wasPressedThisFrame) driftEntryBuffer = .22f;
             if (gamepad.selectButton.wasPressedThisFrame)
                 ResetCar();
         }
@@ -455,6 +465,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         {
             driftEngaged = false;
             driftBlend = 0f;
+            driftReleaseGrace = driftEntryBuffer = 0f;
             ResetDriftTransfer();
             return;
         }
@@ -462,9 +473,17 @@ public sealed class ArcadeCarController : MonoBehaviour
         float forwardSpeed = Vector3.Dot(body.linearVelocity - surfaceVelocity, forward);
         float speedThreshold = driftMinimumSpeed / 3.6f * (driftEngaged ? 0.65f : 1f);
         float steerThreshold = driftSteeringThreshold * (driftEngaged ? 0.45f : 1f);
-        if (handbrake) steerThreshold = Mathf.Min(steerThreshold, 0.05f);
-        driftEngaged = forwardSpeed >= speedThreshold && Mathf.Abs(steering) >= steerThreshold
-            && throttle >= -0.05f && (throttle > 0.1f || handbrake);
+        bool kick = handbrake || driftEntryBuffer > 0f;
+        if (kick) steerThreshold = Mathf.Min(steerThreshold, 0.10f);
+        bool askingForSlide = Mathf.Abs(steering) >= steerThreshold && (throttle > 0.1f || kick);
+        // Briefly crossing neutral between steering directions does not require
+        // a second kick. A deliberate lift, sustained neutral, or braking ends it.
+        if (askingForSlide) driftReleaseGrace = .15f;
+        else driftReleaseGrace = Mathf.Max(0f, driftReleaseGrace - dt);
+        driftEngaged = forwardSpeed >= speedThreshold && throttle >= -0.05f &&
+            (askingForSlide && (!handbrakeDriftEntry || kick || driftEngaged) ||
+             handbrakeDriftEntry && driftEngaged && driftReleaseGrace > 0f);
+        driftEntryBuffer = Mathf.Max(0f, driftEntryBuffer - dt);
         driftBlend = Mathf.MoveTowards(driftBlend, driftEngaged ? 1f : 0f,
             (driftEngaged ? driftEntryRate : driftExitRate) * dt);
     }
@@ -624,19 +643,34 @@ public sealed class ArcadeCarController : MonoBehaviour
     private void UpdateWheelSpin(float dt)
     {
         float visualSteering = GetVisualSteering();
+        float scrub = 0f;
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
             float angle = i < 2 ? GetAckermannAngle(visualSteering, i == 0) : 0f;
             Vector3 forward = transform.rotation * Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-            Vector3 velocity = body.GetPointVelocity(transform.TransformPoint(wheel.localMount));
-            if (wheel.grounded && wheel.hit.rigidbody != null)
-                velocity -= wheel.hit.rigidbody.GetPointVelocity(wheel.hit.point);
-            float rollingSpeed = Vector3.Dot(velocity, forward);
-            if (handbrake && i >= 2)
-                rollingSpeed = 0f;
-            wheel.spinAngle = Mathf.Repeat(wheel.spinAngle + rollingSpeed / wheel.radius * Mathf.Rad2Deg * dt, 360f);
+            if (wheel.grounded)
+            {
+                Vector3 travel = body.GetPointVelocity(wheel.hit.point);
+                if (wheel.hit.rigidbody != null) travel -= wheel.hit.rigidbody.GetPointVelocity(wheel.hit.point);
+                forward = Vector3.ProjectOnPlane(forward, wheel.hit.normal).normalized;
+                float rollingSpeed = Vector3.Dot(travel, forward);
+                if (i >= 2)
+                {
+                    float sideways = Mathf.Abs(Vector3.Dot(travel, Vector3.Cross(wheel.hit.normal, forward)));
+                    if (!(wheel.hit.collider is TerrainCollider))
+                        scrub = Mathf.Max(scrub, Mathf.InverseLerp(1.4f, 4.5f, sideways) *
+                            Mathf.InverseLerp(5f, 22f, Mathf.Atan2(sideways, Mathf.Max(.5f, Mathf.Abs(rollingSpeed))) * Mathf.Rad2Deg));
+                    rollingSpeed = handbrake ? 0f : rollingSpeed + rearSlipSpeed;
+                }
+                wheel.spinRate = rollingSpeed / wheel.radius * Mathf.Rad2Deg;
+            }
+            else if (handbrake && i >= 2) wheel.spinRate = 0f;
+            else wheel.spinRate *= Mathf.Exp(-.4f * dt);
+            wheel.lastSpinStep = wheel.spinRate * dt;
+            wheel.spinAngle = Mathf.Repeat(wheel.spinAngle + wheel.lastSpinStep, 360f);
         }
+        RearScrub = scrub;
     }
 
     private void UpdatePowertrain(float dt, Vector3 groundNormal, Vector3 surfaceVelocity)
@@ -649,10 +683,15 @@ public sealed class ArcadeCarController : MonoBehaviour
         if (IsBraking || throttle * smoothThrottle < 0f)
             smoothThrottle = 0f;
         smoothThrottle = Mathf.MoveTowards(smoothThrottle, IsBraking ? 0f : throttle, throttleResponse * dt);
+        float slipTarget = arcadeDrift && !handbrake && !IsBraking && wheels[2].grounded && wheels[3].grounded
+            ? poweredWheelSlip * driftBlend * Mathf.Max(0f, smoothThrottle) *
+              Mathf.InverseLerp(4f, driftMaximumAngle, Mathf.Abs(SlipAngle)) : 0f;
+        rearSlipSpeed = Mathf.MoveTowards(rearSlipSpeed, slipTarget, dt * (slipTarget > rearSlipSpeed ? 8f : 14f));
         powertrain.Step(new ArcadePowertrain.Input
         {
             deltaTime = dt,
             forwardSpeedMps = forwardSpeed,
+            drivenSlipMps = rearSlipSpeed,
             throttle = IsBraking || Mathf.Abs(throttle) < 0.01f ? 0f : smoothThrottle,
             wheelRadius = drivenWheelRadius,
             mass = body.mass,
@@ -695,6 +734,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     {
         UpdateBodyMotion(Time.deltaTime);
         float visualSteering = GetVisualSteering();
+        float renderFraction = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
@@ -704,7 +744,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             // axle. Spinning around car-root X before the model rotation would
             // rotate camber through the rolling cycle and make tilted wheels wobble.
             Quaternion rotation = transform.rotation * Quaternion.Euler(0f, angle, 0f)
-                * wheel.modelRotation * Quaternion.AngleAxis(wheel.spinAngle, wheel.localSpinAxis);
+                * wheel.modelRotation * Quaternion.AngleAxis(wheel.spinAngle - wheel.lastSpinStep * (1f - renderFraction), wheel.localSpinAxis);
             wheel.visual.SetPositionAndRotation(position - rotation * wheel.centerOffset, rotation);
         }
     }
@@ -765,6 +805,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         handbrake = false;
         driftEngaged = false;
         driftBlend = 0f;
+        driftEntryBuffer = driftReleaseGrace = rearSlipSpeed = RearScrub = 0f;
         ResetDriftTransfer();
         powertrain?.Reset();
         ResetBodyMotion();
@@ -786,6 +827,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         grip = 1f;
         driftEngaged = false;
         driftBlend = 0f;
+        driftEntryBuffer = driftReleaseGrace = rearSlipSpeed = RearScrub = 0f;
         ResetDriftTransfer();
         powertrain?.Reset();
         ForwardSpeedKmh = 0f;
@@ -798,7 +840,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             wheel.grounded = false;
             wheel.hit = default;
             wheel.suspensionLength = suspensionTravel;
-            wheel.suspensionForce = wheel.spinAngle = 0f;
+            wheel.suspensionForce = wheel.spinAngle = wheel.spinRate = wheel.lastSpinStep = 0f;
         }
         body.WakeUp();
         if (Camera.main != null && Camera.main.TryGetComponent(out RacingChaseCamera chase) && chase.Target == this)
