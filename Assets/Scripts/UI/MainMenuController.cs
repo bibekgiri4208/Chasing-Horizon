@@ -19,6 +19,12 @@ public sealed class MainMenuController : MonoBehaviour
 
     [Header("Showcase (scene instance only)")]
     public Transform displayCar;
+    public Transform redShowcase;
+    public Transform tofuShowcase;
+    public Text garageName;
+    public Text garageInfo;
+    public Button garageNext;
+    private GarageCar preview;
     public Camera menuCamera;
     public Vector3 showcaseCenter;
     public float showcaseDistance = 5f;
@@ -38,6 +44,7 @@ public sealed class MainMenuController : MonoBehaviour
     {
         Time.timeScale = 1f;
         originalCarRotation = displayCar != null ? displayCar.rotation : Quaternion.identity;
+        ShowCar(GarageChoice.Selected);
         AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat("Menu.MasterVolume", 0.8f));
         volume.SetValueWithoutNotify(AudioListener.volume);
         fullscreen.SetIsOnWithoutNotify(Screen.fullScreen);
@@ -63,7 +70,7 @@ public sealed class MainMenuController : MonoBehaviour
                         (Gamepad.current != null && (Gamepad.current.dpad.ReadValue().sqrMagnitude > 0.1f ||
                          Gamepad.current.leftStick.ReadValue().sqrMagnitude > 0.3f));
         if (navigate && EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null)
-            Select(garagePanel.activeSelf ? garageBack : settingsPanel.activeSelf ? settingsBack : playButton);
+            Select(garagePanel.activeSelf ? garageNext : settingsPanel.activeSelf ? settingsBack : playButton);
     }
 
     public void FrameShowcase()
@@ -105,7 +112,30 @@ public sealed class MainMenuController : MonoBehaviour
     {
         navigation.SetActive(false);
         garagePanel.SetActive(true);
-        Select(garageBack);
+        ShowCar(GarageChoice.Selected);
+        Select(garageNext);
+    }
+
+    private void ShowCar(GarageCar car)
+    {
+        preview = car;
+        if (!redShowcase || !tofuShowcase) return;
+        bool tofu = car == GarageCar.Tofu86;
+        displayCar = tofu ? tofuShowcase : redShowcase;
+        redShowcase.gameObject.SetActive(!tofu);
+        tofuShowcase.gameObject.SetActive(tofu);
+        displayCar.rotation = originalCarRotation;
+        garageName.text = tofu ? "TOFU86" : "RED COUPE";
+        garageInfo.text = (tofu ? "02 / 02" : "01 / 02") + "     /     RWD     /     " +
+            (car == GarageChoice.Selected ? "EQUIPPED" : "AVAILABLE");
+    }
+
+    public void CycleCar() => ShowCar(preview == GarageCar.RedCoupe ? GarageCar.Tofu86 : GarageCar.RedCoupe);
+
+    public void EquipCar()
+    {
+        GarageChoice.Equip(preview);
+        Back();
     }
 
     public void OpenSettings()
@@ -117,6 +147,7 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void Back()
     {
+        if (garagePanel.activeSelf) ShowCar(GarageChoice.Selected);
         garagePanel.SetActive(false);
         settingsPanel.SetActive(false);
         navigation.SetActive(true);

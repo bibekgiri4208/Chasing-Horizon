@@ -66,6 +66,7 @@ public static class MainMenuBuilder
         controller.status = Label(nav, "Status", "", new Vector2(115, 785), new Vector2(510, 35), 24, Paper);
 
         BuildGarage(frame, controller);
+        GarageAuthoring.AddShowcase(controller);
         BuildSettings(frame, controller);
         controller.garagePanel.SetActive(false);
         controller.settingsPanel.SetActive(false);
@@ -241,12 +242,25 @@ public static class MainMenuBuilder
         c.garagePanel = panel.gameObject;
         Panel(panel, new Vector2(80, 275), new Vector2(540, 485));
         Label(panel, "Heading", "GARAGE", new Vector2(130, 300), new Vector2(440, 85), 70, Paper);
-        Label(panel, "Car Name", "RED COUPE", new Vector2(130, 414), new Vector2(430, 65), 51, Paper);
-        Label(panel, "Description", "RACE READY  /  REAR-WHEEL DRIVE", new Vector2(132, 482), new Vector2(430, 45), 26,
+        SmallButton(panel, "Previous Car", "<", new Vector2(128, 416), new Vector2(56, 60), c.CycleCar);
+        c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(190, 409), new Vector2(312, 70), 51, Paper);
+        c.garageName.alignment = TextAnchor.MiddleCenter;
+        c.garageNext = SmallButton(panel, "Next Car", ">", new Vector2(510, 416), new Vector2(56, 60), c.CycleCar);
+        c.garageInfo = Label(panel, "Description", "01 / 02     /     RWD     /     EQUIPPED", new Vector2(132, 482), new Vector2(430, 45), 26,
             new Color32(163, 175, 184, 255));
         SmallButton(panel, "Rotate Left", "ROTATE LEFT", new Vector2(128, 563), new Vector2(205, 60), c.RotateCarLeft);
         SmallButton(panel, "Rotate Right", "ROTATE RIGHT", new Vector2(346, 563), new Vector2(220, 60), c.RotateCarRight);
-        c.garageBack = SmallButton(panel, "Back", "BACK", new Vector2(128, 660), new Vector2(438, 65), c.Back);
+        c.garageBack = SmallButton(panel, "Back", "BACK", new Vector2(128, 660), new Vector2(150, 65), c.Back);
+        SmallButton(panel, "Use Car", "USE CAR", new Vector2(292, 660), new Vector2(274, 65), c.EquipCar);
+    }
+
+    public static void RefreshGarage(MainMenuController menu)
+    {
+        font = AssetDatabase.LoadAssetAtPath<Font>(Folder + "/Fonts/BarlowCondensed-BoldItalic.ttf");
+        var frame = (RectTransform)menu.garagePanel.transform.parent;
+        UnityEngine.Object.DestroyImmediate(menu.garagePanel);
+        BuildGarage(frame, menu);
+        menu.garagePanel.SetActive(false);
     }
 
     private static void BuildSettings(RectTransform parent, MainMenuController c)

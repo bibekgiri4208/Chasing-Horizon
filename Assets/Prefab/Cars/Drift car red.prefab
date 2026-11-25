@@ -746,6 +746,7 @@ MonoBehaviour:
   chatter: {fileID: 8300000, guid: 11f9f300f353d0e4093e03925160c21f, type: 3}
   whine: {fileID: 8300000, guid: ee4981a7caa951b4eaa5b3c756411c1a, type: 3}
   tireScrubLoop: {fileID: 8300000, guid: 9d96ace43aa248b9964cb393d80a5c11, type: 3}
+  tireSquealLoop: {fileID: 8300000, guid: e23d41819f35401baee24c62dbbe2aba, type: 3}
   tireScrubVolume: 0.28
   tailpipeLoop: {fileID: 8300000, guid: e0d5a90fa591416caa8e71101a5bebf3, type: 3}
   tailpipeSampleRpm: 3000

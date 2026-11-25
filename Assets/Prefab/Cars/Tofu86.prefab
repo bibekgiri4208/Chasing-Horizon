@@ -66,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a7e8a0545c25dfa4fa7e63a98c4d8657, type: 2}
+  - {fileID: 2100000, guid: eb9dda917c73ab047a7e6003042dae5e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -156,7 +156,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a7e8a0545c25dfa4fa7e63a98c4d8657, type: 2}
+  - {fileID: 2100000, guid: eb9dda917c73ab047a7e6003042dae5e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -279,7 +279,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 22c9e01207456ac46972196e922fb12b, type: 2}
+  - {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -435,7 +435,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 22c9e01207456ac46972196e922fb12b, type: 2}
+  - {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -525,7 +525,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a7e8a0545c25dfa4fa7e63a98c4d8657, type: 2}
+  - {fileID: 2100000, guid: eb9dda917c73ab047a7e6003042dae5e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -616,8 +616,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a878b1048f066944fbe95a3749460275, type: 2}
-  - {fileID: 2100000, guid: a878b1048f066944fbe95a3749460275, type: 2}
+  - {fileID: 2100000, guid: 8583550943cf56d4cb24cec2188972fb, type: 2}
+  - {fileID: 2100000, guid: 8583550943cf56d4cb24cec2188972fb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -707,7 +707,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a7e8a0545c25dfa4fa7e63a98c4d8657, type: 2}
+  - {fileID: 2100000, guid: eb9dda917c73ab047a7e6003042dae5e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -832,41 +832,45 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ea32ad11798c43f990190fe52d1c9b9b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArcadeCarController
   carBody: {fileID: 7701926768671597374}
   frontLeft: {fileID: 2912390154416721369}
   frontRight: {fileID: 1215403229450117786}
   rearLeft: {fileID: 3020860811305681253}
   rearRight: {fileID: 5309748558510701143}
-  topSpeed: 90
-  reverseSpeed: 18
-  acceleration: 4.8
-  brakingDeceleration: 16
-  coastingDeceleration: 0.8
-  throttleResponse: 10
+  topSpeed: 54
+  reverseSpeed: 14
+  acceleration: 3
+  brakingDeceleration: 11
+  coastingDeceleration: 1.6
+  throttleResponse: 5
   centerOfMass: {x: 0, y: -0.12, z: 0.05}
   steeringAngle: 38
   highSpeedSteeringAngle: 22
-  steeringResponse: 10
-  steeringReturnSpeed: 12
-  turnRate: 100
-  highSpeedTurnRate: 75
+  steeringResponse: 5
+  steeringReturnSpeed: 7
+  turnRate: 87
+  highSpeedTurnRate: 62
   turnResponse: 8
   lateralGrip: 12
-  maxCorneringAcceleration: 40
+  maxCorneringAcceleration: 22
   driftGrip: 2
   gripRecoveryTime: 0.3
   arcadeDrift: 1
-  driftMinimumSpeed: 22
-  driftSteeringThreshold: 0.3
-  driftMaximumAngle: 36
-  driftPathTurnScale: 0.85
-  driftYawAssist: 4
-  driftEntryRate: 3.5
-  driftExitRate: 1.8
-  driftHandbrakeDeceleration: 3
-  driftDirectionChangeTime: 0.3
+  handbrakeDriftEntry: 1
+  poweredWheelSlip: 2.6
+  driftMinimumSpeed: 16
+  driftSteeringThreshold: 0.36
+  driftMaximumAngle: 32
+  driftPathTurnScale: 0.9
+  driftYawAssist: 4.5
+  driftEntryRate: 2.8
+  driftExitRate: 2.4
+  driftHandbrakeDeceleration: 2.8
+  tightDriftSpeed: 32
+  driftSpeedScrub: 3.5
+  driftDirectionChangeTime: 0.38
   bodyLean: 1
   bodyPitchPerAcceleration: 0.18
   bodyRollPerAcceleration: 0.12
@@ -903,6 +907,53 @@ MonoBehaviour:
     freeRevLimit: 6200
     freeRevLimiterDrop: 350
   followWithMainCamera: 1
+--- !u!114 &7800000000000000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6950527433163507209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f03f327a5d7547d7b15c1e77b408fa82, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarEngineAudio
+  frontLow: {fileID: 8300000, guid: a2739f82479e7f14092a710ff90bf7eb, type: 3}
+  frontMid: {fileID: 8300000, guid: 239245ff45763e84685461bf6d9bef62, type: 3}
+  frontHigh: {fileID: 8300000, guid: d6a522e491c796d48959c016c870317e, type: 3}
+  rearLow: {fileID: 8300000, guid: 54e86ad5e5e580a41a37e098082f56ef, type: 3}
+  rearMid: {fileID: 8300000, guid: a863df9e97d815c41acec948f30a6524, type: 3}
+  rearHigh: {fileID: 8300000, guid: 8aee1073048c87f42abb7aa0b1620845, type: 3}
+  useRearBank: 1
+  idleLoop: {fileID: 8300000, guid: f47b154bc6c04799a9930cbb68718df4, type: 3}
+  idleSampleRpm: 1800
+  idleGain: 0.80
+  idleHighPassHz: 42
+  idleToDrivingRpm: {x: 1950, y: 3300}
+  chatter: {fileID: 8300000, guid: 11f9f300f353d0e4093e03925160c21f, type: 3}
+  whine: {fileID: 8300000, guid: ee4981a7caa951b4eaa5b3c756411c1a, type: 3}
+  tireScrubLoop: {fileID: 8300000, guid: 9d96ace43aa248b9964cb393d80a5c11, type: 3}
+  tireSquealLoop: {fileID: 8300000, guid: e23d41819f35401baee24c62dbbe2aba, type: 3}
+  tireScrubVolume: 0.28
+  tailpipeLoop: {fileID: 8300000, guid: e0d5a90fa591416caa8e71101a5bebf3, type: 3}
+  tailpipeSampleRpm: 3000
+  tailpipeVolume: 0.42
+  masterVolume: 0.85
+  chatterVolume: 0.22
+  whineVolume: 0.035
+  spatialBlend: 1
+  idleVolume: 0.48
+  unloadedVolume: 0.65
+  loopCrossfadeMs: 3
+  playerCarMix: 1
+  playerDirectMix: 1
+  playerFullVolumeRadius: 12
+  engineEmitterOffset: {x: 0.12, y: 0.22, z: -0.96}
+  frontSampleRpm: {x: 4200, y: 4160, z: 6120}
+  rearSampleRpm: {x: 3500, y: 4210, z: 6190}
+  lowToMidRpm: {x: 1800, y: 3500}
+  midToHighRpm: {x: 3800, y: 5600}
 --- !u!114 &7800000000000000005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -913,7 +964,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d40a56c57dc44130b7388d35515832b6, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TireSkidMarks
   minimumSpeedKmh: 12
   startSlipAngle: 12
@@ -941,7 +992,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 51ecb03a0f0d4b4aa039db60399ac429, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TireSmoke
   minimumSpeedKmh: 12
   startSlipAngle: 10
@@ -969,7 +1020,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a43fc8d7dfd34750b2a92b1003d3c387, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarBrakeLights
   lenses: {fileID: 8726546214599859406}
   brakeLights:
@@ -982,146 +1033,6 @@ MonoBehaviour:
   brakeEmission: 1.8
   fadeInDuration: 0.14
   fadeOutDuration: 0.28
---- !u!114 &7800000000000000004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6950527433163507209}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f03f327a5d7547d7b15c1e77b408fa82, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::CarEngineAudio
-  frontLow: {fileID: 8300000, guid: a2739f82479e7f14092a710ff90bf7eb, type: 3}
-  frontMid: {fileID: 8300000, guid: 239245ff45763e84685461bf6d9bef62, type: 3}
-  frontHigh: {fileID: 8300000, guid: d6a522e491c796d48959c016c870317e, type: 3}
-  rearLow: {fileID: 8300000, guid: 54e86ad5e5e580a41a37e098082f56ef, type: 3}
-  rearMid: {fileID: 8300000, guid: a863df9e97d815c41acec948f30a6524, type: 3}
-  rearHigh: {fileID: 8300000, guid: 8aee1073048c87f42abb7aa0b1620845, type: 3}
-  useRearBank: 0
-  idleLoop: {fileID: 8300000, guid: a863df9e97d815c41acec948f30a6524, type: 3}
-  idleSampleRpm: 4210
-  idleGain: 0.48
-  idleHighPassHz: 25
-  idleToDrivingRpm: {x: 1950, y: 3300}
-  chatter: {fileID: 8300000, guid: 11f9f300f353d0e4093e03925160c21f, type: 3}
-  whine: {fileID: 8300000, guid: ee4981a7caa951b4eaa5b3c756411c1a, type: 3}
-  masterVolume: 0.85
-  chatterVolume: 0.22
-  whineVolume: 0.035
-  spatialBlend: 1
-  idleVolume: 0.48
-  unloadedVolume: 0.65
-  loopCrossfadeMs: 3
-  playerCarMix: 1
-  playerDirectMix: 0.65
-  playerFullVolumeRadius: 12
-  engineEmitterOffset: {x: 0, y: 0.35, z: 0.45}
-  frontSampleRpm: {x: 4200, y: 4160, z: 6120}
-  rearSampleRpm: {x: 3500, y: 4210, z: 6190}
-  lowToMidRpm: {x: 1800, y: 3500}
-  midToHighRpm: {x: 3800, y: 5600}
---- !u!1001 &805755523540719410
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 7701926768671597374}
-    m_Modifications:
-    - target: {fileID: 226839313423374902, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_Name
-      value: Brake Lights
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
---- !u!4 &47328454818514399 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-  m_PrefabInstance: {fileID: 805755523540719410}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &233727542521583817 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 581179405344002043, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-  m_PrefabInstance: {fileID: 805755523540719410}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cc4d76f733087744991913c9d19d5274, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
---- !u!108 &7280779017960130484 stripped
-Light:
-  m_CorrespondingSourceObject: {fileID: 7936498749190541446, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-  m_PrefabInstance: {fileID: 805755523540719410}
-  m_PrefabAsset: {fileID: 0}
---- !u!108 &8401536460118186258 stripped
-Light:
-  m_CorrespondingSourceObject: {fileID: 9202787549723119136, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-  m_PrefabInstance: {fileID: 805755523540719410}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &8726546214599859406 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 8229332080571780092, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-  m_PrefabInstance: {fileID: 805755523540719410}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &9010303914121982234 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8513379767703660072, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
-  m_PrefabInstance: {fileID: 805755523540719410}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cc4d76f733087744991913c9d19d5274, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
 --- !u!1 &8256414674227018139
 GameObject:
   m_ObjectHideFlags: 0
@@ -1188,7 +1099,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 22c9e01207456ac46972196e922fb12b, type: 2}
+  - {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1278,7 +1189,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 22c9e01207456ac46972196e922fb12b, type: 2}
+  - {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1335,3 +1246,102 @@ Transform:
   - {fileID: 8828983579212033846}
   m_Father: {fileID: 4925254455465802340}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 85}
+--- !u!1001 &805755523540719410
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7701926768671597374}
+    m_Modifications:
+    - target: {fileID: 226839313423374902, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_Name
+      value: Brake Lights
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+--- !u!4 &47328454818514399 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 830556359220908781, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+  m_PrefabInstance: {fileID: 805755523540719410}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &233727542521583817 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 581179405344002043, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+  m_PrefabInstance: {fileID: 805755523540719410}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc4d76f733087744991913c9d19d5274, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
+--- !u!108 &7280779017960130484 stripped
+Light:
+  m_CorrespondingSourceObject: {fileID: 7936498749190541446, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+  m_PrefabInstance: {fileID: 805755523540719410}
+  m_PrefabAsset: {fileID: 0}
+--- !u!108 &8401536460118186258 stripped
+Light:
+  m_CorrespondingSourceObject: {fileID: 9202787549723119136, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+  m_PrefabInstance: {fileID: 805755523540719410}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &8726546214599859406 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 8229332080571780092, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+  m_PrefabInstance: {fileID: 805755523540719410}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &9010303914121982234 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8513379767703660072, guid: 56ec74e1465bff140b3f5681d2ff87e9, type: 3}
+  m_PrefabInstance: {fileID: 805755523540719410}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc4d76f733087744991913c9d19d5274, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP

@@ -31,6 +31,8 @@ public sealed class CarEngineAudio : MonoBehaviour
     [SerializeField] private AudioClip chatter;
     [SerializeField] private AudioClip whine;
     [SerializeField] private AudioClip tireScrubLoop;
+    [Tooltip("Higher rubber resonance blended in as rear contact slip builds.")]
+    [SerializeField] private AudioClip tireSquealLoop;
     [SerializeField, Range(0f, 1f)] private float tireScrubVolume = .28f;
 
     [Header("Drift exhaust")]
@@ -78,6 +80,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     private AudioSource whineSource;
     private AudioSource chatterSource;
     private AudioSource scrubSource;
+    private AudioSource squealSource;
     private AudioSource tailpipeSource;
     private readonly AudioLowPassFilter[] exhaustFilters = new AudioLowPassFilter[3];
     private float exhaustOpening, poweredSlide, shiftCut;
@@ -132,6 +135,8 @@ public sealed class CarEngineAudio : MonoBehaviour
         whineSource = CreateSource("Transmission", whine, true);
         if (tireScrubLoop != null)
             scrubSource = CreateSource("Rear tire scrub", tireScrubLoop, true);
+        if (tireSquealLoop != null)
+            squealSource = CreateSource("Rear tire squeal", tireSquealLoop, true);
         chatterSource = CreateSource("Throttle-release chatter", null, false);
         ApplySpatialMix();
     }
@@ -178,6 +183,7 @@ public sealed class CarEngineAudio : MonoBehaviour
         chatterSource.transform.localPosition = engineEmitterOffset;
         whineSource.transform.localPosition = new Vector3(0f, 0.15f, 0f);
         if (scrubSource != null) scrubSource.transform.localPosition = new Vector3(0f, .1f, -.75f);
+        if (squealSource != null) squealSource.transform.localPosition = new Vector3(0f, .1f, -.75f);
         if (tailpipeSource != null) tailpipeSource.transform.localPosition = new Vector3(.35f, .15f, -1.1f);
         appliedPlayerMix = playerCarMix;
         appliedDirectMix = playerDirectMix;
@@ -374,8 +380,14 @@ public sealed class CarEngineAudio : MonoBehaviour
 
         float transmission = speedFraction * (reverse ? 1.5f : 1f) * Mathf.Lerp(0.6f, 1f, load);
         SetVoice(whineSource, transmission * whineVolume, Mathf.Lerp(0.5f, 1.5f, speedFraction), dt);
+        // Both layers follow measured rear contact slip, including during a lift.
+        // Keep road grain underneath the higher rubber resonance in a held slide.
+        float slip = car.RearScrub;
+        float bite = squealSource == null ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.18f, .9f, slip));
         if (scrubSource != null)
-            SetVoice(scrubSource, tireScrubVolume * car.RearScrub, .84f + .22f * car.RearScrub + .09f * speedFraction, dt);
+            SetVoice(scrubSource, tireScrubVolume * slip * (1f - .45f * bite), .86f + .18f * speedFraction, dt);
+        if (squealSource != null)
+            SetVoice(squealSource, tireScrubVolume * slip * bite, .84f + .19f * slip + .10f * speedFraction, dt);
     }
 
     private static float Follow(float current, float target, float rate, float dt)

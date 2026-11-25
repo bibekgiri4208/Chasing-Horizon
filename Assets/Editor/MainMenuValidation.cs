@@ -68,7 +68,8 @@ public static class MainMenuValidation
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf && !menu.settingsPanel.activeSelf,
                 "Only the navigation is visible at startup");
             Require(EventSystem.current != null, "Event system exists");
-            Require(menu.displayCar.GetComponent<Rigidbody>().isKinematic, "Showcase physics are frozen");
+            Require(!menu.displayCar.TryGetComponent(out Rigidbody previewBody) || previewBody.isKinematic,
+                "Showcase has no driving physics");
             Require(menu.menuCamera.GetComponent<RacingChaseCamera>() == null, "No chase camera is spawned");
             foreach (MenuCardGraphic card in menu.GetComponentsInChildren<MenuCardGraphic>())
                 Require(card.GetComponent<CanvasRenderer>() != null, "Card has a CanvasRenderer");

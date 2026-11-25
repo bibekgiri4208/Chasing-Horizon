@@ -1,7 +1,8 @@
 # Driving the car
 
-Press Play in `Assets/Scenes/Track.unity` to drive **Tofu86** on the test ground.
-`Assets/Scenes/Main menu.unity` still uses the red drift car.
+In the main menu, open **Garage**, choose **Red Coupe** or **Tofu86**, then
+select **Use Car**. Track uses that choice even when opened directly and defaults
+to the red coupe if you haven't equipped a car.
 The active car automatically connects the **MainCamera**-tagged
 camera to its racing chase camera; no camera assignment is required.
 
@@ -22,43 +23,13 @@ Play starts and reuses these saved settings instead of creating a new component.
 | Look around in free-look mode | Move mouse | — |
 | Release free-look cursor / capture again | Esc / left click in Game view | — |
 
-### Tofu86: easy arcade drift
+### Drifting either car
 
-Tofu86 now has a **Hot Slide-inspired, assisted drift tune**, not an exact copy
-of that game's physics. Hold **W / right trigger**, build a little speed, then
-steer to slide. No handbrake hold or expert countersteering is required.
-
-- Automatic power drifts start above roughly **22 km/h** with meaningful steering.
-  Small stick corrections stay in grip mode; stronger steering changes drift
-  angle and corner radius.
-- Keep accelerating and steering to hold the slide. Steer the other way to link
-  into an opposite drift. Automatic yaw assistance catches excess rotation,
-  and the front wheels visibly countersteer without losing the original camber.
-- Release steering to straighten smoothly; lifting throttle or braking also
-  exits the drift. **Space / B / Circle** is an optional stronger entry kick.
-  Release it and continue on the throttle; holding it still slows/unloads the car.
-- Momentum is redirected with bounded ground forces, not killed by sideways drag
-  or replaced with a fake drift boost. Assist stops in the air. Reset clears it.
-  Existing rear tyre trails respond to the resulting real wheel-contact slip.
-
-Tofu86 uses a **4.8 m/s² acceleration cap**, **220 Nm peak torque** and gentler
-0.8 m/s² coasting, reaching 60 km/h in about **3.8 seconds** in the flat-ground
-checks. Forward/reverse caps remain **90 / 18 km/h**; the assisted forward cap
-uses total ground speed so sideways movement cannot bypass it. Suspension, wheel
-camber, camera settings, sound recordings and input bindings are unchanged.
-
-The red car retains its previous grippy handling. **Easy Arcade Drift** is
-opt-in on each prefab: enabled on Tofu86 only. **Drift Maximum Angle** (36°),
-**Drift Path Turn Scale** (0.85), **Drift Yaw Assist** (4), entry rate (3.5/s) and
-exit rate (1.8/s) tune angle, path curvature, stability and transitions. Entry and
-exit use hysteresis to avoid flickering between grip and drift near thresholds.
-Opposite-direction transfers use **Drift Direction Change Time** (0.3 s) to ramp
-the slip target and path curvature: the chassis unwinds before the trajectory
-pulls into the other turn. Yaw acceleration is softened during that crossover,
-and camera look-ahead follows the transferred steering rather than instantly
-jumping to the opposite key. This does not slow initial entry or change held
-drift angles. Reset, disabling the controller and leaving the ground clear the
-transfer state. The red car's handling and camera response are unchanged.
+Ordinary steering stays in grip mode. To start an assisted drift, build speed
+above **16 km/h**, accelerate into a turn and tap **Space / B / Circle**. Release
+the handbrake and keep accelerating and steering to hold the slide. Steer the
+other way to link turns, or straighten up to recover grip. Both cars use a 32°
+maximum drift angle and a 32 km/h tight-drift speed target.
 
 **V** switches between the normal automatic chase view and a free-look orbit
 camera. Free look stays attached to the moving car, so driving controls continue
@@ -72,11 +43,8 @@ Both `Assets/Prefab/Cars/Tofu86.prefab` and
 `Assets/Prefab/Cars/Drift car red.prefab` are playable: drag either into a scene
 with a collidable surface. Each includes the same driving controls, raycast
 suspension, automatic gearbox, body/wheel animation, chase-camera hookup and
-existing Lancer audio setup (Tofu86 does not yet have a separate engine recording).
-In `Track.unity`, the old display-only Tofu is replaced by the playable prefab at
-the same position. The red car is retained but disabled. To drive it instead,
-disable **Tofu86** and enable **Drift car red** before Play. Keep only one player
-car active, since both read the same input and automatically claim the camera.
+the same engine and exhaust mix. On Track, the Garage selection activates one
+player car before its driving and audio components start.
 
 In `Track.unity`, **Track Test Area** is a paved proving ground with three zones.
 All distances below are local to the starting car, which still faces forward:
@@ -112,29 +80,19 @@ Engine torque is converted into longitudinal force through the gearbox; the
 Rigidbody handles gravity, collisions, suspension and jumps. Driving never
 teleports or rotates the transform.
 
-The **red-car grip tune** responds immediately and is capped at 3.2 m/s², with brief
-torque dips during gear changes, never an extra launch boost.
-Steering responds in about 0.1 seconds, with useful turning authority at
-full speed rather than a realistic tire-slip steering restriction. Sideways grip
-keeps ordinary corners planted. Hold the handbrake to loosen grip and slide;
-release it to recover grip over 0.3 seconds. Brake before very tight corners.
-
-The following table describes that original **red-car grip tune**; Tofu86's
-drift-specific overrides are listed above. Defaults are saved in each prefab
-under `Assets/Prefab/Cars`, so scene instances
-inherit them unless overridden. Stop and restart Play after changing the script.
+Both Garage prefabs under `Assets/Prefab/Cars` use the following tune.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| Top / Reverse Speed | 90 / 18 | Speed caps in km/h. Overspeed is braked, not snapped. |
-| Acceleration | 3.2 | Powered acceleration cap in m/s²; about 5.4 seconds from 0 to 60 km/h in Unity, including shifts. |
-| Braking Deceleration | 16 | m/s²; S brakes before reversing. |
-| Coasting Deceleration | 1.5 | m/s² lost while off the throttle. |
-| Throttle / Steering Response | 10 / 10 | Input response per second, not engine or wheel torque. |
-| Turn Rate / High Speed Turn Rate | 95 / 65 | Maximum turning degrees per second; raise for tighter arcade turns. |
-| Turn Response | 10 | How quickly yaw follows steering; does not damp pitch/roll. |
+| Top / Reverse Speed | 54 / 14 | Speed caps in km/h. Overspeed is braked, not snapped. |
+| Acceleration | 3 | Powered acceleration cap in m/s². |
+| Braking Deceleration | 11 | m/s²; S brakes before reversing. |
+| Coasting Deceleration | 1.6 | m/s² lost while off the throttle. |
+| Throttle / Steering Response | 5 / 5 | Input response per second, not engine or wheel torque. |
+| Turn Rate / High Speed Turn Rate | 87 / 62 | Maximum turning degrees per second; raise for tighter arcade turns. |
+| Turn Response | 8 | How quickly yaw follows steering; does not damp pitch/roll. |
 | Lateral Grip / Drift Grip | 12 / 2 | Sideways velocity response per second, normal / handbrake. |
-| Max Cornering Acceleration | 40 | Caps lateral correction in m/s², allowing arcade cornering forces. |
+| Max Cornering Acceleration | 22 | Caps lateral correction in m/s², allowing arcade cornering forces. |
 | Grip Recovery Time | 0.3 | Seconds to recover full grip after a handbrake slide. |
 | Ground Layers | Everything | Collidable driving surfaces; triggers and this car's own colliders are ignored. |
 
@@ -164,8 +122,8 @@ Rigidbody centre; wheel suspension, grip, steering, acceleration, gearbox and
 engine audio are unchanged. The wheels stay independent and follow their ground
 rays rather than tilting with the body mesh.
 
-**Visual Body Momentum** defaults: pitch 0.18° per m/s² (about 0.58° at the red
-car's acceleration cap, 0.86° for Tofu86), roll 0.12° per m/s², capped at 1.2°
+**Visual Body Momentum** defaults: pitch 0.18° per m/s² (0.54° at the acceleration
+cap), roll 0.12° per m/s², capped at 1.2°
 pitch / 1.5° roll. Extra vertical
 mesh travel is capped at 4 mm to reduce wheel-arch overlap. **Body Spring Frequency**
 is 2.1 Hz and **Body Spring Damping** is 0.9: subtle movement with almost no rebound,
@@ -211,17 +169,14 @@ marks only, not tyre smoke.
 After changing tuning, check these on a wide, flat collidable surface:
 
 - Full-throttle launch: immediate response, bounded acceleration, short shift
-  dips matching audible gear changes, and a 90 km/h cap.
-- Red-car corners at 60 and 90 km/h: responsive turning without sustained sideways sliding.
-- Tofu86 power turns at 36, 60 and 90 km/h: easy entry without handbrake, a stable
-  slide without spinning, and rear tyre trails. Link left/right slides and release
-  steering to recover grip; verify total speed stays around the forward cap.
-- Brake from 90 km/h: the car remains steerable and stops before entering reverse
+  dips matching audible gear changes, and a 54 km/h cap.
+- At 32 km/h, turn under power without touching the handbrake: both cars should grip.
+- Repeat with a handbrake tap: hold the slide under throttle, link left/right,
+  then release steering to recover grip.
+- Brake from 54 km/h: the car remains steerable and stops before entering reverse
   if you release the brake; hold the brake to reverse once stopped.
 - Release throttle or brake while sitting on the speed cap: the limiter must not
   replace stronger coasting/braking with a tiny correction that holds top speed.
-- Handbrake turn: the rear can slide intentionally. The red car regains grip on
-  release; Tofu86 can continue drifting if throttle/steering are still held.
 - Jump/landing: no acceleration or steering torque in midair; suspension settles on landing.
 - Reset during a slide: velocity, steering, grip and suspension state reset.
 
@@ -236,8 +191,9 @@ or extra AudioSources are needed; the component creates and manages its emitters
 | --- | --- |
 | `fs/fm/ft-lancer.wav` | Front engine bank. |
 | `Coupe warm idle 1800.wav` | Dedicated four-cylinder idle loop, authored at the coupe's actual idle speed. |
-| `rs/rm/rt-lancer.wav` | Rear exhaust bank, selected on the red drift coupe. Other cars can select either bank before Play. |
+| `rs/rm/rt-lancer.wav` | Rear exhaust bank used by both Garage cars. |
 | `Drift tailpipe 3000.wav` | Original four-cylinder tailpipe pulse tuned at 3000 RPM. Adds low-end weight under throttle and during powered slides. |
+| `Rear tire scrub.wav`, `Rear tire squeal.wav` | Original asphalt tire loops for both cars. Rear slip brings in the rough tread sound first, then a brighter sustained squeal; both fade as grip returns. **Tire Scrub Volume** sets their combined level. |
 | `detidle.wav`, `det1.wav`–`det4.wav` | Retained in the source pack but deliberately not played. They are not verified continuous idle/engine sounds. |
 | `chatter.wav` | One-shot turbo release only after lifting off while moving with boost. Never an idle loop or fake shift effect. |
 | `whine.wav` | Speed-dependent transmission whine, stronger in reverse. |
@@ -269,7 +225,7 @@ The controller's **Wheel-Coupled Drivetrain** settings are:
 | Setting | Default | Effect |
 | --- | --- | --- |
 | Forward Ratios | 4.5 / 2.5 / 1.6 / 1.15 / 0.9 | Positive, decreasing mechanical ratios. |
-| Peak Torque | 160 | Engine torque in Nm, before gear reduction and the acceleration cap. |
+| Peak Torque | 220 | Engine torque in Nm, before gear reduction and the acceleration cap. |
 | Efficiency | 0.9 | Drivetrain torque-transfer efficiency. |
 | Upshift / Downshift RPM | 6200 / 2600 | Hysteresis prevents gear hunting; downshifts avoid overrev. |
 | Shift Duration / Minimum Shift Torque | 0.16 / 0.25 | Shared shift timing and force/load reduction. |
@@ -297,14 +253,14 @@ SDK. These verify equations, torque/force identity and shift causality, not
 subjective sound quality or original-game sample calibration.
 
 One three-loop bank handles driving, with a separate **Idle Loop** at rest.
-The red coupe pairs the rear driving bank with a native-speed 1800 RPM idle (gain 0.80).
+Both cars pair the rear driving bank with a native-speed 1800 RPM idle (gain 0.80).
 **Idle To Driving RPM** spans 1950–3300 RPM, with a smooth
 equal-power blend and 0.18 s timbre response. Neither raw pedal input nor road
 speed switches the idle recording off. It also follows RPM during stationary
 revving and returns as revs settle. Mechanical RPM, shifting and handling are
 unchanged, as are the driving recordings and their pitch calibration.
-The coupe idle uses a gentle 42 Hz high-pass. Its separate tailpipe layer recedes
-when both road speed and RPM settle. In the coupe, the throttle opens the driving
+The idle uses a gentle 42 Hz high-pass. Its separate tailpipe layer recedes
+when both road speed and RPM settle. The throttle opens the driving
 bank's low-pass filter. The tailpipe follows the drivetrain RPM, building under
 power and easing off during shifts and unloaded limiter cuts. **Tailpipe Volume**
 controls its weight independently of tire scrub and master volume. Lifting off
@@ -333,13 +289,9 @@ Loop copies get a 3 ms boundary overlap to suppress clicks; the source WAVs are
 unchanged. Set **Loop Crossfade Ms** to zero before Play for raw loop boundaries.
 **Master Volume**, **Chatter Volume**, and **Whine Volume** control the balance.
 The player car uses a **close, dry foreground mix**, not distant world-car
-attenuation. **Player Car Mix** is enabled on the prefab: **Player Direct Mix**
-defaults to 0.65, keeping a centred direct component while the remaining 35%
-follows the car's 3D emitter. This limits off-screen panning and level pumping as
-the chase camera swings or pulls back. **Player Full Volume Radius** is 12 m.
-Engine and turbo emitters sit at **Engine Emitter Offset** `(0, 0.35, 0.45)`
-inside the engine bay; transmission whine sits lower in the chassis. All six
-emitters remain children of the car and follow its movement/rotation.
+attenuation. Both prefabs set **Player Direct Mix** to 1, keeping the engine
+centred as the chase camera swings around the car. **Player Full Volume Radius**
+is 12 m and **Engine Emitter Offset** is `(0.12, 0.22, -0.96)`.
 
 The player mix bypasses listener effects and reverb zones, disables widening/
 spatializer/Doppler processing, and uses foreground voice priority. It does not

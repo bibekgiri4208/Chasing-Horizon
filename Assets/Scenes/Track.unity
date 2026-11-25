@@ -13401,6 +13401,52 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 673478850}
   m_Mesh: {fileID: 4300000, guid: d295d3a13b8c23d40812d6f6a60b5a9e, type: 2}
+--- !u!1 &680985518
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 680985520}
+  - component: {fileID: 680985519}
+  m_Layer: 0
+  m_Name: Player car selection
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &680985519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 680985518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4be0addabf243e3b36ce26010fb5651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrackCarSelection
+  redCoupe: {fileID: 1089358124}
+  tofu86: {fileID: 914370942}
+--- !u!4 &680985520
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 680985518}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &681772412
 GameObject:
   m_ObjectHideFlags: 0
@@ -17738,17 +17784,9 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 3162176366298279735, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: c5648f1d4cb36f84481c571eea07620d, type: 2}
-    - target: {fileID: 3162176366298279735, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: c5648f1d4cb36f84481c571eea07620d, type: 2}
     - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 28.705257
+      value: 30.433985
       objectReference: {fileID: 0}
     - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_LocalPosition.y
@@ -17756,7 +17794,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 7.702444
+      value: 7.146198
       objectReference: {fileID: 0}
     - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_LocalRotation.w
@@ -17803,6 +17841,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+--- !u!1 &914370942 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6950527433163507209, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+  m_PrefabInstance: {fileID: 914370941}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &923447791
 GameObject:
   m_ObjectHideFlags: 0
@@ -21527,6 +21570,11 @@ PrefabInstance:
 --- !u!4 &1089358123 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7472164720586362971, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+  m_PrefabInstance: {fileID: 1089358122}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1089358124 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
   m_PrefabInstance: {fileID: 1089358122}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1091097124
@@ -45700,3 +45748,4 @@ SceneRoots:
   - {fileID: 914370941}
   - {fileID: 778323652}
   - {fileID: 269662304}
+  - {fileID: 680985520}
