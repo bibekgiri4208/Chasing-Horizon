@@ -52,9 +52,9 @@ public sealed class MainMenuController : MonoBehaviour
         Time.timeScale = 1f;
         originalCarRotation = displayCar != null ? displayCar.rotation : Quaternion.identity;
         ShowCar(GarageChoice.Selected);
-        AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat("Menu.MasterVolume", 0.8f));
-        volume.SetValueWithoutNotify(AudioListener.volume);
-        fullscreen.SetIsOnWithoutNotify(Screen.fullScreen);
+        MenuSettings.Apply();
+        volume.SetValueWithoutNotify(MenuSettings.Volume);
+        fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
         RefreshVolumeLabel();
         volume.onValueChanged.AddListener(SetVolume);
         fullscreen.onValueChanged.AddListener(SetFullscreen);
@@ -108,17 +108,28 @@ public sealed class MainMenuController : MonoBehaviour
             return;
         }
         loading = true;
-        status.text = "LOADING TRACK...";
-        navigation.GetComponent<CanvasGroup>().interactable = false;
+        var screen = new TrackLoadingScreen(transform, status.font);
+        navigation.SetActive(false);
+        if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         PlayerPrefs.Save();
-        StartCoroutine(LoadTrack());
+        StartCoroutine(LoadTrack(screen));
     }
 
-    private IEnumerator LoadTrack()
+    private IEnumerator LoadTrack(TrackLoadingScreen screen)
     {
-        yield return null; // Let the loading label render before beginning scene loading.
+        yield return null; // Present the overlay before starting scene loading.
+        float shownAt = Time.unscaledTime;
         AsyncOperation operation = SceneManager.LoadSceneAsync(raceScene);
-        while (operation != null && !operation.isDone) yield return null;
+        operation.allowSceneActivation = false;
+        while (operation.progress < .9f)
+        {
+            screen.SetProgress(operation.progress / .9f);
+            yield return null;
+        }
+        screen.SetProgress(1f);
+        // Leave time to read the overlay even on a fast drive; use real time.
+        yield return new WaitForSecondsRealtime(Mathf.Max(.12f, .65f - (Time.unscaledTime - shownAt)));
+        operation.allowSceneActivation = true;
     }
 
     public void OpenGarage()
@@ -220,13 +231,12 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void SetVolume(float value)
     {
-        AudioListener.volume = value;
-        PlayerPrefs.SetFloat("Menu.MasterVolume", value);
+        MenuSettings.SetVolume(value);
         RefreshVolumeLabel();
     }
 
-    private void RefreshVolumeLabel() => volumeValue.text = Mathf.RoundToInt(volume.value * 100f) + "%";
-    private void SetFullscreen(bool value) => Screen.fullScreen = value;
+    private void RefreshVolumeLabel() => volumeValue.text = MenuSettings.Percent(volume.value);
+    private void SetFullscreen(bool value) => MenuSettings.SetFullscreen(value);
 
     private static void Select(Selectable selectable)
     {

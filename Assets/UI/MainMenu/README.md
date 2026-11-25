@@ -2,13 +2,16 @@
 
 `Assets/Scenes/Main menu.unity` contains the editable menu and 3D car showcase.
 
-- **Play** loads `Track`.
+- **Play** shows the selected car and a progress bar while `Track` loads.
 - **Garage** lets you browse and rotate the Red Coupe and Tofu86. **Use Car**
   equips the preview and saves it for Track and future sessions; **Back** cancels browsing.
 - **Settings** provides master volume and desktop fullscreen controls.
 - **Quit** exits the player (or stops Play Mode in the editor).
 - Mouse/touch, keyboard navigation and gamepad navigation use the Input System.
 - Escape / gamepad B returns from Garage or Settings.
+- On Track, **Esc / Start** opens the pause menu. **Resume** continues driving,
+  **Options** shares the main menu's volume and fullscreen preferences, and
+  **Exit to Main Menu** leaves the current drive.
 
 The main layout follows the supplied 1672 × 941 reference. The canvas scales to
 fit, and the camera keeps the car to the right on different landscape aspect ratios.

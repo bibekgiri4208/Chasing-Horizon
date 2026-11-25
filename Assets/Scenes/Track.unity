@@ -13411,6 +13411,7 @@ GameObject:
   m_Component:
   - component: {fileID: 680985520}
   - component: {fileID: 680985519}
+  - component: {fileID: 682950162101602731}
   m_Layer: 0
   m_Name: Player car selection
   m_TagString: Untagged
@@ -13432,6 +13433,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrackCarSelection
   redCoupe: {fileID: 1089358124}
   tofu86: {fileID: 914370942}
+--- !u!114 &682950162101602731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 680985518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
+  font: {fileID: 12800000, guid: 709a524d2a929a143b30d976efa5c833, type: 3}
 --- !u!4 &680985520
 Transform:
   m_ObjectHideFlags: 0

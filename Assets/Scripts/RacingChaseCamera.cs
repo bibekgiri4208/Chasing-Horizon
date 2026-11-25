@@ -190,7 +190,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
         Cursor.visible = false;
     }
 
-    private void ReleaseCursor()
+    internal void ReleaseCursor()
     {
         if (!cursorCaptured)
             return;

@@ -350,6 +350,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         throttle = 0f;
         steering = 0f;
         handbrake = false;
+        if (Time.timeScale <= 0f) return;
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
