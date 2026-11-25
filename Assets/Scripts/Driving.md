@@ -18,6 +18,7 @@ Play starts and reuses these saved settings instead of creating a new component.
 | Brake, then reverse | S / Down | Left trigger |
 | Steer | A/D / Left/Right | Left stick |
 | Handbrake / drift | Space | East face button (B / Circle) |
+| Rev with exhaust flames and sparks | Hold W + Space | Hold right trigger + B / Circle |
 | Reset to starting position | R | Select / View |
 | Toggle chase / free-look camera | V | — |
 | Look around in free-look mode | Move mouse | — |

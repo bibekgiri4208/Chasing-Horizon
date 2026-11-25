@@ -559,6 +559,7 @@ GameObject:
   - component: {fileID: 7800000000000000005}
   - component: {fileID: 7800000000000000006}
   - component: {fileID: 7800000000000000007}
+  - component: {fileID: 7800000000000000008}
   m_Layer: 0
   m_Name: Drift car red
   m_TagString: Untagged
@@ -566,6 +567,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7800000000000000008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7813438013765902689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0784804c778b4f15bf331991648c7f35, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ExhaustAfterfire
+  outlets:
+  - {x: 0.384, y: -0.04, z: -1.338}
+  - {x: 0.312, y: -0.033, z: -1.314}
+  glow: {fileID: 2100000, guid: cb2c84bd7424401da50da3347dfcd025, type: 2}
 --- !u!4 &699163155041732363
 Transform:
   m_ObjectHideFlags: 0
