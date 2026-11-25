@@ -33,6 +33,12 @@ public sealed class CarEngineAudio : MonoBehaviour
     [SerializeField] private AudioClip tireScrubLoop;
     [SerializeField, Range(0f, 1f)] private float tireScrubVolume = .28f;
 
+    [Header("Drift exhaust")]
+    [Tooltip("Optional dry tailpipe pulse. Set the recording RPM to match the source loop.")]
+    [SerializeField] private AudioClip tailpipeLoop;
+    [SerializeField, Min(500f)] private float tailpipeSampleRpm = 3000f;
+    [SerializeField, Range(0f, 1f)] private float tailpipeVolume = .38f;
+
     [Header("Mix")]
     [SerializeField, Range(0f, 1f)] private float masterVolume = 0.85f;
     [SerializeField, Range(0f, 1f)] private float chatterVolume = 0.22f;
@@ -72,6 +78,10 @@ public sealed class CarEngineAudio : MonoBehaviour
     private AudioSource whineSource;
     private AudioSource chatterSource;
     private AudioSource scrubSource;
+    private AudioSource tailpipeSource;
+    private readonly AudioLowPassFilter[] exhaustFilters = new AudioLowPassFilter[3];
+    private float exhaustOpening, poweredSlide, shiftCut;
+    private bool releaseArmed;
     private AudioSource idleSource;
     private AudioHighPassFilter idleFilter;
     private float idleBlend;
@@ -101,7 +111,19 @@ public sealed class CarEngineAudio : MonoBehaviour
             ? new[] { rearLow, rearMid, rearHigh }
             : new[] { frontLow, frontMid, frontHigh };
         for (int i = 0; i < engine.Length; i++)
+        {
             engine[i] = CreateSource("Engine " + i, clips[i], true);
+            if (tailpipeLoop != null)
+            {
+                exhaustFilters[i] = engine[i].gameObject.AddComponent<AudioLowPassFilter>();
+                exhaustFilters[i].lowpassResonanceQ = 0.707f;
+                exhaustFilters[i].cutoffFrequency = 2400f;
+            }
+        }
+        if (tailpipeLoop != null)
+            // This loop is authored with an integral number of firing cycles.
+            // Crossfading away samples would detune it against the engine bank.
+            tailpipeSource = CreateSource("Tailpipe pulse", tailpipeLoop, true, false);
         idleSource = CreateSource("Race idle", idleLoop, true);
         idleFilter = idleSource.gameObject.AddComponent<AudioHighPassFilter>();
         idleFilter.cutoffFrequency = idleHighPassHz;
@@ -114,14 +136,14 @@ public sealed class CarEngineAudio : MonoBehaviour
         ApplySpatialMix();
     }
 
-    private AudioSource CreateSource(string label, AudioClip clip, bool loop)
+    private AudioSource CreateSource(string label, AudioClip clip, bool loop, bool prepareSeam = true)
     {
         GameObject emitter = new GameObject("Lancer Audio - " + label);
         emitter.transform.SetParent(transform, false);
         AudioSource source = emitter.AddComponent<AudioSource>();
         source.playOnAwake = false;
         source.loop = loop;
-        source.clip = loop ? PrepareLoop(clip) : clip;
+        source.clip = loop && prepareSeam ? PrepareLoop(clip) : clip;
         source.volume = 0f;
         source.dopplerLevel = 0f;
         source.rolloffMode = AudioRolloffMode.Logarithmic;
@@ -156,6 +178,7 @@ public sealed class CarEngineAudio : MonoBehaviour
         chatterSource.transform.localPosition = engineEmitterOffset;
         whineSource.transform.localPosition = new Vector3(0f, 0.15f, 0f);
         if (scrubSource != null) scrubSource.transform.localPosition = new Vector3(0f, .1f, -.75f);
+        if (tailpipeSource != null) tailpipeSource.transform.localPosition = new Vector3(.35f, .15f, -1.1f);
         appliedPlayerMix = playerCarMix;
         appliedDirectMix = playerDirectMix;
         appliedWorldBlend = spatialBlend;
@@ -218,6 +241,8 @@ public sealed class CarEngineAudio : MonoBehaviour
     {
         Boost = lastDemand = chatterCooldown = 0f;
         audioLoad = EnginePresence = 0f;
+        exhaustOpening = poweredSlide = shiftCut = 0f;
+        releaseArmed = false;
         idleBlend = idleSource.clip == null ? 0f : 1f;
         resetRevision = car.ResetRevision;
         foreach (AudioSource source in sources)
@@ -264,13 +289,21 @@ public sealed class CarEngineAudio : MonoBehaviour
         // Release once, and only after the moving car has built boost. No random,
         // periodic, idle, or fictitious gear-shift flutter.
         chatterCooldown = Mathf.Max(0f, chatterCooldown - dt);
-        if (!car.IsEngineUnloaded && !car.IsShifting && lastDemand > 0.4f && demand < 0.1f && Boost > 0.2f && speed > 5f && chatterCooldown <= 0f && chatter != null)
+        bool driftExhaust = tailpipeSource != null;
+        // Hysteresis also recognises a gradual trigger release. Use the stored
+        // pressure from the loaded run, before the closed throttle bleeds it off.
+        if (driftExhaust && demand > .55f && Boost > .28f && !car.IsEngineUnloaded)
+            releaseArmed = true;
+        bool released = driftExhaust ? releaseArmed : lastDemand > .4f;
+        if (!car.IsEngineUnloaded && !car.IsShifting && released && demand < 0.1f && Boost > 0.2f && speed > 5f && chatterCooldown <= 0f && chatter != null)
         {
             chatterSource.volume = masterVolume * chatterVolume;
             chatterSource.PlayOneShot(chatter, Boost);
             chatterCooldown = Mathf.Max(0.7f, chatter.length * 0.5f);
         }
-        float targetBoost = load * Mathf.InverseLerp(2600f, 5500f, Rpm)
+        if (demand < .1f || car.IsEngineUnloaded) releaseArmed = false;
+        float boostDrive = driftExhaust ? Mathf.Max(load, demand * .88f) : load;
+        float targetBoost = boostDrive * Mathf.InverseLerp(2600f, 5500f, Rpm)
             * Mathf.InverseLerp(3f, 12f, speed) * car.GroundedFraction * (car.IsEngineUnloaded ? 0f : 1f);
         Boost = Mathf.MoveTowards(Boost, targetBoost, dt * (targetBoost > Boost ? 2.5f : 5f));
         lastDemand = demand;
@@ -308,8 +341,33 @@ public sealed class CarEngineAudio : MonoBehaviour
         idleBlend = idleSource.clip == null ? 0f
             : Mathf.Lerp(idleBlend, targetIdleBlend, 1f - Mathf.Exp(-dt / 0.18f));
         float drivingWeight = Mathf.Sqrt(1f - idleBlend);
+        float bankGain = 1f;
+        if (driftExhaust)
+        {
+            float slideTarget = car.IsArcadeDrifting && !car.IsBraking
+                ? car.RearScrub * demand * car.GroundedFraction : 0f;
+            poweredSlide = Follow(poweredSlide, slideTarget, 8f, dt);
+            // Opening changes the colour of the recordings. A fast coast sounds
+            // different from holding full pedal at exactly the same speed/RPM.
+            float opening = Mathf.Clamp01(.08f + .76f * demand + .16f * poweredSlide);
+            exhaustOpening = Follow(exhaustOpening, opening, opening > exhaustOpening ? 15f : 9f, dt);
+            float cutTarget = car.IsRevLimiterActive ? .52f : car.IsShifting ? .28f : 0f;
+            shiftCut = Follow(shiftCut, cutTarget, cutTarget > shiftCut ? 40f : 18f, dt);
+            float revs = Mathf.InverseLerp(ArcadeCarController.IdleEngineRpm, ArcadeCarController.MaxEngineRpm, Rpm);
+            float cutoff = Mathf.Lerp(1450f + 1050f * revs, 4200f + 5500f * revs, exhaustOpening);
+            for (int i = 0; i < exhaustFilters.Length; i++)
+                exhaustFilters[i].cutoffFrequency = cutoff;
+            // Leave room in the sum for the low exhaust pulses and tyre scrub.
+            bankGain = (.94f - .08f * poweredSlide) * (1f - shiftCut);
+            float body = .26f + .46f * exhaustOpening + .27f * poweredSlide;
+            // At a settled stop, let the idle loop carry the motor instead of
+            // layering a second set of slow tailpipe pulses over it.
+            body *= Mathf.Lerp(.10f, 1f, Mathf.Max(moving, revPresence));
+            SetVoice(tailpipeSource, tailpipeVolume * amplitude * body * (1f - shiftCut),
+                Rpm / Mathf.Max(500f, tailpipeSampleRpm), dt);
+        }
         for (int i = 0; i < engine.Length; i++)
-            SetVoice(engine[i], amplitude * bandWeights[i] * gain[i] * drivingWeight, Rpm / Mathf.Max(500f, sampleRpm[i]), dt);
+            SetVoice(engine[i], amplitude * bankGain * bandWeights[i] * gain[i] * drivingWeight, Rpm / Mathf.Max(500f, sampleRpm[i]), dt);
         SetVoice(idleSource, amplitude * idleGain * Mathf.Sqrt(idleBlend), Rpm / Mathf.Max(500f, idleSampleRpm), dt);
         if (idleFilter.cutoffFrequency != idleHighPassHz)
             idleFilter.cutoffFrequency = idleHighPassHz;
@@ -319,6 +377,9 @@ public sealed class CarEngineAudio : MonoBehaviour
         if (scrubSource != null)
             SetVoice(scrubSource, tireScrubVolume * car.RearScrub, .84f + .22f * car.RearScrub + .09f * speedFraction, dt);
     }
+
+    private static float Follow(float current, float target, float rate, float dt)
+        => Mathf.Lerp(current, target, 1f - Mathf.Exp(-rate * dt));
 
     private void SetVoice(AudioSource source, float volume, float pitch, float dt)
     {

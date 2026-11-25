@@ -737,16 +737,19 @@ MonoBehaviour:
   rearLow: {fileID: 8300000, guid: 54e86ad5e5e580a41a37e098082f56ef, type: 3}
   rearMid: {fileID: 8300000, guid: a863df9e97d815c41acec948f30a6524, type: 3}
   rearHigh: {fileID: 8300000, guid: 8aee1073048c87f42abb7aa0b1620845, type: 3}
-  useRearBank: 0
-  idleLoop: {fileID: 8300000, guid: a863df9e97d815c41acec948f30a6524, type: 3}
-  idleSampleRpm: 4210
-  idleGain: 0.48
-  idleHighPassHz: 25
+  useRearBank: 1
+  idleLoop: {fileID: 8300000, guid: f47b154bc6c04799a9930cbb68718df4, type: 3}
+  idleSampleRpm: 1800
+  idleGain: 0.80
+  idleHighPassHz: 42
   idleToDrivingRpm: {x: 1950, y: 3300}
   chatter: {fileID: 8300000, guid: 11f9f300f353d0e4093e03925160c21f, type: 3}
   whine: {fileID: 8300000, guid: ee4981a7caa951b4eaa5b3c756411c1a, type: 3}
   tireScrubLoop: {fileID: 8300000, guid: 9d96ace43aa248b9964cb393d80a5c11, type: 3}
   tireScrubVolume: 0.28
+  tailpipeLoop: {fileID: 8300000, guid: e0d5a90fa591416caa8e71101a5bebf3, type: 3}
+  tailpipeSampleRpm: 3000
+  tailpipeVolume: 0.42
   masterVolume: 0.85
   chatterVolume: 0.22
   whineVolume: 0.035
@@ -757,7 +760,7 @@ MonoBehaviour:
   playerCarMix: 1
   playerDirectMix: 1
   playerFullVolumeRadius: 12
-  engineEmitterOffset: {x: 0, y: 0.35, z: 0.45}
+  engineEmitterOffset: {x: 0.12, y: 0.22, z: -0.96}
   frontSampleRpm: {x: 4200, y: 4160, z: 6120}
   rearSampleRpm: {x: 3500, y: 4210, z: 6190}
   lowToMidRpm: {x: 1800, y: 3500}

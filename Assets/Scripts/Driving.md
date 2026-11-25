@@ -234,10 +234,10 @@ or extra AudioSources are needed; the component creates and manages its emitters
 
 | Original files | Reconstruction role |
 | --- | --- |
-| `fs-lancer.wav` | Low driving-engine loop; no longer the main idle sound. |
-| `rm-lancer.wav` (Idle Loop) | Exhaust idle/low-rev layer, level-matched to the driving bank with a gentle 25 Hz subsonic cut. |
-| `fm/ft-lancer.wav` | Mid/high engine timbres, pitch-matched to the same controller RPM. |
-| `rs/rm/rt-lancer.wav` | Alternate driving bank; select **Use Rear Bank** before Play to audition it instead. Only one driving bank is selected; the separate idle layer blends into it. |
+| `fs/fm/ft-lancer.wav` | Front engine bank. |
+| `Coupe warm idle 1800.wav` | Dedicated four-cylinder idle loop, authored at the coupe's actual idle speed. |
+| `rs/rm/rt-lancer.wav` | Rear exhaust bank, selected on the red drift coupe. Other cars can select either bank before Play. |
+| `Drift tailpipe 3000.wav` | Original four-cylinder tailpipe pulse tuned at 3000 RPM. Adds low-end weight under throttle and during powered slides. |
 | `detidle.wav`, `det1.wav`–`det4.wav` | Retained in the source pack but deliberately not played. They are not verified continuous idle/engine sounds. |
 | `chatter.wav` | One-shot turbo release only after lifting off while moving with boost. Never an idle loop or fake shift effect. |
 | `whine.wav` | Speed-dependent transmission whine, stronger in reverse. |
@@ -297,21 +297,20 @@ SDK. These verify equations, torque/force identity and shift causality, not
 subjective sound quality or original-game sample calibration.
 
 One three-loop bank handles driving, with a separate **Idle Loop** at rest.
-The prefab uses `rm-lancer.wav` for that idle instead of the previous `fs-lancer`
-driving loop. **Idle To Driving RPM** spans 1950–3300 RPM, with a smooth
+The red coupe pairs the rear driving bank with a native-speed 1800 RPM idle (gain 0.80).
+**Idle To Driving RPM** spans 1950–3300 RPM, with a smooth
 equal-power blend and 0.18 s timbre response. Neither raw pedal input nor road
 speed switches the idle recording off. It also follows RPM during stationary
 revving and returns as revs settle. Mechanical RPM, shifting and handling are
 unchanged, as are the driving recordings and their pitch calibration.
-**Idle Sample RPM** is 4210; **Idle Gain** is a recording trim of 0.48, not
-another quiet-idle multiplier. Raw clip RMS is approximately 0.378 for RM versus
-0.219 for FS: `0.378 * 0.48` closely matches `0.219 * 0.82` before filtering.
-The **Idle High Pass Hz** is now 25 (Q 0.707), below the roughly 60 Hz idle firing
-tone that the previous 70 Hz filter was cutting. The driving sources remain
-unfiltered. Idle uses the same under-hood position and close player-car mix.
+The coupe idle uses a gentle 42 Hz high-pass. Its separate tailpipe layer recedes
+when both road speed and RPM settle. In the coupe, the throttle opens the driving
+bank's low-pass filter. The tailpipe follows the drivetrain RPM, building under
+power and easing off during shifts and unloaded limiter cuts. **Tailpipe Volume**
+controls its weight independently of tire scrub and master volume. Lifting off
+with boost releases the chatter once, including with a gradual gamepad release.
 
-This is an alternative recording from the supplied pack, not a verified original
-CMR2 idle take. **Idle Loop** can be replaced independently; use that recording's
+**Idle Loop** can be replaced independently; use that recording's
 native RPM in **Idle Sample RPM**. Clearing Idle Loop safely falls back to the
 low driving loop rather than muting the engine. Restart Play after changing clips.
 
