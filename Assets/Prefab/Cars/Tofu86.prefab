@@ -888,14 +888,14 @@ MonoBehaviour:
   driftSpeedScrub: 3.5
   driftDirectionChangeTime: 0.38
   bodyLean: 1
-  bodyPitchPerAcceleration: 0.18
+  bodyPitchPerAcceleration: 0.4
   bodyRollPerAcceleration: 0.12
   bodyMaxPitch: 1.2
-  bodyMaxRoll: 1.5
+  bodyMaxRoll: 0.8
   bodyHeavePerAcceleration: 0.0003
-  bodyMaxHeave: 0.004
-  bodySpringFrequency: 2.1
-  bodySpringDamping: 0.9
+  bodyMaxHeave: 0.002
+  bodySpringFrequency: 1.7
+  bodySpringDamping: 0.82
   suspensionTravel: 0.18
   suspensionSpring: 32000
   suspensionDamper: 4000

@@ -39,6 +39,13 @@ public sealed class MainMenuController : MonoBehaviour
     private Quaternion originalCarRotation;
     private float previousAspect = -1f;
     private bool loading;
+    // Local chassis travel in metres. The wheel transforms stay on the floor.
+    private static readonly AnimationCurve GarageSettle = new AnimationCurve(
+        new Keyframe(0f, .012f), new Keyframe(.115f, -.035f),
+        new Keyframe(.28f, .007f), new Keyframe(.46f, 0f));
+    private Transform settlingBody, settlingLenses;
+    private Vector3 bodyRest, lensRest;
+    private float settleStart;
 
     private void Start()
     {
@@ -58,6 +65,12 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void Update()
     {
+        if (settlingBody)
+        {
+            float elapsed = Time.unscaledTime - settleStart;
+            if (elapsed >= .46f) EndSettle();
+            else PoseSettle(elapsed);
+        }
         if (menuCamera != null && !Mathf.Approximately(previousAspect, menuCamera.aspect))
             FrameShowcase();
         if (loading) return;
@@ -118,6 +131,7 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void ShowCar(GarageCar car)
     {
+        EndSettle();
         preview = car;
         if (!redShowcase || !tofuShowcase) return;
         bool tofu = car == GarageCar.Tofu86;
@@ -130,7 +144,35 @@ public sealed class MainMenuController : MonoBehaviour
             (car == GarageChoice.Selected ? "EQUIPPED" : "AVAILABLE");
     }
 
-    public void CycleCar() => ShowCar(preview == GarageCar.RedCoupe ? GarageCar.Tofu86 : GarageCar.RedCoupe);
+    public void CycleCar()
+    {
+        ShowCar(preview == GarageCar.RedCoupe ? GarageCar.Tofu86 : GarageCar.RedCoupe);
+        if (!displayCar || !garagePanel.activeSelf) return;
+        settlingBody = displayCar.Find("Car body");
+        if (!settlingBody) return;
+        bodyRest = settlingBody.localPosition;
+        // The coupe's inset lamps are a separate mesh alongside its body.
+        settlingLenses = displayCar.Find("Inset rally lenses");
+        if (settlingLenses) lensRest = settlingLenses.localPosition;
+        settleStart = Time.unscaledTime;
+        PoseSettle(0f);
+    }
+
+    private void PoseSettle(float elapsed)
+    {
+        Vector3 offset = Vector3.up * GarageSettle.Evaluate(elapsed);
+        settlingBody.localPosition = bodyRest + offset;
+        if (settlingLenses) settlingLenses.localPosition = lensRest + offset;
+    }
+
+    private void EndSettle()
+    {
+        if (settlingBody) settlingBody.localPosition = bodyRest;
+        if (settlingLenses) settlingLenses.localPosition = lensRest;
+        settlingBody = settlingLenses = null;
+    }
+
+    private void OnDisable() => EndSettle();
 
     public void EquipCar()
     {

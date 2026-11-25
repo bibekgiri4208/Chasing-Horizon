@@ -123,12 +123,14 @@ Rigidbody centre; wheel suspension, grip, steering, acceleration, gearbox and
 engine audio are unchanged. The wheels stay independent and follow their ground
 rays rather than tilting with the body mesh.
 
-**Visual Body Momentum** defaults: pitch 0.18° per m/s² (0.54° at the acceleration
-cap), roll 0.12° per m/s², capped at 1.2°
-pitch / 1.5° roll. Extra vertical
-mesh travel is capped at 4 mm to reduce wheel-arch overlap. **Body Spring Frequency**
-is 2.1 Hz and **Body Spring Damping** is 0.9: subtle movement with almost no rebound,
-rather than a loose, floaty chassis. The spring uses an analytic time step to
+**Visual Body Momentum** uses transient acceleration for pitch: the body takes
+up load, then settles instead of holding the nose up throughout a powered run.
+Both cars use pitch 0.4° and roll 0.12° per m/s², with 1.2° / 0.8° limits.
+A shared 12 mm shell-travel budget bounds combined pitch, roll and rebound
+using the model's dimensions, rather than allowing each rotation to add up
+at an outside wheel arch. Extra heave is compression-only, capped at 2 mm.
+**Body Spring Frequency** is 1.7 Hz and **Body Spring Damping** is 0.82.
+The spring uses an analytic time step to
 remain stable through low frame rates. Airborne body offsets settle toward
 neutral; actual jump and landing attitude still belongs to the Rigidbody.
 Reset/disable clears the

@@ -63,16 +63,16 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     [Header("Visual body momentum (does not change grip or driving forces)")]
     [SerializeField, Range(0f, 1f)] private float bodyLean = 1f;
-    [SerializeField, Min(0f)] private float bodyPitchPerAcceleration = 0.18f;
+    [SerializeField, Min(0f)] private float bodyPitchPerAcceleration = 0.4f;
     [SerializeField, Min(0f)] private float bodyRollPerAcceleration = 0.12f;
     [SerializeField, Range(0f, 6f)] private float bodyMaxPitch = 1.2f;
-    [SerializeField, Range(0f, 6f)] private float bodyMaxRoll = 1.5f;
+    [SerializeField, Range(0f, 6f)] private float bodyMaxRoll = 0.8f;
     [Tooltip("Small extra compression on bumps/landing, in metres per m/s². Wheel suspension is unchanged.")]
     [SerializeField, Min(0f)] private float bodyHeavePerAcceleration = 0.0003f;
-    [SerializeField, Range(0f, 0.03f)] private float bodyMaxHeave = 0.004f;
-    [SerializeField, Range(0.5f, 5f)] private float bodySpringFrequency = 2.1f;
+    [SerializeField, Range(0f, 0.03f)] private float bodyMaxHeave = 0.002f;
+    [SerializeField, Range(0.5f, 5f)] private float bodySpringFrequency = 1.7f;
     [Tooltip("Near 1 settles firmly; lower values give more rebound. This is not a physics suspension setting.")]
-    [SerializeField, Range(0.4f, 0.95f)] private float bodySpringDamping = 0.9f;
+    [SerializeField, Range(0.4f, 0.95f)] private float bodySpringDamping = 0.82f;
 
     [Header("Suspension")]
     [SerializeField, Min(0.01f)] private float suspensionTravel = 0.18f;
@@ -134,6 +134,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     // Pitch (degrees), heave (metres), roll (degrees), and their spring velocities.
     private Vector3 bodyMotion;
     private Vector3 bodyMotionVelocity;
+    private float sustainedAcceleration, pitchLever, rollLever;
 
     public float SpeedKmh => body == null ? 0f : body.linearVelocity.magnitude * 3.6f;
     public Rigidbody Body => body;
@@ -250,6 +251,8 @@ public sealed class ArcadeCarController : MonoBehaviour
 
         // Fit the chassis only, not the wheels. A box is stable and inexpensive.
         Bounds chassis = GetMeshBounds(carBody);
+        pitchLever = Mathf.Max(Mathf.Abs(chassis.min.z - bodyRestPosition.z), Mathf.Abs(chassis.max.z - bodyRestPosition.z));
+        rollLever = Mathf.Max(Mathf.Abs(chassis.min.x - bodyRestPosition.x), Mathf.Abs(chassis.max.x - bodyRestPosition.x));
         BoxCollider chassisCollider = GetComponent<BoxCollider>();
         chassisCollider.center = chassis.center;
         chassisCollider.size = Vector3.Scale(chassis.size, new Vector3(0.92f, 0.85f, 0.94f));
@@ -763,9 +766,13 @@ public sealed class ArcadeCarController : MonoBehaviour
         // propulsion, dive when braking, lean outward in a corner. In flight the
         // mesh settles to neutral while the Rigidbody owns the jump's attitude.
         float support = GroundedFraction * bodyLean;
+        sustainedAcceleration = Mathf.Lerp(sustainedAcceleration, LocalAcceleration.z, 1f - Mathf.Exp(-2f * dt));
+        // React to taking up/releasing load rather than holding the nose high
+        // for the whole acceleration run (or the centripetal force in a drift).
+        float transient = LocalAcceleration.z - sustainedAcceleration;
         Vector3 target = new Vector3(
-            Mathf.Clamp(-LocalAcceleration.z * bodyPitchPerAcceleration, -bodyMaxPitch, bodyMaxPitch),
-            Mathf.Clamp(-LocalAcceleration.y * bodyHeavePerAcceleration, -bodyMaxHeave, bodyMaxHeave),
+            Mathf.Clamp(-transient * bodyPitchPerAcceleration, -bodyMaxPitch, bodyMaxPitch),
+            Mathf.Clamp(-LocalAcceleration.y * bodyHeavePerAcceleration, -bodyMaxHeave, 0f),
             Mathf.Clamp(LocalAcceleration.x * bodyRollPerAcceleration, -bodyMaxRoll, bodyMaxRoll)) * support;
 
         // Exact damped-spring step for a constant target; rebound and damping
@@ -782,16 +789,22 @@ public sealed class ArcadeCarController : MonoBehaviour
         bodyMotion = target + decay * (displacement * cosine + (velocity + decayRate * displacement) * (sine / frequency));
         bodyMotionVelocity = decay * (velocity * cosine - (decayRate * velocity + omega * omega * displacement) * (sine / frequency));
 
-        // Bound shell offsets without changing the independent wheel positions.
-        carBody.localRotation = Quaternion.Euler(
-            Mathf.Clamp(bodyMotion.x, -bodyMaxPitch, bodyMaxPitch), 0f,
-            Mathf.Clamp(bodyMotion.z, -bodyMaxRoll, bodyMaxRoll)) * bodyRestRotation;
-        carBody.localPosition = bodyRestPosition + Vector3.up * Mathf.Clamp(bodyMotion.y, -bodyMaxHeave, bodyMaxHeave);
+        // Pitch and roll share a travel budget: separately safe limits can add
+        // up at an outside wheel arch. Include the spring rebound in this bound.
+        float pitch = Mathf.Clamp(bodyMotion.x, -bodyMaxPitch, bodyMaxPitch);
+        float roll = Mathf.Clamp(bodyMotion.z, -bodyMaxRoll, bodyMaxRoll);
+        float heave = Mathf.Clamp(bodyMotion.y, -bodyMaxHeave, 0f);
+        float travel = Mathf.Abs(pitch) * Mathf.Deg2Rad * pitchLever
+            + Mathf.Abs(roll) * Mathf.Deg2Rad * rollLever + Mathf.Abs(heave);
+        float clearance = Mathf.Min(1f, .012f / Mathf.Max(.0001f, travel));
+        carBody.localRotation = Quaternion.Euler(pitch * clearance, 0f, roll * clearance) * bodyRestRotation;
+        carBody.localPosition = bodyRestPosition + Vector3.up * (heave * clearance);
     }
 
     private void ResetBodyMotion()
     {
         bodyMotion = bodyMotionVelocity = Vector3.zero;
+        sustainedAcceleration = 0f;
         if (carBody == null || !bodyPoseInitialized)
             return;
         carBody.localPosition = bodyRestPosition;
