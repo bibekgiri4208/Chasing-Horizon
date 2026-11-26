@@ -242,26 +242,69 @@ public static class MainMenuBuilder
     {
         RectTransform panel = Rect("Garage Panel", parent, Vector2.zero, new Vector2(1672, 941));
         c.garagePanel = panel.gameObject;
-        Panel(panel, new Vector2(80, 275), new Vector2(540, 485));
-        Label(panel, "Heading", "GARAGE", new Vector2(130, 300), new Vector2(440, 85), 70, Paper);
-        SmallButton(panel, "Previous Car", "<", new Vector2(128, 416), new Vector2(56, 60), c.CycleCar);
-        c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(190, 409), new Vector2(312, 70), 51, Paper);
-        c.garageName.alignment = TextAnchor.MiddleCenter;
-        c.garageNext = SmallButton(panel, "Next Car", ">", new Vector2(510, 416), new Vector2(56, 60), c.CycleCar);
-        c.garageInfo = Label(panel, "Description", "01 / 02     /     RWD     /     EQUIPPED", new Vector2(132, 482), new Vector2(430, 45), 26,
-            new Color32(163, 175, 184, 255));
-        SmallButton(panel, "Rotate Left", "ROTATE LEFT", new Vector2(128, 563), new Vector2(205, 60), c.RotateCarLeft);
-        SmallButton(panel, "Rotate Right", "ROTATE RIGHT", new Vector2(346, 563), new Vector2(220, 60), c.RotateCarRight);
-        c.garageBack = SmallButton(panel, "Back", "BACK", new Vector2(128, 660), new Vector2(150, 65), c.Back);
-        SmallButton(panel, "Use Car", "USE CAR", new Vector2(292, 660), new Vector2(274, 65), c.EquipCar);
+        var header = At("Garage Header", panel, new Vector2(80, 274), new Vector2(540, 98));
+        var graphic = header.gameObject.AddComponent<MenuCardGraphic>();
+        graphic.toonOutline = true;
+        graphic.raycastTarget = false;
+        var iconRect = At("Garage Icon", header, new Vector2(61, 20), new Vector2(57, 57));
+        var icon = iconRect.gameObject.AddComponent<MenuIconGraphic>();
+        icon.symbol = MenuIconGraphic.Symbol.Garage;
+        icon.color = Ink;
+        icon.raycastTarget = false;
+        Label(header, "Heading", "GARAGE", new Vector2(143, 0), new Vector2(330, 98), 65, Ink);
+
+        Panel(panel, new Vector2(97, 394), new Vector2(501, 349));
+        c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(128, 407), new Vector2(431, 66), 55, Paper);
+        c.garageInfo = Label(panel, "Description", "01 / 02     /     RWD     /     EQUIPPED", new Vector2(132, 475), new Vector2(430, 36), 26,
+            new Color32(182, 193, 200, 255));
+        c.garageRedCar = GarageButton(panel, "Red Coupe Card", "RED COUPE", new Vector2(123, 525), new Vector2(217, 58), true, c.PreviewRedCoupe);
+        c.garageTofuCar = GarageButton(panel, "Tofu86 Card", "TOFU86", new Vector2(358, 525), new Vector2(209, 58), false, c.PreviewTofu86);
+        // Pointer shortcuts. Keyboard and D-pad browse the preview directly;
+        // vertical focus is reserved for the two actions below.
+        c.garageRedCar.navigation = new Navigation { mode = Navigation.Mode.None };
+        c.garageTofuCar.navigation = new Navigation { mode = Navigation.Mode.None };
+        var hint = Label(panel, "Browse Hint", "LEFT / RIGHT   •   ARROW KEYS OR D-PAD", new Vector2(125, 605),
+            new Vector2(445, 30), 23, new Color32(182, 193, 200, 255));
+        hint.alignment = TextAnchor.MiddleCenter;
+        c.garageBack = GarageButton(panel, "Back", "BACK", new Vector2(123, 654), new Vector2(169, 63), false, c.Back);
+        c.garageUse = GarageButton(panel, "Use Car", "USE CAR", new Vector2(310, 654), new Vector2(256, 63), true, c.EquipCar);
+        VerticalNavigation(c.garageUse, c.garageBack);
+    }
+
+    private static Button GarageButton(RectTransform parent, string name, string title, Vector2 position, Vector2 size,
+        bool primary, UnityAction action)
+    {
+        var rect = At(name, parent, position, size);
+        var button = RallyMenuTheme.AddCardButton(rect, primary);
+        ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
+        UnityEventTools.AddPersistentListener(button.onClick, action);
+        var label = Label(rect, "Label", title, Vector2.zero, size, 33, primary ? Color.white : Ink);
+        label.alignment = TextAnchor.MiddleCenter;
+        return button;
+    }
+
+    [MenuItem("Tools/Chasing Horizon/Refresh Garage UI")]
+    public static void RefreshGarageUI()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = SceneManager.GetActiveScene();
+        if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
+        var menu = scene.GetRootGameObjects().Select(go => go.GetComponent<MainMenuController>()).First(c => c);
+        RefreshGarage(menu);
+        Validate(menu);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save " + scene.path);
     }
 
     public static void RefreshGarage(MainMenuController menu)
     {
         font = AssetDatabase.LoadAssetAtPath<Font>(Folder + "/Fonts/BarlowCondensed-BoldItalic.ttf");
+        if (!font) throw new InvalidOperationException("The Barlow Condensed menu font is missing.");
         var frame = (RectTransform)menu.garagePanel.transform.parent;
+        int order = menu.garagePanel.transform.GetSiblingIndex();
         UnityEngine.Object.DestroyImmediate(menu.garagePanel);
         BuildGarage(frame, menu);
+        menu.garagePanel.transform.SetSiblingIndex(order);
         menu.garagePanel.SetActive(false);
     }
 

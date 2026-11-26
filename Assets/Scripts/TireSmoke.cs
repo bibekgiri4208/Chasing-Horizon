@@ -41,6 +41,17 @@ public sealed class TireSmoke : MonoBehaviour
     {
         ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color
     };
+    private static readonly HashSet<TireSmoke> LiveSources = new HashSet<TireSmoke>();
+    internal static bool HasVisibleParticles
+    {
+        get
+        {
+            foreach (var source in LiveSources)
+                if ((source.plume && source.plume.particleCount > 0) ||
+                    (source.freshSmoke && source.freshSmoke.particleCount > 0)) return true;
+            return false;
+        }
+    }
     private Mesh[] puffMeshes;
     private ParticleSystem plume, freshSmoke;
     private Material freshMaterial;
@@ -73,6 +84,7 @@ public sealed class TireSmoke : MonoBehaviour
         freshMaterial.renderQueue = smokeMaterial.renderQueue + 1;
         plume = CreateEmitter("Rolling plume", false);
         freshSmoke = CreateEmitter("Fresh tire smoke", true);
+        LiveSources.Add(this);
         return true;
     }
 
@@ -104,18 +116,23 @@ public sealed class TireSmoke : MonoBehaviour
         shape.enabled = false;
         var size = particles.sizeOverLifetime;
         size.enabled = true;
+        // Keep the cel fill readable as the cloud contracts, then disappear
+        // at zero size instead of leaving behind a large transparent puff.
         size.size = new ParticleSystem.MinMaxCurve(1f, fresh
-            ? new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.28f, 1.02f), new Keyframe(1f, 1.55f))
-            : new AnimationCurve(new Keyframe(0f, 0.42f), new Keyframe(0.18f, 1.58f), new Keyframe(0.6f, 2.5f), new Keyframe(1f, 3.15f)));
+            ? new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(.43f, 1.28f),
+                new Keyframe(.75f, .70f, -2.8f, -2.8f), new Keyframe(1f, 0f))
+            : new AnimationCurve(new Keyframe(0f, 0.42f, 6.4f, 6.4f),
+                new Keyframe(.20f, 1.65f, 3.1f, 3.1f), new Keyframe(.50f, 2.45f),
+                new Keyframe(.76f, 1.7f, -5.9f, -5.9f), new Keyframe(1f, 0f)));
         var color = particles.colorOverLifetime;
         color.enabled = true;
         var fade = new Gradient();
         fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.9f, 0.92f, 0.95f), 1f) },
             fresh
-                ? new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.7f, 0.09f),
-                    new GradientAlphaKey(0.35f, 0.5f), new GradientAlphaKey(0f, 1f) }
-                : new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.91f, 0.09f),
-                    new GradientAlphaKey(0.78f, 0.38f), new GradientAlphaKey(0.42f, 0.72f), new GradientAlphaKey(0f, 1f) });
+                ? new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(.76f, .12f),
+                    new GradientAlphaKey(.68f, .89f), new GradientAlphaKey(0f, 1f) }
+                : new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(.91f, .09f),
+                    new GradientAlphaKey(.80f, .89f), new GradientAlphaKey(0f, 1f) });
         color.color = new ParticleSystem.MinMaxGradient(fade);
 
         var velocity = particles.velocityOverLifetime;
@@ -295,6 +312,7 @@ public sealed class TireSmoke : MonoBehaviour
 
     private void OnDestroy()
     {
+        LiveSources.Remove(this);
         if (Application.isPlaying)
         {
             if (smokeObject != null) Destroy(smokeObject);

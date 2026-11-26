@@ -171,12 +171,13 @@ marks only, not tyre smoke.
 ## Toon drift smoke
 
 Both cars emit small 3D puffs from the sliding rear tire contacts. Three
-closed, lobe-shaped meshes rotate and grow in world space, with light and
-shadow bands that follow their surfaces. The drift plume does not use a
-PNG or face the camera. Depth fading softens contact with the road, and
-older puffs fade out after grip returns. The rear tires share each smoke layer,
-so the trails don't swap draw order as the camera moves. Tune density and
-lifetime on the prefab's **Tire Smoke** component.
+closed, angular cloud meshes rotate and grow in world space, with crisp gray
+cel-shading bands that follow their surfaces. The drift plume does not use a
+PNG or face the camera. Old puffs shrink into wisps before disappearing. The
+renderer inks the combined cloud silhouette, not the edges between overlapping
+puffs. Depth fading softens contact with the road.
+The rear tires share each smoke layer so the trails don't swap draw order as the
+camera moves. Tune density and lifetime on the prefab's **Tire Smoke** component.
 
 Hold gas and the regular brake together on pavement to do a burnout.
 At road speed the brake slows the car first. Near a stop, the brakes hold the

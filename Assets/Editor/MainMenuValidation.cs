@@ -13,7 +13,6 @@ public static class MainMenuValidation
     private const string RunningKey = "ChasingHorizon.MenuValidation.Running";
     private static int frame;
     private static bool finished;
-    private static Quaternion originalRotation;
     private static float previousVolume;
     private static double started;
 
@@ -80,14 +79,17 @@ public static class MainMenuValidation
             foreach (Button button in buttons)
                 Require(button.onClick.GetPersistentEventCount() == 1, button.name + " has a click action");
 
-            originalRotation = menu.displayCar.rotation;
+            var equipped = GarageChoice.Selected;
+            var equippedCar = menu.displayCar;
             buttons[1].onClick.Invoke();
             Require(menu.garagePanel.activeSelf && !menu.navigation.activeSelf, "Garage opens");
-            menu.RotateCarRight();
-            Require(Quaternion.Angle(menu.displayCar.rotation, originalRotation) > 25f, "Garage rotates the car");
+            Require(EventSystem.current.currentSelectedGameObject == menu.garageUse.gameObject, "Use Car has initial focus");
+            var otherCard = equipped == GarageCar.RedCoupe ? menu.garageTofuCar : menu.garageRedCar;
+            otherCard.onClick.Invoke();
+            Require(menu.displayCar != equippedCar && GarageChoice.Selected == equipped, "Browsing previews without equipping");
             menu.garageBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf, "Garage Back returns");
-            Require(Quaternion.Angle(menu.displayCar.rotation, originalRotation) < 0.1f, "Showcase angle resets");
+            Require(menu.displayCar == equippedCar, "Back restores the equipped showcase car");
 
             buttons[2].onClick.Invoke();
             Require(menu.settingsPanel.activeSelf && !menu.navigation.activeSelf, "Settings opens");
@@ -107,7 +109,7 @@ public static class MainMenuValidation
             }
             menu.menuCamera.ResetAspect();
             menu.FrameShowcase();
-            Finish(true, "PASS: startup, button actions, garage rotation/reset, settings/audio, input, build destination, 4:3/16:9/21:9 framing.");
+            Finish(true, "PASS: startup, button actions, garage browse/cancel, settings/audio, input, build destination, 4:3/16:9/21:9 framing.");
         }
         catch (Exception error) { Finish(false, error.ToString()); }
     }

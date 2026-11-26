@@ -24,7 +24,9 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform tofuShowcase;
     public Text garageName;
     public Text garageInfo;
-    public Button garageNext;
+    public Button garageRedCar;
+    public Button garageTofuCar;
+    public Button garageUse;
     public Transform showcaseRider;
     private GarageCar preview;
     public Camera menuCamera;
@@ -63,6 +65,8 @@ public sealed class MainMenuController : MonoBehaviour
         RefreshVolumeLabel();
         volume.onValueChanged.AddListener(SetVolume);
         fullscreen.onValueChanged.AddListener(SetFullscreen);
+        if (settingsBack && !settingsBack.TryGetComponent<MenuButtonMotion>(out _))
+            settingsBack.gameObject.AddComponent<MenuButtonMotion>();
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
         FrameShowcase();
@@ -85,14 +89,29 @@ public sealed class MainMenuController : MonoBehaviour
         if (loading) return;
         bool back = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
                     (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
-        if (back && (garagePanel.activeSelf || settingsPanel.activeSelf)) Back();
+        if (back && (garagePanel.activeSelf || settingsPanel.activeSelf))
+        {
+            Back();
+            return;
+        }
+        if (garagePanel.activeSelf)
+        {
+            var keyboard = Keyboard.current;
+            var pad = Gamepad.current;
+            bool left = (keyboard != null && keyboard.leftArrowKey.wasPressedThisFrame) ||
+                        (pad != null && pad.dpad.left.wasPressedThisFrame);
+            bool right = (keyboard != null && keyboard.rightArrowKey.wasPressedThisFrame) ||
+                         (pad != null && pad.dpad.right.wasPressedThisFrame);
+            // Both directions wrap between the two cars, once per press.
+            if (left != right) CycleCar();
+        }
         // Make keyboard/controller navigation available without imposing a hover state at startup.
         bool navigate = (Keyboard.current != null && (Keyboard.current.upArrowKey.wasPressedThisFrame ||
                          Keyboard.current.downArrowKey.wasPressedThisFrame || Keyboard.current.tabKey.wasPressedThisFrame)) ||
                         (Gamepad.current != null && (Gamepad.current.dpad.ReadValue().sqrMagnitude > 0.1f ||
                          Gamepad.current.leftStick.ReadValue().sqrMagnitude > 0.3f));
         if (navigate && EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null)
-            Select(garagePanel.activeSelf ? garageNext : settingsPanel.activeSelf ? settingsBack : playButton);
+            Select(garagePanel.activeSelf ? garageUse : settingsPanel.activeSelf ? settingsBack : playButton);
     }
 
     public void FrameShowcase()
@@ -146,7 +165,7 @@ public sealed class MainMenuController : MonoBehaviour
         navigation.SetActive(false);
         garagePanel.SetActive(true);
         ShowCar(GarageChoice.Selected);
-        Select(garageNext);
+        Select(garageUse);
     }
 
     private void ShowCar(GarageCar car)
@@ -162,12 +181,27 @@ public sealed class MainMenuController : MonoBehaviour
         garageName.text = tofu ? "TOFU86" : "RED COUPE";
         garageInfo.text = (tofu ? "02 / 02" : "01 / 02") + "     /     RWD     /     " +
             (car == GarageChoice.Selected ? "EQUIPPED" : "AVAILABLE");
+        StyleGarageCard(garageRedCar, !tofu);
+        StyleGarageCard(garageTofuCar, tofu);
     }
 
-    public void CycleCar()
+    private static void StyleGarageCard(Button button, bool selected)
     {
-        ShowCar(preview == GarageCar.RedCoupe ? GarageCar.Tofu86 : GarageCar.RedCoupe);
-        if (!displayCar || !garagePanel.activeSelf) return;
+        if (!button || !(button.targetGraphic is MenuCardGraphic card)) return;
+        card.primary = selected;
+        card.SetVerticesDirty();
+        button.GetComponentInChildren<Text>(true).color = selected ? Color.white : RallyMenuTheme.Ink;
+    }
+
+    public void PreviewRedCoupe() => PreviewGarageCar(GarageCar.RedCoupe);
+    public void PreviewTofu86() => PreviewGarageCar(GarageCar.Tofu86);
+    public void CycleCar() => PreviewGarageCar(preview == GarageCar.RedCoupe ? GarageCar.Tofu86 : GarageCar.RedCoupe);
+
+    private void PreviewGarageCar(GarageCar car)
+    {
+        if (!garagePanel.activeSelf || car == preview) return;
+        ShowCar(car);
+        if (!displayCar) return;
         settlingBody = displayCar.Find("Car body");
         if (!settlingBody) return;
         bodyRest = settlingBody.localPosition;

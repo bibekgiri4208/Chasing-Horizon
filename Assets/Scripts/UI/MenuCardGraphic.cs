@@ -10,6 +10,14 @@ public sealed class MenuCardGraphic : MaskableGraphic
     public bool primary;
     public bool toonOutline;
     private readonly List<Vector2> outline = new List<Vector2>(48);
+    private bool focused;
+
+    internal void SetFocused(bool value)
+    {
+        if (focused == value) return;
+        focused = value;
+        SetVerticesDirty();
+    }
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
@@ -18,14 +26,19 @@ public sealed class MenuCardGraphic : MaskableGraphic
         Draw(vh, r, new Vector2(3f, -10f),
             primary ? new Color32(65, 8, 17, 255) : new Color32(15, 22, 25, 255),
             primary ? new Color32(47, 6, 12, 255) : new Color32(15, 22, 25, 255));
-        if (toonOutline)
+        var ink = new Color32(27, 18, 28, 255);
+        if (focused)
+        {
+            // A dark keyline keeps the warm focus band visible over both the
+            // bright countryside and the dim pause overlay.
+            Draw(vh, Expand(r, 13f), Vector2.zero, ink, ink);
+            Draw(vh, Expand(r, 10f), Vector2.zero, RallyMenuTheme.Focus, RallyMenuTheme.Focus);
+        }
+        if (toonOutline || focused)
         {
             // Trace the existing silhouette behind its rim. Leave the face,
             // original trim, and clickable rectangle as authored.
-            const float stroke = 4f;
-            var contour = Rect.MinMaxRect(r.xMin - stroke, r.yMin - stroke, r.xMax + stroke, r.yMax + stroke);
-            var ink = new Color32(27, 18, 28, 255);
-            Draw(vh, contour, Vector2.zero, ink, ink);
+            Draw(vh, Expand(r, 4f), Vector2.zero, ink, ink);
         }
         Draw(vh, r, Vector2.zero,
             primary ? new Color32(255, 50, 81, 255) : new Color32(15, 22, 25, 255),
@@ -35,6 +48,9 @@ public sealed class MenuCardGraphic : MaskableGraphic
             primary ? new Color32(233, 29, 64, 255) : new Color32(235, 231, 225, 255),
             primary ? new Color32(199, 23, 51, 255) : new Color32(220, 216, 210, 255));
     }
+
+    private static Rect Expand(Rect rect, float width) =>
+        Rect.MinMaxRect(rect.xMin - width, rect.yMin - width, rect.xMax + width, rect.yMax + width);
 
     private void Draw(VertexHelper vh, Rect r, Vector2 offset, Color top, Color bottom)
     {

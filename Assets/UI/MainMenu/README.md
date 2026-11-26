@@ -3,8 +3,9 @@
 `Assets/Scenes/Main menu.unity` contains the editable menu and 3D car showcase.
 
 - **Play** shows the Chasing Horizon artwork with a bottom progress bar and percentage while `Track` loads.
-- **Garage** lets you browse and rotate the Red Coupe and Tofu86. **Use Car**
-  equips the preview and saves it for Track and future sessions; **Back** cancels browsing.
+- **Garage** lets you preview the Red Coupe or Tofu86 by clicking its card or
+  pressing Left/Right on the keyboard or D-pad. Up/Down moves between **Use Car**
+  and **Back**. **Use Car** saves the preview for Track; **Back** cancels browsing.
 - **Settings** provides master volume and desktop fullscreen controls.
 - **Quit** exits the player (or stops Play Mode in the editor).
 - Mouse/touch, keyboard navigation and gamepad navigation use the Input System.
@@ -27,6 +28,8 @@ Use **Tools → Chasing Horizon → Build Main Menu** to rebuild the generated U
 showcase framing and scene-only lighting. Save any scene edits first. This command
 replaces `Main Menu UI` and resets the menu camera/ground/light setup, so it is not
 necessary for ordinary UI editing.
+
+**Refresh Garage UI** updates only the Garage panel without rebuilding the showcase.
 
 **Capture Main Menu Preview** renders a 1672 × 941 PNG to
 `%TEMP%/opencode/chasing-horizon-main-menu.png`.
