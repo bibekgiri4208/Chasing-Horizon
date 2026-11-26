@@ -12,6 +12,7 @@ internal static class Program
                 Idle(dt);
                 LockedClutch(dt);
                 PoweredRearAxle(dt);
+                Burnout(dt);
                 LaunchAndShifts(dt);
                 Reverse(dt);
                 Unloaded(dt);
@@ -146,6 +147,29 @@ internal static class Program
             speed += model.DriveAcceleration * dt;
         }
         Check(model.Gear == -1 && speed * 3.6f < -17.9f && speed * 3.6f > -18.01f, "Reverse gear/cap wrong");
+    }
+
+    private static void Burnout(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var input = Input(dt, 0f, 1f);
+        input.topSpeedKmh = 54f;
+        input.burnout = true;
+        bool sawCut = false;
+        for (int i = 0; i < Math.Ceiling(2f / dt); i++)
+        {
+            model.Step(input);
+            sawCut |= model.IsRevLimiterActive;
+            Near(model.DriveAcceleration, 0f, 0f, "Burnout propels a held chassis");
+            Check(model.Gear == 1 && !model.IsShifting && !model.IsUnloaded, "Burnout leaves first gear");
+        }
+        float treadSpeed = model.WheelRpm * (2f * (float)Math.PI * input.wheelRadius / 60f);
+        Check(sawCut && treadSpeed > 2.5f, "Rear wheels did not spin up on the limiter");
+        Near(model.Rpm, model.CoupledRpm, .01f, "Spinning rear axle not coupled to the engine");
+        input.burnout = false;
+        model.Step(input);
+        Check(model.DriveAcceleration > 0f && model.WheelRpm == 0f && !model.IsRevLimiterActive,
+            "Releasing the brake did not return to normal launch");
     }
 
     private static void Unloaded(float dt)

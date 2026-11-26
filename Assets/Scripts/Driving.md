@@ -16,6 +16,7 @@ Play starts and reuses these saved settings instead of creating a new component.
 | --- | --- | --- |
 | Accelerate | W / Up | Right trigger |
 | Brake, then reverse | S / Down | Left trigger |
+| Burnout (at a stop or crawl) | Hold W + S / Up + Down | Hold both triggers |
 | Steer | A/D / Left/Right | Left stick |
 | Handbrake / drift | Space | East face button (B / Circle) |
 | Rev with exhaust flames and sparks | Hold W + Space | Hold right trigger + B / Circle |
@@ -175,6 +176,12 @@ shadow bands that follow their surfaces. The drift plume does not use a
 PNG or face the camera. Depth fading softens contact with the road, and
 older puffs fade out after grip returns. Tune density and lifetime on the
 prefab's **Tire Smoke** component.
+
+Hold gas and the regular brake together on pavement to do a burnout.
+At road speed the brake slows the car first. Near a stop, the brakes hold the
+car while first gear spins the rear wheels; their tread slip drives the smoke
+and scrub sound. Let go of the brake while holding gas to pull away. The
+handbrake does not start a burnout.
 
 ## Handling checks
 

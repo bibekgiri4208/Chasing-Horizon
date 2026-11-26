@@ -206,17 +206,20 @@ public sealed class TireSmoke : MonoBehaviour
             if (car.IsHandbraking)
                 slip = Mathf.Max(slip, Mathf.InverseLerp(3f, 15f, longitudinal) * 0.65f);
             float speed = Mathf.InverseLerp(minimumSpeedKmh, minimumSpeedKmh + 16f, contact.velocity.magnitude * 3.6f);
-            float strength = slip * speed;
+            float burnout = Mathf.InverseLerp(.8f, 3.5f, car.BurnoutSlipMps);
+            float strength = Mathf.Max(slip * speed, burnout);
             emitter.heat = Mathf.MoveTowards(emitter.heat, strength,
                 (strength > emitter.heat ? heatBuildRate : heatCoolRate) * dt);
             // Heat thickens an already visible source, rather than delaying all
             // visible smoke until the car has travelled several metres away.
             float intensity = emitter.sliding ? Mathf.Lerp(0.5f, 1f, emitter.heat) * Mathf.Lerp(0.65f, 1f, slip) : 0f;
+            intensity = Mathf.Max(intensity, burnout * Mathf.Lerp(.56f, .92f, emitter.heat));
             // Use the rendered tire's horizontal position but the actual support
             // plane's height. A sliding tire sheds smoke at the trailing edge of
             // its footprint, including when the direction of travel is sideways.
             Vector3 patch = contact.point + Vector3.ProjectOnPlane(visualContact - contact.point, contact.normal);
-            Vector3 origin = patch - contact.velocity.normalized * (radius * 0.34f)
+            Vector3 travelDirection = burnout > 0f ? forward : contact.velocity.normalized;
+            Vector3 origin = patch - travelDirection * (radius * 0.34f)
                 + right * ((i == 0 ? -1f : 1f) * contact.width * 0.22f)
                 + contact.normal * Mathf.Clamp(radius * 0.055f, 0.006f, 0.018f);
             if (intensity > 0.01f && EnsureParticles())
@@ -228,8 +231,9 @@ public sealed class TireSmoke : MonoBehaviour
                 bool continuous = emitter.hasPoint && dt < 0.1f && (origin - emitter.previousPoint).sqrMagnitude < 9f;
                 Vector3 from = continuous ? emitter.previousPoint : origin;
                 float births = particlesPerSecondPerTire * intensity * Mathf.Min(dt, 0.05f);
-                EmitAlongPatch(emitter.particles, ref emitter.remainder, births, continuous, from, origin, contact, right, false, dt);
-                EmitAlongPatch(emitter.source, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, true, dt);
+                Vector3 wake = -forward * burnout;
+                EmitAlongPatch(emitter.particles, ref emitter.remainder, births, continuous, from, origin, contact, right, wake, false, dt);
+                EmitAlongPatch(emitter.source, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, wake, true, dt);
             }
             else
                 emitter.remainder = emitter.sourceRemainder = 0f;
@@ -239,7 +243,7 @@ public sealed class TireSmoke : MonoBehaviour
     }
 
     private static void EmitAlongPatch(ParticleSystem particles, ref float carry, float births, bool continuous,
-        Vector3 from, Vector3 origin, ArcadeCarController.WheelContact contact, Vector3 right, bool fresh, float dt)
+        Vector3 from, Vector3 origin, ArcadeCarController.WheelContact contact, Vector3 right, Vector3 wake, bool fresh, float dt)
     {
         // Preserve sub-frame emission phase. Putting a single birth at the end of
         // whichever frame crossed the threshold makes the trail bunch and skip.
@@ -251,6 +255,7 @@ public sealed class TireSmoke : MonoBehaviour
             float fraction = Mathf.Clamp01((1f + i - previous) / births);
             Vector3 point = Vector3.Lerp(from, origin, fraction);
             Vector3 carryVelocity = contact.velocity * (fresh ? Random.Range(0.79f, 0.87f) : Random.Range(0.36f, 0.44f));
+            carryVelocity += wake * (fresh ? .55f : Random.Range(1f, 1.55f));
             if (continuous) point += carryVelocity * ((1f - fraction) * dt);
             particles.Emit(new ParticleSystem.EmitParams
             {

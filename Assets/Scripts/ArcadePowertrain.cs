@@ -38,6 +38,7 @@ public sealed class ArcadePowertrain
         public float topSpeedKmh;
         public float reverseSpeedKmh;
         public bool unloaded;
+        public bool burnout;
     }
 
     private readonly Settings settings;
@@ -88,6 +89,24 @@ public sealed class ArcadePowertrain
         DriveAcceleration = EngineTorqueNm = 0f;
         shiftCooldown = Math.Max(0f, shiftCooldown - dt);
 
+        if (input.burnout)
+        {
+            // The brakes hold the chassis while first gear drives the spinning
+            // rear axle. Use the same RPM/limiter response as a free rev, but
+            // keep the engine loaded for the exhaust mix.
+            Gear = 1;
+            GearRatio = settings.forwardRatios[0];
+            IsShifting = false;
+            ShiftTorque = 0f;
+            initialized = true;
+            UpdateRevLimit(dt, Clamp(input.throttle, 0f, 1f));
+            float takeUp = Clamp((Rpm - IdleRpm) / 1400f, 0f, 1f);
+            WheelRpm = Rpm * takeUp / (GearRatio * FinalDrive);
+            CoupledRpm = WheelRpm * GearRatio * FinalDrive;
+            ClutchSlipping = takeUp < 1f;
+            return;
+        }
+
         if (!initialized)
         {
             Gear = reverse ? -1 : 1;
@@ -113,7 +132,7 @@ public sealed class ArcadePowertrain
             IsShifting = false;
             ShiftTorque = 0f;
             ClutchSlipping = true;
-            UpdateUnloaded(dt, demand);
+            UpdateRevLimit(dt, demand);
             return;
         }
         IsRevLimiterActive = false;
@@ -183,7 +202,7 @@ public sealed class ArcadePowertrain
         IsShifting = true;
     }
 
-    private void UpdateUnloaded(float dt, float demand)
+    private void UpdateRevLimit(float dt, float demand)
     {
         float ceiling = Clamp(settings.freeRevLimit, IdleRpm + 1000f, RedlineRpm);
         float recovery = Math.Max(IdleRpm, ceiling - settings.freeRevLimiterDrop);

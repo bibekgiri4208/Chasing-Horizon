@@ -286,7 +286,7 @@ public sealed class CarEngineAudio : MonoBehaviour
         if (car.ResetRevision != resetRevision)
             ResetSoundState();
         float load = car.EngineLoad;
-        float demand = car.IsBraking ? 0f : Mathf.Abs(car.DriveInput);
+        float demand = car.IsBraking && !car.IsBurningOut ? 0f : Mathf.Abs(car.DriveInput);
         float speed = Mathf.Abs(car.ForwardSpeedKmh);
         bool reverse = car.ForwardSpeedKmh < -0.5f;
         float limit = reverse ? car.ReverseSpeedKmh : car.TopSpeedKmh;

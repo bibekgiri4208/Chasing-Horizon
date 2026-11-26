@@ -113,6 +113,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     private Vector3 spawnPosition;
     private Quaternion spawnRotation;
     private float throttle;
+    private float accelerator, serviceBrake;
+    private bool BothPedals => accelerator > .18f && serviceBrake > .18f;
     private float steering;
     private float currentSteering;
     private bool handbrake;
@@ -161,8 +163,12 @@ public sealed class ArcadeCarController : MonoBehaviour
     public float SteeringInput => steering;
     public float CameraSteeringInput => arcadeDrift ? Mathf.Lerp(steering, driftPathSteering, driftBlend) : steering;
     public float ThrottleInput => smoothThrottle;
-    public float DriveInput => throttle;
+    public float DriveInput => IsBurningOut ? accelerator : throttle;
     public bool IsHandbraking => handbrake;
+    public bool IsBurningOut { get; private set; }
+    public float BurnoutSlipMps => IsBurningOut
+        ? Mathf.Max(0f, WheelRpm * (2f * Mathf.PI * drivenWheelRadius / 60f) - ForwardSpeedKmh / 3.6f)
+        : 0f;
     public float TopSpeedKmh => topSpeed;
     public float ReverseSpeedKmh => reverseSpeed;
     public int ResetRevision { get; private set; }
@@ -347,15 +353,15 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void Update()
     {
-        throttle = 0f;
+        throttle = accelerator = serviceBrake = 0f;
         steering = 0f;
         handbrake = false;
         if (Time.timeScale <= 0f) return;
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            throttle = ((keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) ? 1f : 0f)
-                - ((keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) ? 1f : 0f);
+            accelerator = keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f;
+            serviceBrake = keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f;
             steering = ((keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) ? 1f : 0f)
                 - ((keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) ? 1f : 0f);
             handbrake = keyboard.spaceKey.isPressed;
@@ -367,10 +373,9 @@ public sealed class ArcadeCarController : MonoBehaviour
         Gamepad gamepad = Gamepad.current;
         if (gamepad != null)
         {
-            float triggerInput = gamepad.rightTrigger.ReadValue() - gamepad.leftTrigger.ReadValue();
+            accelerator = Mathf.Max(accelerator, gamepad.rightTrigger.ReadValue());
+            serviceBrake = Mathf.Max(serviceBrake, gamepad.leftTrigger.ReadValue());
             float stickInput = gamepad.leftStick.x.ReadValue();
-            if (Mathf.Abs(triggerInput) > Mathf.Abs(throttle))
-                throttle = triggerInput;
             if (Mathf.Abs(stickInput) > Mathf.Abs(steering))
                 steering = stickInput;
             handbrake |= gamepad.buttonEast.isPressed;
@@ -378,6 +383,8 @@ public sealed class ArcadeCarController : MonoBehaviour
             if (gamepad.selectButton.wasPressedThisFrame)
                 ResetCar();
         }
+        // At speed the foot brake wins; the two pedals never command reverse.
+        throttle = BothPedals ? -serviceBrake : accelerator - serviceBrake;
     }
 
     private void FixedUpdate()
@@ -663,9 +670,14 @@ public sealed class ArcadeCarController : MonoBehaviour
                 {
                     float sideways = Mathf.Abs(Vector3.Dot(travel, Vector3.Cross(wheel.hit.normal, forward)));
                     if (!(wheel.hit.collider is TerrainCollider))
+                    {
                         scrub = Mathf.Max(scrub, Mathf.InverseLerp(1.4f, 4.5f, sideways) *
                             Mathf.InverseLerp(5f, 22f, Mathf.Atan2(sideways, Mathf.Max(.5f, Mathf.Abs(rollingSpeed))) * Mathf.Rad2Deg));
-                    rollingSpeed = handbrake ? 0f : rollingSpeed + rearSlipSpeed;
+                        scrub = Mathf.Max(scrub, Mathf.InverseLerp(.8f, 3.3f, BurnoutSlipMps));
+                    }
+                    rollingSpeed = handbrake ? 0f : IsBurningOut
+                        ? WheelRpm * (2f * Mathf.PI * drivenWheelRadius / 60f)
+                        : rollingSpeed + rearSlipSpeed;
                 }
                 wheel.spinRate = rollingSpeed / wheel.radius * Mathf.Rad2Deg;
             }
@@ -683,7 +695,10 @@ public sealed class ArcadeCarController : MonoBehaviour
         Vector3 forward = Vector3.ProjectOnPlane(transform.forward, normal).normalized;
         float forwardSpeed = Vector3.Dot(body.linearVelocity - surfaceVelocity, forward);
         ForwardSpeedKmh = forwardSpeed * 3.6f;
-        IsBraking = throttle * forwardSpeed < -0.5f;
+        float roadSpeed = Vector3.ProjectOnPlane(body.linearVelocity - surfaceVelocity, normal).magnitude;
+        IsBurningOut = BothPedals && !handbrake && wheels[2].grounded && wheels[3].grounded
+            && (wheels[0].grounded || wheels[1].grounded) && roadSpeed < (IsBurningOut ? 1.5f : .9f);
+        IsBraking = BothPedals || throttle * forwardSpeed < -0.5f;
         if (IsBraking || throttle * smoothThrottle < 0f)
             smoothThrottle = 0f;
         smoothThrottle = Mathf.MoveTowards(smoothThrottle, IsBraking ? 0f : throttle, throttleResponse * dt);
@@ -696,13 +711,14 @@ public sealed class ArcadeCarController : MonoBehaviour
             deltaTime = dt,
             forwardSpeedMps = forwardSpeed,
             drivenSlipMps = rearSlipSpeed,
-            throttle = IsBraking || Mathf.Abs(throttle) < 0.01f ? 0f : smoothThrottle,
+            throttle = IsBurningOut ? accelerator : IsBraking || Mathf.Abs(throttle) < 0.01f ? 0f : smoothThrottle,
             wheelRadius = drivenWheelRadius,
             mass = body.mass,
             accelerationLimit = acceleration,
             topSpeedKmh = topSpeed,
             reverseSpeedKmh = reverseSpeed,
-            unloaded = GroundedFraction == 0f || handbrake
+            unloaded = GroundedFraction == 0f || handbrake,
+            burnout = IsBurningOut
         });
     }
 
@@ -815,6 +831,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     private void OnDisable()
     {
         throttle = steering = currentSteering = 0f;
+        accelerator = serviceBrake = 0f;
+        IsBurningOut = IsBraking = false;
         smoothThrottle = 0f;
         handbrake = false;
         driftEngaged = false;
@@ -837,6 +855,8 @@ public sealed class ArcadeCarController : MonoBehaviour
         transform.SetPositionAndRotation(resetPosition, spawnRotation);
         currentSteering = 0f;
         throttle = steering = smoothThrottle = 0f;
+        accelerator = serviceBrake = 0f;
+        IsBurningOut = false;
         handbrake = false;
         grip = 1f;
         driftEngaged = false;
