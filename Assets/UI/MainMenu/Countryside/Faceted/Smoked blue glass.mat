@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Smoked blue glass
-  m_Shader: {fileID: 4800000, guid: bedb33ef780145eea0ce0bb563b4f9aa, type: 3}
+  m_Shader: {fileID: 4800000, guid: 3e51d17426d34c0994e8aa7fd706623d, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -30,6 +30,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 2
+    - _OutlineWidth: 0.004
     - _VertexTint: 0
     m_Colors:
     - _BaseColor: {r: 0.21960784, g: 0.28627452, b: 0.32156864, a: 1}
