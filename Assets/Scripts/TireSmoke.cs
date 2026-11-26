@@ -31,8 +31,6 @@ public sealed class TireSmoke : MonoBehaviour
 
     private sealed class Emitter
     {
-        public ParticleSystem particles;
-        public ParticleSystem source;
         public float heat, remainder, sourceRemainder;
         public Vector3 previousPoint;
         public bool hasPoint, sliding;
@@ -44,6 +42,8 @@ public sealed class TireSmoke : MonoBehaviour
         ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color
     };
     private Mesh[] puffMeshes;
+    private ParticleSystem plume, freshSmoke;
+    private Material freshMaterial;
     private ArcadeCarController car;
     private GameObject smokeObject;
     private int resetRevision;
@@ -67,12 +67,12 @@ public sealed class TireSmoke : MonoBehaviour
         smokeObject = new GameObject("Tire Smoke - " + name) { hideFlags = HideFlags.DontSave };
         SceneManager.MoveGameObjectToScene(smokeObject, gameObject.scene);
         puffMeshes = new[] { ToonSmokeMesh.Create(0), ToonSmokeMesh.Create(1), ToonSmokeMesh.Create(2) };
-        for (int i = 0; i < emitters.Length; i++)
-        {
-            string side = i == 0 ? "Rear left" : "Rear right";
-            emitters[i].particles = CreateEmitter(side + " - rolling plume", false);
-            emitters[i].source = CreateEmitter(side + " - fresh tire smoke", true);
-        }
+        // One renderer per layer, shared by both tires. Fix the layer order as
+        // well: the camera must not swap the trail and the contact puffs.
+        freshMaterial = new Material(smokeMaterial) { hideFlags = HideFlags.DontSave };
+        freshMaterial.renderQueue = smokeMaterial.renderQueue + 1;
+        plume = CreateEmitter("Rolling plume", false);
+        freshSmoke = CreateEmitter("Fresh tire smoke", true);
         return true;
     }
 
@@ -87,7 +87,7 @@ public sealed class TireSmoke : MonoBehaviour
         main.loop = true;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
-        main.maxParticles = fresh ? 24 : maximumParticlesPerTire;
+        main.maxParticles = emitters.Length * (fresh ? 24 : maximumParticlesPerTire);
         main.startLifetime = fresh ? new ParticleSystem.MinMaxCurve(0.18f, 0.32f)
             : new ParticleSystem.MinMaxCurve(lifetime * 0.8f, lifetime * 1.1f);
         main.startSize = new ParticleSystem.MinMaxCurve(initialSize * (fresh ? 0.45f : 0.75f), initialSize * (fresh ? 0.8f : 1.25f));
@@ -150,12 +150,14 @@ public sealed class TireSmoke : MonoBehaviour
         rotation.z = new ParticleSystem.MinMaxCurve(-.95f, .95f);
 
         var renderer = particles.GetComponent<ParticleSystemRenderer>();
-        renderer.sharedMaterial = smokeMaterial;
+        renderer.sharedMaterial = fresh ? freshMaterial : smokeMaterial;
         renderer.renderMode = ParticleSystemRenderMode.Mesh;
         renderer.SetMeshes(puffMeshes);
         renderer.enableGPUInstancing = false; // use Unity's mesh particle vertex streams
         renderer.SetActiveVertexStreams(SmokeStreams);
-        renderer.sortMode = ParticleSystemSortMode.Distance;
+        // Age does not change the relative draw order of existing puffs as a
+        // drift crosses its own trail, unlike sorting by distance to the camera.
+        renderer.sortMode = ParticleSystemSortMode.YoungestInFront;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         renderer.receiveShadows = true;
         renderer.lightProbeUsage = LightProbeUsage.Off;
@@ -224,16 +226,16 @@ public sealed class TireSmoke : MonoBehaviour
                 + contact.normal * Mathf.Clamp(radius * 0.055f, 0.006f, 0.018f);
             if (intensity > 0.01f && EnsureParticles())
             {
-                if (!emitter.particles.isPlaying) emitter.particles.Play();
-                if (!emitter.source.isPlaying) emitter.source.Play();
+                if (!plume.isPlaying) plume.Play();
+                if (!freshSmoke.isPlaying) freshSmoke.Play();
                 // Limit catch-up after a long frame; don't scatter a line of
                 // ancient smoke across an entire hitch/teleport.
                 bool continuous = emitter.hasPoint && dt < 0.1f && (origin - emitter.previousPoint).sqrMagnitude < 9f;
                 Vector3 from = continuous ? emitter.previousPoint : origin;
                 float births = particlesPerSecondPerTire * intensity * Mathf.Min(dt, 0.05f);
                 Vector3 wake = -forward * burnout;
-                EmitAlongPatch(emitter.particles, ref emitter.remainder, births, continuous, from, origin, contact, right, wake, false, dt);
-                EmitAlongPatch(emitter.source, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, wake, true, dt);
+                EmitAlongPatch(plume, ref emitter.remainder, births, continuous, from, origin, contact, right, wake, false, dt);
+                EmitAlongPatch(freshSmoke, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, wake, true, dt);
             }
             else
                 emitter.remainder = emitter.sourceRemainder = 0f;
@@ -279,11 +281,10 @@ public sealed class TireSmoke : MonoBehaviour
         {
             emitter.heat = emitter.remainder = emitter.sourceRemainder = 0f;
             emitter.hasPoint = emitter.sliding = false;
-            if (emitter.particles != null)
-                emitter.particles.Stop(false, clear ? ParticleSystemStopBehavior.StopEmittingAndClear : ParticleSystemStopBehavior.StopEmitting);
-            if (emitter.source != null)
-                emitter.source.Stop(false, clear ? ParticleSystemStopBehavior.StopEmittingAndClear : ParticleSystemStopBehavior.StopEmitting);
         }
+        var stop = clear ? ParticleSystemStopBehavior.StopEmittingAndClear : ParticleSystemStopBehavior.StopEmitting;
+        if (plume) plume.Stop(false, stop);
+        if (freshSmoke) freshSmoke.Stop(false, stop);
     }
 
     private void OnDisable()
@@ -297,11 +298,13 @@ public sealed class TireSmoke : MonoBehaviour
         if (Application.isPlaying)
         {
             if (smokeObject != null) Destroy(smokeObject);
+            if (freshMaterial) Destroy(freshMaterial);
             if (puffMeshes != null) foreach (Mesh mesh in puffMeshes) Destroy(mesh);
         }
         else
         {
             if (smokeObject != null) DestroyImmediate(smokeObject);
+            if (freshMaterial) DestroyImmediate(freshMaterial);
             if (puffMeshes != null) foreach (Mesh mesh in puffMeshes) DestroyImmediate(mesh);
         }
     }

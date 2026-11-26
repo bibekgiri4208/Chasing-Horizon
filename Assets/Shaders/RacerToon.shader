@@ -6,11 +6,23 @@ Shader "Chasing Horizon/Racer Toon"
         _BaseColor ("Tint", Color) = (1,1,1,1)
         _SuitColor ("Jersey red", Color) = (.78,.235,.205,1)
         _ShadowTint ("Cool shadow", Color) = (.62,.66,.79,1)
+        _OutlineColor ("Outline ink", Color) = (.105,.079,.106,1)
+        _OutlineWidth ("Outline width (world metres)", Range(0,.015)) = .0035
         _Cull ("Cull", Float) = 2
     }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            float4 _BaseMap_ST;
+            half4 _BaseColor, _SuitColor, _ShadowTint, _OutlineColor;
+            float _OutlineWidth;
+            half _Cull;
+        CBUFFER_END
+        ENDHLSL
+
         Pass
         {
             Name "Racer cel shading"
@@ -24,17 +36,10 @@ Shader "Chasing Horizon/Racer Toon"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
-            CBUFFER_START(UnityPerMaterial)
-                float4 _BaseMap_ST;
-                half4 _BaseColor, _SuitColor, _ShadowTint;
-                half _Cull;
-            CBUFFER_END
-
             struct Attributes
             {
                 float3 positionOS : POSITION;
@@ -97,10 +102,53 @@ Shader "Chasing Horizon/Racer Toon"
                 half3 light = lerp(_ShadowTint.rgb * .96h, half3(.77h,.78h,.86h), mid);
                 light = lerp(light, lerp(half3(.93h,.95h,1.04h), sun.color, .26h), lit);
                 light *= lerp(.76h, 1.h, sun.shadowAttenuation);
-                // A narrow colored edge light instead of an ink outline or glossy specular.
+                // A narrow colored edge light, without a glossy specular lobe.
                 half rim = Band(1.h - saturate(dot(n, view)), .72h, .10h) * saturate(n.y * .5h + key * .5h);
                 half3 color = paint * light + half3(.75h,.61h,.51h) * (rim * .14h);
                 return half4(MixFog(color, input.fog), 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Racer ink outline"
+            Tags { "LightMode"="SRPDefaultUnlit" }
+            Cull Front
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex OutlineVert
+            #pragma fragment OutlineFrag
+            #pragma multi_compile_fog
+
+            struct OutlineVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                half fog : TEXCOORD0;
+            };
+
+            OutlineVaryings OutlineVert(float3 positionOS : POSITION, float3 normalOS : NORMAL)
+            {
+                OutlineVaryings output;
+                // The expanded back faces follow the skinned mesh and are
+                // occluded by the regular toon pass except at the silhouette.
+                float3 positionWS = TransformObjectToWorld(positionOS);
+                positionWS += TransformObjectToWorldNormal(normalOS) * _OutlineWidth;
+                // Keep the ink shell behind shallow folds and UV/normal seams
+                // so it doesn't peek through the front of the helmet.
+                positionWS -= GetWorldSpaceNormalizeViewDir(positionWS) * _OutlineWidth * 1.2;
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.fog = ComputeFogFactor(output.positionCS.z);
+                return output;
+            }
+
+            half4 OutlineFrag(OutlineVaryings input) : SV_Target
+            {
+                clip(_OutlineWidth - .00001);
+                return half4(MixFog(_OutlineColor.rgb, input.fog), 1);
             }
             ENDHLSL
         }
