@@ -7,9 +7,7 @@ internal sealed class SessionOverlay
     public static readonly Color Paper = new Color32(244, 241, 234, 255);
     public static readonly Color Muted = new Color32(173, 186, 194, 255);
     public static readonly Color Red = new Color32(235, 38, 71, 255);
-    public static readonly Color Panel = new Color32(18, 26, 34, 250);
     public static readonly Color Track = new Color32(50, 62, 72, 255);
-    public static readonly Color Ink = new Color32(18, 26, 34, 255);
 
     public readonly RectTransform Root, Frame;
     private readonly Font font;
@@ -71,17 +69,4 @@ internal sealed class SessionOverlay
         return label;
     }
 
-    public Button Button(string text, Transform parent, float x, float y, float w, bool primary,
-        UnityEngine.Events.UnityAction action)
-    {
-        var r = Rect(text, parent, x, y, w, 65);
-        var graphic = r.gameObject.AddComponent<MenuCardGraphic>();
-        graphic.primary = primary;
-        var button = r.gameObject.AddComponent<Button>();
-        button.targetGraphic = graphic;
-        button.onClick.AddListener(action);
-        r.gameObject.AddComponent<MenuButtonMotion>();
-        Label("Label", r, text, 30, 0, w - 60, 65, 32, primary ? Paper : Ink);
-        return button;
-    }
 }

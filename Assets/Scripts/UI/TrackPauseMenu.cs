@@ -114,34 +114,82 @@ public sealed class TrackPauseMenu : MonoBehaviour
             go.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
             ownedEvents = go.GetComponent<EventSystem>();
         }
-        ui = new SessionOverlay("Track Pause Menu", transform, font, new Color32(7, 13, 20, 166));
-        var panel = SessionOverlay.Rect("Pause Panel", ui.Frame, 532, 185, 608, 570);
-        SessionOverlay.Box("Panel", panel, 0, 0, 608, 570, SessionOverlay.Panel);
-        SessionOverlay.Box("Accent", panel, 0, 0, 608, 6, SessionOverlay.Red);
-        ui.Label("Eyebrow", panel, "CHASING HORIZON  /  FREE DRIVE", 48, 29, 510, 43, 24, SessionOverlay.Muted);
+        ui = new SessionOverlay("Track Pause Menu", transform, font, new Color32(7, 13, 20, 175));
+        const float width = 660, height = 604;
+        var panel = SessionOverlay.Rect("Pause Panel", ui.Frame, (1672 - width) / 2, (941 - height) / 2, width, height);
+        panel.gameObject.AddComponent<PauseSurfaceGraphic>().raycastTarget = false;
+        for (int i = 0; i < 3; i++)
+        {
+            var stripe = SessionOverlay.Box("Rally stripe", panel, 62 + i * 15, 37, 9, 24,
+                i == 0 ? SessionOverlay.Red : new Color32(143, 39, 66, 255));
+            stripe.rectTransform.localRotation = Quaternion.Euler(0, 0, -24);
+        }
+        ui.Label("Wordmark", panel, "CHASING HORIZON", 115, 29, 250, 38, 23, SessionOverlay.Paper);
+        ui.Label("Session type", panel, "01  /  FREE DRIVE", 380, 29, 224, 38, 21, SessionOverlay.Muted, TextAnchor.MiddleRight);
+        Rule(panel, 83);
+        Rule(panel, 520);
 
-        actions = SessionOverlay.Rect("Pause Actions", panel, 0, 0, 608, 570);
+        actions = SessionOverlay.Rect("Pause Actions", panel, 0, 0, width, height);
         actions.gameObject.AddComponent<CanvasGroup>();
-        ui.Label("Title", actions, "PAUSED", 46, 67, 515, 105, 76, SessionOverlay.Paper);
-        resume = ui.Button("RESUME", actions, 47, 210, 510, true, Resume);
-        var settings = ui.Button("OPTIONS", actions, 47, 304, 510, false, () => ShowOptions(true));
-        var exit = ui.Button("EXIT TO MAIN MENU", actions, 47, 398, 510, false, ExitToMenu);
-        ui.Label("Shortcut", actions, "ESC / START   •   RESUME DRIVING", 49, 504, 510, 40, 22, SessionOverlay.Muted);
+        Heading(actions, "PAUSED");
+        resume = PauseButton("RESUME", actions, 227, true, Resume);
+        var settings = PauseButton("OPTIONS", actions, 315, false, () => ShowOptions(true));
+        var exit = PauseButton("EXIT TO MAIN MENU", actions, 403, false, ExitToMenu);
+        Footer(actions, "RESUME DRIVING");
         LinkVertical(resume, settings, exit);
 
-        options = SessionOverlay.Rect("Pause Options", panel, 0, 0, 608, 570);
-        ui.Label("Options title", options, "OPTIONS", 46, 67, 515, 105, 76, SessionOverlay.Paper);
+        options = SessionOverlay.Rect("Pause Options", panel, 0, 0, width, height);
+        Heading(options, "OPTIONS");
         BuildOptions();
-        back = ui.Button("BACK", options, 47, 425, 510, true, () => ShowOptions(false));
+        back = PauseButton("BACK", options, 422, true, () => ShowOptions(false));
+        Footer(options, "BACK TO PAUSE");
         LinkVertical(volume, fullscreen, back);
+    }
+
+    private static void Rule(RectTransform panel, float y)
+    {
+        SessionOverlay.Box("Divider", panel, 56, y, 548, 1, new Color32(69, 86, 104, 255));
+        SessionOverlay.Box("Divider accent", panel, 56, y, 45, 2, SessionOverlay.Red);
+    }
+
+    private void Heading(RectTransform page, string title)
+    {
+        ui.Label("Title", page, title, 56, 96, 548, 101, 80, SessionOverlay.Paper, TextAnchor.MiddleCenter);
+        SessionOverlay.Box("Title tick", page, 306, 198, 48, 3, SessionOverlay.Red);
+    }
+
+    private void Footer(RectTransform page, string hint)
+    {
+        var key = SessionOverlay.Box("Shortcut key", page, 181, 544, 126, 32, new Color32(37, 51, 67, 255));
+        ui.Label("Keys", key.transform, "ESC / START", 0, 0, 126, 32, 19, SessionOverlay.Paper, TextAnchor.MiddleCenter);
+        ui.Label("Shortcut", page, hint, 323, 544, 265, 32, 20, SessionOverlay.Muted);
+    }
+
+    private Button PauseButton(string text, RectTransform parent, float y, bool primary, UnityEngine.Events.UnityAction clicked)
+    {
+        const float width = 516, height = 68;
+        var rect = SessionOverlay.Rect(text, parent, 72, y, width, height);
+        var surface = rect.gameObject.AddComponent<PauseSurfaceGraphic>();
+        surface.style = primary ? PauseSurfaceGraphic.Surface.Primary : PauseSurfaceGraphic.Surface.Secondary;
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = surface;
+        var colors = button.colors;
+        colors.normalColor = primary ? new Color(.86f, .86f, .86f) : new Color(.73f, .73f, .73f);
+        colors.highlightedColor = Color.white;
+        colors.selectedColor = Color.white;
+        colors.pressedColor = new Color(.62f, .62f, .62f);
+        button.colors = colors;
+        button.onClick.AddListener(clicked);
+        ui.Label("Label", rect, text, 0, 0, width, height, 35, SessionOverlay.Paper, TextAnchor.MiddleCenter);
+        return button;
     }
 
     private void BuildOptions()
     {
-        ui.Label("Master volume label", options, "MASTER VOLUME", 49, 196, 380, 44, 30, SessionOverlay.Paper);
-        volumeValue = ui.Label("Master volume value", options, "", 427, 196, 130, 44, 30,
+        ui.Label("Master volume label", options, "MASTER VOLUME", 72, 216, 380, 44, 28, SessionOverlay.Paper);
+        volumeValue = ui.Label("Master volume value", options, "", 458, 216, 130, 44, 28,
             SessionOverlay.Paper, TextAnchor.MiddleRight);
-        var slider = SessionOverlay.Box("Master Volume", options, 49, 251, 508, 32, SessionOverlay.Track);
+        var slider = SessionOverlay.Box("Master Volume", options, 72, 268, 516, 30, SessionOverlay.Track);
         slider.raycastTarget = true;
         var fillArea = SessionOverlay.Rect("Fill area", slider.transform, 0, 0, 0, 0);
         fillArea.anchorMin = Vector2.zero;
@@ -166,10 +214,10 @@ public sealed class TrackPauseMenu : MonoBehaviour
             volumeValue.text = MenuSettings.Percent(value);
         });
 
-        var row = SessionOverlay.Box("Fullscreen", options, 49, 323, 508, 59, SessionOverlay.Track);
+        var row = SessionOverlay.Box("Fullscreen", options, 72, 326, 516, 62, SessionOverlay.Track);
         row.raycastTarget = true;
-        ui.Label("Fullscreen label", row.transform, "FULLSCREEN", 17, 0, 305, 59, 30, SessionOverlay.Paper);
-        fullscreenValue = ui.Label("Fullscreen value", row.transform, "", 323, 0, 166, 59, 30,
+        ui.Label("Fullscreen label", row.transform, "FULLSCREEN", 17, 0, 305, 62, 30, SessionOverlay.Paper);
+        fullscreenValue = ui.Label("Fullscreen value", row.transform, "", 324, 0, 175, 62, 30,
             SessionOverlay.Paper, TextAnchor.MiddleRight);
         fullscreen = row.gameObject.AddComponent<Toggle>();
         fullscreen.targetGraphic = row;
