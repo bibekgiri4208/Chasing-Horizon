@@ -5,34 +5,19 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasRenderer))]
 internal sealed class PauseSurfaceGraphic : MaskableGraphic
 {
-    public enum Surface { Panel, Primary, Secondary }
-    public Surface style;
     private readonly Vector2[] outline = new Vector2[6];
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
         Rect r = rectTransform.rect;
-        if (style == Surface.Panel)
-        {
-            Shape(vh, Shift(r, 8, -13), 31, new Color32(2, 6, 12, 142), new Color32(2, 6, 12, 142));
-            Shape(vh, r, 31, new Color32(101, 121, 139, 255), new Color32(38, 51, 65, 255));
-            Shape(vh, Inset(r, 2), 30, new Color32(28, 41, 54, 255), new Color32(11, 17, 27, 255));
-            Shape(vh, Inset(r, 9), 25, new Color32(39, 53, 67, 255), new Color32(14, 22, 34, 255));
-            Shape(vh, Inset(r, 10), 24, new Color32(24, 34, 46, 255), new Color32(13, 20, 31, 255));
-            return;
-        }
-
-        bool primary = style == Surface.Primary;
-        Shape(vh, Shift(r, 0, -4), 14, new Color32(7, 11, 17, 255), new Color32(7, 11, 17, 255));
-        Shape(vh, r, 14, primary ? new Color32(255, 113, 130, 255) : new Color32(115, 135, 154, 255),
-            primary ? new Color32(164, 30, 53, 255) : new Color32(61, 80, 99, 255));
-        Shape(vh, Inset(r, 2), 13, primary ? new Color32(227, 44, 73, 255) : new Color32(49, 64, 80, 255),
-            primary ? new Color32(182, 25, 52, 255) : new Color32(27, 39, 53, 255));
+        Color shadow = new Color32(6, 9, 12, 165);
+        Shape(vh, new Rect(r.position + new Vector2(6, -11), r.size), 31, shadow, shadow);
+        Shape(vh, r, 31, RallyMenuTheme.Control, RallyMenuTheme.Ink);
+        Shape(vh, Inset(r, 2), 30, RallyMenuTheme.Panel, RallyMenuTheme.Ink);
     }
 
     private static Rect Inset(Rect r, float n) => Rect.MinMaxRect(r.xMin + n, r.yMin + n, r.xMax - n, r.yMax - n);
-    private static Rect Shift(Rect r, float x, float y) => new Rect(r.position + new Vector2(x, y), r.size);
 
     private void Shape(VertexHelper vh, Rect r, float cut, Color top, Color bottom)
     {

@@ -19,8 +19,8 @@ public static class MainMenuBuilder
     private const string ScenePath = "Assets/Scenes/Main menu.unity";
     private const string Folder = "Assets/UI/MainMenu";
     private const string RootName = "Main Menu UI";
-    private static readonly Color Ink = new Color32(15, 22, 25, 255);
-    private static readonly Color Paper = new Color32(235, 231, 225, 255);
+    private static readonly Color Ink = RallyMenuTheme.Ink;
+    private static readonly Color Paper = RallyMenuTheme.Paper;
     private static readonly Color SkyTop = new Color32(100, 126, 166, 255);
     private static readonly Color SkyHorizon = new Color32(207, 215, 222, 255);
     private static Font font;
@@ -275,11 +275,11 @@ public static class MainMenuBuilder
         c.volumeValue.alignment = TextAnchor.MiddleRight;
         RectTransform sliderRect = At("Master Volume", panel, new Vector2(136, 485), new Vector2(424, 30));
         c.volume = sliderRect.gameObject.AddComponent<Slider>();
-        Image track = Image("Track", sliderRect, new Color32(66, 77, 85, 255));
+        Image track = Image("Track", sliderRect, RallyMenuTheme.Control);
         Stretch(track.rectTransform, new Vector2(0, 10), new Vector2(0, -10));
         RectTransform fillArea = Rect("Fill Area", sliderRect, Vector2.zero, Vector2.zero);
         Stretch(fillArea, new Vector2(0, 10), new Vector2(-14, -10));
-        Image fill = Image("Fill", fillArea, new Color32(229, 29, 62, 255));
+        Image fill = Image("Fill", fillArea, RallyMenuTheme.Accent);
         Stretch(fill.rectTransform, Vector2.zero, Vector2.zero);
         RectTransform handleArea = Rect("Handle Area", sliderRect, Vector2.zero, Vector2.zero);
         Stretch(handleArea, new Vector2(8, 0), new Vector2(-8, 0));
@@ -293,11 +293,11 @@ public static class MainMenuBuilder
 
         RectTransform toggleRect = At("Fullscreen", panel, new Vector2(132, 554), new Vector2(430, 50));
         c.fullscreen = toggleRect.gameObject.AddComponent<Toggle>();
-        Image box = Image("Box", toggleRect, new Color32(66, 77, 85, 255));
+        Image box = Image("Box", toggleRect, RallyMenuTheme.Control);
         box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(1, 0.5f);
         box.rectTransform.anchoredPosition = new Vector2(-20, 0);
         box.rectTransform.sizeDelta = new Vector2(38, 38);
-        Image check = Image("Enabled", box.transform, new Color32(229, 29, 62, 255));
+        Image check = Image("Enabled", box.transform, RallyMenuTheme.Accent);
         Stretch(check.rectTransform, new Vector2(7, 7), new Vector2(-7, -7));
         c.fullscreen.targetGraphic = box;
         c.fullscreen.graphic = check;
@@ -310,27 +310,16 @@ public static class MainMenuBuilder
     {
         RectTransform r = At("Panel Background", parent, topLeft, size);
         Image image = r.gameObject.AddComponent<Image>();
-        image.color = new Color32(15, 22, 28, 242);
+        image.color = RallyMenuTheme.Panel;
         RectTransform stripe = At("Red Accent", r, Vector2.zero, new Vector2(size.x, 5));
-        stripe.gameObject.AddComponent<Image>().color = new Color32(229, 29, 62, 255);
+        stripe.gameObject.AddComponent<Image>().color = RallyMenuTheme.Accent;
     }
 
     private static Button Card(RectTransform parent, string name, string title, Vector2 position, Vector2 size,
         bool primary, MenuIconGraphic.Symbol icon, UnityAction action)
     {
         RectTransform rect = At(name, parent, position, size);
-        MenuCardGraphic graphic = rect.gameObject.AddComponent<MenuCardGraphic>();
-        graphic.primary = primary;
-        Button button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = graphic;
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f);
-        colors.selectedColor = colors.highlightedColor;
-        colors.pressedColor = new Color(0.88f, 0.88f, 0.88f);
-        colors.fadeDuration = 0.1f;
-        button.colors = colors;
-        rect.gameObject.AddComponent<MenuButtonMotion>();
+        Button button = RallyMenuTheme.AddCardButton(rect, primary);
         UnityEventTools.AddPersistentListener(button.onClick, action);
         float iconSize = primary ? 77f : 80f;
         RectTransform iconRect = At("Icon", rect, new Vector2(primary ? 72 : 64, (size.y - iconSize) * 0.5f),
