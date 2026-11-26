@@ -41,9 +41,9 @@ public sealed class TireSmoke : MonoBehaviour
     private readonly Emitter[] emitters = { new Emitter(), new Emitter() };
     private static readonly List<ParticleSystemVertexStream> SmokeStreams = new List<ParticleSystemVertexStream>
     {
-        ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color,
-        ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend
+        ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color
     };
+    private Mesh[] puffMeshes;
     private ArcadeCarController car;
     private GameObject smokeObject;
     private int resetRevision;
@@ -66,6 +66,7 @@ public sealed class TireSmoke : MonoBehaviour
 
         smokeObject = new GameObject("Tire Smoke - " + name) { hideFlags = HideFlags.DontSave };
         SceneManager.MoveGameObjectToScene(smokeObject, gameObject.scene);
+        puffMeshes = new[] { ToonSmokeMesh.Create(0), ToonSmokeMesh.Create(1), ToonSmokeMesh.Create(2) };
         for (int i = 0; i < emitters.Length; i++)
         {
             string side = i == 0 ? "Rear left" : "Rear right";
@@ -90,7 +91,10 @@ public sealed class TireSmoke : MonoBehaviour
         main.startLifetime = fresh ? new ParticleSystem.MinMaxCurve(0.18f, 0.32f)
             : new ParticleSystem.MinMaxCurve(lifetime * 0.8f, lifetime * 1.1f);
         main.startSize = new ParticleSystem.MinMaxCurve(initialSize * (fresh ? 0.45f : 0.75f), initialSize * (fresh ? 0.8f : 1.25f));
-        main.startRotation = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
+        main.startRotation3D = true;
+        main.startRotationX = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
+        main.startRotationY = main.startRotationX;
+        main.startRotationZ = main.startRotationX;
         main.startSpeed = 0f;
         main.startColor = smokeTint;
         main.gravityModifier = fresh ? 0f : -0.035f;
@@ -98,21 +102,11 @@ public sealed class TireSmoke : MonoBehaviour
         emission.enabled = false; // Contact-distance interpolation below owns emission.
         var shape = particles.shape;
         shape.enabled = false;
-        var sheet = particles.textureSheetAnimation;
-        sheet.enabled = true;
-        sheet.mode = ParticleSystemAnimationMode.Grid;
-        sheet.numTilesX = 8;
-        sheet.numTilesY = 4;
-        sheet.animation = ParticleSystemAnimationType.SingleRow;
-        sheet.rowMode = ParticleSystemAnimationRowMode.Random;
-        // Stop on the last cell so blending never wraps the dying puff back to its first pose.
-        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, fresh ? 3f / 8f : 7f / 8f));
-
         var size = particles.sizeOverLifetime;
         size.enabled = true;
         size.size = new ParticleSystem.MinMaxCurve(1f, fresh
-            ? new AnimationCurve(new Keyframe(0f, 0.32f), new Keyframe(0.28f, 0.86f), new Keyframe(1f, 1.65f))
-            : new AnimationCurve(new Keyframe(0f, 0.26f), new Keyframe(0.17f, 1.65f), new Keyframe(0.58f, 2.95f), new Keyframe(1f, 3.55f)));
+            ? new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.28f, 1.02f), new Keyframe(1f, 1.55f))
+            : new AnimationCurve(new Keyframe(0f, 0.42f), new Keyframe(0.18f, 1.58f), new Keyframe(0.6f, 2.5f), new Keyframe(1f, 3.15f)));
         var color = particles.colorOverLifetime;
         color.enabled = true;
         var fade = new Gradient();
@@ -150,14 +144,18 @@ public sealed class TireSmoke : MonoBehaviour
         noise.damping = true;
         var rotation = particles.rotationOverLifetime;
         rotation.enabled = true;
-        rotation.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
+        rotation.separateAxes = true;
+        rotation.x = new ParticleSystem.MinMaxCurve(-.85f, .85f);
+        rotation.y = new ParticleSystem.MinMaxCurve(-.65f, .65f);
+        rotation.z = new ParticleSystem.MinMaxCurve(-.95f, .95f);
 
         var renderer = particles.GetComponent<ParticleSystemRenderer>();
         renderer.sharedMaterial = smokeMaterial;
-        renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.renderMode = ParticleSystemRenderMode.Mesh;
+        renderer.SetMeshes(puffMeshes);
+        renderer.enableGPUInstancing = false; // use Unity's mesh particle vertex streams
         renderer.SetActiveVertexStreams(SmokeStreams);
         renderer.sortMode = ParticleSystemSortMode.Distance;
-        renderer.maxParticleSize = 0.6f;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         renderer.receiveShadows = true;
         renderer.lightProbeUsage = LightProbeUsage.Off;
@@ -256,7 +254,8 @@ public sealed class TireSmoke : MonoBehaviour
             if (continuous) point += carryVelocity * ((1f - fraction) * dt);
             particles.Emit(new ParticleSystem.EmitParams
             {
-                position = point + right * Random.Range(-0.07f, 0.07f) * contact.width,
+                position = point + contact.normal * (fresh ? .045f : .09f)
+                    + right * Random.Range(-0.22f, 0.22f) * contact.width,
                 velocity = carryVelocity + contact.normal * (fresh ? Random.Range(0.12f, 0.20f) : Random.Range(0.42f, 0.62f))
             }, 1);
         }
@@ -293,10 +292,12 @@ public sealed class TireSmoke : MonoBehaviour
         if (Application.isPlaying)
         {
             if (smokeObject != null) Destroy(smokeObject);
+            if (puffMeshes != null) foreach (Mesh mesh in puffMeshes) Destroy(mesh);
         }
         else
         {
             if (smokeObject != null) DestroyImmediate(smokeObject);
+            if (puffMeshes != null) foreach (Mesh mesh in puffMeshes) DestroyImmediate(mesh);
         }
     }
 }

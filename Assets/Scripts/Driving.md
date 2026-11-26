@@ -167,6 +167,15 @@ Marks** in the car prefab; edit tint/opacity in `Assets/Effects/Tire Marks.mat`.
 Restart Play after changing buffer/lifetime settings. This effect adds rubber
 marks only, not tyre smoke.
 
+## Toon drift smoke
+
+Both cars emit small 3D puffs from the sliding rear tire contacts. Three
+closed, lobe-shaped meshes rotate and grow in world space, with light and
+shadow bands that follow their surfaces. The drift plume does not use a
+PNG or face the camera. Depth fading softens contact with the road, and
+older puffs fade out after grip returns. Tune density and lifetime on the
+prefab's **Tire Smoke** component.
+
 ## Handling checks
 
 After changing tuning, check these on a wide, flat collidable surface:

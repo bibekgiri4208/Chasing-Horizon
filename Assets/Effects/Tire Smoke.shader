@@ -2,7 +2,6 @@ Shader "Chasing Horizon/Tire Smoke"
 {
     Properties
     {
-        _BaseMap ("Painted Smoke Cells", 2D) = "white" {}
         _BaseColor ("Smoke Tint", Color) = (1, 1, 1, 1)
         _SoftDistance ("Depth Intersection Fade", Float) = 0.12
         _CameraFadeNear ("Camera Fade Start", Float) = 0.35
@@ -13,11 +12,11 @@ Shader "Chasing Horizon/Tire Smoke"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent" }
         Pass
         {
-            Name "Painted Smoke"
+            Name "Toon Mesh Smoke"
             Tags { "LightMode"="UniversalForward" }
-            Blend SrcAlpha OneMinusSrcAlpha
+            Blend One OneMinusSrcAlpha
             ZWrite Off
-            Cull Off
+            Cull Back
 
             HLSLPROGRAM
             #pragma target 3.0
@@ -30,10 +29,7 @@ Shader "Chasing Horizon/Tire Smoke"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
-            TEXTURE2D(_BaseMap);
-            SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
-                float4 _BaseMap_ST;
                 half4 _BaseColor;
                 float _SoftDistance, _CameraFadeNear, _CameraFadeFar;
             CBUFFER_END
@@ -41,15 +37,13 @@ Shader "Chasing Horizon/Tire Smoke"
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float4 uv : TEXCOORD0;
-                float blend : TEXCOORD1;
+                float3 normalOS : NORMAL;
                 half4 color : COLOR;
             };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float4 uv : TEXCOORD0;
-                half blend : TEXCOORD4;
+                half3 normalWS : TEXCOORD0;
                 half4 color : COLOR;
                 float3 positionWS : TEXCOORD1;
                 float eyeDepth : TEXCOORD2;
@@ -62,36 +56,31 @@ Shader "Chasing Horizon/Tire Smoke"
                 output.positionCS = position.positionCS;
                 output.positionWS = position.positionWS;
                 output.eyeDepth = -position.positionVS.z;
-                output.uv.xy = TRANSFORM_TEX(input.uv.xy, _BaseMap);
-                output.uv.zw = TRANSFORM_TEX(input.uv.zw, _BaseMap);
-                output.blend = input.blend;
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color * _BaseColor;
                 output.fog = ComputeFogFactor(position.positionCS.z);
                 return output;
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                half4 a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.xy);
-                half4 b = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.zw);
-                // Coverage-weighted crossfade: transparent margins in either cell
-                // must not darken or flash the other cell's painted silhouette.
-                half2 weights = half2((1-input.blend)*a.a, input.blend*b.a);
-                half coverage = weights.x + weights.y;
-                half3 pigment = (a.rgb*weights.x+b.rgb*weights.y)/max(coverage,0.0001h);
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 float rawDepth = SampleSceneDepth(screenUV);
                 float sceneDepth = LinearEyeDepth(rawDepth, _ZBufferParams);
-                // Far-plane depth naturally leaves smoke opaque; intersections
-                // with the road/car fade softly instead of exposing flat cards.
                 half softFade = saturate((sceneDepth - input.eyeDepth) / max(0.01, _SoftDistance));
                 half cameraFade = saturate((input.eyeDepth - _CameraFadeNear) / max(0.01, _CameraFadeFar - _CameraFadeNear));
-                half alpha = coverage * input.color.a * softFade * cameraFade;
+                half3 n = normalize(input.normalWS);
+                half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                half edge = smoothstep(0.02h, .39h, saturate(dot(n, view)));
+                half alpha = input.color.a * softFade * cameraFade * lerp(.45h, 1.h, edge);
 
-                // Keep the painted shade bands legible, even under a cast shadow.
+                // Cool undersides, a broad mid-tone, and a stepped warm cap.
+                // The bands follow the actual rotated lobes, not the camera.
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                half3 lighting = lerp(half3(.62,.69,.78),half3(1,.99,.96),sun.shadowAttenuation);
-                half3 color = input.color.rgb * pigment * lighting;
-                return half4(MixFog(color, input.fog), alpha);
+                half shade = dot(n, sun.direction) * .58h + n.y * .42h;
+                half3 pigment = lerp(half3(.44h,.53h,.65h), half3(.70h,.77h,.83h), smoothstep(-.23h,-.06h,shade));
+                pigment = lerp(pigment, half3(.98h,.96h,.90h), smoothstep(.37h,.49h,shade));
+                pigment *= lerp(.77h, 1.h, sun.shadowAttenuation);
+                return half4(MixFog(input.color.rgb * pigment, input.fog) * alpha, alpha);
             }
             ENDHLSL
         }
