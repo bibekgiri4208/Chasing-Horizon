@@ -14133,7 +14133,7 @@ MonoBehaviour:
   settingsBack: {fileID: 379615364}
   status: {fileID: 78383940}
   raceScene: Track
-  loadingArtwork: {fileID: 2800000, guid: 1fda4ea02d94b594ab36df4343fba623, type: 3}
+  loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
   displayCar: {fileID: 2111664499973588135}
   redShowcase: {fileID: 2111664499973588135}
   tofuShowcase: {fileID: 1583716467}

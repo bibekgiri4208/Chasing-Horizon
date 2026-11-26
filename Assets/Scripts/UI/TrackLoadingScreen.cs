@@ -23,7 +23,7 @@ internal sealed class TrackLoadingScreen
 
         // Anchor to the viewport, not the centered 16:9 design frame.
         const float margin = 48f;
-        percent = ui.Label("Percentage", ui.Root, "", margin, -88, 130, 42, 35, Color.white);
+        percent = ui.Label("Percentage", ui.Root, "", margin, -97, 130, 48, 41, Color.white);
         percent.rectTransform.anchorMin = percent.rectTransform.anchorMax = Vector2.zero;
         var shadow = percent.gameObject.AddComponent<Shadow>();
         shadow.effectColor = new Color(0, 0, 0, .9f);
@@ -33,7 +33,7 @@ internal sealed class TrackLoadingScreen
         rail.anchorMin = Vector2.zero;
         rail.anchorMax = Vector2.right;
         rail.offsetMin = new Vector2(margin, 32);
-        rail.offsetMax = new Vector2(-margin, 41);
+        rail.offsetMax = new Vector2(-margin, 45);
         fill = SessionOverlay.Box("Progress fill", rail, 0, 0, 0, 0, SessionOverlay.Red).rectTransform;
         fill.anchorMin = Vector2.zero;
         SetProgress(0);

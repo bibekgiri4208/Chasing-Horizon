@@ -40,10 +40,12 @@ public sealed class MainMenuController : MonoBehaviour
     private Quaternion originalCarRotation;
     private float previousAspect = -1f;
     private bool loading;
-    // Local chassis travel in metres. The wheel transforms stay on the floor.
+    // Settle into the authored ride height, never below it: the wheel arches
+    // have very little clearance and the wheel transforms stay on the floor.
+    private const float GarageSettleDuration = .34f;
     private static readonly AnimationCurve GarageSettle = new AnimationCurve(
-        new Keyframe(0f, .012f), new Keyframe(.115f, -.035f),
-        new Keyframe(.28f, .007f), new Keyframe(.46f, 0f));
+        new Keyframe(0f, .009f), new Keyframe(.13f, 0f),
+        new Keyframe(.21f, .002f), new Keyframe(GarageSettleDuration, 0f));
     private Transform settlingBody, settlingLenses;
     private Vector3 bodyRest, lensRest;
     private float settleStart;
@@ -69,7 +71,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (settlingBody)
         {
             float elapsed = Time.unscaledTime - settleStart;
-            if (elapsed >= .46f) EndSettle();
+            if (elapsed >= GarageSettleDuration) EndSettle();
             else PoseSettle(elapsed);
         }
         if (menuCamera != null && !Mathf.Approximately(previousAspect, menuCamera.aspect))
@@ -172,7 +174,7 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void PoseSettle(float elapsed)
     {
-        Vector3 offset = Vector3.up * GarageSettle.Evaluate(elapsed);
+        Vector3 offset = Vector3.up * Mathf.Max(0f, GarageSettle.Evaluate(elapsed));
         settlingBody.localPosition = bodyRest + offset;
         if (settlingLenses) settlingLenses.localPosition = lensRest + offset;
     }
