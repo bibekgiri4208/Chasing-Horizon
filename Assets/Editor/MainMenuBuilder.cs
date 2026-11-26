@@ -38,6 +38,7 @@ public static class MainMenuBuilder
 
         var root = new GameObject(RootName);
         var controller = root.AddComponent<MainMenuController>();
+        controller.loadingArtwork = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Images/Chasing Horizon Thumbnail.png");
         ConfigureShowcase(scene, controller);
 
         RectTransform canvasRect = Rect("Menu Canvas", root.transform, Vector2.zero, new Vector2(1672, 941));

@@ -2,7 +2,7 @@
 
 `Assets/Scenes/Main menu.unity` contains the editable menu and 3D car showcase.
 
-- **Play** shows the selected car and a progress bar while `Track` loads.
+- **Play** shows the Chasing Horizon artwork with a bottom progress bar and percentage while `Track` loads.
 - **Garage** lets you browse and rotate the Red Coupe and Tofu86. **Use Car**
   equips the preview and saves it for Track and future sessions; **Back** cancels browsing.
 - **Settings** provides master volume and desktop fullscreen controls.

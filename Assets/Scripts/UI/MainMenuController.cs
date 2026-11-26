@@ -16,6 +16,7 @@ public sealed class MainMenuController : MonoBehaviour
     public Button settingsBack;
     public Text status;
     [SerializeField] private string raceScene = "Track";
+    public Texture2D loadingArtwork;
 
     [Header("Showcase (scene instance only)")]
     public Transform displayCar;
@@ -108,7 +109,7 @@ public sealed class MainMenuController : MonoBehaviour
             return;
         }
         loading = true;
-        var screen = new TrackLoadingScreen(transform, status.font);
+        var screen = new TrackLoadingScreen(transform, status.font, loadingArtwork);
         navigation.SetActive(false);
         if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         PlayerPrefs.Save();
