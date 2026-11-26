@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public sealed class MenuCardGraphic : MaskableGraphic
 {
     public bool primary;
+    public bool toonOutline;
     private readonly List<Vector2> outline = new List<Vector2>(48);
 
     protected override void OnPopulateMesh(VertexHelper vh)
@@ -17,6 +18,15 @@ public sealed class MenuCardGraphic : MaskableGraphic
         Draw(vh, r, new Vector2(3f, -10f),
             primary ? new Color32(65, 8, 17, 255) : new Color32(15, 22, 25, 255),
             primary ? new Color32(47, 6, 12, 255) : new Color32(15, 22, 25, 255));
+        if (toonOutline)
+        {
+            // Trace the existing silhouette behind its rim. Leave the face,
+            // original trim, and clickable rectangle as authored.
+            const float stroke = 4f;
+            var contour = Rect.MinMaxRect(r.xMin - stroke, r.yMin - stroke, r.xMax + stroke, r.yMax + stroke);
+            var ink = new Color32(27, 18, 28, 255);
+            Draw(vh, contour, Vector2.zero, ink, ink);
+        }
         Draw(vh, r, Vector2.zero,
             primary ? new Color32(255, 50, 81, 255) : new Color32(15, 22, 25, 255),
             primary ? new Color32(172, 17, 41, 255) : new Color32(15, 22, 25, 255));

@@ -25,6 +25,7 @@ public sealed class MainMenuController : MonoBehaviour
     public Text garageName;
     public Text garageInfo;
     public Button garageNext;
+    public Transform showcaseRider;
     private GarageCar preview;
     public Camera menuCamera;
     public Vector3 showcaseCenter;
@@ -40,6 +41,7 @@ public sealed class MainMenuController : MonoBehaviour
     private Quaternion originalCarRotation;
     private float previousAspect = -1f;
     private bool loading;
+    private RacerReactionBubble riderReaction;
     // Settle into the authored ride height, never below it: the wheel arches
     // have very little clearance and the wheel transforms stay on the floor.
     private const float GarageSettleDuration = .34f;
@@ -64,7 +66,11 @@ public sealed class MainMenuController : MonoBehaviour
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
         FrameShowcase();
+        if (showcaseRider && menuCamera && status)
+            riderReaction = RacerReactionBubble.Create(showcaseRider, menuCamera, status);
     }
+
+    private void LateUpdate() => riderReaction?.Refresh(!loading);
 
     private void Update()
     {
@@ -186,7 +192,11 @@ public sealed class MainMenuController : MonoBehaviour
         settlingBody = settlingLenses = null;
     }
 
-    private void OnDisable() => EndSettle();
+    private void OnDisable()
+    {
+        EndSettle();
+        riderReaction?.Refresh(false);
+    }
 
     public void EquipCar()
     {

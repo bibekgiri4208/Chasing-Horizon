@@ -38,6 +38,7 @@ public static class MainMenuBuilder
 
         var root = new GameObject(RootName);
         var controller = root.AddComponent<MainMenuController>();
+        controller.showcaseRider = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Racer_girl")?.transform;
         controller.loadingArtwork = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Images/Chasing Horizon Thumbnail.png");
         ConfigureShowcase(scene, controller);
 
@@ -320,6 +321,7 @@ public static class MainMenuBuilder
     {
         RectTransform rect = At(name, parent, position, size);
         Button button = RallyMenuTheme.AddCardButton(rect, primary);
+        ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
         UnityEventTools.AddPersistentListener(button.onClick, action);
         float iconSize = primary ? 77f : 80f;
         RectTransform iconRect = At("Icon", rect, new Vector2(primary ? 72 : 64, (size.y - iconSize) * 0.5f),

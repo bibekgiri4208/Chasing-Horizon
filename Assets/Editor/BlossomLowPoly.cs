@@ -113,9 +113,8 @@ public static class BlossomLowPoly
         EditorUtility.SetDirty(m);return m;
     }
 
-    static void DressCar(MainMenuController menu)
+    internal static Texture2D WriteCoachworkPalette()
     {
-        var body=Pigment("Brick red coachwork",0xffffff);
         // The original atlas paints continuous highlights into the pixels. Keep
         // the UV assignments but replace those ramps with restrained pigment.
         var src=new Texture2D(2,2);
@@ -125,6 +124,13 @@ public static class BlossomLowPoly
             int k=y*src.width+x;Color32 old=pixels[k];
             if(x<src.width*.75f && y>=src.height*.25f)
                 pixels[k]=Color.Lerp(Hex(0x973036),Hex(0xc34238),Mathf.InverseLerp(35,166,old.r));
+            // The windows are painted into the bottom-right glass tile of
+            // the opaque body mesh. Use the same continuous tint as Tofu86
+            // instead of posterizing the source gradient into visible bands.
+            else if(x>=src.width*.75f && y<src.height*.25f){
+                float l=old.r/255f;
+                pixels[k]=Color.Lerp(Hex(0x202b2f),Hex(0x9baaaa),l*l);
+            }
             else if(Mathf.Abs(old.r-old.b)<7){
                 float l=old.r/255f;
                 pixels[k]=l<.13f?Hex(0x20282b):l<.36f?Hex(0x364348):
@@ -136,7 +142,13 @@ public static class BlossomLowPoly
         File.WriteAllBytes(path,src.EncodeToPNG());Object.DestroyImmediate(src);
         AssetDatabase.ImportAsset(path);var im=(TextureImporter)AssetImporter.GetAtPath(path);
         im.textureCompression=TextureImporterCompression.Uncompressed;im.SaveAndReimport();
-        body.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
+    static void DressCar(MainMenuController menu)
+    {
+        var body=Pigment("Brick red coachwork",0xffffff);
+        body.SetTexture("_BaseMap",WriteCoachworkPalette());
         var glass=Pigment("Smoked blue glass",0x384952);
         var tire=Pigment("Charcoal rubber",0x292e32);var rim=Pigment("Cast alloy",0x9da4a2);
         var alloySource=AssetDatabase.LoadAssetAtPath<Material>("Assets/3D Models/madbul-wheels/Materials/rim_ao.mat");

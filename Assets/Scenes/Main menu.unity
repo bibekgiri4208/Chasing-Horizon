@@ -298,6 +298,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   primary: 0
+  toonOutline: 1
 --- !u!114 &48820001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4371,6 +4372,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   primary: 1
+  toonOutline: 1
 --- !u!222 &532628207
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11099,6 +11101,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   primary: 0
+  toonOutline: 1
 --- !u!114 &1521577606
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11743,6 +11746,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c3ac70c7ea314948a1429d4336656d1, type: 3}
+--- !u!4 &1601969491 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4c3ac70c7ea314948a1429d4336656d1, type: 3}
+  m_PrefabInstance: {fileID: 1601969490}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1609648710
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12579,6 +12587,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   primary: 0
+  toonOutline: 1
 --- !u!222 &1727661704
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -14213,6 +14222,7 @@ MonoBehaviour:
   garageName: {fileID: 484693234}
   garageInfo: {fileID: 224599040}
   garageNext: {fileID: 1916272432}
+  showcaseRider: {fileID: 1601969491}
   menuCamera: {fileID: 1037119435}
   showcaseCenter: {x: 23.14014, y: 0, z: 4.268975}
   showcaseDistance: 3.2832844
