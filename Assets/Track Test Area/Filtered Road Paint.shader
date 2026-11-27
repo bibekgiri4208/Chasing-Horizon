@@ -1,6 +1,10 @@
 Shader "Chasing Horizon/Filtered Road Paint"
 {
-    Properties { _BaseColor ("Paint Color", Color) = (0.9, 0.91, 0.87, 1) }
+    Properties
+    {
+        _BaseColor ("Paint Color", Color) = (0.9, 0.91, 0.87, 1)
+        [NoScaleOffset] _GlyphAtlas ("Lettering Coverage", 2D) = "white" {}
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-50" }
@@ -28,13 +32,14 @@ Shader "Chasing Horizon/Filtered Road Paint"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
             CBUFFER_END
+            TEXTURE2D(_GlyphAtlas); SAMPLER(sampler_GlyphAtlas);
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 coordinate : TEXCOORD0;
-                // Half extents / radius + half width; box=0, ring=1, triangle=2; dashed flag.
+                // Box=0, ring=1, triangle=2, glyph UV=3, arc=4 (w is half-angle).
                 float4 shape : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -80,6 +85,7 @@ Shader "Chasing Horizon/Filtered Road Paint"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float2 dx = ddx(input.coordinate), dy = ddy(input.coordinate);
                 float coverage;
                 if (input.shape.z < 0.5)
                 {
@@ -109,7 +115,18 @@ Shader "Chasing Horizon/Filtered Road Paint"
                     float3 edge = barycentric / max(fwidth(barycentric), 0.00001);
                     coverage = saturate(0.5 + min(edge.x, min(edge.y, edge.z)));
                 }
-                else coverage = 1.0;
+                else if (input.shape.z < 3.5)
+                    coverage = SAMPLE_TEXTURE2D_GRAD(_GlyphAtlas, sampler_GlyphAtlas, input.coordinate, dx, dy).r;
+                else
+                {
+                    float radial = length(input.coordinate) - input.shape.x;
+                    float angle = atan2(input.coordinate.y, input.coordinate.x);
+                    float2 tangent = float2(-input.coordinate.y, input.coordinate.x);
+                    float footprint = (abs(dot(tangent, ddx(input.coordinate))) +
+                        abs(dot(tangent, ddy(input.coordinate)))) / max(dot(input.coordinate, input.coordinate), 0.0001);
+                    coverage = IntervalCoverage(radial, input.shape.y, fwidth(radial)) *
+                        IntervalCoverage(angle, input.shape.w, footprint);
+                }
 
                 half alpha = coverage * _BaseColor.a;
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));

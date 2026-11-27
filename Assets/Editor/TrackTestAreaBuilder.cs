@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 // Bakes ordinary meshes/colliders into the existing prefab; no runtime generator.
 public static class TrackTestAreaBuilder
@@ -12,9 +13,21 @@ public static class TrackTestAreaBuilder
     private const string Folder = "Assets/Track Test Area";
     private const string PrefabPath = "Assets/Prefab/Track Test Area.prefab";
     private const string GeneratedName = "Proving Ground - Generated";
+    private const string DriftName = "Drift Zone - Figure Eight";
+    private const string InkShader = "Chasing Horizon/Matte Facets Ink";
+    private const string PaintShader = "Chasing Horizon/Filtered Road Paint";
+    private const string TypefacePath = "Assets/UI/MainMenu/Fonts/BarlowCondensed-Bold.ttf";
+    private const string TrackGlyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+.";
+    private static readonly Dictionary<char, CharacterInfo> Glyphs = new Dictionary<char, CharacterInfo>();
     private const float SurfaceY = 0.03f;
     private const float PaintY = 0.045f;
+    private const float DriftHalfSpacing = 15.5f;
+    private const float DriftRadius = 11.5f;
+    private const float DriftHalfLane = 4.2f;
+    private static readonly Vector2 DriftCenter = new Vector2(60f, 109f);
     private static Material asphalt, white, orange, teal, rubber;
+    private static Texture2D glyphAtlas;
+    private static float capHeight;
 
     [MenuItem("Tools/Chasing Horizon/Rebuild Track Test Ground")]
     public static void Rebuild()
@@ -25,10 +38,8 @@ public static class TrackTestAreaBuilder
             return;
 
         asphalt = MakeMaterial("Test Asphalt", new Color(0.19f, 0.215f, 0.235f), 0.08f);
-        teal = MakeMaterial("Station Teal", new Color(0.055f, 0.38f, 0.42f), 0.15f);
-        white = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Road White.mat");
-        orange = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Safety Orange.mat");
-        rubber = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Rubber Black.mat");
+        PreparePropMaterials();
+        BakeTypeface();
         AddAsphaltGrain();
 
         GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
@@ -61,14 +72,15 @@ public static class TrackTestAreaBuilder
             Bake("Amber Safety Paint", safety, markings, MakePaintMaterial("Filtered Amber Paint", orange));
             Bake("Teal Station Paint", accents, markings, MakePaintMaterial("Filtered Teal Paint", teal));
             AddCurbs(furniture);
-            Sign("Welcome", new Vector3(56f, 2.7f, -3.8f), 17f,
+            Sign("Welcome", new Vector3(46f, 2.7f, 25f), 11f,
                 "HORIZON", "PROVING GROUND", furniture);
             Sign("Handling", new Vector3(-21f, 2.8f, 121f), 9f,
                 "01 HANDLING", "SLOW RETURN", furniture);
-            Sign("Skidpad", new Vector3(61f, 2.7f, 101f), 13f,
-                "02 SKIDPAD", "DRIFT AND RECOVER", furniture);
+            Sign("Skidpad", new Vector3(56f, 2.7f, 32f), 10f,
+                "02 SKIDPAD", "HOLD THE CIRCLE", furniture);
             Sign("Braking", new Vector3(131f, 2.7f, 119f), 9f,
                 "03 BRAKING", "BRAKE AT LINE", furniture);
+            BuildDriftZone(generated);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             AssetDatabase.SaveAssets();
         }
@@ -79,16 +91,30 @@ public static class TrackTestAreaBuilder
         Debug.Log("Track test ground rebuilt. Scene, car spawn and terrain unchanged.");
     }
 
-    [MenuItem("Tools/Chasing Horizon/Upgrade Road Markings Only")]
+    [MenuItem("Tools/Chasing Horizon/Upgrade Track Course and Props")]
+    public static void UpgradeCourse()
+    {
+        PreparePropMaterials();
+        EditExistingCourse(true);
+    }
+
+    [MenuItem("Tools/Chasing Horizon/Refresh Track Markings and Lettering")]
     public static void UpgradeRoadMarkings()
     {
         white = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Road White.mat");
         orange = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Safety Orange.mat");
         teal = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Station Teal.mat");
+        EditExistingCourse(false);
+    }
+
+    private static void EditExistingCourse(bool upgradeProps)
+    {
+        BakeTypeface();
         GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
         try
         {
-            Transform markings = root.transform.Find(GeneratedName + "/Paint - No Colliders");
+            Transform generated = root.transform.Find(GeneratedName);
+            Transform markings = generated ? generated.Find("Paint - No Colliders") : null;
             if (markings == null) throw new InvalidOperationException("Build the test ground before upgrading its markings.");
             var paint = new Geometry(true);
             var safety = new Geometry(true);
@@ -100,6 +126,24 @@ public static class TrackTestAreaBuilder
             UpdateMarking("White Road Paint", paint, markings, MakePaintMaterial("Filtered White Paint", white));
             UpdateMarking("Amber Safety Paint", safety, markings, MakePaintMaterial("Filtered Amber Paint", orange));
             UpdateMarking("Teal Station Paint", accents, markings, MakePaintMaterial("Filtered Teal Paint", teal));
+            Transform furniture = generated.Find("Curbs and Signs");
+            UpdateSign(furniture, "Handling", null, 9f, "01 HANDLING", "SLOW RETURN");
+            UpdateSign(furniture, "Braking", null, 9f, "03 BRAKING", "BRAKE AT LINE");
+            if (upgradeProps)
+            {
+                // Keep prefab IDs for the existing paving and obstacles so the scene's
+                // asphalt material override and all existing colliders remain intact.
+                UpdateSign(furniture, "Welcome", new Vector3(46f, 2.7f, 25f), 11f, "HORIZON", "PROVING GROUND");
+                UpdateSign(furniture, "Skidpad", new Vector3(56f, 2.7f, 32f), 10f, "02 SKIDPAD", "HOLD THE CIRCLE");
+            }
+            else
+            {
+                UpdateSign(furniture, "Welcome", null, furniture.Find("Welcome Sign/Teal Board").localScale.x,
+                    "HORIZON", "PROVING GROUND");
+                UpdateSign(furniture, "Skidpad", null, furniture.Find("Skidpad Sign/Teal Board").localScale.x,
+                    "02 SKIDPAD", "HOLD THE CIRCLE");
+            }
+            BuildDriftZone(generated, upgradeProps);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             AssetDatabase.SaveAssets();
         }
@@ -107,7 +151,8 @@ public static class TrackTestAreaBuilder
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
-        Debug.Log("Road markings upgraded; existing object IDs, layout and colliders preserved.");
+        Debug.Log(upgradeProps ? "Track routes, figure-eight drift zone and ink props upgraded."
+            : "Road markings upgraded; existing object IDs and colliders preserved.");
     }
 
     private static void UpdateMarking(string name, Geometry geometry, Transform parent, Material material)
@@ -176,6 +221,11 @@ public static class TrackTestAreaBuilder
         p.Text("SLOW", -13f, 118f, 0.22f);
         foreach (float z in new[] { 35f, 43f, 51f })
             s.Line(new Vector2(-24f, z), new Vector2(-18f, z), 0.25f);
+        // Ramp approach cues remain paint-only, clear of the suspension surface.
+        foreach (float z in new[] { 32f, 35f })
+            Chevron(s, new Vector2(0f, z), Vector2.up, 1.5f);
+        foreach (float z in new[] { 54f, 57f })
+            Chevron(s, new Vector2(14f, z), Vector2.up, 1.7f);
     }
 
     private static void Station(Geometry p, Geometry a, float x, float z, float width, string title, string subtitle)
@@ -201,7 +251,7 @@ public static class TrackTestAreaBuilder
         a.Ring(center, 11.6f, 0.5f);
         s.Ring(center, 27.6f, 0.2f);
         p.Text("SKIDPAD", 61f, 67f, 0.35f);
-        p.Text("DRIFT + RECOVER", 61f, 62.5f, 0.15f);
+        p.Text("STEADY CIRCLE", 61f, 62.5f, 0.16f);
         p.Text("R 20 M", 61f, 59f, 0.18f);
         // Four tangent arrows describe a clockwise loop, with no collidable island.
         Arrow(p, 41.5f, 65f);
@@ -250,9 +300,14 @@ public static class TrackTestAreaBuilder
     private static void ApronAndReturn(Geometry p, Geometry s, Geometry a)
     {
         p.Line(new Vector2(-25f, -3.5f), new Vector2(122f, -3.5f), 0.14f);
-        p.Dashes(new Vector2(27f, 5f), new Vector2(103f, 5f), 0.14f, 3f, 3f);
+        p.Dashes(new Vector2(27f, 5f), new Vector2(103f, 5f), 0.18f, 3f, 3f);
         Arrow(p, 36f, 5f, 90f);
-        Arrow(p, 92f, 5f, 90f);
+        Arrow(p, 96f, 5f, 90f);
+        p.Text("04 DRIFT", 18f, 6f, .20f);
+        Chevron(a, new Vector2(23f, 6.8f), Vector2.right, 1.1f);
+        a.Dashes(new Vector2(28.5f, 19f), new Vector2(28.5f, 92f), .3f, 2.5f, 3.5f);
+        foreach (float z in new[] { 23f, 45f, 72f, 91f })
+            Chevron(a, new Vector2(28.5f, z), Vector2.up, .9f);
         // Pit bays double as a useful scale reference alongside the starting car.
         for (int i = 0; i <= 6; i++)
             p.Line(new Vector2(36f + i * 5f, 11f), new Vector2(36f + i * 5f, 20f), 0.12f);
@@ -264,12 +319,178 @@ public static class TrackTestAreaBuilder
         Arrow(p, 39f, 135f, 90f);
         Arrow(p, 96f, 135f, 90f);
         p.Text("RETURN", 57f, 138f, 0.25f);
-        p.Line(new Vector2(29f, 101f), new Vector2(29f, 127f), 0.13f);
-        p.Line(new Vector2(87f, 101f), new Vector2(87f, 127f), 0.13f);
+        a.Line(new Vector2(36f, 127.5f), new Vector2(84f, 127.5f), .32f);
+        p.Text("DRIFT EXIT", 83f, 130f, .17f);
         // Amber hatching separates landing exits from the skidpad entry.
         for (float z = 44f; z < 115f; z += 5f)
             s.Line(new Vector2(24f, z), new Vector2(27f, z + 3f), 0.18f);
-        a.Rect(31f, 85f, 126f, 127f, PaintY);
+    }
+
+    private static void BuildDriftZone(Transform generated, bool buildProps = true)
+    {
+        Transform zone = generated.Find(DriftName);
+        if (!zone)
+        {
+            if (!buildProps) return;
+            zone = Group(DriftName, generated);
+        }
+
+        Transform guides = zone.Find("Paint - No Colliders");
+        if (!guides) guides = Group("Paint - No Colliders", zone);
+        var whiteGuide = new Geometry(true);
+        var tealGuide = new Geometry(true);
+        var redGuide = new Geometry(true);
+        // Two constant-radius arcs connected by their internal common tangents.
+        // Unlike a sine-wave figure eight the turns don't pinch at the ends.
+        float cut = Mathf.Acos(DriftRadius / DriftHalfSpacing);
+        Vector2 left = DriftCenter - Vector2.right * DriftHalfSpacing;
+        Vector2 right = DriftCenter + Vector2.right * DriftHalfSpacing;
+        Vector2 leftLow = CirclePoint(left, -cut, DriftRadius);
+        Vector2 leftHigh = CirclePoint(left, cut, DriftRadius);
+        Vector2 rightLow = CirclePoint(right, Mathf.PI + cut, DriftRadius);
+        Vector2 rightHigh = CirclePoint(right, Mathf.PI - cut, DriftRadius);
+        DriftArc(left, -cut, -Mathf.PI * 2f + cut, tealGuide, whiteGuide);
+        DriftArc(right, Mathf.PI + cut, 3f * Mathf.PI - cut, redGuide, whiteGuide);
+        DriftLink(leftHigh, rightLow, whiteGuide, tealGuide, redGuide);
+        DriftLink(rightHigh, leftLow, whiteGuide, redGuide, tealGuide);
+
+        whiteGuide.Text("L", left.x, left.y - 1.5f, .39f);
+        whiteGuide.Text("R", right.x, right.y - 1.5f, .39f);
+        whiteGuide.Text("DRIFT ZONE", 31.5f, 94.5f, .15f);
+        tealGuide.Line(new Vector2(27f, 96.4f), new Vector2(34f, 96.4f), .27f);
+        tealGuide.Dashes(new Vector2(28.5f, 97f), new Vector2(28.5f, 106f), .22f, 1.2f, 1.1f);
+        Chevron(tealGuide, new Vector2(29f, 102f), new Vector2(.38f, .92f), .8f);
+        for (int i = 0; i < 8; i++)
+        {
+            var pos = DriftCenter + new Vector2((i - 3.5f) * .52f, 0f);
+            (i % 2 == 0 ? tealGuide : redGuide).Rect(pos.x - .17f, pos.x + .17f,
+                pos.y - .17f, pos.y + .17f, PaintY);
+        }
+        void Guide(string name, Geometry geometry, Material material)
+        {
+            if (guides.Find(name)) UpdateMarking(name, geometry, guides, material);
+            else Bake(name, geometry, guides, material);
+        }
+        Guide("Drift White Guides", whiteGuide, MakePaintMaterial("Filtered White Paint", white));
+        Guide("Drift Teal Loop", tealGuide, MakePaintMaterial("Filtered Drift Teal Paint", new Color(.07f, .57f, .58f)));
+        Guide("Drift Vermilion Loop", redGuide, MakePaintMaterial("Filtered Drift Paint", new Color(.91f, .14f, .19f)));
+
+        Transform furniture = zone.Find("Wayfinding and Soft Markers");
+        if (furniture)
+            UpdateSign(furniture, "Drift Zone", null, 12f, "04 DRIFT ZONE", "LINK LEFT + RIGHT");
+        else if (buildProps)
+        {
+            furniture = Group("Wayfinding and Soft Markers", zone);
+            Sign("Drift Zone", new Vector3(60f, 3f, 125.3f), 12f, "04 DRIFT ZONE", "LINK LEFT + RIGHT", furniture);
+            AddDriftCones(furniture, left, right);
+        }
+    }
+
+    private static Vector2 CirclePoint(Vector2 center, float angle, float radius) =>
+        center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+
+    private static void DriftArc(Vector2 center, float start, float end, Geometry edge, Geometry guide)
+    {
+        foreach (float radius in new[] { DriftRadius - DriftHalfLane, DriftRadius + DriftHalfLane })
+            edge.Arc(center, radius, .32f, start, end);
+        float[] arrows = { .22f, .52f, .82f };
+        int dashes = Mathf.CeilToInt(Mathf.Abs(end - start) * DriftRadius / 4f);
+        for (int i = 0; i < dashes; i++)
+        {
+            float first = (i + .12f) / dashes, last = (i + .57f) / dashes;
+            if (!Array.Exists(arrows, a => a > first - .02f && a < last + .02f))
+                guide.Arc(center, DriftRadius, .16f, Mathf.Lerp(start, end, first), Mathf.Lerp(start, end, last));
+        }
+        float direction = Mathf.Sign(end - start);
+        foreach (float fraction in arrows)
+        {
+            float angle = Mathf.Lerp(start, end, fraction);
+            Vector2 tangent = new Vector2(-Mathf.Sin(angle), Mathf.Cos(angle)) * direction;
+            Chevron(edge, CirclePoint(center, angle, DriftRadius), tangent, 1.25f);
+        }
+    }
+
+    private static void DriftLink(Vector2 from, Vector2 to, Geometry guide, Geometry startEdge, Geometry endEdge)
+    {
+        Vector2 heading = (to - from).normalized;
+        Vector2 side = new Vector2(heading.y, -heading.x) * DriftHalfLane;
+        // Leave the crossing open; no line or prop divides the lanes there.
+        foreach (Vector2 offset in new[] { side, -side })
+        {
+            startEdge.Line(from + offset, from + offset + heading * 2.1f, .29f);
+            endEdge.Line(to + offset - heading * 2.1f, to + offset, .29f);
+        }
+        Chevron(guide, from + heading * 2.8f, heading, 1.05f);
+        Chevron(guide, to - heading * 2.8f, heading, 1.05f);
+    }
+
+    private static void Chevron(Geometry geometry, Vector2 position, Vector2 heading, float size)
+    {
+        Vector2 side = new Vector2(heading.y, -heading.x);
+        Vector2 point = position + heading * size * .55f;
+        Vector2 tail = position - heading * size * .4f;
+        geometry.Line(tail - side * size * .65f, point, size * .15f);
+        geometry.Line(tail + side * size * .65f, point, size * .15f);
+    }
+
+    private static void AddDriftCones(Transform parent, Vector2 left, Vector2 right)
+    {
+        Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/Drift Cone.asset");
+        if (!mesh)
+        {
+            // Eight painted facets with a separate reflective band and rubber foot.
+            const int sides = 8;
+            var vertices = new List<Vector3>();
+            var triangles = new[] { new List<int>(), new List<int>(), new List<int>() };
+            var rings = new[]
+            {
+                new Vector2(.29f, 0f), new Vector2(.29f, .065f), new Vector2(.205f, .065f),
+                new Vector2(.143f, .31f), new Vector2(.113f, .43f), new Vector2(.055f, .66f),
+                new Vector2(0f, .66f)
+            };
+            foreach (var ring in rings)
+                for (int i = 0; i < sides; i++)
+                {
+                    Vector2 point = CirclePoint(Vector2.zero, (i + .5f) * (2f * Mathf.PI / sides), ring.x);
+                    vertices.Add(new Vector3(point.x, ring.y, point.y));
+                }
+            for (int ring = 0; ring < rings.Length - 1; ring++)
+            {
+                var section = triangles[ring < 2 ? 0 : ring == 3 ? 2 : 1];
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = ring * sides + i, b = ring * sides + (i + 1) % sides;
+                    section.Add(a); section.Add(a + sides); section.Add(b);
+                    if (ring != rings.Length - 2)
+                    {
+                        section.Add(b); section.Add(a + sides); section.Add(b + sides);
+                    }
+                }
+            }
+            // Close the hidden underside as well so the ink pass has a closed shell.
+            int bottom = vertices.Count;
+            vertices.Add(Vector3.zero);
+            for (int i = 0; i < sides; i++)
+            {
+                triangles[0].Add(bottom); triangles[0].Add(i); triangles[0].Add((i + 1) % sides);
+            }
+            mesh = new Mesh { name = "Drift Cone", subMeshCount = triangles.Length };
+            mesh.SetVertices(vertices);
+            for (int i = 0; i < triangles.Length; i++) mesh.SetTriangles(triangles[i], i);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, Folder + "/Drift Cone.asset");
+        }
+        foreach (Vector2 center in new[] { left, right })
+            for (int i = 0; i < 5; i++)
+            {
+                Vector2 p = CirclePoint(center, (i + .5f) * 2f * Mathf.PI / 5f, 5.85f);
+                Transform cone = Group("Drift Cone - Flexible Marker", parent);
+                cone.localPosition = new Vector3(p.x, SurfaceY, p.y);
+                cone.localRotation = Quaternion.Euler(0f, i * 29f, 0f);
+                cone.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                cone.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { rubber, orange, white };
+            }
     }
 
     private static void Arrow(Geometry g, float x, float z, float degrees = 0f)
@@ -308,12 +529,37 @@ public static class TrackTestAreaBuilder
         foreach (float x in new[] { -width * 0.4f, width * 0.4f })
             Box("Support", new Vector3(x, -position.y * 0.5f, 0.15f),
                 new Vector3(0.14f, position.y, 0.18f), rubber, sign, true);
-        var letters = new Geometry();
-        letters.Text(title, 0f, -0.1f, Mathf.Min(0.16f, (width - 0.8f) / (title.Length * 6f)));
-        letters.Text(subtitle, 0f, -0.95f, Mathf.Min(0.1f, (width - 0.8f) / (subtitle.Length * 6f)));
-        Transform label = Bake(name + " Sign Lettering", letters, sign, white).transform;
+        Transform label = Bake(name + " Sign Lettering", SignLetters(width, title, subtitle), sign,
+            MakePaintMaterial("Filtered White Paint", white)).transform;
         label.localPosition = new Vector3(0f, 0f, -0.12f);
         label.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+    }
+
+    private static Geometry SignLetters(float width, string title, string subtitle)
+    {
+        var letters = new Geometry(true);
+        letters.Text(title, 0f, -.1f, .16f, width - .8f);
+        letters.Text(subtitle, 0f, -.95f, .093f, width - .8f);
+        return letters;
+    }
+
+    private static void UpdateSign(Transform parent, string name, Vector3? position, float width, string title, string subtitle)
+    {
+        Transform sign = parent.Find(name + " Sign");
+        if (position.HasValue)
+        {
+            sign.localPosition = position.Value;
+            sign.Find("Teal Board").localScale = new Vector3(width, 2.6f, .18f);
+            sign.Find("Orange Header").localScale = new Vector3(width, .2f, .08f);
+            foreach (Transform child in sign)
+                if (child.name == "Support")
+                {
+                    Vector3 p = child.localPosition;
+                    child.localPosition = new Vector3(Mathf.Sign(p.x) * width * .4f, p.y, p.z);
+                }
+        }
+        string label = name + " Sign Lettering";
+        UpdateMarking(label, SignLetters(width, title, subtitle), sign, MakePaintMaterial("Filtered White Paint", white));
     }
 
     private static Transform Group(string name, Transform parent)
@@ -344,6 +590,7 @@ public static class TrackTestAreaBuilder
         else
         {
             EditorUtility.CopySerialized(mesh, existing);
+            EditorUtility.SetDirty(existing);
             UnityEngine.Object.DestroyImmediate(mesh);
             mesh = existing;
         }
@@ -357,7 +604,7 @@ public static class TrackTestAreaBuilder
         go.isStatic = true;
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = material;
-        if (material.shader.name == "Chasing Horizon/Filtered Road Paint")
+        if (material.shader.name == PaintShader)
             ConfigurePaintRenderer(go.GetComponent<MeshRenderer>());
         if (collision) go.AddComponent<MeshCollider>().sharedMesh = mesh;
         return go;
@@ -380,9 +627,32 @@ public static class TrackTestAreaBuilder
         return material;
     }
 
-    private static Material MakePaintMaterial(string name, Material source)
+    private static void PreparePropMaterials()
     {
-        Shader shader = Shader.Find("Chasing Horizon/Filtered Road Paint");
+        Shader shader = Shader.Find(InkShader);
+        if (!shader) throw new InvalidOperationException("The car ink shader is missing.");
+        Material Prop(string name, float outline)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/" + name + ".mat");
+            if (!material) throw new InvalidOperationException("Missing track prop material: " + name);
+            material.shader = shader;
+            material.SetFloat("_OutlineWidth", outline);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+        Prop("Ramp Concrete", .018f);
+        white = Prop("Road White", .008f);
+        orange = Prop("Safety Orange", .010f);
+        teal = Prop("Station Teal", .018f);
+        rubber = Prop("Rubber Black", .012f);
+    }
+
+    private static Material MakePaintMaterial(string name, Material source) =>
+        MakePaintMaterial(name, source.GetColor("_BaseColor"));
+
+    private static Material MakePaintMaterial(string name, Color color)
+    {
+        Shader shader = Shader.Find(PaintShader);
         if (shader == null) throw new InvalidOperationException("Filtered road paint shader is missing.");
         string path = Folder + "/" + name + ".mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -392,9 +662,69 @@ public static class TrackTestAreaBuilder
             AssetDatabase.CreateAsset(material, path);
         }
         material.shader = shader;
-        material.SetColor("_BaseColor", source.GetColor("_BaseColor"));
+        material.SetColor("_BaseColor", color);
+        if (name == "Filtered White Paint") material.SetTexture("_GlyphAtlas", glyphAtlas);
         EditorUtility.SetDirty(material);
         return material;
+    }
+
+    private static void BakeTypeface()
+    {
+        var font = AssetDatabase.LoadAssetAtPath<Font>(TypefacePath);
+        if (!font) throw new InvalidOperationException("Missing track typeface: " + TypefacePath);
+        const int size = 80;
+        font.RequestCharactersInTexture(TrackGlyphs + " ", size, FontStyle.Normal);
+        Glyphs.Clear();
+        foreach (char c in TrackGlyphs + " ")
+        {
+            if (!font.GetCharacterInfo(c, out var glyph, size, FontStyle.Normal))
+                throw new InvalidOperationException("Missing track font character: " + c);
+            Glyphs.Add(c, glyph);
+        }
+        capHeight = Glyphs['H'].glyphHeight;
+        Texture source = font.material.mainTexture;
+        var target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+        var copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+        var previousActive = RenderTexture.active;
+        string path = Folder + "/Track Lettering Atlas.png";
+        try
+        {
+            Graphics.Blit(source, target);
+            RenderTexture.active = target;
+            copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+            copy.Apply();
+            // Legacy dynamic fonts are alpha-only GPU textures. Store coverage
+            // as linear red so importer/platform alpha handling cannot discard it.
+            Color32[] pixels = copy.GetPixels32();
+            bool hasCoverage = false;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                byte coverage = pixels[i].a;
+                hasCoverage |= coverage > 128;
+                pixels[i] = new Color32(coverage, coverage, coverage, 255);
+            }
+            if (!hasCoverage) throw new InvalidOperationException("The baked track font atlas is empty.");
+            copy.SetPixels32(pixels);
+            copy.Apply();
+            File.WriteAllBytes(path, copy.EncodeToPNG());
+        }
+        finally
+        {
+            RenderTexture.active = previousActive;
+            RenderTexture.ReleaseTemporary(target);
+            UnityEngine.Object.DestroyImmediate(copy);
+        }
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        var settings = (TextureImporter)AssetImporter.GetAtPath(path);
+        settings.sRGBTexture = false;
+        settings.alphaSource = TextureImporterAlphaSource.None;
+        settings.wrapMode = TextureWrapMode.Clamp;
+        settings.filterMode = FilterMode.Trilinear;
+        settings.anisoLevel = 8;
+        settings.mipmapEnabled = true;
+        settings.textureCompression = TextureImporterCompression.Uncompressed;
+        settings.SaveAndReimport();
+        glyphAtlas = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     [MenuItem("Tools/Chasing Horizon/Refresh Asphalt Finish Only")]
@@ -460,6 +790,17 @@ public static class TrackTestAreaBuilder
     public static void BuildAndValidate()
     {
         Rebuild();
+        ValidateCourse();
+    }
+
+    public static void UpgradeAndValidate()
+    {
+        UpgradeCourse();
+        ValidateCourse();
+    }
+
+    private static void ValidateCourse()
+    {
         EditorSceneManager.OpenScene("Assets/Scenes/Track.unity");
         var ground = GameObject.Find("Track Test Area");
         if (ground == null) throw new InvalidOperationException("Track scene is missing its test area.");
@@ -470,6 +811,37 @@ public static class TrackTestAreaBuilder
                 throw new InvalidOperationException("Missing or empty mesh: " + filter.name);
         if (generated.Find("Paint - No Colliders").GetComponentsInChildren<Collider>().Length != 0)
             throw new InvalidOperationException("Road paint must not affect suspension/camera raycasts.");
+        Transform drift = generated.Find(DriftName);
+        if (drift == null || drift.Find("Paint - No Colliders").GetComponentsInChildren<Collider>().Length != 0)
+            throw new InvalidOperationException("Missing drift zone or its paint has colliders.");
+        int props = 0, cones = 0, signs = 0;
+        var lettering = generated.Find("Paint - No Colliders/White Road Paint").GetComponent<MeshRenderer>().sharedMaterial;
+        if (lettering.shader.name != PaintShader || lettering.GetTexture("_GlyphAtlas") != glyphAtlas)
+            throw new InvalidOperationException("Pavement lettering is missing its font atlas.");
+        foreach (var renderer in ground.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (renderer.name == "Paved Test Ground" || renderer.transform.parent.name == "Paint - No Colliders")
+                continue;
+            if (renderer.name.EndsWith(" Sign Lettering", StringComparison.Ordinal))
+            {
+                if (renderer.sharedMaterial != lettering || renderer.GetComponent<Collider>())
+                    throw new InvalidOperationException("Board lettering is missing its font atlas or has a collider.");
+                signs++;
+                continue;
+            }
+            foreach (Material material in renderer.sharedMaterials)
+                if (!material || material.shader.name != InkShader || ShaderUtil.ShaderHasError(material.shader))
+                    throw new InvalidOperationException("Missing ink shader on " + renderer.name);
+            props++;
+            if (renderer.name.StartsWith("Drift Cone", StringComparison.Ordinal))
+            {
+                cones++;
+                if (renderer.GetComponent<Collider>())
+                    throw new InvalidOperationException("Drift practice markers must not catch wheels.");
+            }
+        }
+        if (props < 100 || cones != 10 || signs != 5)
+            throw new InvalidOperationException("Expected track props, five boards and both sets of drift markers.");
         Terrain terrain = Terrain.activeTerrain;
         float minHeight = float.MaxValue, maxHeight = float.MinValue;
         if (terrain == null) throw new InvalidOperationException("Original terrain is missing.");
@@ -504,25 +876,62 @@ public static class TrackTestAreaBuilder
         Vector3 runoff = ground.transform.TransformPoint(new Vector3(111f, 0.5f, 165f));
         if (Physics.Raycast(runoff, ground.transform.forward, 35f))
             throw new InvalidOperationException("The braking runoff must remain open.");
+        foreach (float side in new[] { -1f, 1f })
+            for (int i = 0; i < 16; i++)
+            {
+                var center = DriftCenter + Vector2.right * DriftHalfSpacing * side;
+                Vector2 p = CirclePoint(center, i * 2f * Mathf.PI / 16f, DriftRadius);
+                RequirePaving(ground.transform, p);
+            }
+        RequirePaving(ground.transform, DriftCenter);
+        RequirePaving(ground.transform, new Vector2(28.5f, 89f));
+        RequirePaving(ground.transform, new Vector2(91f, 108f));
         Debug.Log("TEST GROUND VALIDATED: terrain heights " + minHeight + ".." + maxHeight +
-            "; paving/ramp/bump rays passed; open runoff; paint has no colliders; original scene was not saved.");
+            "; ramp/bump rays, open runoff and both drift loops passed; " + props +
+            " anime prop renderers and five sans-serif boards; original scene was not saved.");
         string preview = Environment.GetEnvironmentVariable("TRACK_GROUND_PREVIEW");
-        if (!string.IsNullOrEmpty(preview)) RenderPreview(ground.transform, preview);
+        if (!string.IsNullOrEmpty(preview))
+        {
+            // Aerial documentation sits outside the driving camera's fog range.
+            float fog = RenderSettings.fogDensity;
+            try
+            {
+                RenderSettings.fogDensity *= .4f;
+                RenderPreview(ground.transform, preview, new Vector3(171f, 156f, -68f), new Vector3(48f, 0f, 87f), 53f);
+            }
+            finally { RenderSettings.fogDensity = fog; }
+            string dir = Path.GetDirectoryName(preview);
+            RenderPreview(ground.transform, Path.Combine(dir, "track-drift-zone.png"),
+                new Vector3(62f, 44f, 72f), new Vector3(60f, 0f, 109f), 50f);
+            RenderPreview(ground.transform, Path.Combine(dir, "track-ink-props.png"),
+                new Vector3(-14f, 2.2f, 30f), new Vector3(-4f, .8f, 43f), 49f);
+            RenderPreview(ground.transform, Path.Combine(dir, "track-lettering.png"),
+                new Vector3(58f, 4f, 112f), new Vector3(60f, 1.6f, 125f), 56f);
+        }
     }
 
-    private static void RenderPreview(Transform ground, string path)
+    private static void RequirePaving(Transform ground, Vector2 sample)
+    {
+        var point = ground.TransformPoint(new Vector3(sample.x, 5f, sample.y));
+        if (!Physics.Raycast(point, Vector3.down, out var hit, 10f, ~0, QueryTriggerInteraction.Ignore) ||
+            hit.collider.name != "Paved Test Ground")
+            throw new InvalidOperationException("Drift corridor is blocked at " + sample);
+    }
+
+    private static void RenderPreview(Transform ground, string path, Vector3 position, Vector3 lookAt, float fov)
     {
         // A temporary camera only; never saved into the user's scene.
         bool asynchronousShaders = ShaderUtil.allowAsyncCompilation;
         ShaderUtil.allowAsyncCompilation = false;
         GameObject go = new GameObject("Test Ground Preview Camera");
         Camera camera = go.AddComponent<Camera>();
-        camera.transform.position = ground.TransformPoint(new Vector3(204f, 185f, -112f));
-        camera.transform.LookAt(ground.TransformPoint(new Vector3(46f, 0f, 76f)));
-        camera.nearClipPlane = 3f;
+        camera.transform.position = ground.TransformPoint(position);
+        camera.transform.LookAt(ground.TransformPoint(lookAt));
+        camera.nearClipPlane = position.y > 20f ? 2f : .1f;
         camera.farClipPlane = 1500f;
-        camera.fieldOfView = 49f;
-        var target = new RenderTexture(1600, 1200, 24);
+        camera.fieldOfView = fov;
+        camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+        var target = new RenderTexture(1600, 1000, 24);
         camera.targetTexture = target;
         // Initialize URP's camera resources before capturing the actual frame.
         camera.Render();
@@ -675,32 +1084,62 @@ public static class TrackTestAreaBuilder
             }
         }
 
-        public void Text(string text, float centerX, float bottomZ, float pixel)
+        public void Arc(Vector2 center, float radius, float width, float start, float end)
         {
-            float left = centerX - (text.Length * 6f - 1f) * pixel * 0.5f;
-            for (int i = 0; i < text.Length; i++)
+            float middle = (start + end) * .5f;
+            float sweep = Mathf.Abs(end - start) * .5f;
+            float inner = radius - width * .5f - PaintFringe;
+            float outer = radius + width * .5f + PaintFringe;
+            float support = sweep + Mathf.Min(.35f, PaintFringe / inner);
+            int count = Mathf.CeilToInt(support * 48f);
+            var shape = new Vector4(radius, width * .5f, 4f, sweep);
+            Vector2 right = new Vector2(Mathf.Cos(middle), Mathf.Sin(middle));
+            Vector2 forward = new Vector2(-right.y, right.x);
+            Vector2 Rotate(Vector2 p) => center + p.x * right + p.y * forward;
+            for (int i = 0; i < count; i++)
             {
-                int glyph = Alphabet.IndexOf(text[i]);
-                if (glyph < 0) continue;
-                string bits = Glyphs[glyph];
-                for (int row = 0; row < 7; row++)
-                    for (int col = 0; col < 5; col++)
-                        if (bits[row * 5 + col] == '1')
-                        {
-                            float x = left + (i * 6 + col) * pixel;
-                            float z = bottomZ + (6 - row) * pixel;
-                            if (!filtered) Rect(x, x + pixel, z, z + pixel, PaintY);
-                            else
-                            {
-                                // Adjacent bitmap cells share hard edges: do not introduce
-                                // semi-transparent seams inside the original block font.
-                                Vector4 solid = new Vector4(0f, 0f, 3f, 0f);
-                                Vector2 a = new Vector2(x, z), b = new Vector2(x, z + pixel);
-                                Vector2 c = new Vector2(x + pixel, z + pixel), d = new Vector2(x + pixel, z);
-                                AddTriangle(a, b, c, a, b, c, solid, PaintY);
-                                AddTriangle(a, c, d, a, c, d, solid, PaintY);
-                            }
-                        }
+                Vector2 d0 = CirclePoint(Vector2.zero, Mathf.Lerp(-support, support, (float)i / count), 1f);
+                Vector2 d1 = CirclePoint(Vector2.zero, Mathf.Lerp(-support, support, (i + 1f) / count), 1f);
+                Vector2 a = d0 * inner, b = d0 * outer, c = d1 * outer, d = d1 * inner;
+                AddTriangle(Rotate(a), Rotate(b), Rotate(c), a, b, c, shape, PaintY);
+                AddTriangle(Rotate(a), Rotate(c), Rotate(d), a, c, d, shape, PaintY);
+            }
+        }
+
+        public void Text(string text, float centerX, float bottomZ, float scaleHint, float maxWidth = float.PositiveInfinity)
+        {
+            // Fit to the previous road footprint, but center on real glyph bounds
+            // and keep the typeface's natural proportions and character spacing.
+            float pen = 0f, left = float.PositiveInfinity, right = float.NegativeInfinity;
+            foreach (char c in text)
+            {
+                var glyph = Glyphs[c];
+                if (glyph.glyphWidth > 0)
+                {
+                    left = Mathf.Min(left, pen + glyph.minX);
+                    right = Mathf.Max(right, pen + glyph.maxX);
+                }
+                pen += glyph.advance;
+            }
+            if (!filtered || right <= left) return;
+            float scale = Mathf.Min(7f * scaleHint / capHeight, Mathf.Min(maxWidth, (text.Length * 6f - 1f) * scaleHint) / (right - left));
+            float origin = centerX - (left + right) * .5f * scale;
+            pen = 0f;
+            Vector4 shape = new Vector4(0f, 0f, 3f, 0f);
+            foreach (char c in text)
+            {
+                var glyph = Glyphs[c];
+                if (glyph.glyphWidth > 0 && glyph.glyphHeight > 0)
+                {
+                    float x0 = origin + (pen + glyph.minX) * scale;
+                    float x1 = origin + (pen + glyph.maxX) * scale;
+                    float z0 = bottomZ + glyph.minY * scale, z1 = bottomZ + glyph.maxY * scale;
+                    Vector2 a = new Vector2(x0, z0), b = new Vector2(x0, z1);
+                    Vector2 c0 = new Vector2(x1, z1), d = new Vector2(x1, z0);
+                    AddTriangle(a, b, c0, glyph.uvBottomLeft, glyph.uvTopLeft, glyph.uvTopRight, shape, PaintY);
+                    AddTriangle(a, c0, d, glyph.uvBottomLeft, glyph.uvTopRight, glyph.uvBottomRight, shape, PaintY);
+                }
+                pen += glyph.advance;
             }
         }
 
@@ -717,30 +1156,5 @@ public static class TrackTestAreaBuilder
             return mesh;
         }
 
-        // Compact, dependency-free block lettering, baked into the paint mesh.
-        private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+.";
-        private static readonly string[] Glyphs =
-        {
-            "01110100011000111111100011000110001", "11110100011000111110100011000111110",
-            "01111100001000010000100001000001111", "11110100011000110001100011000111110",
-            "11111100001000011110100001000011111", "11111100001000011110100001000010000",
-            "01111100001000010111100011000101111", "10001100011000111111100011000110001",
-            "11111001000010000100001000010011111", "00111000100001000010000101001001100",
-            "10001100101010011000101001001010001", "10000100001000010000100001000011111",
-            "10001110111010110101100011000110001", "10001110011010110011100011000110001",
-            "01110100011000110001100011000101110", "11110100011000111110100001000010000",
-            "01110100011000110001101011001001101", "11110100011000111110101001001010001",
-            "01111100001000001110000010000111110", "11111001000010000100001000010000100",
-            "10001100011000110001100011000101110", "10001100011000110001100010101000100",
-            "10001100011000110101101011010101010", "10001100010101000100010101000110001",
-            "10001100010101000100001000010000100", "11111000010001000100010001000011111",
-            "01110100011001110101110011000101110", "00100011000010000100001000010001110",
-            "01110100010000100010001000100011111", "11110000010000101110000010000111110",
-            "00010001100101010010111110001000010", "11111100001000011110000010000111110",
-            "01110100001000011110100011000101110", "11111000010001000100010000100001000",
-            "01110100011000101110100011000101110", "01110100011000101111000010000101110",
-            "00001000010001000100010001000010000", "00000001000010011111001000010000000",
-            "00000000000000000000000000011000110"
-        };
     }
 }
