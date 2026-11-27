@@ -35,12 +35,15 @@ public sealed class MainMenuController : MonoBehaviour
     public float showcaseHeight = 0.8f;
     public float showcaseYaw = 16f;
     [Range(0f, 0.3f)] public float showcaseHorizontalOffset = 0.11f;
+    [SerializeField, Range(0f, 1f)] private float showcaseSway = 1f;
 
     [Header("Settings")]
     public Slider volume;
     public Toggle fullscreen;
     public Text volumeValue;
     private Quaternion originalCarRotation;
+    private Vector3 showcaseRestPosition;
+    private Quaternion showcaseRestRotation;
     private float previousAspect = -1f;
     private bool loading;
     private RacerReactionBubble riderReaction;
@@ -87,6 +90,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (menuCamera != null && !Mathf.Approximately(previousAspect, menuCamera.aspect))
             FrameShowcase();
         if (loading) return;
+        SwayShowcase();
         bool back = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
                     (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
         if (back && (garagePanel.activeSelf || settingsPanel.activeSelf))
@@ -119,12 +123,26 @@ public sealed class MainMenuController : MonoBehaviour
         if (menuCamera == null) return;
         float angle = showcaseYaw * Mathf.Deg2Rad;
         Vector3 outward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-        menuCamera.transform.rotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(-1.7f, 0f, 0f);
+        showcaseRestRotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(-1.7f, 0f, 0f);
         float distance = showcaseDistance * Mathf.Max(1f, (1672f / 941f) / menuCamera.aspect);
         float width = 2f * distance * Mathf.Tan(menuCamera.fieldOfView * 0.5f * Mathf.Deg2Rad) * menuCamera.aspect;
-        menuCamera.transform.position = showcaseCenter + outward * distance +
-            Vector3.up * showcaseHeight - menuCamera.transform.right * width * showcaseHorizontalOffset;
+        showcaseRestPosition = showcaseCenter + outward * distance +
+            Vector3.up * showcaseHeight - (showcaseRestRotation * Vector3.right) * (width * showcaseHorizontalOffset);
+        menuCamera.transform.SetPositionAndRotation(showcaseRestPosition, showcaseRestRotation);
         previousAspect = menuCamera.aspect;
+    }
+
+    private void SwayShowcase()
+    {
+        if (!menuCamera) return;
+        float phase = Time.unscaledTime * .58f;
+        float sideways = Mathf.Sin(phase);
+        float lift = Mathf.Sin(phase * .73f);
+        Vector3 offset = new Vector3(.047f * sideways, .018f * lift, 0f) * showcaseSway;
+        // Slightly counter-pan to keep the car framed; don't tilt the horizon.
+        Quaternion aim = Quaternion.Euler(.12f * lift * showcaseSway, -.24f * sideways * showcaseSway, 0f);
+        menuCamera.transform.SetPositionAndRotation(showcaseRestPosition + showcaseRestRotation * offset,
+            showcaseRestRotation * aim);
     }
 
     public void Play()

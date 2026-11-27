@@ -15,6 +15,8 @@ public static class MainMenuValidation
     private static bool finished;
     private static float previousVolume;
     private static double started;
+    private static Vector3 firstCameraPosition;
+    private static float cameraSampleTime;
 
     public static void Run()
     {
@@ -32,6 +34,7 @@ public static class MainMenuValidation
     {
         if (!SessionState.GetBool(RunningKey, false)) return;
         frame = 0;
+        cameraSampleTime = -1f;
         finished = false;
         started = EditorApplication.timeSinceStartup;
         EditorApplication.update += Tick;
@@ -64,6 +67,20 @@ public static class MainMenuValidation
         {
             MainMenuController menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
             Require(menu != null, "Menu controller exists");
+            if (cameraSampleTime < 0f)
+            {
+                firstCameraPosition = menu.menuCamera.transform.position;
+                cameraSampleTime = Time.unscaledTime;
+                return;
+            }
+            if (Time.unscaledTime - cameraSampleTime < .4f) return;
+            var swayingPosition = menu.menuCamera.transform.position;
+            var swayingRotation = menu.menuCamera.transform.rotation;
+            menu.FrameShowcase();
+            Require(Vector3.Distance(firstCameraPosition, swayingPosition) > .0005f, "Showcase camera gently moves over time");
+            Require(Vector3.Distance(swayingPosition, menu.menuCamera.transform.position) < .06f &&
+                Quaternion.Angle(swayingRotation, menu.menuCamera.transform.rotation) < .3f,
+                "Sway remains close to the authored framing");
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf && !menu.settingsPanel.activeSelf,
                 "Only the navigation is visible at startup");
             Require(EventSystem.current != null, "Event system exists");
@@ -122,7 +139,7 @@ public static class MainMenuValidation
             }
             menu.menuCamera.ResetAspect();
             menu.FrameShowcase();
-            Finish(true, "PASS: front showcase view on both cars, no chase camera, startup, garage browse/cancel, settings, build destination, 4:3/16:9/21:9 framing.");
+            Finish(true, "PASS: gentle showcase sway, front view on both cars, no chase camera, startup, garage browse/cancel, settings, build destination, 4:3/16:9/21:9 framing.");
         }
         catch (Exception error) { Finish(false, error.ToString()); }
     }

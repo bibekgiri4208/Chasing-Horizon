@@ -8,12 +8,14 @@ public sealed class ExhaustAfterfire : MonoBehaviour
     [SerializeField] private Material glow;
 
     private ArcadeCarController car;
+    private CarEngineAudio engineAudio;
     private ParticleSystem sparks;
     private FlamePacket[] flames;
     private Mesh flameMesh;
     private MaterialPropertyBlock flameProperties;
     private Light spill;
     private const int SparkLimit = 48;
+    private const float DetonationFeedInterval = .075f;
     private static readonly int FlameMode = Shader.PropertyToID("_FlameMode");
     private static readonly int FlameShape = Shader.PropertyToID("_FlameShape");
     private static readonly int BurstAge = Shader.PropertyToID("_BurstAge");
@@ -21,8 +23,11 @@ public sealed class ExhaustAfterfire : MonoBehaviour
     private readonly ParticleSystem.Particle[] live = new ParticleSystem.Particle[SparkLimit];
     private readonly System.Random random = new System.Random();
     private float delay;
+    private float flameFeedDelay;
     private int revision;
+    private int detonationSequence;
     private bool wasHandbraking;
+    private bool feedingDetonation;
     private int nextPacket;
 
     private sealed class FlamePacket
@@ -37,7 +42,11 @@ public sealed class ExhaustAfterfire : MonoBehaviour
     {
         // A display-only prefab instance must never gain a driver through a visual effect.
         if (!TryGetComponent(out car)) enabled = false;
-        else revision = car.ResetRevision;
+        else
+        {
+            revision = car.ResetRevision;
+            TryGetComponent(out engineAudio);
+        }
     }
 
     private void LateUpdate()
@@ -53,44 +62,78 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         bool handbraking = car.IsHandbraking;
         bool pressed = handbraking && !wasHandbraking;
         wasHandbraking = handbraking;
-        if (handbraking && glow && outlets != null && outlets.Length > 0)
+        if (!glow || outlets == null || outlets.Length == 0) return;
+
+        float remaining = engineAudio ? engineAudio.HandbrakeDetonationRemaining : 0f;
+        float opacity = 1f;
+        if (remaining > 0f)
         {
-            delay -= dt;
-            if (pressed || (car.DriveInput > .08f && delay <= 0f))
+            if (flames == null) CreateEffects();
+            feedingDetonation = true;
+            float rev = Mathf.InverseLerp(1800f, 6200f, car.EngineRpm);
+            flameFeedDelay -= Time.unscaledDeltaTime;
+            if (engineAudio.HandbrakeDetonationSequence != detonationSequence)
             {
-                if (flames == null) CreateEffects();
-                float rev = Mathf.InverseLerp(1800f, 6200f, car.EngineRpm);
+                detonationSequence = engineAudio.HandbrakeDetonationSequence;
                 for (int i = 0; i < outlets.Length; i++) Burst(i, rev);
-                delay = Range(.21f, .34f) * Mathf.Lerp(1f, .66f, rev);
+                flameFeedDelay = DetonationFeedInterval;
             }
+            else if (flameFeedDelay <= 0f && remaining > .02f)
+            {
+                for (int i = 0; i < outlets.Length; i++) Burst(i, rev, sustain: true);
+                flameFeedDelay = DetonationFeedInterval;
+            }
+            opacity = Mathf.SmoothStep(0f, 1f, remaining / .075f);
+            delay = .21f; // Leave a gap before ordinary held-throttle rev bursts resume.
         }
-        else delay = 0f;
-        if (flames != null) UpdateFlames(dt);
+        else
+        {
+            if (feedingDetonation)
+            {
+                feedingDetonation = false;
+                ClearFlames();
+            }
+            if (handbraking)
+            {
+                delay -= dt;
+                if (pressed || (car.DriveInput > .08f && delay <= 0f))
+                {
+                    if (flames == null) CreateEffects();
+                    float rev = Mathf.InverseLerp(1800f, 6200f, car.EngineRpm);
+                    for (int i = 0; i < outlets.Length; i++) Burst(i, rev);
+                    delay = Range(.21f, .34f) * Mathf.Lerp(1f, .66f, rev);
+                }
+            }
+            else delay = 0f;
+        }
+        if (flames != null) UpdateFlames(remaining > 0f ? Time.unscaledDeltaTime : dt, opacity);
         if (spill) LightEmbers();
     }
 
     private float Range(float lo, float hi) => Mathf.Lerp(lo, hi, (float)random.NextDouble());
 
-    private void Burst(int index, float rev)
+    private void Burst(int index, float rev, bool sustain = false)
     {
         Vector3 outlet = outlets[index] - Vector3.forward * .018f;
         Vector3 mouth = transform.TransformPoint(outlet);
         Vector3 carry = car.Body.GetPointVelocity(mouth);
         Vector3 jet = -transform.forward;
         Vector3 up = transform.up;
-        SpawnFlame(outlet, mouth, carry, jet, up, 0f, .056f, .145f, 1.25f, true);
-        // A violet flicker lights at the pipe before the hot tongues roll outward.
+        // Only the ignition has the violet pilot and sparks. Feed fresh hot
+        // tongues during the clip so the plume keeps moving and curling.
+        if (!sustain) SpawnFlame(outlet, mouth, carry, jet, up, 0f, .056f, .145f, 1.25f, true);
         float strength = Mathf.Lerp(1f, 1.17f, rev);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < (sustain ? 2 : 4); i++)
         {
             float fan = i == 0 ? Range(-.35f, .35f) : (i % 2 == 0 ? 1f : -1f) * Range(.8f, 1.75f);
             Vector3 push = jet * (Range(3.3f, 4.6f) - i * .40f) + transform.right * fan
                 + up * Range(-.15f, 1.45f);
-            float stagger = .026f + i * .018f;
+            float stagger = (sustain ? 0f : .026f) + i * .018f;
             // Start each delayed tongue near the moving mouth, then advect it in world space.
             SpawnFlame(outlet, mouth + carry * stagger + jet * .045f, carry, push * strength, up,
                 stagger, Range(.125f, .158f), Range(.23f, .31f) * strength, Range(1.2f, 1.56f), false);
         }
+        if (sustain) return;
         for (int i = 0; i < 6; i++)
             sparks.Emit(new ParticleSystem.EmitParams {
                 position = mouth + jet * Range(.045f, .09f),
@@ -119,7 +162,7 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         flame.flash = flash;
     }
 
-    private void UpdateFlames(float dt)
+    private void UpdateFlames(float dt, float burstOpacity)
     {
         foreach (var flame in flames)
         {
@@ -145,7 +188,7 @@ public sealed class ExhaustAfterfire : MonoBehaviour
             float opacity = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(flame.flash ? .20f : .44f, 1f, age));
             float width = flame.size * Mathf.Lerp(.74f, flame.flash ? 1.04f : 1.53f, expansion);
             flameProperties.SetVector(FlameShape, new Vector4(width * Mathf.Lerp(flame.elongation, 1.17f, age),
-                width, opacity, flame.seed));
+                width, opacity * burstOpacity, flame.seed));
             flameProperties.SetFloat(BurstAge, age);
             Vector3 axis = flame.flash ? -transform.forward : flame.jet.normalized;
             flameProperties.SetVector(BurstAxis, new Vector4(axis.x, axis.y, axis.z, flame.flash ? 1f : 0f));
@@ -249,16 +292,23 @@ public sealed class ExhaustAfterfire : MonoBehaviour
     private void Clear()
     {
         delay = 0f;
+        flameFeedDelay = 0f;
         wasHandbraking = false;
+        feedingDetonation = false;
         nextPacket = 0;
+        ClearFlames();
+        if (sparks) sparks.Clear();
+        if (spill) spill.enabled = false;
+    }
+
+    private void ClearFlames()
+    {
         if (flames != null)
             foreach (var flame in flames)
             {
                 flame.age = flame.lifetime = 0f;
                 flame.renderer.enabled = false;
             }
-        if (sparks) sparks.Clear();
-        if (spill) spill.enabled = false;
     }
 
     private void OnDisable() => Clear();

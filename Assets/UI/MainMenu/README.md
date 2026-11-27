@@ -22,6 +22,10 @@ Condensed Bold Italic font (see `Fonts/OFL.txt`).
 The scene's car is a visual-only prefab instance. The playable car prefab and Track
 scene are not modified by the menu builder.
 
+The main-menu camera's **Menu Drifting Leaves** component uses `Assets/Images/leaf.png`.
+Adjust **Leaf Count** on that camera to change how busy the breeze looks.
+On **Main Menu Controller**, set **Showcase Sway** to zero for a static camera.
+
 ## Authoring
 
 Use **Tools → Chasing Horizon → Build Main Menu** to rebuild the generated UI,

@@ -7375,6 +7375,7 @@ GameObject:
   - component: {fileID: 1037119435}
   - component: {fileID: 1037119434}
   - component: {fileID: 1037119437}
+  - component: {fileID: 1037119438}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -7382,6 +7383,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1037119438
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1037119433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11e8b9b30c8d4f99a250b0dffccb8c11, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MenuDriftingLeaves
+  leafMaterial: {fileID: 2100000, guid: ac2d080547a143ada60b18926e7e1af4, type: 2}
+  leafCount: 36
 --- !u!81 &1037119434
 AudioListener:
   m_ObjectHideFlags: 0

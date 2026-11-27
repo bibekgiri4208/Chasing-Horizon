@@ -87,6 +87,8 @@ public sealed class CarEngineAudio : MonoBehaviour
     private AudioSource tailpipeSource;
     private AudioSource handbrakeDetonationSource;
     private bool handbrakeDetonationPlayed;
+    internal float HandbrakeDetonationRemaining { get; private set; }
+    internal int HandbrakeDetonationSequence { get; private set; }
     private readonly AudioLowPassFilter[] exhaustFilters = new AudioLowPassFilter[3];
     private float exhaustOpening, poweredSlide, shiftCut;
     private bool releaseArmed;
@@ -265,6 +267,7 @@ public sealed class CarEngineAudio : MonoBehaviour
         chatterSource.Stop();
         if (handbrakeDetonationSource != null) handbrakeDetonationSource.Stop();
         handbrakeDetonationPlayed = false;
+        HandbrakeDetonationRemaining = 0f;
     }
 
     private void Update()
@@ -405,6 +408,8 @@ public sealed class CarEngineAudio : MonoBehaviour
     private void UpdateHandbrakeDetonation()
     {
         if (handbrakeDetonationSource == null) return;
+        // One-shots run in real time, but Track pauses their AudioSources.
+        HandbrakeDetonationRemaining = Mathf.Max(0f, HandbrakeDetonationRemaining - Time.unscaledDeltaTime);
         if (!car.IsHandbraking)
         {
             handbrakeDetonationPlayed = false;
@@ -418,6 +423,8 @@ public sealed class CarEngineAudio : MonoBehaviour
         handbrakeDetonationPlayed = true;
         handbrakeDetonationSource.volume = masterVolume * handbrakeDetonationVolume;
         handbrakeDetonationSource.PlayOneShot(handbrakeDetonationSource.clip);
+        HandbrakeDetonationRemaining = handbrakeDetonationSource.clip.length / handbrakeDetonationSource.pitch;
+        HandbrakeDetonationSequence++;
     }
 
     private static float Follow(float current, float target, float rate, float dt)
@@ -438,6 +445,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     {
         foreach (AudioSource source in sources)
             source.Stop();
+        HandbrakeDetonationRemaining = 0f;
         started = paused = false;
     }
 
