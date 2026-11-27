@@ -69,7 +69,13 @@ public static class MainMenuValidation
             Require(EventSystem.current != null, "Event system exists");
             Require(!menu.displayCar.TryGetComponent(out Rigidbody previewBody) || previewBody.isKinematic,
                 "Showcase has no driving physics");
+            Require(menu.redShowcase.GetComponent<ArcadeCarController>() == null &&
+                menu.redShowcase.GetComponent<FrontTireSparks>() == null &&
+                menu.tofuShowcase.GetComponent<ArcadeCarController>() == null &&
+                menu.tofuShowcase.GetComponent<FrontTireSparks>() == null,
+                "Neither showcase inherits the driving controller or tire sparks");
             Require(menu.menuCamera.GetComponent<RacingChaseCamera>() == null, "No chase camera is spawned");
+            RequireFrontShowcaseView(menu);
             foreach (MenuCardGraphic card in menu.GetComponentsInChildren<MenuCardGraphic>())
                 Require(card.GetComponent<CanvasRenderer>() != null, "Card has a CanvasRenderer");
             MainMenuBuilder.CapturePreview();
@@ -87,6 +93,7 @@ public static class MainMenuValidation
             var otherCard = equipped == GarageCar.RedCoupe ? menu.garageTofuCar : menu.garageRedCar;
             otherCard.onClick.Invoke();
             Require(menu.displayCar != equippedCar && GarageChoice.Selected == equipped, "Browsing previews without equipping");
+            RequireFrontShowcaseView(menu);
             menu.garageBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf, "Garage Back returns");
             Require(menu.displayCar == equippedCar, "Back restores the equipped showcase car");
@@ -95,7 +102,12 @@ public static class MainMenuValidation
             Require(menu.settingsPanel.activeSelf && !menu.navigation.activeSelf, "Settings opens");
             previousVolume = menu.volume.value;
             menu.volume.value = 0.37f;
-            Require(Mathf.Abs(AudioListener.volume - 0.37f) < 0.001f, "Master-volume slider controls audio");
+            Require(Mathf.Abs(PlayerPrefs.GetFloat("Menu.MasterVolume") - 0.37f) < 0.001f,
+                "Master-volume slider updates the saved setting");
+            // The muted batch editor can test the setting, but has no live audio output.
+            if (!Array.Exists(Environment.GetCommandLineArgs(),
+                arg => string.Equals(arg, "-noaudio", StringComparison.OrdinalIgnoreCase)))
+                Require(Mathf.Abs(AudioListener.volume - 0.37f) < 0.001f, "Master-volume slider controls audio");
             Require(menu.volumeValue.text == "37%", "Volume value updates");
             menu.volume.value = previousVolume;
             menu.settingsBack.onClick.Invoke();
@@ -106,12 +118,20 @@ public static class MainMenuValidation
                 menu.FrameShowcase();
                 Vector3 point = menu.menuCamera.WorldToViewportPoint(menu.showcaseCenter);
                 Require(point.x > 0.59f && point.x < 0.64f, "Car remains to the right at aspect " + aspect);
+                RequireFrontShowcaseView(menu);
             }
             menu.menuCamera.ResetAspect();
             menu.FrameShowcase();
-            Finish(true, "PASS: startup, button actions, garage browse/cancel, settings/audio, input, build destination, 4:3/16:9/21:9 framing.");
+            Finish(true, "PASS: front showcase view on both cars, no chase camera, startup, garage browse/cancel, settings, build destination, 4:3/16:9/21:9 framing.");
         }
         catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    private static void RequireFrontShowcaseView(MainMenuController menu)
+    {
+        Vector3 towardCamera = menu.menuCamera.transform.position - menu.displayCar.position;
+        Require(Vector3.Dot(menu.displayCar.forward, towardCamera.normalized) > .7f,
+            "Camera must show the front of " + menu.displayCar.name);
     }
 
     private static void Require(bool value, string message)

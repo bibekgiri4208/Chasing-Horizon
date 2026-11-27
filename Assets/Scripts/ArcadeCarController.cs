@@ -230,6 +230,17 @@ public sealed class ArcadeCarController : MonoBehaviour
         return true;
     }
 
+    public bool TryGetWheelVisualContact(int index, out Vector3 point, out float radius, out Vector3 forward)
+    {
+        forward = Vector3.zero;
+        if (!TryGetWheelVisualContact(index, out point, out radius)) return false;
+        Wheel wheel = wheels[index];
+        // The rendered axle follows steering and camber, but rolling around it doesn't change it.
+        Vector3 axle = wheel.visual.rotation * wheel.localSpinAxis;
+        forward = Vector3.Cross(axle, wheel.hit.normal).normalized;
+        return forward != Vector3.zero;
+    }
+
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
@@ -653,12 +664,12 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void UpdateWheelSpin(float dt)
     {
-        float visualSteering = GetVisualSteering();
+        float rollingSteering = GetRollingSteering();
         float scrub = 0f;
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
-            float angle = i < 2 ? GetAckermannAngle(visualSteering, i == 0) : 0f;
+            float angle = i < 2 ? GetAckermannAngle(rollingSteering, i == 0) : 0f;
             Vector3 forward = transform.rotation * Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
             if (wheel.grounded)
             {
@@ -722,13 +733,31 @@ public sealed class ArcadeCarController : MonoBehaviour
         });
     }
 
-    private float GetVisualSteering()
+    private float GetSpeedAdjustedSteeringLock() =>
+        Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, Mathf.Clamp01(SpeedKmh / topSpeed));
+
+    private float GetRollingSteering()
     {
-        float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, Mathf.Clamp01(SpeedKmh / topSpeed));
+        float lockAngle = GetSpeedAdjustedSteeringLock();
         float inputAngle = currentSteering * lockAngle;
         if (!arcadeDrift) return inputAngle;
-        float countersteer = Mathf.Clamp(SlipAngle * 0.75f + inputAngle * 0.25f, -lockAngle, lockAngle);
+        float countersteer = Mathf.Clamp(SlipAngle * 0.85f + inputAngle * 0.25f, -lockAngle, lockAngle);
         return Mathf.Lerp(inputAngle, countersteer, driftBlend);
+    }
+
+    private float GetRenderedFrontAngle(bool left)
+    {
+        float lockAngle = GetSpeedAdjustedSteeringLock();
+        float gripAngle = GetAckermannAngle(currentSteering * lockAngle, left);
+        if (!arcadeDrift || driftBlend <= 0f) return gripAngle;
+
+        // In a slide, both front tires mostly follow the direction of travel,
+        // not the steering input the drift assist uses to request a path.
+        // Reduce the inner/outer angle split only on the rendered wheels.
+        float driftLock = Mathf.Lerp(lockAngle, steeringAngle, driftBlend);
+        float countersteer = Mathf.Clamp(SlipAngle * 1.1f, -driftLock, driftLock);
+        float driftAngle = Mathf.Lerp(countersteer, GetAckermannAngle(countersteer, left), 0.25f);
+        return Mathf.Lerp(gripAngle, driftAngle, driftBlend);
     }
 
     private float GetAckermannAngle(float angle, bool left)
@@ -753,13 +782,12 @@ public sealed class ArcadeCarController : MonoBehaviour
     private void LateUpdate()
     {
         UpdateBodyMotion(Time.deltaTime);
-        float visualSteering = GetVisualSteering();
         float renderFraction = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
             Vector3 position = transform.TransformPoint(wheel.localMount) - transform.up * wheel.suspensionLength;
-            float angle = i < 2 ? GetAckermannAngle(visualSteering, i == 0) : 0f;
+            float angle = i < 2 ? GetRenderedFrontAngle(i == 0) : 0f;
             // Steer the complete authored wheel pose, then roll around its own
             // axle. Spinning around car-root X before the model rotation would
             // rotate camber through the rolling cycle and make tilted wheels wobble.

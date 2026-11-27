@@ -250,9 +250,12 @@ public sealed class TireSmoke : MonoBehaviour
                 bool continuous = emitter.hasPoint && dt < 0.1f && (origin - emitter.previousPoint).sqrMagnitude < 9f;
                 Vector3 from = continuous ? emitter.previousPoint : origin;
                 float births = particlesPerSecondPerTire * intensity * Mathf.Min(dt, 0.05f);
+                // Keep the drift cloud lower and thinner without changing contact puffs or burnouts.
+                bool lowPlume = sliding && !car.IsBurningOut;
+                float plumeBirths = lowPlume ? births * .85f : births;
                 Vector3 wake = -forward * burnout;
-                EmitAlongPatch(plume, ref emitter.remainder, births, continuous, from, origin, contact, right, wake, false, dt);
-                EmitAlongPatch(freshSmoke, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, wake, true, dt);
+                EmitAlongPatch(plume, ref emitter.remainder, plumeBirths, continuous, from, origin, contact, right, wake, false, lowPlume, dt);
+                EmitAlongPatch(freshSmoke, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, wake, true, false, dt);
             }
             else
                 emitter.remainder = emitter.sourceRemainder = 0f;
@@ -262,7 +265,8 @@ public sealed class TireSmoke : MonoBehaviour
     }
 
     private static void EmitAlongPatch(ParticleSystem particles, ref float carry, float births, bool continuous,
-        Vector3 from, Vector3 origin, ArcadeCarController.WheelContact contact, Vector3 right, Vector3 wake, bool fresh, float dt)
+        Vector3 from, Vector3 origin, ArcadeCarController.WheelContact contact, Vector3 right, Vector3 wake,
+        bool fresh, bool lowPlume, float dt)
     {
         // Preserve sub-frame emission phase. Putting a single birth at the end of
         // whichever frame crossed the threshold makes the trail bunch and skip.
@@ -278,9 +282,10 @@ public sealed class TireSmoke : MonoBehaviour
             if (continuous) point += carryVelocity * ((1f - fraction) * dt);
             particles.Emit(new ParticleSystem.EmitParams
             {
-                position = point + contact.normal * (fresh ? .045f : .09f)
+                position = point + contact.normal * (fresh ? .045f : lowPlume ? .055f : .09f)
                     + right * Random.Range(-0.22f, 0.22f) * contact.width,
-                velocity = carryVelocity + contact.normal * (fresh ? Random.Range(0.12f, 0.20f) : Random.Range(0.42f, 0.62f))
+                velocity = carryVelocity + contact.normal * (fresh ? Random.Range(.12f, .20f)
+                    : lowPlume ? Random.Range(.16f, .29f) : Random.Range(.42f, .62f))
             }, 1);
         }
     }

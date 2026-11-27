@@ -31,7 +31,9 @@ Ordinary steering stays in grip mode. To start an assisted drift, build speed
 above **16 km/h**, accelerate into a turn and tap **Space / B / Circle**. Release
 the handbrake and keep accelerating and steering to hold the slide. Steer the
 other way to link turns, or straighten up to recover grip. Both cars use a 32°
-maximum drift angle and a 32 km/h tight-drift speed target.
+maximum drift angle and a 32 km/h tight-drift speed target. During a slide, the
+front wheel meshes aim along the slide with less inner/outer angle difference.
+This visual adjustment does not change the assisted drift path or grip.
 
 **V** switches between the normal automatic chase view and a free-look orbit
 camera. Free look stays attached to the moving car, so driving controls continue
@@ -91,6 +93,7 @@ Both Garage prefabs under `Assets/Prefab/Cars` use the following tune.
 | Braking Deceleration | 11 | m/s²; S brakes before reversing. |
 | Coasting Deceleration | 1.6 | m/s² lost while off the throttle. |
 | Throttle / Steering Response | 5 / 5 | Input response per second, not engine or wheel torque. |
+| Steering Lock / High Speed Steering Lock | 42° / 22° | Low-speed reference angle tightens the turn; each front wheel still uses Ackermann geometry. |
 | Turn Rate / High Speed Turn Rate | 87 / 62 | Maximum turning degrees per second; raise for tighter arcade turns. |
 | Turn Response | 8 | How quickly yaw follows steering; does not damp pitch/roll. |
 | Lateral Grip / Drift Grip | 12 / 2 | Sideways velocity response per second, normal / handbrake. |
@@ -165,8 +168,16 @@ destroying the car or unloading the scene releases its generated mesh.
 
 Adjust detection thresholds, width, lifetime and segment budget on **Tire Skid
 Marks** in the car prefab; edit tint/opacity in `Assets/Effects/Tire Marks.mat`.
-Restart Play after changing buffer/lifetime settings. This effect adds rubber
-marks only, not tyre smoke.
+Restart Play after changing buffer/lifetime settings.
+
+## Front tyre friction sparks
+
+During an assisted drift on pavement, a white friction streak runs along the
+road behind the center of each loaded front tyre. The trail grows with speed,
+bends into the slide, and narrows to a point. Broad, cel-shaded triangular
+crests shrink as they travel backward along the grounded streak. The effect
+retracts when grip returns, clears on loss of contact or reset, and leaves no
+marks.
 
 ## Toon drift smoke
 
@@ -176,6 +187,7 @@ cel-shading bands that follow their surfaces. The drift plume does not use a
 PNG or face the camera. Old puffs shrink into wisps before disappearing. The
 renderer inks the combined cloud silhouette, not the edges between overlapping
 puffs. Depth fading softens contact with the road.
+The rolling drift plume stays closer to the road than burnout smoke.
 The rear tires share each smoke layer so the trails don't swap draw order as the
 camera moves. Tune density and lifetime on the prefab's **Tire Smoke** component.
 
@@ -215,7 +227,8 @@ or extra AudioSources are needed; the component creates and manages its emitters
 | `rs/rm/rt-lancer.wav` | Rear exhaust bank used by both Garage cars. |
 | `Drift tailpipe 3000.wav` | Original four-cylinder tailpipe pulse tuned at 3000 RPM. Adds low-end weight under throttle and during powered slides. |
 | `Rear tire scrub.wav`, `Rear tire squeal.wav` | Original asphalt tire loops for both cars. Rear slip brings in the rough tread sound first, then a brighter sustained squeal; both fade as grip returns. **Tire Scrub Volume** sets their combined level. |
-| `detidle.wav`, `det1.wav`–`det4.wav` | Retained in the source pack but deliberately not played. They are not verified continuous idle/engine sounds. |
+| `det3.wav` | Plays in full once per handbrake press during a moving drift on either car. Holding does not repeat it, releasing does not cut it off, and pressing at a stop does not trigger it. |
+| `detidle.wav`, `det1.wav`, `det2.wav`, `det4.wav` | Unused source recordings, not engine or idle loops. |
 | `chatter.wav` | One-shot turbo release only after lifting off while moving with boost. Never an idle loop or fake shift effect. |
 | `whine.wav` | Speed-dependent transmission whine, stronger in reverse. |
 

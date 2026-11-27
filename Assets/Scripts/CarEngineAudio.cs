@@ -40,6 +40,9 @@ public sealed class CarEngineAudio : MonoBehaviour
     [SerializeField] private AudioClip tailpipeLoop;
     [SerializeField, Min(500f)] private float tailpipeSampleRpm = 3000f;
     [SerializeField, Range(0f, 1f)] private float tailpipeVolume = .38f;
+    [Tooltip("One full exhaust pop per handbrake press in a moving drift.")]
+    [SerializeField] private AudioClip handbrakeDetonation;
+    [SerializeField, Range(0f, 1f)] private float handbrakeDetonationVolume = .56f;
 
     [Header("Mix")]
     [SerializeField, Range(0f, 1f)] private float masterVolume = 0.85f;
@@ -82,6 +85,8 @@ public sealed class CarEngineAudio : MonoBehaviour
     private AudioSource scrubSource;
     private AudioSource squealSource;
     private AudioSource tailpipeSource;
+    private AudioSource handbrakeDetonationSource;
+    private bool handbrakeDetonationPlayed;
     private readonly AudioLowPassFilter[] exhaustFilters = new AudioLowPassFilter[3];
     private float exhaustOpening, poweredSlide, shiftCut;
     private bool releaseArmed;
@@ -127,6 +132,8 @@ public sealed class CarEngineAudio : MonoBehaviour
             // This loop is authored with an integral number of firing cycles.
             // Crossfading away samples would detune it against the engine bank.
             tailpipeSource = CreateSource("Tailpipe pulse", tailpipeLoop, true, false);
+        if (handbrakeDetonation != null)
+            handbrakeDetonationSource = CreateSource("Drift handbrake detonation", handbrakeDetonation, false);
         idleSource = CreateSource("Race idle", idleLoop, true);
         idleFilter = idleSource.gameObject.AddComponent<AudioHighPassFilter>();
         idleFilter.cutoffFrequency = idleHighPassHz;
@@ -185,6 +192,8 @@ public sealed class CarEngineAudio : MonoBehaviour
         if (scrubSource != null) scrubSource.transform.localPosition = new Vector3(0f, .1f, -.75f);
         if (squealSource != null) squealSource.transform.localPosition = new Vector3(0f, .1f, -.75f);
         if (tailpipeSource != null) tailpipeSource.transform.localPosition = new Vector3(.35f, .15f, -1.1f);
+        if (handbrakeDetonationSource != null)
+            handbrakeDetonationSource.transform.localPosition = new Vector3(.35f, .15f, -1.1f);
         appliedPlayerMix = playerCarMix;
         appliedDirectMix = playerDirectMix;
         appliedWorldBlend = spatialBlend;
@@ -254,6 +263,8 @@ public sealed class CarEngineAudio : MonoBehaviour
         foreach (AudioSource source in sources)
             source.volume = 0f;
         chatterSource.Stop();
+        if (handbrakeDetonationSource != null) handbrakeDetonationSource.Stop();
+        handbrakeDetonationPlayed = false;
     }
 
     private void Update()
@@ -285,6 +296,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     {
         if (car.ResetRevision != resetRevision)
             ResetSoundState();
+        UpdateHandbrakeDetonation();
         float load = car.EngineLoad;
         float demand = car.IsBraking && !car.IsBurningOut ? 0f : Mathf.Abs(car.DriveInput);
         float speed = Mathf.Abs(car.ForwardSpeedKmh);
@@ -388,6 +400,24 @@ public sealed class CarEngineAudio : MonoBehaviour
             SetVoice(scrubSource, tireScrubVolume * slip * (1f - .45f * bite), .86f + .18f * speedFraction, dt);
         if (squealSource != null)
             SetVoice(squealSource, tireScrubVolume * slip * bite, .84f + .19f * slip + .10f * speedFraction, dt);
+    }
+
+    private void UpdateHandbrakeDetonation()
+    {
+        if (handbrakeDetonationSource == null) return;
+        if (!car.IsHandbraking)
+        {
+            handbrakeDetonationPlayed = false;
+            return;
+        }
+        if (handbrakeDetonationPlayed || !car.IsArcadeDrifting || car.SpeedKmh < 5f || car.GroundedFraction < .5f)
+            return;
+
+        // Rearm on release without interrupting the clip. A new press can
+        // play another one-shot without restarting the previous one.
+        handbrakeDetonationPlayed = true;
+        handbrakeDetonationSource.volume = masterVolume * handbrakeDetonationVolume;
+        handbrakeDetonationSource.PlayOneShot(handbrakeDetonationSource.clip);
     }
 
     private static float Follow(float current, float target, float rate, float dt)

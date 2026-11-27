@@ -16141,6 +16141,7 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents:
+    - {fileID: 7800000000000000009, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
     - {fileID: 7800000000000000008, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
     - {fileID: 7800000000000000007, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
     - {fileID: 7800000000000000006, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
