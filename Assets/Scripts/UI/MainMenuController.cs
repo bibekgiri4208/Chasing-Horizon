@@ -23,11 +23,13 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform redShowcase;
     public Transform tofuShowcase;
     public Transform bmwShowcase;
+    public Transform roadsterShowcase;
     public Text garageName;
     public Text garageInfo;
     public Button garageRedCar;
     public Button garageTofuCar;
     public Button garageBmwCar;
+    public Button garageRoadsterCar;
     public Button garageUse;
     public Transform showcaseRider;
     private GarageCar preview;
@@ -192,21 +194,25 @@ public sealed class MainMenuController : MonoBehaviour
         EndSettle();
         if (!redShowcase || !tofuShowcase) return;
         if (car == GarageCar.BmwM3 && !bmwShowcase) car = GarageCar.RedCoupe;
+        if (car == GarageCar.Roadster && !roadsterShowcase) car = GarageCar.RedCoupe;
         preview = car;
         displayCar = car switch
         {
             GarageCar.Tofu86 => tofuShowcase,
             GarageCar.BmwM3 => bmwShowcase,
+            GarageCar.Roadster => roadsterShowcase,
             _ => redShowcase
         };
         redShowcase.gameObject.SetActive(displayCar == redShowcase);
         tofuShowcase.gameObject.SetActive(displayCar == tofuShowcase);
         if (bmwShowcase) bmwShowcase.gameObject.SetActive(displayCar == bmwShowcase);
+        if (roadsterShowcase) roadsterShowcase.gameObject.SetActive(displayCar == roadsterShowcase);
         displayCar.rotation = originalCarRotation;
         garageName.text = car switch
         {
             GarageCar.Tofu86 => "TOFU86",
             GarageCar.BmwM3 => "BMW M3",
+            GarageCar.Roadster => "ROADSTER",
             _ => "RED COUPE"
         };
         garageInfo.text = $"{(int)car + 1:00} / {GarageCount:00}     /     RWD     /     " +
@@ -214,6 +220,7 @@ public sealed class MainMenuController : MonoBehaviour
         StyleGarageCard(garageRedCar, car == GarageCar.RedCoupe);
         StyleGarageCard(garageTofuCar, car == GarageCar.Tofu86);
         StyleGarageCard(garageBmwCar, car == GarageCar.BmwM3);
+        StyleGarageCard(garageRoadsterCar, car == GarageCar.Roadster);
     }
 
     private static void StyleGarageCard(Button button, bool selected)
@@ -227,7 +234,8 @@ public sealed class MainMenuController : MonoBehaviour
     public void PreviewRedCoupe() => PreviewGarageCar(GarageCar.RedCoupe);
     public void PreviewTofu86() => PreviewGarageCar(GarageCar.Tofu86);
     public void PreviewBmwM3() => PreviewGarageCar(GarageCar.BmwM3);
-    private int GarageCount => bmwShowcase ? 3 : 2;
+    public void PreviewRoadster() => PreviewGarageCar(GarageCar.Roadster);
+    private int GarageCount => roadsterShowcase ? 4 : bmwShowcase ? 3 : 2;
     public void CycleCar() => CycleCar(1);
     private void CycleCar(int direction) =>
         PreviewGarageCar((GarageCar)(((int)preview + direction + GarageCount) % GarageCount));

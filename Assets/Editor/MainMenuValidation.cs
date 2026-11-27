@@ -91,7 +91,9 @@ public static class MainMenuValidation
                 menu.tofuShowcase.GetComponent<ArcadeCarController>() == null &&
                 menu.tofuShowcase.GetComponent<FrontTireSparks>() == null &&
                 menu.bmwShowcase && menu.bmwShowcase.GetComponent<ArcadeCarController>() == null &&
-                menu.bmwShowcase.GetComponent<FrontTireSparks>() == null,
+                menu.bmwShowcase.GetComponent<FrontTireSparks>() == null &&
+                menu.roadsterShowcase && menu.roadsterShowcase.GetComponent<ArcadeCarController>() == null &&
+                menu.roadsterShowcase.GetComponent<FrontTireSparks>() == null,
                 "Showcase cars do not inherit driving controllers or tire sparks");
             Require(menu.menuCamera.GetComponent<RacingChaseCamera>() == null, "No chase camera is spawned");
             RequireFrontShowcaseView(menu);
@@ -114,11 +116,15 @@ public static class MainMenuValidation
             Require(menu.displayCar != equippedCar && GarageChoice.Selected == equipped, "Browsing previews without equipping");
             RequireFrontShowcaseView(menu);
             menu.garageBmwCar.onClick.Invoke();
-            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 03"),
+            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 04"),
                 "BMW card previews the third car");
             RequireFrontShowcaseView(menu);
             menu.CycleCar();
-            Require(menu.displayCar == menu.redShowcase, "Garage cycles from BMW back to Red Coupe");
+            Require(menu.displayCar == menu.roadsterShowcase && menu.garageInfo.text.StartsWith("04 / 04"),
+                "Garage cycles from BMW to Roadster");
+            RequireFrontShowcaseView(menu);
+            menu.CycleCar();
+            Require(menu.displayCar == menu.redShowcase, "Garage wraps from Roadster to Red Coupe");
             menu.garageBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf, "Garage Back returns");
             Require(menu.displayCar == equippedCar, "Back restores the equipped showcase car");
@@ -147,7 +153,7 @@ public static class MainMenuValidation
             }
             menu.menuCamera.ResetAspect();
             menu.FrameShowcase();
-            Finish(true, "PASS: gentle showcase sway, front view on all three cars, no chase camera, startup, garage browse/cancel, settings, build destination, 4:3/16:9/21:9 framing.");
+            Finish(true, "PASS: gentle showcase sway, front view on all four cars, no chase camera, startup, garage browse/cancel, settings, build destination, 4:3/16:9/21:9 framing.");
         }
         catch (Exception error) { Finish(false, error.ToString()); }
     }

@@ -255,16 +255,18 @@ public static class MainMenuBuilder
 
         Panel(panel, new Vector2(97, 394), new Vector2(501, 349));
         c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(128, 407), new Vector2(431, 66), 55, Paper);
-        c.garageInfo = Label(panel, "Description", "01 / 03     /     RWD     /     EQUIPPED", new Vector2(132, 475), new Vector2(430, 36), 26,
+        c.garageInfo = Label(panel, "Description", "01 / 04     /     RWD     /     EQUIPPED", new Vector2(132, 475), new Vector2(430, 36), 26,
             new Color32(182, 193, 200, 255));
-        c.garageRedCar = GarageButton(panel, "Red Coupe Card", "RED COUPE", new Vector2(123, 525), new Vector2(155, 58), true, c.PreviewRedCoupe);
-        c.garageTofuCar = GarageButton(panel, "Tofu86 Card", "TOFU86", new Vector2(291, 525), new Vector2(128, 58), false, c.PreviewTofu86);
-        c.garageBmwCar = GarageButton(panel, "BMW M3 Card", "BMW M3", new Vector2(432, 525), new Vector2(135, 58), false, c.PreviewBmwM3);
+        c.garageRedCar = GarageButton(panel, "Red Coupe Card", "RED COUPE", new Vector2(123, 525), new Vector2(112, 58), true, c.PreviewRedCoupe, 27);
+        c.garageTofuCar = GarageButton(panel, "Tofu86 Card", "TOFU86", new Vector2(243, 525), new Vector2(91, 58), false, c.PreviewTofu86, 27);
+        c.garageBmwCar = GarageButton(panel, "BMW M3 Card", "BMW M3", new Vector2(342, 525), new Vector2(100, 58), false, c.PreviewBmwM3, 27);
+        c.garageRoadsterCar = GarageButton(panel, "Roadster Card", "ROADSTER", new Vector2(450, 525), new Vector2(117, 58), false, c.PreviewRoadster, 27);
         // Pointer shortcuts. Keyboard and D-pad browse the preview directly;
         // vertical focus is reserved for the two actions below.
         c.garageRedCar.navigation = new Navigation { mode = Navigation.Mode.None };
         c.garageTofuCar.navigation = new Navigation { mode = Navigation.Mode.None };
         c.garageBmwCar.navigation = new Navigation { mode = Navigation.Mode.None };
+        c.garageRoadsterCar.navigation = new Navigation { mode = Navigation.Mode.None };
         var hint = Label(panel, "Browse Hint", "LEFT / RIGHT   •   ARROW KEYS OR D-PAD", new Vector2(125, 605),
             new Vector2(445, 30), 23, new Color32(182, 193, 200, 255));
         hint.alignment = TextAnchor.MiddleCenter;
@@ -274,13 +276,13 @@ public static class MainMenuBuilder
     }
 
     private static Button GarageButton(RectTransform parent, string name, string title, Vector2 position, Vector2 size,
-        bool primary, UnityAction action)
+        bool primary, UnityAction action, int labelSize = 33)
     {
         var rect = At(name, parent, position, size);
         var button = RallyMenuTheme.AddCardButton(rect, primary);
         ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
         UnityEventTools.AddPersistentListener(button.onClick, action);
-        var label = Label(rect, "Label", title, Vector2.zero, size, 33, primary ? Color.white : Ink);
+        var label = Label(rect, "Label", title, Vector2.zero, size, labelSize, primary ? Color.white : Ink);
         label.alignment = TextAnchor.MiddleCenter;
         return button;
     }

@@ -7,6 +7,7 @@ public sealed class TrackCarSelection : MonoBehaviour
     public GameObject redCoupe;
     public GameObject tofu86;
     public GameObject bmwM3;
+    public GameObject roadster;
 
     private void Awake()
     {
@@ -14,12 +15,14 @@ public sealed class TrackCarSelection : MonoBehaviour
         {
             GarageCar.Tofu86 => tofu86,
             GarageCar.BmwM3 => bmwM3,
+            GarageCar.Roadster => roadster,
             _ => redCoupe
         };
         if (!chosen) chosen = redCoupe;
         if (redCoupe && redCoupe != chosen) redCoupe.SetActive(false);
         if (tofu86 && tofu86 != chosen) tofu86.SetActive(false);
         if (bmwM3 && bmwM3 != chosen) bmwM3.SetActive(false);
+        if (roadster && roadster != chosen) roadster.SetActive(false);
         if (chosen) chosen.SetActive(true);
     }
 }

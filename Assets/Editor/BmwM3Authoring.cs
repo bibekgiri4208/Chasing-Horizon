@@ -61,13 +61,9 @@ public static class BmwM3Authoring
             }
             var body = pivot.Find("Body").GetComponent<MeshRenderer>();
             var bodyFilter = body.GetComponent<MeshFilter>();
-            // Rebuild from the imported geometry, not from the generated material split.
-            const string modelPath = Folder + "/source/BMW.fbx";
-            bodyFilter.sharedMesh = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<Mesh>()
-                .Single(m => AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m, out string _, out long id)
-                    && id == 2959467708922500008L);
+            bodyFilter.sharedMesh = ImportedBody();
             FitBrakeLamps(car, pivot, bodyFilter, red);
-            bodyFilter.sharedMesh = SplitWindowMaterial(pivot, bodyFilter);
+            bodyFilter.sharedMesh = SplitWindowMaterial(pivot, bodyFilter, bodyFilter.sharedMesh);
             body.sharedMaterials = new[] { MakePaint(), Load<Material>(SharedArt + "Smoked blue glass.mat") };
             foreach (string name in WheelNames)
             {
@@ -103,16 +99,31 @@ public static class BmwM3Authoring
         finally { PrefabUtility.UnloadPrefabContents(car); }
     }
 
-    private static Mesh SplitWindowMaterial(Transform pivot, MeshFilter filter)
+    // Rebuild just the shared mesh, leaving the prefab and scene bindings intact.
+    internal static void RebuildWindowMesh()
     {
-        var original = filter.sharedMesh;
+        var car = Load<GameObject>(PrefabPath);
+        var pivot = car.transform.Find("Car body");
+        var filter = pivot.Find("Body").GetComponent<MeshFilter>();
+        SplitWindowMaterial(pivot, filter, ImportedBody());
+        AssetDatabase.SaveAssets();
+    }
+
+    private static Mesh ImportedBody() => AssetDatabase.LoadAllAssetsAtPath(Folder + "/source/BMW.fbx").OfType<Mesh>()
+        .Single(m => AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m, out string _, out long id)
+            && id == 2959467708922500008L);
+
+    private static Mesh SplitWindowMaterial(Transform pivot, MeshFilter filter, Mesh original)
+    {
         var matrix = pivot.worldToLocalMatrix * filter.transform.localToWorldMatrix;
         var points = original.vertices.Select(p => matrix.MultiplyPoint3x4(p)).ToArray();
         var uv = original.uv;
         var opaque = new List<int>();
         var glass = new List<int>();
+        // The lower edge of the rear windshield reaches z = -1.096 in
+        // body space. The glass swatch selects the pane without tinting its trim.
         bool Window(int i) => uv[i].x >= .375f && uv[i].x < .5f && uv[i].y < .125f
-            && points[i].y > .40f && points[i].z > -1.09f && points[i].z < 1.05f;
+            && points[i].y > .40f && points[i].z > -1.10f && points[i].z < 1.05f;
         var triangles = original.triangles;
         for (int i = 0; i < triangles.Length; i += 3)
         {
@@ -187,6 +198,13 @@ public static class BmwM3Authoring
 
     private static void FitBrakeLamps(GameObject car, Transform pivot, MeshFilter filter, GameObject red)
     {
+        FitBrakeLamps(car, pivot, filter, red, Folder + "/BMW M3 Brake Lenses.asset",
+            (point, uv) => uv.x >= .75f && uv.x < .875f && uv.y < .125f && point.z < -1.15f);
+    }
+
+    internal static void FitBrakeLamps(GameObject car, Transform pivot, MeshFilter filter, GameObject template,
+        string lensPath, Func<Vector3, Vector2, bool> isLensVertex)
+    {
         var mesh = filter.sharedMesh;
         var source = mesh.vertices;
         var uv = mesh.uv;
@@ -195,7 +213,7 @@ public static class BmwM3Authoring
         var vertices = new List<Vector3>();
         var indices = new List<int>();
         var lensUv = new List<Vector2>();
-        bool LampVertex(int i) => uv[i].x >= .75f && uv[i].x < .875f && uv[i].y < .125f && points[i].z < -1.15f;
+        bool LampVertex(int i) => isLensVertex(points[i], uv[i]);
         var triangles = mesh.triangles;
         for (int i = 0; i < triangles.Length; i += 3)
         {
@@ -207,9 +225,9 @@ public static class BmwM3Authoring
                 lensUv.Add(uv[triangles[i + k]]);
             }
         }
-        if (vertices.Count == 0) throw new InvalidOperationException("BMW rear lamp faces not found in source atlas.");
-        const string lensPath = Folder + "/BMW M3 Brake Lenses.asset";
-        var lensesMesh = new Mesh { name = "BMW M3 Brake Lenses" };
+        if (!vertices.Any(p => p.x < 0f) || !vertices.Any(p => p.x > 0f))
+            throw new InvalidOperationException(car.name + ": both rear lamps must match the source atlas.");
+        var lensesMesh = new Mesh { name = Path.GetFileNameWithoutExtension(lensPath) };
         lensesMesh.SetVertices(vertices);
         lensesMesh.SetUVs(0, lensUv);
         lensesMesh.SetTriangles(indices, 0);
@@ -223,8 +241,8 @@ public static class BmwM3Authoring
         var lenses = GetOrAdd<MeshRenderer>(fixture.gameObject);
         lenses.sharedMaterial = Load<Material>(BrakeArt + "Brake Lens.mat");
         lenses.shadowCastingMode = ShadowCastingMode.Off;
-        var fixtureTemplate = red.transform.Find("Car body/Brake Lights");
-        var brake = new SerializedObject(Copy<CarBrakeLights>(red, car));
+        var fixtureTemplate = template.transform.Find("Car body/Brake Lights");
+        var brake = new SerializedObject(Copy<CarBrakeLights>(template, car));
         brake.FindProperty("lenses").objectReferenceValue = lenses;
         var lights = brake.FindProperty("brakeLights");
         var glows = brake.FindProperty("sourceGlows");
@@ -247,20 +265,20 @@ public static class BmwM3Authoring
         brake.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static T Load<T>(string path) where T : Object =>
+    internal static T Load<T>(string path) where T : Object =>
         AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new InvalidOperationException("Missing BMW dependency: " + path);
 
     private static T GetOrAdd<T>(GameObject owner) where T : Component =>
         owner.TryGetComponent<T>(out var component) ? component : owner.AddComponent<T>();
 
-    private static T Copy<T>(GameObject source, GameObject destination) where T : Component
+    internal static T Copy<T>(GameObject source, GameObject destination) where T : Component
     {
         T result = GetOrAdd<T>(destination);
         EditorUtility.CopySerialized(source.GetComponent<T>(), result);
         return result;
     }
 
-    private static Transform Child(Transform parent, string name)
+    internal static Transform Child(Transform parent, string name)
     {
         var child = parent.Find(name);
         if (child) return child;

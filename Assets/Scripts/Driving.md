@@ -1,6 +1,6 @@
 # Driving the car
 
-In the main menu, open **Garage**, choose **Red Coupe**, **Tofu86**, or **BMW M3**, then
+In the main menu, open **Garage**, choose **Red Coupe**, **Tofu86**, **BMW M3**, or **Roadster**, then
 select **Use Car**. Track uses that choice even when opened directly and defaults
 to the red coupe if you haven't equipped a car.
 The active car automatically connects the **MainCamera**-tagged
@@ -30,7 +30,7 @@ Play starts and reuses these saved settings instead of creating a new component.
 Ordinary steering stays in grip mode. To start an assisted drift, build speed
 above **16 km/h**, accelerate into a turn and tap **Space / B / Circle**. Release
 the handbrake and keep accelerating and steering to hold the slide. Steer the
-other way to link turns, or straighten up to recover grip. All three cars use a 32°
+other way to link turns, or straighten up to recover grip. All four cars use a 32°
 maximum drift angle and a 32 km/h tight-drift speed target. During a slide, the
 front wheel meshes aim along the slide with less inner/outer angle difference.
 This visual adjustment does not change the assisted drift path or grip.
@@ -42,8 +42,8 @@ a detached flying camera. **V** captures the mouse cursor; the gamepad toggle
 does not. **Esc**, pausing or losing focus releases the cursor; left-click the Game
 view to capture it again. Camera collision avoidance remains active in both modes.
 
-`Assets/Prefab/Cars` contains playable prefabs for the Red Coupe, Tofu86, and
-BMW M3. Drag one into a scene with a collidable surface. Each includes the same driving controls, raycast
+`Assets/Prefab/Cars` contains playable prefabs for the Red Coupe, Tofu86,
+BMW M3, and Roadster. Drag one into a scene with a collidable surface. Each includes the same driving controls, raycast
 suspension, automatic gearbox, body/wheel animation, chase-camera hookup and
 the same engine and exhaust mix. On Track, the Garage selection activates one
 player car before its driving and audio components start.
