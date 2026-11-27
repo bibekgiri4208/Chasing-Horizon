@@ -321,10 +321,10 @@ public static class MainMenuBuilder
         c.customizeHeading = Label(panel, "Category Title", "LIVERY", new Vector2(397, 399), new Vector2(256, 55), 39, Paper);
         c.customizePrevious = GarageArrow(panel, "Previous Livery", 370, 530, 40, 54, MenuIconGraphic.Symbol.Previous, c.PreviousLivery);
         c.customizeNext = GarageArrow(panel, "Next Livery", 689, 530, 40, 54, MenuIconGraphic.Symbol.Next, c.NextLivery);
-        c.liveryOptions = new Button[GarageLivery.Names.Length];
+        c.liveryOptions = new Button[3];
         for (int i = 0; i < c.liveryOptions.Length; i++)
         {
-            var tile = Shape(panel, GarageLivery.Names[i], 417 + 89 * i, 494, 83, 121,
+            var tile = Shape(panel, $"Livery {i + 1}", 417 + 89 * i, 494, 83, 121,
                 (GaragePanelGraphic.Profile)((int)GaragePanelGraphic.Profile.StockLivery + i));
             tile.raycastTarget = true;
             var button = tile.gameObject.AddComponent<Button>();

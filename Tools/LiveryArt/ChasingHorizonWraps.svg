@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+ <defs>
+  <g id="flower">
+   <path fill="currentColor" d="M0-2C-13-4-7-16 0-12C7-16 13-4 3-2C15-7 18 5 10 8C9 16 0 12 0 4C0 12-9 16-10 8C-18 5-15-7-3-2Z"/>
+   <path fill="#ffeab8" d="M0-3 2-1 5 0 2 2 0 4-2 2-5 0-2-1Z"/>
+   <circle r="1.5" fill="#942346"/>
+  </g>
+  <g id="blooms">
+   <use href="#flower" transform="translate(-24 -3) scale(.72)" color="#f990bb"/>
+   <use href="#flower" transform="translate(-9 -13) scale(.9)" color="#f270a4"/>
+   <use href="#flower" transform="translate(6 0)" color="#e64f92"/>
+   <use href="#flower" transform="translate(22 -8) scale(.72)" color="#f68eb9"/>
+   <use href="#flower" transform="translate(-13 14) scale(.75)" color="#fa9dc3"/>
+   <use href="#flower" transform="translate(5 16) scale(.68)" color="#ce3d78"/>
+   <use href="#flower" transform="translate(30 10) scale(.47)" color="#f47aa9"/>
+   <use href="#flower" transform="translate(-32 15) scale(.54)" color="#e65c9b"/>
+  </g>
+  <g id="number07">
+   <path fill="#24212b" d="M5 0H76L70 67H0Z"/>
+   <path fill="#fff6ef" d="M7 3H73L67 64H3Z"/>
+   <path fill="#27232b" fill-rule="evenodd" d="M20 13H35L39 17L36 48L31 54H16L12 49L15 19ZM24 21L20 45H28L31 21Z M44 13H65L64 22L49 54H42L57 22H43Z"/>
+  </g>
+  <g id="cloud" fill="none" stroke-linecap="round" stroke-width="5">
+   <path stroke="currentColor" d="M1 35C18 20 17 45 42 30C58 21 48 6 35 9C20 11 32 26 40 20M48 30C63 35 65 16 80 16C98 15 99 35 85 37C76 38 72 27 82 26M97 36C111 21 126 21 142 36"/>
+  </g>
+  <g id="flames">
+   <path fill="#ef3521" d="M512 59C457 77 441 65 413 42C395 27 380 24 348 20C383 34 410 61 392 70C365 81 343 42 309 34C288 29 264 34 252 26C276 50 311 50 316 70C324 94 282 80 255 57C230 35 212 33 177 29C196 39 221 50 224 64C228 81 199 78 175 66C146 49 129 58 111 44C120 68 168 77 174 101C180 123 151 130 113 104C86 86 76 72 45 65C55 76 75 87 78 99C81 112 57 108 35 99C71 138 107 140 132 152C149 160 149 175 134 177C107 180 81 149 54 155C29 160 16 147 0 139C15 169 56 164 83 190C107 214 132 218 165 215C207 211 212 230 162 231C137 231 115 239 105 252C151 242 164 257 196 245C227 233 244 233 278 244C305 253 331 238 344 227C369 205 410 229 442 222C468 216 491 193 512 184Z"/>
+   <path fill="#ff821e" d="M512 72C467 88 440 84 403 53C423 83 406 98 373 87C345 77 339 64 313 54C347 82 334 111 300 103C269 95 254 77 227 59C244 87 226 101 197 94C176 89 155 77 148 75C171 96 201 113 184 133C164 157 113 133 87 118C110 141 163 145 165 168C169 202 125 193 102 180C128 213 191 192 215 217C230 233 198 237 188 241C227 241 250 218 288 230C318 240 338 218 361 213C406 202 419 219 447 210C476 198 481 178 512 169Z"/>
+   <path fill="#ffc23d" d="M512 96C484 109 445 110 418 88C430 112 408 121 384 116C358 110 345 103 330 91C349 120 329 132 304 127C281 122 265 110 247 100C267 132 228 148 198 133C212 155 196 181 170 180C209 180 224 195 221 209C244 201 262 200 286 207C312 215 334 196 354 191C399 178 425 197 454 189C478 183 490 171 512 158Z"/>
+  </g>
+  <clipPath id="cell"><rect width="512" height="256"/></clipPath>
+ </defs>
+
+ <!-- Sakura 07: side, then hood/deck. -->
+ <g clip-path="url(#cell)">
+  <rect width="512" height="256" fill="#fff2ef"/>
+  <path fill="#342734" d="M0 199 59 206 139 161 212 193 312 222 512 231V256H0Z"/>
+  <path fill="#d72a70" d="M0 189 155 219 64 184 250 230 193 229 451 256H321L0 220Z M344 66 471 124 378 93 494 147 406 125 334 79Z M411 161 512 188V219L433 181 481 191Z"/>
+  <path fill="#f4a8c9" d="M0 206 237 250 158 256 0 235ZM401 183 512 214V237Z"/>
+  <path fill="#372634" d="M176 256C157 219 132 195 108 163C89 143 66 124 51 92L27 72 47 79 50 61 60 91 84 112 108 145 109 120 95 100 115 116 127 152 156 174C183 178 214 176 242 185L274 191 248 196 220 191 197 200 217 218 190 204 169 198 196 233 225 256Z M155 188 173 150 207 130 188 151 203 157 180 158 163 199Z M100 153 74 156 48 140 71 146 89 138Z"/>
+  <use href="#blooms" transform="translate(59 95) scale(1.15)"/>
+  <use href="#blooms" transform="translate(87 137) scale(.96)"/>
+  <use href="#blooms" transform="translate(132 158) scale(1.20)"/>
+  <use href="#blooms" transform="translate(150 202) scale(.92)"/>
+  <use href="#blooms" transform="translate(192 146) scale(.85)"/>
+  <use href="#blooms" transform="translate(226 190) scale(.88)"/>
+  <use href="#flower" transform="translate(215 98) scale(.56)" color="#ef69a2"/>
+  <use href="#flower" transform="translate(367 210) scale(.65)" color="#f276ac"/>
+  <use href="#flower" transform="translate(469 171) scale(.95)" color="#e95b9b"/>
+  <use href="#number07" transform="translate(259 108) scale(.52 1.02)"/>
+ </g>
+ <g transform="translate(512)" clip-path="url(#cell)">
+  <rect width="512" height="256" fill="#fff2ef"/>
+  <path fill="#d82f74" d="M0 0H51L132 81 57 45 79 103 0 37ZM512 0H463L367 88 453 45 422 94 512 32Z"/>
+  <path fill="#412936" d="M496 10C393 32 348 53 286 52C224 51 170 29 122 27L77 9 106 23 165 36 209 47 171 50 144 59 169 57 244 54 310 63 274 85 240 88 272 90 321 64 373 48 403 33 432 33 485 21Z"/>
+  <use href="#blooms" transform="translate(148 31) scale(1.25)"/>
+  <use href="#blooms" transform="translate(216 45) scale(1.1)"/>
+  <use href="#blooms" transform="translate(285 65) scale(1.42)"/>
+  <use href="#blooms" transform="translate(343 49) scale(1.13)"/>
+  <use href="#blooms" transform="translate(409 29) scale(1.15)"/>
+  <use href="#flower" transform="translate(96 69) scale(.6)" color="#ec639c"/>
+  <use href="#flower" transform="translate(361 92) scale(.6)" color="#ee81af"/>
+  <use href="#blooms" transform="translate(162 238) scale(1.12)"/>
+  <use href="#blooms" transform="translate(214 224) scale(.74)"/>
+ </g>
+
+ <!-- Dragon: red sun, ink dragon, brush strokes and dark bonnet. -->
+ <g transform="translate(0 256)" clip-path="url(#cell)">
+  <rect width="512" height="256" fill="#f6eee6"/>
+  <path fill="#241d28" d="M0 102 61 176 131 213 89 191 180 218 225 241 408 251 454 231 512 214V256H0Z"/>
+  <path fill="#c52035" d="M0 98 89 177 150 196 118 194 198 237 167 233 225 252 278 256 92 230 40 177 9 161 0 143Z M384 209 512 178V195L438 224 465 217 408 246 354 256H325Z"/>
+  <circle cx="181" cy="138" r="39" fill="#bd172d"/>
+  <g transform="translate(119 27) scale(.51 .73)">
+  <path fill="#28212b" d="M337 221C287 242 205 274 161 223C125 180 155 123 206 118C241 115 268 147 259 178C251 206 227 211 205 201C191 195 188 175 201 161C192 185 229 196 239 170C247 149 227 135 208 140C177 145 163 184 181 206C206 237 255 225 298 210L334 200 382 189 368 205Z"/>
+  <path fill="#28212b" d="M184 139 156 144 173 128 149 125 187 115 175 110 211 109 218 97 229 113 245 108 242 119 269 122 298 114 312 115 291 103 316 108 307 84 330 111 353 119 366 116 374 125 395 131 411 145 401 151 378 145 365 148 389 163 407 166 399 175 375 171 350 154 329 154 313 164 287 162 304 145 281 144 274 154 256 154 245 137 223 121Z"/>
+  <path fill="none" stroke="#28212b" stroke-width="3" stroke-linecap="round" d="M355 126C365 94 344 90 332 76M367 128C405 121 410 104 386 102C371 101 360 86 369 76M392 151C434 139 430 157 447 156M395 167C421 172 425 189 445 180"/>
+  <path fill="#f4e9dc" d="M350 131 367 131 359 136Z M374 145 380 146 376 151Z M382 146 390 148 386 154Z M384 157 391 162 383 163Z M348 149 353 150 350 155Z"/>
+  <path fill="none" stroke="#bca6a4" stroke-width="2.6" d="M193 150q-13 4-8 14m23-22q-12 4-7 15m20-15q-13 6-5 14m16-9q-9 8-1 14m-63 2q-9 5-5 15m13-7q-8 6-4 15m-12-2q-6 10 3 17m13-12q-4 10 5 16m-12 1q1 9 13 13m0-11q4 9 15 12m-8 3q7 8 19 6m-1-9q6 8 20 5m-5 8q10 4 21-1m-6-10q9 7 21 1m-1-10q11 3 22-4m-4 13q10 2 19-6"/>
+  </g>
+  <use href="#cloud" transform="translate(76 207) scale(.7)" color="#eee1d8"/>
+  <use href="#cloud" transform="translate(337 217) scale(.82)" color="#eee1d8"/>
+ </g>
+ <g transform="translate(512 256)" clip-path="url(#cell)">
+  <rect width="512" height="256" fill="#f6eee6"/>
+  <path fill="#211c26" d="M21 0H492L416 100H101Z M68 214H444L489 256H23Z"/>
+  <path fill="#c62238" d="M60 0H87L146 100H130ZM424 0H451L382 100H365ZM14 139 125 197 84 189 14 164ZM498 139 391 198 435 187 498 164Z"/>
+  <path fill="#ffefe6" d="M50 0H59L128 100H122ZM450 0H461L389 100H383Z"/>
+  <text x="257" y="80" font-family="Yu Gothic, Microsoft YaHei, sans-serif" font-weight="bold" font-size="83" fill="#fff0e5" text-anchor="middle" transform="rotate(180 257 52)">龍</text>
+  <rect x="300" y="23" width="26" height="15" rx="2" fill="#bc2034"/>
+  <path stroke="#241e29" d="M305 27h15m-15 4h15m-15 4h8" stroke-width="1.3"/>
+  <use href="#cloud" transform="translate(177 218) scale(.95)" color="#efe3d8"/>
+ </g>
+
+ <!-- BMW GTR: electric blue and cool silver in long, sharp ribbons. -->
+ <g transform="translate(0 512)" clip-path="url(#cell)">
+  <rect width="512" height="256" fill="#154aab"/>
+  <path fill="#163576" d="M0 151 111 182 177 171 292 204 512 176V256H0Z"/>
+  <path fill="#f5f6fa" d="M0 71 67 108 198 114 489 228 355 161 185 97 71 91 21 63Z M64 96 103 103 338 256H251Z M0 194 28 198 130 256H104Z"/>
+  <path fill="#bfc8df" d="M74 108 107 115 321 256H270Z M125 105 192 108 433 207 330 157Z"/>
+  <path fill="#526c9d" d="M193 168 326 204 281 195 367 220 339 221Z"/>
+  <path fill="#fff" d="M77 97 89 96 206 109 477 213 468 212 203 113Z"/>
+ </g>
+ <g transform="translate(512 512)" clip-path="url(#cell)">
+  <rect width="512" height="256" fill="#174aa9"/>
+  <path fill="#f4f4f8" d="M184 0H328L293 101 303 174 316 256H196L212 174 219 101Z M0 0H125L151 56 43 139 0 150Z M512 0H387L361 56 469 139 512 150Z"/>
+  <path fill="#c4cce0" d="M185 0H207L235 106 228 171 218 256H196L212 174 219 101Z M327 0H307L276 100 283 171 295 256H316L303 174 293 101Z"/>
+  <path fill="#193780" d="M106 0H167L150 48 113 71 136 40Z M406 0H345L362 48 399 71 376 40Z"/>
+  <path fill="#f9fafb" d="M105 0H113L136 40 105 77 94 82 127 39Z M407 0H399L376 40 407 77 418 82 385 39Z"/>
+ </g>
+
+ <!-- Roadster: orange and yellow tongues over deep blue. -->
+ <g transform="translate(0 768)" clip-path="url(#cell)">
+  <rect width="512" height="256" fill="#172970"/>
+  <use href="#flames"/>
+  <path fill="#fff9ef" d="M28 158 185 227 107 184 225 231 162 229 217 256 92 218 113 217Z M330 139 425 117 394 132 493 99 423 143 439 130 389 150Z"/>
+  <use href="#number07" transform="translate(236 101) scale(1.16)"/>
+ </g>
+ <g transform="translate(512 768)" clip-path="url(#cell)">
+  <rect width="512" height="256" fill="#19296d"/>
+  <use href="#flames" transform="translate(0 -3) rotate(90) scale(.25 -.97)"/>
+  <use href="#flames" transform="translate(512 -3) rotate(90) scale(.25 .97)"/>
+  <path fill="#202e78" d="M241 0 254 57 266 0H295L282 54 258 101 231 54 217 0Z"/>
+  <path fill="#fff5e5" d="M36 40 147 31 114 42 174 41 67 64 92 52Z M476 40 365 31 398 42 338 41 445 64 420 52Z"/>
+  <path fill="#ec3d23" d="M25 151 114 166 217 157 270 169 325 157 475 152 422 173 297 186 262 175 196 182 84 174Z"/>
+  <path fill="#ff9c27" d="M66 158 218 164 262 174 313 162 447 155 335 174 277 184 220 173Z"/>
+ </g>
+</svg>

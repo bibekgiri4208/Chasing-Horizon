@@ -7,6 +7,40 @@ public sealed class GaragePanelGraphic : MaskableGraphic
 {
     public enum Profile { Garage, Customize, Recess, Thumbnail, StockLivery, StripeLivery, SlashLivery, Dot }
     public Profile profile;
+    private Color factoryPaint = Color.red;
+    private bool pandaPaint;
+    private RawImage wrapSwatch;
+
+    public void SetLiverySwatch(GarageCar car, int option)
+    {
+        int style = GarageLivery.VisualStyle(car, option);
+        profile = style == 1 ? Profile.StripeLivery : style == 2 ? Profile.SlashLivery : Profile.StockLivery;
+        factoryPaint = GarageLivery.FactoryColor(car);
+        pandaPaint = style == 0 && car == GarageCar.Tofu86;
+        if (style >= 3 && !wrapSwatch)
+        {
+            var art = new GameObject("Wrap artwork", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            art.layer = gameObject.layer;
+            var rect = (RectTransform)art.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(7, 7);
+            rect.offsetMax = new Vector2(-7, -7);
+            wrapSwatch = art.GetComponent<RawImage>();
+            wrapSwatch.raycastTarget = false;
+        }
+        if (wrapSwatch)
+        {
+            wrapSwatch.gameObject.SetActive(style >= 3);
+            if (style >= 3)
+            {
+                wrapSwatch.texture = GarageLivery.Atlas;
+                wrapSwatch.uvRect = GarageLivery.SwatchRect(style);
+            }
+        }
+        SetVerticesDirty();
+    }
 
     // Rounded silhouettes traced in the same 1672 x 941 design space as the menu.
     private static readonly Vector2[] Garage = Points(
@@ -28,6 +62,7 @@ public sealed class GaragePanelGraphic : MaskableGraphic
     private static readonly Vector2[] Stripe = Points(5,94, 80,19, 80,40, 4,116);
     private static readonly Vector2[] FineStripe = Points(9,119, 79,49, 79,58, 18,119);
     private static readonly Vector2[] Slash = Points(6,81, 79,17, 61,48, 78,37, 67,61, 5,112, 24,86);
+    private static readonly Vector2[] Panda = Points(7,81, 76,64, 75,105, 70,114, 10,114, 7,106);
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
@@ -55,9 +90,11 @@ public sealed class GaragePanelGraphic : MaskableGraphic
                 break;
             default:
                 Layer(vh, Tile, 82, 121, 0f, Color.white, Color.white);
-                var top = profile == Profile.StockLivery ? new Color32(240, 31, 64, 255) : new Color32(31, 38, 44, 255);
-                var bottom = profile == Profile.StockLivery ? new Color32(171, 15, 42, 255) : new Color32(17, 24, 29, 255);
+                Color top = profile == Profile.StockLivery ? Color.Lerp(factoryPaint, Color.white, .07f) : (Color)new Color32(31, 38, 44, 255);
+                Color bottom = profile == Profile.StockLivery ? Color.Lerp(factoryPaint, Color.black, .21f) : (Color)new Color32(17, 24, 29, 255);
                 Layer(vh, Tile, 82, 121, 3f, top, bottom, false);
+                if (pandaPaint)
+                    Layer(vh, Panda, 82, 121, 0f, new Color32(48, 53, 56, 255), new Color32(36, 40, 44, 255), false);
                 if (profile == Profile.StripeLivery)
                 {
                     Layer(vh, Stripe, 82, 121, 0f, RallyMenuTheme.Paper, RallyMenuTheme.Paper, false);

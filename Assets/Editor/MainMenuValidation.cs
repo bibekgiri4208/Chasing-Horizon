@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Run in an isolated project using -batchmode -executeMethod MainMenuValidation.Run.
@@ -17,6 +18,9 @@ public static class MainMenuValidation
     private static double started;
     private static Vector3 firstCameraPosition;
     private static float cameraSampleTime;
+    private static bool waitingForTrack;
+    private static GarageCar previousCar;
+    private static int previousTofuLivery;
 
     public static void Run()
     {
@@ -36,6 +40,7 @@ public static class MainMenuValidation
         frame = 0;
         cameraSampleTime = -1f;
         finished = false;
+        waitingForTrack = false;
         started = EditorApplication.timeSinceStartup;
         EditorApplication.update += Tick;
         Application.logMessageReceived += OnLog;
@@ -65,6 +70,20 @@ public static class MainMenuValidation
         if (++frame < 15) return;
         try
         {
+            if (waitingForTrack)
+            {
+                if (SceneManager.GetActiveScene().name != "Track") return;
+                var selection = UnityEngine.Object.FindAnyObjectByType<TrackCarSelection>();
+                Require(selection && selection.tofu86 && selection.tofu86.activeInHierarchy,
+                    "The equipped Tofu86 is active on Track");
+                var block = new MaterialPropertyBlock();
+                selection.tofu86.transform.Find("Car body").GetComponent<MeshRenderer>().GetPropertyBlock(block, 0);
+                Require(block.GetFloat("_GarageLivery") == 3 && block.GetTexture("_GarageWrapMap") == GarageLivery.Atlas,
+                    "Track applies the saved Sakura livery");
+                Finish(true, "PASS: Garage carousel, livery swatches, preview/cancel/apply, saved livery on Track, " +
+                    "showcase sway, settings, and 4:3/16:9/21:9 framing.");
+                return;
+            }
             MainMenuController menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
             Require(menu != null, "Menu controller exists");
             if (cameraSampleTime < 0f)
@@ -140,8 +159,38 @@ public static class MainMenuValidation
             MainMenuBuilder.CapturePreview();
             File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
                 Path.Combine(Path.GetTempPath(), "opencode", "garage-car-slider.png"), true);
+            Require(GarageLivery.Atlas && GarageLivery.Atlas.width == 1024 && GarageLivery.Atlas.height == 1024,
+                "Livery art atlas loads from Resources");
+            foreach (var entry in new[]
+            {
+                (GarageCar.Tofu86, 1, 1, 3, "sakura-07"),
+                (GarageCar.Tofu86, 1, 2, 4, "ink-dragon"),
+                (GarageCar.BmwM3, 2, 1, 5, "gtr-blue-silver"),
+                (GarageCar.Roadster, 3, 1, 6, "flame-07")
+            })
+            {
+                var (car, index, option, style, capture) = entry;
+                menu.PreviewGarageIndex(index);
+                menu.OpenCustomize();
+                menu.liveryOptions[option].onClick.Invoke();
+                var body = menu.displayCar.Find("Car body");
+                var renderer = (body.Find("Body") ?? body).GetComponent<MeshRenderer>();
+                var block = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(block, 0);
+                Require(block.GetFloat("_GarageLivery") == style &&
+                    block.GetTexture("_GarageWrapMap") == GarageLivery.Atlas, "Wrap reaches body: " + capture);
+                var icon = menu.liveryOptions[option].GetComponentInChildren<RawImage>();
+                Require(icon && icon.texture == GarageLivery.Atlas && icon.uvRect == GarageLivery.SwatchRect(style),
+                    "Swatch uses the same livery artwork: " + capture);
+                Require(menu.liveryOptions[2].gameObject.activeSelf == (GarageLivery.Options(car).Length == 3),
+                    "Only liveries available on the current car are shown");
+                CaptureLivery(capture);
+                if (car == GarageCar.Tofu86)
+                    CaptureDoorViews(menu, capture);
+                menu.CloseCustomize();
+            }
             int saved = GarageLivery.Get(GarageCar.Roadster);
-            int changed = (saved + 1) % GarageLivery.Names.Length;
+            int changed = (saved + 1) % GarageLivery.Options(GarageCar.Roadster).Length;
             menu.garageCustomize.onClick.Invoke();
             Require(menu.customizePanel.activeSelf && !menu.garagePanel.activeSelf &&
                 menu.customizeHeading.text == "LIVERY", "Customize opens with Livery selected");
@@ -203,9 +252,41 @@ public static class MainMenuValidation
             }
             menu.menuCamera.ResetAspect();
             menu.FrameShowcase();
-            Finish(true, "PASS: Garage carousel, wrapping arrows, preview/cancel/equip, Customize categories and livery apply, showcase sway, settings, and 4:3/16:9/21:9 framing.");
+            previousCar = GarageChoice.Selected;
+            previousTofuLivery = GarageLivery.Get(GarageCar.Tofu86);
+            waitingForTrack = true;
+            menu.OpenGarage();
+            menu.PreviewGarageIndex(1);
+            menu.OpenCustomize();
+            menu.liveryOptions[1].onClick.Invoke();
+            menu.customizeApply.onClick.Invoke();
+            menu.garageUse.onClick.Invoke();
+            menu.Play();
         }
         catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    private static void CaptureLivery(string name)
+    {
+        MainMenuBuilder.CapturePreview();
+        var directory = Path.Combine(Path.GetTempPath(), "opencode");
+        File.Copy(Path.Combine(directory, "chasing-horizon-main-menu.png"),
+            Path.Combine(directory, $"livery-{name}.png"), true);
+    }
+
+    private static void CaptureDoorViews(MainMenuController menu, string name)
+    {
+        var car = menu.displayCar;
+        var original = car.rotation;
+        var towardCamera = Vector3.ProjectOnPlane(menu.menuCamera.transform.position - car.position, Vector3.up);
+        try
+        {
+            car.rotation = Quaternion.LookRotation(towardCamera) * Quaternion.Euler(0f, 70f, 0f);
+            CaptureLivery(name + "-left-door");
+            car.rotation = Quaternion.LookRotation(towardCamera) * Quaternion.Euler(0f, -70f, 0f);
+            CaptureLivery(name + "-right-door");
+        }
+        finally { car.rotation = original; }
     }
 
     private static void RequireFrontShowcaseView(MainMenuController menu)
@@ -227,6 +308,11 @@ public static class MainMenuValidation
         SessionState.SetBool(RunningKey, false);
         EditorApplication.update -= Tick;
         Application.logMessageReceived -= OnLog;
+        if (waitingForTrack)
+        {
+            GarageChoice.Equip(previousCar);
+            GarageLivery.Save(GarageCar.Tofu86, previousTofuLivery);
+        }
         File.WriteAllText("Library/MainMenuValidation.result", message);
         Debug.Log(message);
         EditorApplication.Exit(passed ? 0 : 1);
