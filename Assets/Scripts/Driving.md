@@ -19,7 +19,7 @@ Play starts and reuses these saved settings instead of creating a new component.
 | Burnout (at a stop or crawl) | Hold W + S / Up + Down | Hold both triggers |
 | Steer | A/D / Left/Right | Left stick |
 | Handbrake / drift | Space | East face button (B / Circle) |
-| Rev with exhaust flames and sparks | Hold W + Space | Hold right trigger + B / Circle |
+| Exhaust fireball and sparks | Tap Space; hold W + Space for rev bursts | Tap B / Circle; hold right trigger too for rev bursts |
 | Reset to starting position | R | Select / View |
 | Toggle chase / free-look camera | V | — |
 | Look around in free-look mode | Move mouse | — |

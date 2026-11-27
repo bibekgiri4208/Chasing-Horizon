@@ -8,18 +8,36 @@ public sealed class ExhaustAfterfire : MonoBehaviour
     [SerializeField] private Material glow;
 
     private ArcadeCarController car;
-    private ParticleSystem flames, sparks;
+    private ParticleSystem sparks;
+    private FlamePacket[] flames;
+    private Mesh flameMesh;
+    private MaterialPropertyBlock flameProperties;
     private Light spill;
     private const int SparkLimit = 48;
+    private static readonly int FlameMode = Shader.PropertyToID("_FlameMode");
+    private static readonly int FlameShape = Shader.PropertyToID("_FlameShape");
+    private static readonly int BurstAge = Shader.PropertyToID("_BurstAge");
+    private static readonly int BurstAxis = Shader.PropertyToID("_BurstAxis");
     private readonly ParticleSystem.Particle[] live = new ParticleSystem.Particle[SparkLimit];
     private readonly System.Random random = new System.Random();
     private float delay;
     private int revision;
+    private bool wasHandbraking;
+    private int nextPacket;
+
+    private sealed class FlamePacket
+    {
+        public MeshRenderer renderer;
+        public Vector3 origin, carry, jet, lift, outlet;
+        public float age, lifetime, size, elongation, seed;
+        public bool flash;
+    }
 
     private void Awake()
     {
         // A display-only prefab instance must never gain a driver through a visual effect.
         if (!TryGetComponent(out car)) enabled = false;
+        else revision = car.ResetRevision;
     }
 
     private void LateUpdate()
@@ -30,54 +48,138 @@ public sealed class ExhaustAfterfire : MonoBehaviour
             Clear();
             return;
         }
-        if (Time.deltaTime <= 0f) return;
-        if (car.IsHandbraking && car.DriveInput > .08f && glow && outlets != null && outlets.Length > 0)
+        float dt = Time.deltaTime;
+        if (dt <= 0f) return;
+        bool handbraking = car.IsHandbraking;
+        bool pressed = handbraking && !wasHandbraking;
+        wasHandbraking = handbraking;
+        if (handbraking && glow && outlets != null && outlets.Length > 0)
         {
-            if (!flames) CreateEffects();
-            delay -= Time.deltaTime;
-            if (delay <= 0f)
+            delay -= dt;
+            if (pressed || (car.DriveInput > .08f && delay <= 0f))
             {
+                if (flames == null) CreateEffects();
                 float rev = Mathf.InverseLerp(1800f, 6200f, car.EngineRpm);
-                foreach (var outlet in outlets) Burst(outlet, rev);
+                for (int i = 0; i < outlets.Length; i++) Burst(i, rev);
                 delay = Range(.21f, .34f) * Mathf.Lerp(1f, .66f, rev);
             }
         }
         else delay = 0f;
+        if (flames != null) UpdateFlames(dt);
         if (spill) LightEmbers();
     }
 
     private float Range(float lo, float hi) => Mathf.Lerp(lo, hi, (float)random.NextDouble());
 
-    private void Burst(Vector3 outlet, float rev)
+    private void Burst(int index, float rev)
     {
+        Vector3 outlet = outlets[index] - Vector3.forward * .018f;
         Vector3 mouth = transform.TransformPoint(outlet);
         Vector3 carry = car.Body.GetPointVelocity(mouth);
         Vector3 jet = -transform.forward;
-        float length = Range(.12f, .21f) * (1f + .45f * rev);
-        for (int i = 0; i < 5; i++)
+        Vector3 up = transform.up;
+        SpawnFlame(outlet, mouth, carry, jet, up, 0f, .056f, .145f, 1.25f, true);
+        // A violet flicker lights at the pipe before the hot tongues roll outward.
+        float strength = Mathf.Lerp(1f, 1.17f, rev);
+        for (int i = 0; i < 4; i++)
         {
-            float t = i / 4f;
-            flames.Emit(new ParticleSystem.EmitParams {
-                position = mouth + jet * (t * length),
-                velocity = carry + jet * Range(.65f, 1.25f) + transform.up * .14f,
-                startSize = Mathf.Lerp(.135f, .055f, t), startLifetime = Range(.06f, .13f),
-                startColor = Color.Lerp(new Color(1f, .82f, .45f), new Color(1f, .27f, .035f), t)
-            }, 1);
+            float fan = i == 0 ? Range(-.35f, .35f) : (i % 2 == 0 ? 1f : -1f) * Range(.8f, 1.75f);
+            Vector3 push = jet * (Range(3.3f, 4.6f) - i * .40f) + transform.right * fan
+                + up * Range(-.15f, 1.45f);
+            float stagger = .026f + i * .018f;
+            // Start each delayed tongue near the moving mouth, then advect it in world space.
+            SpawnFlame(outlet, mouth + carry * stagger + jet * .045f, carry, push * strength, up,
+                stagger, Range(.125f, .158f), Range(.23f, .31f) * strength, Range(1.2f, 1.56f), false);
         }
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
             sparks.Emit(new ParticleSystem.EmitParams {
-                position = mouth + jet * length * .55f,
-                velocity = carry + jet * Range(1.4f, 3.1f) + transform.right * Range(-.85f, .85f)
-                    + transform.up * Range(.18f, 1.0f),
-                startSize = Range(.018f, .038f), startLifetime = Range(.2f, .45f),
-                startColor = new Color(1f, Range(.42f, .78f), .12f)
+                position = mouth + jet * Range(.045f, .09f),
+                velocity = carry + jet * Range(1.6f, 3.8f) + transform.right * Range(-.95f, .95f)
+                    + transform.up * Range(.36f, 1.4f),
+                startSize = Range(.024f, .041f), startLifetime = Range(.19f, .33f),
+                startColor = new Color(1f, 1f, 1f, Range(.84f, 1f))
             }, 1);
+    }
+
+    private void SpawnFlame(Vector3 outlet, Vector3 origin, Vector3 carry, Vector3 jet, Vector3 lift,
+        float delay, float lifetime, float size, float elongation, bool flash)
+    {
+        FlamePacket flame = flames[nextPacket];
+        nextPacket = (nextPacket + 1) % flames.Length;
+        flame.outlet = outlet;
+        flame.origin = origin;
+        flame.carry = carry;
+        flame.jet = jet;
+        flame.lift = lift;
+        flame.age = -delay;
+        flame.lifetime = lifetime;
+        flame.size = size;
+        flame.elongation = elongation;
+        flame.seed = Range(0f, 11f);
+        flame.flash = flash;
+    }
+
+    private void UpdateFlames(float dt)
+    {
+        foreach (var flame in flames)
+        {
+            if (flame.lifetime <= 0f) continue;
+            float elapsed = flame.age;
+            flame.age += dt;
+            if (elapsed >= flame.lifetime)
+            {
+                flame.lifetime = 0f;
+                flame.renderer.enabled = false;
+                continue;
+            }
+            flame.renderer.enabled = elapsed >= 0f;
+            if (elapsed < 0f) continue;
+
+            float age = elapsed / flame.lifetime;
+            const float drag = 8f;
+            float jetTravel = (1f - Mathf.Exp(-drag * elapsed)) / drag;
+            flame.renderer.transform.position = flame.flash
+                ? transform.TransformPoint(flame.outlet - Vector3.forward * .036f)
+                : flame.origin + flame.carry * elapsed + flame.jet * jetTravel + flame.lift * (3.4f * elapsed * elapsed);
+            float expansion = 1f - (1f - age) * (1f - age);
+            float opacity = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(flame.flash ? .20f : .44f, 1f, age));
+            float width = flame.size * Mathf.Lerp(.74f, flame.flash ? 1.04f : 1.53f, expansion);
+            flameProperties.SetVector(FlameShape, new Vector4(width * Mathf.Lerp(flame.elongation, 1.17f, age),
+                width, opacity, flame.seed));
+            flameProperties.SetFloat(BurstAge, age);
+            Vector3 axis = flame.flash ? -transform.forward : flame.jet.normalized;
+            flameProperties.SetVector(BurstAxis, new Vector4(axis.x, axis.y, axis.z, flame.flash ? 1f : 0f));
+            flame.renderer.SetPropertyBlock(flameProperties);
+        }
     }
 
     private void CreateEffects()
     {
-        flames = MakeParticles("Exhaust flame", false);
-        sparks = MakeParticles("Exhaust sparks", true);
+        flameMesh = new Mesh
+        {
+            name = "Exhaust flame packet quad", hideFlags = HideFlags.DontSave,
+            vertices = new[] { Vector3.zero, Vector3.right, Vector3.up, Vector3.right + Vector3.up },
+            uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one },
+            triangles = new[] { 0, 1, 2, 1, 3, 2 },
+            bounds = new Bounds(Vector3.zero, Vector3.one * .90f)
+        };
+        flameProperties = new MaterialPropertyBlock();
+        flameProperties.SetFloat(FlameMode, 1f);
+        flames = new FlamePacket[outlets.Length * 10];
+        for (int i = 0; i < flames.Length; i++)
+        {
+            var card = Child("Exhaust flame packet " + (i + 1));
+            card.AddComponent<MeshFilter>().sharedMesh = flameMesh;
+            var renderer = card.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = glow;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            renderer.enabled = false;
+            flames[i] = new FlamePacket { renderer = renderer };
+        }
+        sparks = MakeSparks();
         spill = Child("Exhaust spark light").AddComponent<Light>();
         spill.type = LightType.Point;
         spill.color = new Color(1f, .48f, .13f);
@@ -88,39 +190,36 @@ public sealed class ExhaustAfterfire : MonoBehaviour
 
     private GameObject Child(string label)
     {
-        var go = new GameObject(label);
+        var go = new GameObject(label) { hideFlags = HideFlags.DontSave };
         go.transform.SetParent(transform, false);
         return go;
     }
 
-    private ParticleSystem MakeParticles(string label, bool ember)
+    private ParticleSystem MakeSparks()
     {
-        var ps = Child(label).AddComponent<ParticleSystem>();
+        var ps = Child("Exhaust sparks").AddComponent<ParticleSystem>();
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
         main.playOnAwake = false;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
-        main.maxParticles = ember ? SparkLimit : 24;
-        main.gravityModifier = ember ? .65f : 0f;
+        main.maxParticles = SparkLimit;
+        main.gravityModifier = .65f;
         var emission = ps.emission; emission.enabled = false;
         var shape = ps.shape; shape.enabled = false;
         var color = ps.colorOverLifetime; color.enabled = true;
         var fade = new Gradient();
-        fade.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(1f,.42f,.1f), 1) },
-            new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(.8f, .45f), new GradientAlphaKey(0, 1) });
+        fade.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(1f, .69f, .36f), 1) },
+            new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1f, .51f), new GradientAlphaKey(0, 1) });
         color.color = fade;
-        if (ember)
-        {
-            var collision = ps.collision; collision.enabled = true;
-            collision.type = ParticleSystemCollisionType.World;
-            collision.enableDynamicColliders = false;
-            collision.bounce = .18f; collision.dampen = .55f;
-        }
+        var collision = ps.collision; collision.enabled = true;
+        collision.type = ParticleSystemCollisionType.World;
+        collision.enableDynamicColliders = false;
+        collision.bounce = .18f; collision.dampen = .55f;
         var renderer = ps.GetComponent<ParticleSystemRenderer>();
         renderer.sharedMaterial = glow;
-        renderer.renderMode = ember ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
-        renderer.lengthScale = 1.5f; renderer.velocityScale = .012f;
+        renderer.renderMode = ParticleSystemRenderMode.Stretch;
+        renderer.lengthScale = 2.7f; renderer.velocityScale = .012f;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         renderer.receiveShadows = false;
         ps.Play();
@@ -144,16 +243,33 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         spill.enabled = heat > .025f;
         if (!spill.enabled) return;
         spill.transform.position = center / heat + Vector3.up * .10f;
-        spill.intensity = 3f * Mathf.Clamp01(heat / (outlets.Length * 4f));
+        spill.intensity = 1.8f * Mathf.Clamp01(heat / (outlets.Length * 5f));
     }
 
     private void Clear()
     {
         delay = 0f;
-        if (flames) flames.Clear();
+        wasHandbraking = false;
+        nextPacket = 0;
+        if (flames != null)
+            foreach (var flame in flames)
+            {
+                flame.age = flame.lifetime = 0f;
+                flame.renderer.enabled = false;
+            }
         if (sparks) sparks.Clear();
         if (spill) spill.enabled = false;
     }
 
     private void OnDisable() => Clear();
+
+    private void OnDestroy()
+    {
+        if (flames != null)
+            foreach (var flame in flames)
+                if (flame.renderer) Destroy(flame.renderer.gameObject);
+        if (flameMesh) Destroy(flameMesh);
+        if (sparks) Destroy(sparks.gameObject);
+        if (spill) Destroy(spill.gameObject);
+    }
 }
