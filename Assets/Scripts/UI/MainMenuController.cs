@@ -22,10 +22,12 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform displayCar;
     public Transform redShowcase;
     public Transform tofuShowcase;
+    public Transform bmwShowcase;
     public Text garageName;
     public Text garageInfo;
     public Button garageRedCar;
     public Button garageTofuCar;
+    public Button garageBmwCar;
     public Button garageUse;
     public Transform showcaseRider;
     private GarageCar preview;
@@ -106,8 +108,7 @@ public sealed class MainMenuController : MonoBehaviour
                         (pad != null && pad.dpad.left.wasPressedThisFrame);
             bool right = (keyboard != null && keyboard.rightArrowKey.wasPressedThisFrame) ||
                          (pad != null && pad.dpad.right.wasPressedThisFrame);
-            // Both directions wrap between the two cars, once per press.
-            if (left != right) CycleCar();
+            if (left != right) CycleCar(left ? -1 : 1);
         }
         // Make keyboard/controller navigation available without imposing a hover state at startup.
         bool navigate = (Keyboard.current != null && (Keyboard.current.upArrowKey.wasPressedThisFrame ||
@@ -189,18 +190,30 @@ public sealed class MainMenuController : MonoBehaviour
     private void ShowCar(GarageCar car)
     {
         EndSettle();
-        preview = car;
         if (!redShowcase || !tofuShowcase) return;
-        bool tofu = car == GarageCar.Tofu86;
-        displayCar = tofu ? tofuShowcase : redShowcase;
-        redShowcase.gameObject.SetActive(!tofu);
-        tofuShowcase.gameObject.SetActive(tofu);
+        if (car == GarageCar.BmwM3 && !bmwShowcase) car = GarageCar.RedCoupe;
+        preview = car;
+        displayCar = car switch
+        {
+            GarageCar.Tofu86 => tofuShowcase,
+            GarageCar.BmwM3 => bmwShowcase,
+            _ => redShowcase
+        };
+        redShowcase.gameObject.SetActive(displayCar == redShowcase);
+        tofuShowcase.gameObject.SetActive(displayCar == tofuShowcase);
+        if (bmwShowcase) bmwShowcase.gameObject.SetActive(displayCar == bmwShowcase);
         displayCar.rotation = originalCarRotation;
-        garageName.text = tofu ? "TOFU86" : "RED COUPE";
-        garageInfo.text = (tofu ? "02 / 02" : "01 / 02") + "     /     RWD     /     " +
+        garageName.text = car switch
+        {
+            GarageCar.Tofu86 => "TOFU86",
+            GarageCar.BmwM3 => "BMW M3",
+            _ => "RED COUPE"
+        };
+        garageInfo.text = $"{(int)car + 1:00} / {GarageCount:00}     /     RWD     /     " +
             (car == GarageChoice.Selected ? "EQUIPPED" : "AVAILABLE");
-        StyleGarageCard(garageRedCar, !tofu);
-        StyleGarageCard(garageTofuCar, tofu);
+        StyleGarageCard(garageRedCar, car == GarageCar.RedCoupe);
+        StyleGarageCard(garageTofuCar, car == GarageCar.Tofu86);
+        StyleGarageCard(garageBmwCar, car == GarageCar.BmwM3);
     }
 
     private static void StyleGarageCard(Button button, bool selected)
@@ -213,7 +226,11 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void PreviewRedCoupe() => PreviewGarageCar(GarageCar.RedCoupe);
     public void PreviewTofu86() => PreviewGarageCar(GarageCar.Tofu86);
-    public void CycleCar() => PreviewGarageCar(preview == GarageCar.RedCoupe ? GarageCar.Tofu86 : GarageCar.RedCoupe);
+    public void PreviewBmwM3() => PreviewGarageCar(GarageCar.BmwM3);
+    private int GarageCount => bmwShowcase ? 3 : 2;
+    public void CycleCar() => CycleCar(1);
+    private void CycleCar(int direction) =>
+        PreviewGarageCar((GarageCar)(((int)preview + direction + GarageCount) % GarageCount));
 
     private void PreviewGarageCar(GarageCar car)
     {

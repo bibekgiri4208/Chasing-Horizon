@@ -255,14 +255,16 @@ public static class MainMenuBuilder
 
         Panel(panel, new Vector2(97, 394), new Vector2(501, 349));
         c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(128, 407), new Vector2(431, 66), 55, Paper);
-        c.garageInfo = Label(panel, "Description", "01 / 02     /     RWD     /     EQUIPPED", new Vector2(132, 475), new Vector2(430, 36), 26,
+        c.garageInfo = Label(panel, "Description", "01 / 03     /     RWD     /     EQUIPPED", new Vector2(132, 475), new Vector2(430, 36), 26,
             new Color32(182, 193, 200, 255));
-        c.garageRedCar = GarageButton(panel, "Red Coupe Card", "RED COUPE", new Vector2(123, 525), new Vector2(217, 58), true, c.PreviewRedCoupe);
-        c.garageTofuCar = GarageButton(panel, "Tofu86 Card", "TOFU86", new Vector2(358, 525), new Vector2(209, 58), false, c.PreviewTofu86);
+        c.garageRedCar = GarageButton(panel, "Red Coupe Card", "RED COUPE", new Vector2(123, 525), new Vector2(155, 58), true, c.PreviewRedCoupe);
+        c.garageTofuCar = GarageButton(panel, "Tofu86 Card", "TOFU86", new Vector2(291, 525), new Vector2(128, 58), false, c.PreviewTofu86);
+        c.garageBmwCar = GarageButton(panel, "BMW M3 Card", "BMW M3", new Vector2(432, 525), new Vector2(135, 58), false, c.PreviewBmwM3);
         // Pointer shortcuts. Keyboard and D-pad browse the preview directly;
         // vertical focus is reserved for the two actions below.
         c.garageRedCar.navigation = new Navigation { mode = Navigation.Mode.None };
         c.garageTofuCar.navigation = new Navigation { mode = Navigation.Mode.None };
+        c.garageBmwCar.navigation = new Navigation { mode = Navigation.Mode.None };
         var hint = Label(panel, "Browse Hint", "LEFT / RIGHT   •   ARROW KEYS OR D-PAD", new Vector2(125, 605),
             new Vector2(445, 30), 23, new Color32(182, 193, 200, 255));
         hint.alignment = TextAnchor.MiddleCenter;

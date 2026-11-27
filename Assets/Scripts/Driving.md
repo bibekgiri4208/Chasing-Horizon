@@ -1,6 +1,6 @@
 # Driving the car
 
-In the main menu, open **Garage**, choose **Red Coupe** or **Tofu86**, then
+In the main menu, open **Garage**, choose **Red Coupe**, **Tofu86**, or **BMW M3**, then
 select **Use Car**. Track uses that choice even when opened directly and defaults
 to the red coupe if you haven't equipped a car.
 The active car automatically connects the **MainCamera**-tagged
@@ -25,12 +25,12 @@ Play starts and reuses these saved settings instead of creating a new component.
 | Look around in free-look mode | Move mouse | Right stick |
 | Release free-look cursor / capture again | Esc / left click in Game view | — |
 
-### Drifting either car
+### Drifting
 
 Ordinary steering stays in grip mode. To start an assisted drift, build speed
 above **16 km/h**, accelerate into a turn and tap **Space / B / Circle**. Release
 the handbrake and keep accelerating and steering to hold the slide. Steer the
-other way to link turns, or straighten up to recover grip. Both cars use a 32°
+other way to link turns, or straighten up to recover grip. All three cars use a 32°
 maximum drift angle and a 32 km/h tight-drift speed target. During a slide, the
 front wheel meshes aim along the slide with less inner/outer angle difference.
 This visual adjustment does not change the assisted drift path or grip.
@@ -42,9 +42,8 @@ a detached flying camera. **V** captures the mouse cursor; the gamepad toggle
 does not. **Esc**, pausing or losing focus releases the cursor; left-click the Game
 view to capture it again. Camera collision avoidance remains active in both modes.
 
-Both `Assets/Prefab/Cars/Tofu86.prefab` and
-`Assets/Prefab/Cars/Red Coupe.prefab` are playable: drag either into a scene
-with a collidable surface. Each includes the same driving controls, raycast
+`Assets/Prefab/Cars` contains playable prefabs for the Red Coupe, Tofu86, and
+BMW M3. Drag one into a scene with a collidable surface. Each includes the same driving controls, raycast
 suspension, automatic gearbox, body/wheel animation, chase-camera hookup and
 the same engine and exhaust mix. On Track, the Garage selection activates one
 player car before its driving and audio components start.
@@ -226,7 +225,7 @@ or extra AudioSources are needed; the component creates and manages its emitters
 | `rs/rm/rt-lancer.wav` | Rear exhaust bank used by both Garage cars. |
 | `Drift tailpipe 3000.wav` | Original four-cylinder tailpipe pulse tuned at 3000 RPM. Adds low-end weight under throttle and during powered slides. |
 | `Rear tire scrub.wav`, `Rear tire squeal.wav` | Original asphalt tire loops for both cars. Rear slip brings in the rough tread sound first, then a brighter sustained squeal; both fade as grip returns. **Tire Scrub Volume** sets their combined level. |
-| `det3.wav` | Plays in full once per handbrake press during a moving drift on either car. The exhaust flame flickers until the clip ends, even if the handbrake is released early. Holding does not repeat the sound, and pressing at a stop does not trigger it. |
+| `det3.wav` | Plays in full once per handbrake press during a moving drift. The exhaust flame flickers until the clip ends, even if the handbrake is released early. Holding does not repeat the sound, and pressing at a stop does not trigger it. |
 | `detidle.wav`, `det1.wav`, `det2.wav`, `det4.wav` | Unused source recordings, not engine or idle loops. |
 | `chatter.wav` | One-shot turbo release only after lifting off while moving with boost. Never an idle loop or fake shift effect. |
 | `whine.wav` | Speed-dependent transmission whine, stronger in reverse. |

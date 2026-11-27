@@ -124,15 +124,22 @@ public static class GarageAuthoring
 
     public static void AddShowcase(MainMenuController menu)
     {
-        var previous = menu.transform.Find(PreviewName);
+        menu.redShowcase = menu.displayCar;
+        menu.tofuShowcase = BuildVisualShowcase(menu, Tofu, PreviewName);
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(BmwM3Authoring.PrefabPath))
+            menu.bmwShowcase = BuildVisualShowcase(menu, BmwM3Authoring.PrefabPath, "BMW M3 - showcase");
+    }
+
+    internal static Transform BuildVisualShowcase(MainMenuController menu, string prefabPath, string previewName)
+    {
+        var previous = menu.transform.Find(previewName);
         if (previous) Object.DestroyImmediate(previous.gameObject);
-        var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Tofu);
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         // Copy only the render hierarchy: garage models never start controllers,
         // audio, physics, smoke, or a chase camera.
-        var display = new GameObject(PreviewName).transform;
+        var display = new GameObject(previewName).transform;
         display.SetParent(menu.transform, false);
         foreach (Transform child in asset.transform) CopyVisual(child, display);
-        menu.redShowcase = menu.displayCar;
         display.rotation = menu.redShowcase.rotation;
         var redBounds = BoundsOf(menu.redShowcase);
         var bounds = BoundsOf(display);
@@ -140,8 +147,8 @@ public static class GarageAuthoring
         bounds = BoundsOf(display);
         display.position += new Vector3(redBounds.center.x - bounds.center.x,
             redBounds.min.y - bounds.min.y, redBounds.center.z - bounds.center.z);
-        menu.tofuShowcase = display;
         display.gameObject.SetActive(false);
+        return display;
     }
 
     static Bounds BoundsOf(Transform t)
@@ -161,7 +168,10 @@ public static class GarageAuthoring
         if (src.TryGetComponent<MeshFilter>(out var mf) && src.TryGetComponent<MeshRenderer>(out var r) && r.enabled)
         {
             t.gameObject.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
-            t.gameObject.AddComponent<MeshRenderer>().sharedMaterials = r.sharedMaterials;
+            var copy = t.gameObject.AddComponent<MeshRenderer>();
+            copy.sharedMaterials = r.sharedMaterials;
+            copy.shadowCastingMode = r.shadowCastingMode;
+            copy.receiveShadows = r.receiveShadows;
         }
         foreach (Transform child in src) CopyVisual(child, t);
     }

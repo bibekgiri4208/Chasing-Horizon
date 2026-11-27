@@ -13433,6 +13433,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrackCarSelection
   redCoupe: {fileID: 1089358124}
   tofu86: {fileID: 914370942}
+  bmwM3: {fileID: 238076759}
 --- !u!114 &682950162101602731
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -45612,6 +45613,72 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3c0632b33d4879445a5c87c8a786ed42, type: 3}
+--- !u!1001 &238076758
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6355064546309912554, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_Name
+      value: BMW M3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6355064546309912554, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 30.433985
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.22259161
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 7.146198
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+--- !u!1 &238076759 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6355064546309912554, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+  m_PrefabInstance: {fileID: 238076758}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -45626,3 +45693,4 @@ SceneRoots:
   - {fileID: 778323652}
   - {fileID: 269662304}
   - {fileID: 680985520}
+  - {fileID: 238076758}
