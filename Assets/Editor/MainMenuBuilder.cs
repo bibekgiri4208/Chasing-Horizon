@@ -94,7 +94,7 @@ public static class MainMenuBuilder
 
     private static void ConfigureShowcase(Scene scene, MainMenuController controller)
     {
-        GameObject car = scene.GetRootGameObjects().First(go => go.name == "Drift car red");
+        GameObject car = scene.GetRootGameObjects().First(go => go.name == "Red Coupe");
         // Remove simulation from this scene instance only; preserve the playable prefab.
         foreach (MonoBehaviour behaviour in car.GetComponents<MonoBehaviour>().Reverse())
             UnityEngine.Object.DestroyImmediate(behaviour);

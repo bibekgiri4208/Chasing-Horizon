@@ -32,7 +32,7 @@ public static class BrakeLightPrefabBuilder
             }
         };
         EditorUtility.SetDirty(flareData);
-        foreach (string name in new[] { "Tofu86", "Drift car red" })
+        foreach (string name in new[] { "Tofu86", "Red Coupe" })
             Build("Assets/Prefab/Cars/" + name + ".prefab", flareData);
         AssetDatabase.SaveAssets();
     }

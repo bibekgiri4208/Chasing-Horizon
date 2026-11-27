@@ -21485,10 +21485,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 318902423011472388, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: d26e5fca7e649ae4c8069bf3765d6c4b, type: 2}
     - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_LocalPosition.x
       value: 30.433985
@@ -21529,56 +21525,13 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3164922630211034537, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: d26e5fca7e649ae4c8069bf3765d6c4b, type: 2}
-    - target: {fileID: 3865273990511249670, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: d26e5fca7e649ae4c8069bf3765d6c4b, type: 2}
-    - target: {fileID: 4042398219420268499, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 7c7bf663c7e807b458da7db7b6cf2277, type: 2}
-    - target: {fileID: 4042398219420268499, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: ae14d884ba154de4091055f844c78fd3, type: 2}
-    - target: {fileID: 4307446072988372797, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: d26e5fca7e649ae4c8069bf3765d6c4b, type: 2}
-    - target: {fileID: 4358104594409101191, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
-    - target: {fileID: 4365114580656226904, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
-    - target: {fileID: 5799955586033279226, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
-    - target: {fileID: 6302792527688061899, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
-    - target: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      propertyPath: m_Name
-      value: Drift car red
-      objectReference: {fileID: 0}
     - target: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects:
-    - targetCorrespondingSourceObject: {fileID: 7472164720586362971, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1859885190}
+    m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
 --- !u!4 &1089358123 stripped
@@ -38143,96 +38096,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1856409712}
   m_Mesh: {fileID: 4300000, guid: a9031220b76685c49a34d25ab6441c5e, type: 2}
---- !u!1 &1859885189
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1859885190}
-  - component: {fileID: 1859885192}
-  - component: {fileID: 1859885191}
-  m_Layer: 0
-  m_Name: Inset rally lenses
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1859885190
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1859885189}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1089358123}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1859885191
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1859885189}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 386cb4aac211a304b997d28081f37cd5, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1859885192
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1859885189}
-  m_Mesh: {fileID: 4300000, guid: e3a124c2b1b4fd34b8a4bbbe4e5d8ee5, type: 2}
 --- !u!1 &1864004102
 GameObject:
   m_ObjectHideFlags: 0

@@ -14,7 +14,7 @@ public static class BrakeLightMeshBuilder
     {
         if (!AssetDatabase.IsValidFolder(OutputFolder))
             AssetDatabase.CreateFolder("Assets/Effects", "Brake Lights");
-        foreach (string name in new[] { "Tofu86", "Drift car red" })
+        foreach (string name in new[] { "Tofu86", "Red Coupe" })
         {
             string prefabPath = "Assets/Prefab/Cars/" + name + ".prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);

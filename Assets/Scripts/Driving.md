@@ -21,8 +21,8 @@ Play starts and reuses these saved settings instead of creating a new component.
 | Handbrake / drift | Space | East face button (B / Circle) |
 | Exhaust fireball and sparks | Tap Space; hold W + Space for rev bursts | Tap B / Circle; hold right trigger too for rev bursts |
 | Reset to starting position | R | Select / View |
-| Toggle chase / free-look camera | V | — |
-| Look around in free-look mode | Move mouse | — |
+| Toggle chase / free-look camera | V | North face button (Y / Triangle) |
+| Look around in free-look mode | Move mouse | Right stick |
 | Release free-look cursor / capture again | Esc / left click in Game view | — |
 
 ### Drifting either car
@@ -35,16 +35,15 @@ maximum drift angle and a 32 km/h tight-drift speed target. During a slide, the
 front wheel meshes aim along the slide with less inner/outer angle difference.
 This visual adjustment does not change the assisted drift path or grip.
 
-**V** switches between the normal automatic chase view and a free-look orbit
-camera. Free look stays attached to the moving car, so driving controls continue
-to work while the mouse looks around, including behind the car. Press **V** again
-to smoothly return to the chase view. It is not a detached WASD flying camera.
-Free look captures/hides the mouse cursor; **Esc**, pausing or losing focus releases
-it. Left-click the Game view to capture it again. Disabling the camera restores
-the previous cursor state. Camera collision avoidance remains active in both modes.
+**V** or **Y / Triangle** switches between the automatic chase view and free look.
+Use the mouse or right stick to orbit the moving car while continuing to drive.
+Press the toggle again to smoothly return to the chase view. Free look is not
+a detached flying camera. **V** captures the mouse cursor; the gamepad toggle
+does not. **Esc**, pausing or losing focus releases the cursor; left-click the Game
+view to capture it again. Camera collision avoidance remains active in both modes.
 
 Both `Assets/Prefab/Cars/Tofu86.prefab` and
-`Assets/Prefab/Cars/Drift car red.prefab` are playable: drag either into a scene
+`Assets/Prefab/Cars/Red Coupe.prefab` are playable: drag either into a scene
 with a collidable surface. Each includes the same driving controls, raycast
 suspension, automatic gearbox, body/wheel animation, chase-camera hookup and
 the same engine and exhaust mix. On Track, the Garage selection activates one

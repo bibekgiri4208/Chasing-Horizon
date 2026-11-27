@@ -30,7 +30,7 @@ public static class GarageAuthoring
         Save(scene);
         scene = EditorSceneManager.OpenScene(Track);
         var roots = scene.GetRootGameObjects();
-        var red = roots.First(g => g.name == "Drift car red");
+        var red = roots.First(g => g.name == "Red Coupe");
         var tofu = roots.First(g => g.name == "Tofu86");
         // Discard only the old body material overrides, so the car inherits its
         // newly styled prefab, including future palette adjustments.

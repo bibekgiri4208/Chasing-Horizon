@@ -182,8 +182,10 @@ public static class BlossomLowPoly
             }
         }
         var m=new Mesh();m.SetVertices(p);m.SetColors(colors);m.SetTriangles(idx,0);m.RecalculateNormals();
-        var old=car.Find("Inset rally lenses");var go=old?old.gameObject:new GameObject("Inset rally lenses",typeof(MeshFilter),typeof(MeshRenderer));
-        go.transform.SetParent(car,false);go.GetComponent<MeshFilter>().sharedMesh=Store("Faceted lamp inserts",m);
+        var body=car.Find("Car body");
+        var old=body.Find("Inset rally lenses");var go=old?old.gameObject:new GameObject("Inset rally lenses",typeof(MeshFilter),typeof(MeshRenderer));
+        if(!old)go.transform.SetParent(body,false);
+        go.GetComponent<MeshFilter>().sharedMesh=Store("Faceted lamp inserts",m);
         var mr=go.GetComponent<MeshRenderer>();mr.sharedMaterial=Pigment("Lens enamel",0xffffff,true,true);mr.shadowCastingMode=ShadowCastingMode.Off;
     }
 

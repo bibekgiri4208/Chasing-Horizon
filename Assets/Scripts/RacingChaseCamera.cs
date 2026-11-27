@@ -45,9 +45,11 @@ public sealed class RacingChaseCamera : MonoBehaviour
     [SerializeField, Min(0.05f)] private float collisionRadius = 0.25f;
     [SerializeField, Min(0.01f)] private float obstacleReturnTime = 0.35f;
 
-    [Header("Free look (V toggles, mouse orbits around the car)")]
+    [Header("Free look (V / Y toggles, mouse / right stick orbits)")]
     [Tooltip("Degrees per mouse pixel. Mouse delta is already per-frame; no delta-time multiplier is needed.")]
     [SerializeField, Range(0.01f, 1f)] private float mouseSensitivity = 0.15f;
+    [Tooltip("Orbit speed in degrees per second at full right-stick deflection.")]
+    [SerializeField, Min(0f)] private float rightStickOrbitSpeed = 160f;
     [SerializeField, Range(0f, 45f)] private float minimumOrbitPitch = 5f;
     [SerializeField, Range(45f, 85f)] private float maximumOrbitPitch = 70f;
 
@@ -121,13 +123,20 @@ public sealed class RacingChaseCamera : MonoBehaviour
     private void ReadLookInput()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.vKey.wasPressedThisFrame)
+        Gamepad gamepad = Gamepad.current;
+        bool gamepadToggle = gamepad != null && gamepad.buttonNorth.wasPressedThisFrame;
+        if (gamepadToggle || (keyboard != null && keyboard.vKey.wasPressedThisFrame))
         {
-            SetFreeLook(!freeLook);
-            return; // Ignore mouse delta from before this toggle/cursor capture.
+            SetFreeLook(!freeLook, captureMouse: !gamepadToggle);
+            return; // Ignore look input from before the toggle.
         }
         if (!freeLook)
             return;
+
+        // The Input System's right stick already applies its stick deadzone.
+        if (gamepad != null)
+            ApplyOrbitLook(gamepad.rightStick.ReadValue() * (rightStickOrbitSpeed * Time.deltaTime));
+
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
             ReleaseCursor();
@@ -145,10 +154,12 @@ public sealed class RacingChaseCamera : MonoBehaviour
             return;
         }
         if (cursorCaptured)
-            ApplyMouseLook(mouse.delta.ReadValue());
+            ApplyOrbitLook(mouse.delta.ReadValue() * mouseSensitivity);
     }
 
-    public void SetFreeLook(bool enabled)
+    public void SetFreeLook(bool enabled) => SetFreeLook(enabled, captureMouse: true);
+
+    private void SetFreeLook(bool enabled, bool captureMouse)
     {
         if (freeLook == enabled || (enabled && target == null))
             return;
@@ -161,7 +172,8 @@ public sealed class RacingChaseCamera : MonoBehaviour
             orbitYaw = Mathf.Atan2(-offset.x, -offset.z) * Mathf.Rad2Deg;
             orbitPitch = Mathf.Clamp(Mathf.Atan2(offset.y, new Vector2(offset.x, offset.z).magnitude)
                 * Mathf.Rad2Deg, minimumOrbitPitch, maximumOrbitPitch);
-            CaptureCursor();
+            if (captureMouse)
+                CaptureCursor();
         }
         else
         {
@@ -173,10 +185,10 @@ public sealed class RacingChaseCamera : MonoBehaviour
         modeTransitionRemaining = 0.4f;
     }
 
-    private void ApplyMouseLook(Vector2 delta)
+    private void ApplyOrbitLook(Vector2 degrees)
     {
-        orbitYaw = Mathf.Repeat(orbitYaw + delta.x * mouseSensitivity, 360f);
-        orbitPitch = Mathf.Clamp(orbitPitch - delta.y * mouseSensitivity, minimumOrbitPitch, maximumOrbitPitch);
+        orbitYaw = Mathf.Repeat(orbitYaw + degrees.x, 360f);
+        orbitPitch = Mathf.Clamp(orbitPitch - degrees.y, minimumOrbitPitch, maximumOrbitPitch);
     }
 
     private void CaptureCursor()

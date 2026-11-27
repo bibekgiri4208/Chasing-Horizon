@@ -30,7 +30,6 @@ public static class TrackOrchardStyle
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.OpenScene(Track);
         var course=GameObject.Find("Track Test Area").transform;
-        var car=GameObject.Find("Drift car red").transform;
         terrain=Terrain.activeTerrain;
         var previous=GameObject.Find(RootName);
         if(previous)Object.DestroyImmediate(previous);
@@ -43,15 +42,12 @@ public static class TrackOrchardStyle
         var probe=GameObject.Find("Track Environment Reflection")?.GetComponent<ReflectionProbe>();
         if(probe)probe.enabled=false;
         var sun=RenderSettings.sun;
-        // Read the same prefab-instance overrides as the menu, including future
-        // palette changes. Keep scene references local; only assets are shared.
+        // Keep scene references local; only assets are shared.
         var menu=EditorSceneManager.OpenScene(Menu,OpenSceneMode.Additive);
         try {
             SceneManager.SetActiveScene(scene);
-            var showcase=menu.GetRootGameObjects().Select(g=>g.GetComponent<MainMenuController>()).First(c=>c);
             var country=menu.GetRootGameObjects().First(g=>g.name=="Countryside - Blossom Bend").transform;
             volume.sharedProfile=country.GetComponentInChildren<Volume>().sharedProfile;
-            StyleCar(showcase.displayCar,car);
             var paving=course.Find("Proving Ground - Generated/Paved Surfaces/Paved Test Ground").GetComponent<MeshRenderer>();
             paving.sharedMaterial=A<Material>(Art+"Sun-worn asphalt.mat");
             PrefabUtility.RecordPrefabInstancePropertyModifications(paving);
@@ -78,29 +74,6 @@ public static class TrackOrchardStyle
         var result=AssetDatabase.LoadAssetAtPath<T>(path);
         return result?result:throw new InvalidOperationException("Missing scenery asset: "+path);
     }
-    static void StyleCar(Transform display,Transform player)
-    {
-        foreach(var m in display.GetComponentsInChildren<MeshRenderer>()){
-            // Brake lights use controller-owned material property blocks.
-            if(m.name!="Car body" && m.name!="RR" && m.name!="RL" && m.name!="FR" && m.name!="FL" && !m.name.StartsWith("RIM_"))continue;
-            var dst=player.Find(AnimationUtility.CalculateTransformPath(m.transform,display)).GetComponent<MeshRenderer>();
-            dst.sharedMaterials=m.sharedMaterials;PrefabUtility.RecordPrefabInstancePropertyModifications(dst);
-        }
-        var source=display.Find("Inset rally lenses");
-        if(source){
-            var body=player.Find("Car body");var old=body.Find(source.name);
-            if(old)Object.DestroyImmediate(old.gameObject);
-            var lenses=new GameObject(source.name,typeof(MeshFilter),typeof(MeshRenderer));
-            // Attach to the sprung body, using the original car-space placement.
-            lenses.transform.SetPositionAndRotation(player.TransformPoint(source.localPosition),player.rotation*source.localRotation);
-            lenses.transform.localScale=Vector3.Scale(player.lossyScale,source.localScale);
-            lenses.transform.SetParent(body,true);
-            lenses.GetComponent<MeshFilter>().sharedMesh=source.GetComponent<MeshFilter>().sharedMesh;
-            var mr=lenses.GetComponent<MeshRenderer>();mr.sharedMaterial=source.GetComponent<MeshRenderer>().sharedMaterial;
-            mr.shadowCastingMode=ShadowCastingMode.Off;
-        }
-    }
-
     // Layout matches the paving rectangles in TrackTestAreaBuilder, including
     // both crossings. The end of the straight has a wider clear runoff corridor.
     static readonly Rect[] paving={
