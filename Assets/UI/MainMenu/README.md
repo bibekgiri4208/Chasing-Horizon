@@ -3,9 +3,12 @@
 `Assets/Scenes/Main menu.unity` contains the editable menu and 3D car showcase.
 
 - **Play** shows the Chasing Horizon artwork with a bottom progress bar and percentage while `Track` loads.
-- **Garage** lets you preview the Red Coupe, Tofu86, BMW M3, or Roadster by clicking its card or
-  pressing Left/Right on the keyboard or D-pad. Up/Down moves between **Use Car**
-  and **Back**. **Use Car** saves the preview for Track; **Back** cancels browsing.
+- **Garage** shows one car at a time. Drag across the thumbnail, click its
+  arrows, or use Left/Right on the keyboard or D-pad to browse. **Use Car**
+  equips the preview for Track; **Back** cancels browsing.
+- **Customize** previews liveries on the current car. **Apply** saves that car's
+  livery for both Garage and Track; **Back** discards the preview. Exhaust, Hood,
+  Fenders, and Spoilers show the factory fit until alternate parts are available.
 - **Settings** provides master volume and desktop fullscreen controls.
 - **Quit** exits the player (or stops Play Mode in the editor).
 - Mouse/touch, keyboard navigation and gamepad navigation use the Input System.

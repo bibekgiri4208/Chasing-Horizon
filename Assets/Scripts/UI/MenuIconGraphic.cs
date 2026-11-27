@@ -5,7 +5,7 @@ using UnityEngine.UI;
 [ExecuteAlways, RequireComponent(typeof(CanvasRenderer))]
 public sealed class MenuIconGraphic : MaskableGraphic
 {
-    public enum Symbol { Play, Garage, Settings, Quit }
+    public enum Symbol { Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler }
     public Symbol symbol;
     private float meshScale;
 
@@ -56,6 +56,41 @@ public sealed class MenuIconGraphic : MaskableGraphic
                 Quad(vh, 9, 44, 43, 12);
                 Polygon(vh, new Vector2(39, 70), new Vector2(62, 50), new Vector2(39, 29),
                     new Vector2(31, 37), new Vector2(45, 50), new Vector2(31, 63));
+                break;
+            case Symbol.Previous:
+            case Symbol.Next:
+                float tip = symbol == Symbol.Previous ? 18f : 82f;
+                float tail = 100f - tip;
+                Polygon(vh, new Vector2(tail, 90), new Vector2(tip, 50), new Vector2(tail, 10));
+                break;
+            case Symbol.Wrench:
+                Polygon(vh, new Vector2(9, 21), new Vector2(48, 62), new Vector2(47, 80), new Vector2(59, 94),
+                    new Vector2(76, 96), new Vector2(64, 82), new Vector2(76, 70), new Vector2(92, 84),
+                    new Vector2(94, 70), new Vector2(83, 53), new Vector2(65, 49), new Vector2(26, 9), new Vector2(14, 7));
+                break;
+            case Symbol.Spray:
+                Polygon(vh, new Vector2(10,14), new Vector2(36,4), new Vector2(63,62), new Vector2(40,73));
+                Quad(vh, 45, 72, 12, 12);
+                Line(vh, new(62,80), new(84,88), 7);
+                Line(vh, new(63,72), new(90,67), 7);
+                break;
+            case Symbol.Exhaust:
+                Polygon(vh, new Vector2(19,35), new Vector2(45,15), new Vector2(81,57), new Vector2(60,77));
+                Line(vh, new(10,20), new(28,34), 10);
+                Line(vh, new(72,68), new(89,85), 10);
+                break;
+            case Symbol.Hood:
+                Polygon(vh, new Vector2(7,25), new Vector2(93,25), new Vector2(78,76), new Vector2(22,76));
+                break;
+            case Symbol.Fender:
+                Polygon(vh, new Vector2(5,22), new Vector2(11,52), new Vector2(32,72), new Vector2(68,72),
+                    new Vector2(89,52), new Vector2(95,22), new Vector2(79,22), new Vector2(71,45),
+                    new Vector2(59,56), new Vector2(41,56), new Vector2(28,45), new Vector2(21,22));
+                break;
+            case Symbol.Spoiler:
+                Quad(vh, 7, 56, 86, 16);
+                Quad(vh, 22, 27, 10, 32);
+                Quad(vh, 67, 27, 10, 32);
                 break;
         }
     }

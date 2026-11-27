@@ -111,23 +111,73 @@ public static class MainMenuValidation
             buttons[1].onClick.Invoke();
             Require(menu.garagePanel.activeSelf && !menu.navigation.activeSelf, "Garage opens");
             Require(EventSystem.current.currentSelectedGameObject == menu.garageUse.gameObject, "Use Car has initial focus");
-            var otherCard = equipped == GarageCar.RedCoupe ? menu.garageTofuCar : menu.garageRedCar;
-            otherCard.onClick.Invoke();
+            var slider = menu.garageSlider;
+            Require(slider && slider.wholeNumbers && slider.minValue == 0f && slider.maxValue == 3f,
+                "Garage slider has one stop per available car");
+            float equippedIndex = slider.value;
+            menu.garageNext.onClick.Invoke();
             Require(menu.displayCar != equippedCar && GarageChoice.Selected == equipped, "Browsing previews without equipping");
+            Require(slider.value == (equippedIndex + 1f) % 4f, "Next arrow also moves the slider");
             RequireFrontShowcaseView(menu);
-            menu.garageBmwCar.onClick.Invoke();
+            Canvas.ForceUpdateCanvases();
+            var handleArea = (RectTransform)slider.handleRect.parent;
+            Vector2 SliderPoint(float fraction) => RectTransformUtility.WorldToScreenPoint(null,
+                handleArea.TransformPoint(new Vector3(Mathf.Lerp(handleArea.rect.xMin, handleArea.rect.xMax, fraction),
+                    handleArea.rect.center.y, 0f)));
+            var drag = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left,
+                position = SliderPoint(slider.normalizedValue) };
+            slider.OnPointerDown(drag);
+            drag.position = SliderPoint(2f / 3f);
+            slider.OnDrag(drag);
+            slider.OnPointerUp(drag);
             Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 04"),
-                "BMW card previews the third car");
+                "Dragging to the third slider stop previews the BMW");
             RequireFrontShowcaseView(menu);
-            menu.CycleCar();
-            Require(menu.displayCar == menu.roadsterShowcase && menu.garageInfo.text.StartsWith("04 / 04"),
+            menu.garageNext.onClick.Invoke();
+            Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase && menu.garageInfo.text.StartsWith("04 / 04"),
                 "Garage cycles from BMW to Roadster");
             RequireFrontShowcaseView(menu);
-            menu.CycleCar();
-            Require(menu.displayCar == menu.redShowcase, "Garage wraps from Roadster to Red Coupe");
+            MainMenuBuilder.CapturePreview();
+            File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
+                Path.Combine(Path.GetTempPath(), "opencode", "garage-car-slider.png"), true);
+            int saved = GarageLivery.Get(GarageCar.Roadster);
+            int changed = (saved + 1) % GarageLivery.Names.Length;
+            menu.garageCustomize.onClick.Invoke();
+            Require(menu.customizePanel.activeSelf && !menu.garagePanel.activeSelf &&
+                menu.customizeHeading.text == "LIVERY", "Customize opens with Livery selected");
+            menu.customizeCategories[1].onClick.Invoke();
+            Require(menu.customizeHeading.text == "EXHAUST" && !menu.liveryOptions[0].gameObject.activeSelf,
+                "Part categories show only their own options");
+            menu.customizeCategories[0].onClick.Invoke();
+            menu.liveryOptions[changed].onClick.Invoke();
+            Require(GarageLivery.Get(GarageCar.Roadster) == saved, "Preview does not save the livery");
+            menu.customizeBack.onClick.Invoke();
+            Require(menu.garagePanel.activeSelf && !menu.customizePanel.activeSelf, "Customize Back returns to Garage");
+            menu.garageCustomize.onClick.Invoke();
+            menu.liveryOptions[changed].onClick.Invoke();
+            MainMenuBuilder.CapturePreview();
+            File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
+                Path.Combine(Path.GetTempPath(), "opencode", "garage-customize.png"), true);
+            menu.customizeApply.onClick.Invoke();
+            Require(GarageLivery.Get(GarageCar.Roadster) == changed && menu.garagePanel.activeSelf,
+                "Apply saves the current car's livery");
+            GarageLivery.Save(GarageCar.Roadster, saved);
+            menu.garageNext.onClick.Invoke();
+            Require(slider.value == 0f && menu.displayCar == menu.redShowcase, "Next wraps from Roadster to Red Coupe");
+            menu.garagePrevious.onClick.Invoke();
+            Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase, "Previous wraps from Red Coupe to Roadster");
             menu.garageBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf, "Garage Back returns");
-            Require(menu.displayCar == equippedCar, "Back restores the equipped showcase car");
+            Require(menu.displayCar == equippedCar && slider.value == equippedIndex, "Back restores the equipped showcase car and slider");
+            menu.OpenGarage();
+            slider.value = (equippedIndex + 2f) % 4f;
+            var chosenPreview = menu.displayCar;
+            menu.garageUse.onClick.Invoke();
+            Require(GarageChoice.Selected != equipped && menu.displayCar == chosenPreview && menu.navigation.activeSelf,
+                "Use Car equips the slider selection and returns to the menu");
+            GarageChoice.Equip(equipped);
+            menu.OpenGarage();
+            menu.Back();
 
             buttons[2].onClick.Invoke();
             Require(menu.settingsPanel.activeSelf && !menu.navigation.activeSelf, "Settings opens");
@@ -153,7 +203,7 @@ public static class MainMenuValidation
             }
             menu.menuCamera.ResetAspect();
             menu.FrameShowcase();
-            Finish(true, "PASS: gentle showcase sway, front view on all four cars, no chase camera, startup, garage browse/cancel, settings, build destination, 4:3/16:9/21:9 framing.");
+            Finish(true, "PASS: Garage carousel, wrapping arrows, preview/cancel/equip, Customize categories and livery apply, showcase sway, settings, and 4:3/16:9/21:9 framing.");
         }
         catch (Exception error) { Finish(false, error.ToString()); }
     }

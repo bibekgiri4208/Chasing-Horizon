@@ -23,6 +23,12 @@ public sealed class TrackCarSelection : MonoBehaviour
         if (tofu86 && tofu86 != chosen) tofu86.SetActive(false);
         if (bmwM3 && bmwM3 != chosen) bmwM3.SetActive(false);
         if (roadster && roadster != chosen) roadster.SetActive(false);
-        if (chosen) chosen.SetActive(true);
+        if (chosen)
+        {
+            chosen.SetActive(true);
+            var car = chosen == roadster ? GarageCar.Roadster : chosen == bmwM3 ? GarageCar.BmwM3 :
+                chosen == tofu86 ? GarageCar.Tofu86 : GarageCar.RedCoupe;
+            GarageLivery.Apply(chosen.transform, car, GarageLivery.Get(car));
+        }
     }
 }
