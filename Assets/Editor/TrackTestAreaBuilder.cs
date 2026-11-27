@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 // Bakes ordinary meshes/colliders into the existing prefab; no runtime generator.
-public static class TrackTestAreaBuilder
+public static partial class TrackTestAreaBuilder
 {
     private const string Folder = "Assets/Track Test Area";
     private const string PrefabPath = "Assets/Prefab/Track Test Area.prefab";
@@ -81,6 +81,8 @@ public static class TrackTestAreaBuilder
             Sign("Braking", new Vector3(131f, 2.7f, 119f), 9f,
                 "03 BRAKING", "BRAKE AT LINE", furniture);
             BuildDriftZone(generated);
+            BuildPracticeCircuit(generated);
+            TrackFenceBuilder.Build(generated);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             AssetDatabase.SaveAssets();
         }
@@ -144,6 +146,7 @@ public static class TrackTestAreaBuilder
                     "02 SKIDPAD", "HOLD THE CIRCLE");
             }
             BuildDriftZone(generated, upgradeProps);
+            if (upgradeProps || generated.Find(PracticeName)) BuildPracticeCircuit(generated);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             AssetDatabase.SaveAssets();
         }
@@ -299,7 +302,9 @@ public static class TrackTestAreaBuilder
 
     private static void ApronAndReturn(Geometry p, Geometry s, Geometry a)
     {
-        p.Line(new Vector2(-25f, -3.5f), new Vector2(122f, -3.5f), 0.14f);
+        p.Line(new Vector2(-25f, -3.5f), new Vector2(32.8f, -3.5f), 0.14f);
+        p.Line(new Vector2(44.2f, -3.5f), new Vector2(122f, -3.5f), 0.14f);
+        p.Text("DRIFT CIRCUIT", 38.5f, -.25f, .15f);
         p.Dashes(new Vector2(27f, 5f), new Vector2(103f, 5f), 0.18f, 3f, 3f);
         Arrow(p, 36f, 5f, 90f);
         Arrow(p, 96f, 5f, 90f);
@@ -351,8 +356,8 @@ public static class TrackTestAreaBuilder
         Vector2 rightHigh = CirclePoint(right, Mathf.PI - cut, DriftRadius);
         DriftArc(left, -cut, -Mathf.PI * 2f + cut, tealGuide, whiteGuide);
         DriftArc(right, Mathf.PI + cut, 3f * Mathf.PI - cut, redGuide, whiteGuide);
-        DriftLink(leftHigh, rightLow, whiteGuide, tealGuide, redGuide);
-        DriftLink(rightHigh, leftLow, whiteGuide, redGuide, tealGuide);
+        DriftLink(leftHigh, rightLow, rightHigh, leftLow, whiteGuide, tealGuide, redGuide);
+        DriftLink(rightHigh, leftLow, leftHigh, rightLow, whiteGuide, redGuide, tealGuide);
 
         whiteGuide.Text("L", left.x, left.y - 1.5f, .39f);
         whiteGuide.Text("R", right.x, right.y - 1.5f, .39f);
@@ -360,12 +365,6 @@ public static class TrackTestAreaBuilder
         tealGuide.Line(new Vector2(27f, 96.4f), new Vector2(34f, 96.4f), .27f);
         tealGuide.Dashes(new Vector2(28.5f, 97f), new Vector2(28.5f, 106f), .22f, 1.2f, 1.1f);
         Chevron(tealGuide, new Vector2(29f, 102f), new Vector2(.38f, .92f), .8f);
-        for (int i = 0; i < 8; i++)
-        {
-            var pos = DriftCenter + new Vector2((i - 3.5f) * .52f, 0f);
-            (i % 2 == 0 ? tealGuide : redGuide).Rect(pos.x - .17f, pos.x + .17f,
-                pos.y - .17f, pos.y + .17f, PaintY);
-        }
         void Guide(string name, Geometry geometry, Material material)
         {
             if (guides.Find(name)) UpdateMarking(name, geometry, guides, material);
@@ -377,11 +376,11 @@ public static class TrackTestAreaBuilder
 
         Transform furniture = zone.Find("Wayfinding and Soft Markers");
         if (furniture)
-            UpdateSign(furniture, "Drift Zone", null, 12f, "04 DRIFT ZONE", "LINK LEFT + RIGHT");
+            UpdateSign(furniture, "Drift Zone", null, 12f, "04 DRIFT ZONE", "FOLLOW THE CROSSOVER");
         else if (buildProps)
         {
             furniture = Group("Wayfinding and Soft Markers", zone);
-            Sign("Drift Zone", new Vector3(60f, 3f, 125.3f), 12f, "04 DRIFT ZONE", "LINK LEFT + RIGHT", furniture);
+            Sign("Drift Zone", new Vector3(60f, 3f, 125.3f), 12f, "04 DRIFT ZONE", "FOLLOW THE CROSSOVER", furniture);
             AddDriftCones(furniture, left, right);
         }
     }
@@ -392,7 +391,7 @@ public static class TrackTestAreaBuilder
     private static void DriftArc(Vector2 center, float start, float end, Geometry edge, Geometry guide)
     {
         foreach (float radius in new[] { DriftRadius - DriftHalfLane, DriftRadius + DriftHalfLane })
-            edge.Arc(center, radius, .32f, start, end);
+            edge.Arc(center, radius, .4f, start, end);
         float[] arrows = { .22f, .52f, .82f };
         int dashes = Mathf.CeilToInt(Mathf.Abs(end - start) * DriftRadius / 4f);
         for (int i = 0; i < dashes; i++)
@@ -410,18 +409,32 @@ public static class TrackTestAreaBuilder
         }
     }
 
-    private static void DriftLink(Vector2 from, Vector2 to, Geometry guide, Geometry startEdge, Geometry endEdge)
+    private static void DriftLink(Vector2 from, Vector2 to, Vector2 otherFrom, Vector2 otherTo,
+        Geometry guide, Geometry startEdge, Geometry endEdge)
     {
         Vector2 heading = (to - from).normalized;
         Vector2 side = new Vector2(heading.y, -heading.x) * DriftHalfLane;
-        // Leave the crossing open; no line or prop divides the lanes there.
+        Vector2 otherHeading = (otherTo - otherFrom).normalized;
+        Vector2 otherNormal = new Vector2(otherHeading.y, -otherHeading.x);
+        // Join the tangent edges where the two lane corridors overlap. A
+        // border never continues across the other driving line.
         foreach (Vector2 offset in new[] { side, -side })
         {
-            startEdge.Line(from + offset, from + offset + heading * 2.1f, .29f);
-            endEdge.Line(to + offset - heading * 2.1f, to + offset, .29f);
+            Vector2 a = from + offset, b = to + offset;
+            float near = Vector2.Dot(a - otherFrom, otherNormal);
+            float far = Vector2.Dot(b - otherFrom, otherNormal);
+            float t0 = (-DriftHalfLane - near) / (far - near);
+            float t1 = (DriftHalfLane - near) / (far - near);
+            startEdge.Line(a, Vector2.Lerp(a, b, Mathf.Min(t0, t1)), .4f);
+            endEdge.Line(Vector2.Lerp(a, b, Mathf.Max(t0, t1)), b, .4f);
         }
-        Chevron(guide, from + heading * 2.8f, heading, 1.05f);
-        Chevron(guide, to - heading * 2.8f, heading, 1.05f);
+        // Both diagonals get the same unmistakable straight-through guide,
+        // with a small break right at the intersection to keep the X readable.
+        Vector2 middle = (from + to) * .5f;
+        guide.Dashes(from + heading * .55f, middle - heading * .8f, .31f, 1.65f, .85f);
+        guide.Dashes(middle + heading * .8f, to - heading * .55f, .31f, 1.65f, .85f);
+        Chevron(startEdge, from + heading * 3.5f, heading, 1.75f);
+        Chevron(endEdge, to - heading * 3.5f, heading, 1.75f);
     }
 
     private static void Chevron(Geometry geometry, Vector2 position, Vector2 heading, float size)
@@ -820,7 +833,8 @@ public static class TrackTestAreaBuilder
             throw new InvalidOperationException("Pavement lettering is missing its font atlas.");
         foreach (var renderer in ground.GetComponentsInChildren<MeshRenderer>())
         {
-            if (renderer.name == "Paved Test Ground" || renderer.transform.parent.name == "Paint - No Colliders")
+            if (renderer.name == "Paved Test Ground" || renderer.name == "Drift Circuit Asphalt" ||
+                renderer.transform.parent.name == "Paint - No Colliders")
                 continue;
             if (renderer.name.EndsWith(" Sign Lettering", StringComparison.Ordinal))
             {
@@ -840,8 +854,9 @@ public static class TrackTestAreaBuilder
                     throw new InvalidOperationException("Drift practice markers must not catch wheels.");
             }
         }
-        if (props < 100 || cones != 10 || signs != 5)
-            throw new InvalidOperationException("Expected track props, five boards and both sets of drift markers.");
+        bool hasCircuit = generated.Find(PracticeName) != null;
+        if (props < 100 || cones != 10 || signs != (hasCircuit ? 6 : 5))
+            throw new InvalidOperationException("Expected track props, station boards and both sets of drift markers.");
         Terrain terrain = Terrain.activeTerrain;
         float minHeight = float.MaxValue, maxHeight = float.MinValue;
         if (terrain == null) throw new InvalidOperationException("Original terrain is missing.");
@@ -884,11 +899,23 @@ public static class TrackTestAreaBuilder
                 RequirePaving(ground.transform, p);
             }
         RequirePaving(ground.transform, DriftCenter);
+        float linkAngle = Mathf.Acos(DriftRadius / DriftHalfSpacing);
+        Vector2 leftLoop = DriftCenter - Vector2.right * DriftHalfSpacing;
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Vector2 entry = CirclePoint(leftLoop, side * linkAngle, DriftRadius);
+            Vector2 exit = 2f * DriftCenter - entry;
+            Vector2 direction = (exit - entry).normalized;
+            Vector2 normal = new Vector2(-direction.y, direction.x);
+            for (int i = 0; i <= 12; i++)
+                foreach (float lane in new[] { -3.7f, 0f, 3.7f })
+                    RequirePaving(ground.transform, Vector2.Lerp(entry, exit, i / 12f) + normal * lane);
+        }
         RequirePaving(ground.transform, new Vector2(28.5f, 89f));
         RequirePaving(ground.transform, new Vector2(91f, 108f));
+        if (hasCircuit) ValidatePracticeCircuit(ground.transform);
         Debug.Log("TEST GROUND VALIDATED: terrain heights " + minHeight + ".." + maxHeight +
-            "; ramp/bump rays, open runoff and both drift loops passed; " + props +
-            " anime prop renderers and five sans-serif boards; original scene was not saved.");
+            "; ramp/bump rays, open runoff and both drift crossover lanes passed; " + props + " anime prop renderers.");
         string preview = Environment.GetEnvironmentVariable("TRACK_GROUND_PREVIEW");
         if (!string.IsNullOrEmpty(preview))
         {

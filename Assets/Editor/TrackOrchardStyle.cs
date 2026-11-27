@@ -175,6 +175,10 @@ public static class TrackOrchardStyle
             }
         }
         Save(root,"Meadow floor",g,A<Material>(Art+"Spring meadow.mat"));
+        // The illustrated meadow extends beyond the original TerrainCollider.
+        // Use its surface for runoff; leave grass blades and hills decorative.
+        var meadow=root.Find("Meadow floor").GetComponent<MeshFilter>();
+        meadow.gameObject.AddComponent<MeshCollider>().sharedMesh=meadow.sharedMesh;
         var ridge=new Geometry();
         for(int row=0;row<2;row++){
             const int steps=89;var ring=new Vector3[steps,4];
