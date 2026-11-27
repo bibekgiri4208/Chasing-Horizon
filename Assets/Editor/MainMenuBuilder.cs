@@ -243,37 +243,28 @@ public static class MainMenuBuilder
         RectTransform panel = Rect("Garage Panel", parent, Vector2.zero, new Vector2(1672, 941));
         c.garagePanel = panel.gameObject;
         GarageHeader(panel, "GARAGE", MenuIconGraphic.Symbol.Garage);
-        Shape(panel, "Garage surround", 50, 293, 578, 519, GaragePanelGraphic.Profile.Garage);
+        Shape(panel, "Garage surround", 50, 293, 578, 418, GaragePanelGraphic.Profile.Garage);
         c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(146, 311), new Vector2(431, 67), 59, Paper);
         c.garageInfo = Label(panel, "Description", "01 / 04    /    RWD    /    EQUIPPED", new Vector2(147, 376), new Vector2(430, 34), 28,
             new Color32(195, 200, 200, 255));
         BuildCarSelector(panel, c);
-        c.garageCustomize = GarageButton(panel, "Customize", "CUSTOMIZE", new Vector2(127, 624), new Vector2(431, 58), false, c.OpenCustomize, 36);
+        c.garageCustomize = GarageButton(panel, "Customize", "CUSTOMIZE", new Vector2(127, 532), new Vector2(431, 58), false, c.OpenCustomize, 36);
         GarageIcon((RectTransform)c.garageCustomize.transform, MenuIconGraphic.Symbol.Wrench, 97, 7, 44, Ink);
         c.garageCustomize.GetComponentInChildren<Text>().rectTransform.anchoredPosition += Vector2.right * 27f;
-        c.garageBack = GarageButton(panel, "Back", "BACK", new Vector2(88, 708), new Vector2(204, 65), false, c.Back, 36);
-        c.garageUse = GarageButton(panel, "Use Car", "USE CAR", new Vector2(300, 706), new Vector2(285, 68), true, c.EquipCar, 39);
+        c.garageBack = GarageButton(panel, "Back", "BACK", new Vector2(88, 607), new Vector2(204, 65), false, c.Back, 36);
+        c.garageUse = GarageButton(panel, "Use Car", "USE CAR", new Vector2(300, 605), new Vector2(285, 68), true, c.EquipCar, 39);
         VerticalNavigation(c.garageCustomize, c.garageUse, c.garageBack);
         BuildCustomize(parent, c);
     }
 
     private static void BuildCarSelector(RectTransform panel, MainMenuController c)
     {
-        Shape(panel, "Carousel recess", 113, 422, 440, 185, GaragePanelGraphic.Profile.Recess);
-        Shape(panel, "Car plate", 169, 435, 361, 133, GaragePanelGraphic.Profile.Thumbnail, Paper);
-        Shape(panel, "Thumbnail shadow", 226, 531, 249, 22, GaragePanelGraphic.Profile.Dot, new Color32(99, 91, 87, 112));
-        var thumbnail = At("Car thumbnail", panel, new Vector2(210, 439), new Vector2(282, 117));
-        var image = thumbnail.gameObject.AddComponent<RawImage>();
-        image.color = Color.clear;
-        image.raycastTarget = false;
-        c.garageThumbnail = thumbnail.gameObject.AddComponent<GarageCarThumbnail>();
-        var binding = new SerializedObject(c.garageThumbnail);
-        binding.FindProperty("image").objectReferenceValue = image;
-        binding.ApplyModifiedPropertiesWithoutUndo();
-        c.garagePrevious = GarageArrow(panel, "Previous Car", 100, 468, 70, 65, MenuIconGraphic.Symbol.Previous, c.PreviousCar);
-        c.garageNext = GarageArrow(panel, "Next Car", 524, 468, 70, 65, MenuIconGraphic.Symbol.Next, c.CycleCar);
-        c.garageDots = Dots(panel, 291, 581, 4, 28);
-        var rect = At("Drag carousel to browse", panel, new Vector2(174, 436), new Vector2(344, 167));
+        Shape(panel, "Carousel recess", 119, 425, 460, 87, GaragePanelGraphic.Profile.Recess);
+        Shape(panel, "Selector rail", 214, 467, 270, 2, GaragePanelGraphic.Profile.Rule, new Color32(87, 98, 105, 255));
+        c.garagePrevious = GarageArrow(panel, "Previous Car", 121, 441, 58, 54, MenuIconGraphic.Symbol.Previous, c.PreviousCar);
+        c.garageNext = GarageArrow(panel, "Next Car", 519, 441, 58, 54, MenuIconGraphic.Symbol.Next, c.CycleCar);
+        c.garageDots = Dots(panel, 205, 459, 4, 90);
+        var rect = At("Drag carousel to browse", panel, new Vector2(213.5f, 436), new Vector2(270, 63));
         Image hit = rect.gameObject.AddComponent<Image>();
         hit.color = Color.clear;
         var slider = rect.gameObject.AddComponent<Slider>();
@@ -295,16 +286,9 @@ public static class MainMenuBuilder
         GarageHeader(panel, "CUSTOMIZE", MenuIconGraphic.Symbol.Wrench);
         Shape(panel, "Customize surround", 50, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
         c.customizeCarName = Label(panel, "Car Name", "RED COUPE", new Vector2(143, 309), new Vector2(384, 65), 56, Paper);
-        var titleRule = At("Title rule", panel, new Vector2(112, 380), new Vector2(556, 2)).gameObject.AddComponent<Image>();
-        titleRule.color = new Color32(137, 149, 157, 255);
-        titleRule.raycastTarget = false;
+        Shape(panel, "Title rule", 112, 380, 556, 2, GaragePanelGraphic.Profile.Rule, new Color32(137, 149, 157, 255));
         Shape(panel, "Option well", 383, 462, 329, 196, GaragePanelGraphic.Profile.Recess);
-        var divider = Image("Category divider", panel, new Color32(148, 157, 163, 255));
-        divider.rectTransform.anchorMin = divider.rectTransform.anchorMax = divider.rectTransform.pivot = new Vector2(0, 1);
-        divider.rectTransform.anchoredPosition = new Vector2(371, -404);
-        divider.rectTransform.sizeDelta = new Vector2(2, 309);
-        divider.rectTransform.localRotation = Quaternion.Euler(0, 0, -4.5f);
-        divider.raycastTarget = false;
+        Shape(panel, "Category divider", 368, 404, 2, 309, GaragePanelGraphic.Profile.Rule, new Color32(114, 126, 134, 255));
         var names = new[] { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS" };
         var icons = new[] { MenuIconGraphic.Symbol.Spray, MenuIconGraphic.Symbol.Exhaust, MenuIconGraphic.Symbol.Hood,
             MenuIconGraphic.Symbol.Fender, MenuIconGraphic.Symbol.Spoiler };
@@ -319,22 +303,22 @@ public static class MainMenuBuilder
             c.customizeCategories[i] = button;
         }
         c.customizeHeading = Label(panel, "Category Title", "LIVERY", new Vector2(397, 399), new Vector2(256, 55), 39, Paper);
-        c.customizePrevious = GarageArrow(panel, "Previous Livery", 370, 530, 40, 54, MenuIconGraphic.Symbol.Previous, c.PreviousLivery);
-        c.customizeNext = GarageArrow(panel, "Next Livery", 689, 530, 40, 54, MenuIconGraphic.Symbol.Next, c.NextLivery);
-        c.liveryOptions = new Button[3];
+        c.customizePrevious = GarageArrow(panel, "Previous Livery", 385, 522, 32, 47, MenuIconGraphic.Symbol.Previous, c.PreviousLivery);
+        c.customizeNext = GarageArrow(panel, "Next Livery", 680, 522, 32, 47, MenuIconGraphic.Symbol.Next, c.NextLivery);
+        c.liveryOptions = new Button[GarageLivery.Count];
         for (int i = 0; i < c.liveryOptions.Length; i++)
         {
-            var tile = Shape(panel, $"Livery {i + 1}", 417 + 89 * i, 494, 83, 121,
-                (GaragePanelGraphic.Profile)((int)GaragePanelGraphic.Profile.StockLivery + i));
+            int x = i < 4 ? 425 + 64 * i : 457 + 64 * (i - 4);
+            var tile = Shape(panel, GarageLivery.Name(i), x, i < 4 ? 486 : 553, 56, 54, GaragePanelGraphic.Profile.Swatch);
             tile.raycastTarget = true;
             var button = tile.gameObject.AddComponent<Button>();
             button.targetGraphic = tile;
+            button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             UnityEventTools.AddIntPersistentListener(button.onClick, c.ChooseLivery, i);
             c.liveryOptions[i] = button;
         }
-        c.liveryDots = Dots(panel, 507, 631, 3, 25);
-        c.customizeOption = Label(panel, "Option Name", "FACTORY", new Vector2(390, 658), new Vector2(318, 58), 24, Paper);
+        c.customizeOption = Label(panel, "Option Name", "FACTORY", new Vector2(390, 623), new Vector2(318, 58), 24, Paper);
         c.customizeOption.alignment = TextAnchor.UpperCenter;
         c.customizeBack = GarageButton(panel, "Customize Back", "BACK", new Vector2(89, 737), new Vector2(272, 70), false, c.CloseCustomize, 39);
         c.customizeApply = GarageButton(panel, "Apply", "APPLY", new Vector2(368, 737), new Vector2(326, 70), true, c.ApplyCustomize, 39);
@@ -605,7 +589,6 @@ public static class MainMenuBuilder
     {
         var controller = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
         if (controller == null) return;
-        if (Application.isPlaying && controller.garageThumbnail) controller.garageThumbnail.RenderPending();
         Canvas canvas = controller.GetComponentInChildren<Canvas>();
         CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
         Camera camera = controller.menuCamera;

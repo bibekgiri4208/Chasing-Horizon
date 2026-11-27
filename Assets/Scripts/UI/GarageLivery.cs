@@ -2,30 +2,28 @@ using UnityEngine;
 
 public static class GarageLivery
 {
-    private static readonly string[] RedOptions = { "FACTORY", "RALLY STRIPE", "RED SLASH" };
-    private static readonly string[] TofuOptions = { "FACTORY", "SAKURA 07", "INK DRAGON" };
-    private static readonly string[] BmwOptions = { "FACTORY", "GTR BLUE & SILVER" };
-    private static readonly string[] RoadsterOptions = { "FACTORY", "FLAME 07" };
-    private static readonly int Variant = Shader.PropertyToID("_GarageLivery");
+    public const int Count = 7;
+    public const int Factory = 0;
+    public static readonly int Enabled = Shader.PropertyToID("_GaragePaintEnabled");
+    public static readonly int PaintColor = Shader.PropertyToID("_GaragePaintColor");
     private static readonly int Region = Shader.PropertyToID("_GaragePaintRegion");
+    private static readonly int LowerPanels = Shader.PropertyToID("_GaragePaintLowerPanels");
     private static readonly int Projection = Shader.PropertyToID("_GaragePaintProjection");
-    private static readonly int WrapMap = Shader.PropertyToID("_GarageWrapMap");
-    private static readonly int WrapBounds = Shader.PropertyToID("_GarageWrapBounds");
-    private static readonly int WrapHeight = Shader.PropertyToID("_GarageWrapHeight");
-    private const string Prefix = "Garage.Livery.";
-    private static Texture2D atlas;
+    // Legacy livery indices referred to removed graphics. Keep those saves
+    // from silently becoming unrelated colors; default them to Factory.
+    private const string Prefix = "Garage.Paint.";
 
-    public static Texture2D Atlas => atlas ? atlas : atlas = Resources.Load<Texture2D>("Liveries/ChasingHorizonWraps");
-
-    public static string[] Options(GarageCar car) => car switch
+    private static readonly string[] Names = { "FACTORY", "WHITE", "BLACK", "RED", "BLUE", "ORANGE", "PINK" };
+    private static readonly Color32[] Colors =
     {
-        GarageCar.Tofu86 => TofuOptions,
-        GarageCar.BmwM3 => BmwOptions,
-        GarageCar.Roadster => RoadsterOptions,
-        _ => RedOptions
+        default, new(245, 245, 241, 255), new(30, 32, 38, 255), new(224, 42, 50, 255),
+        new(44, 104, 219, 255), new(251, 126, 29, 255), new(242, 107, 166, 255)
     };
 
-    public static Color FactoryColor(GarageCar car) => car switch
+    public static string Name(int option) => Names[Clamp(option)];
+    public static int Clamp(int option) => Mathf.Clamp(option, Factory, Count - 1);
+
+    public static Color ColorFor(GarageCar car, int option) => option != Factory ? Colors[Clamp(option)] : car switch
     {
         GarageCar.Tofu86 => new Color32(229, 224, 206, 255),
         GarageCar.BmwM3 => new Color32(68, 77, 82, 255),
@@ -33,37 +31,15 @@ public static class GarageLivery
         _ => new Color32(195, 52, 48, 255)
     };
 
-    public static int Get(GarageCar car) =>
-        Mathf.Clamp(PlayerPrefs.GetInt(Prefix + car, 0), 0, Options(car).Length - 1);
+    public static int Get(GarageCar car) => Clamp(PlayerPrefs.GetInt(Prefix + car, Factory));
 
-    public static void Save(GarageCar car, int style)
+    public static void Save(GarageCar car, int option)
     {
-        PlayerPrefs.SetInt(Prefix + car, Mathf.Clamp(style, 0, Options(car).Length - 1));
+        PlayerPrefs.SetInt(Prefix + car, Clamp(option));
         PlayerPrefs.Save();
     }
 
-    // Shader styles 1 and 2 are the existing Red Coupe graphics; 3–6 are atlas rows.
-    public static int VisualStyle(GarageCar car, int option) => option <= 0 ? 0 : car switch
-    {
-        GarageCar.Tofu86 => option == 1 ? 3 : 4,
-        GarageCar.BmwM3 => 5,
-        GarageCar.Roadster => 6,
-        _ => option
-    };
-
-    public static Rect SwatchRect(int style)
-    {
-        float y = (6 - style) * .25f;
-        return style switch
-        {
-            3 => new Rect(.071f, y + .009f, .245f, .204f),
-            4 => new Rect(.13f, y + .037f, .24f, .189f),
-            5 => new Rect(.064f, y + .005f, .35f, .24f),
-            _ => new Rect(.082f, y + .007f, .34f, .236f)
-        };
-    }
-
-    public static void Apply(Transform car, GarageCar type, int style)
+    public static void Apply(Transform car, GarageCar type, int option)
     {
         var body = car ? car.Find("Car body") : null;
         if (!body) return;
@@ -76,27 +52,18 @@ public static class GarageLivery
             GarageCar.Roadster => new Vector4(.112f, .113f, .996f, .996f),
             _ => new Vector4(.004f, .254f, .746f, .996f)
         };
+        option = Clamp(option);
         var properties = new MaterialPropertyBlock();
-        int visual = VisualStyle(type, Mathf.Clamp(style, 0, Options(type).Length - 1));
-        // Half-width, side-art base height, rear and nose in car-local units.
-        var bounds = type switch
-        {
-            GarageCar.Tofu86 => new Vector4(.56f, .045f, -1.327f, 1.349f),
-            GarageCar.BmwM3 => new Vector4(.58f, .055f, -1.416f, 1.431f),
-            GarageCar.Roadster => new Vector4(.677f, .068f, -1.294f, 1.408f),
-            _ => Vector4.zero
-        };
+        var projection = car.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
         int count = type == GarageCar.Tofu86 ? renderer.sharedMaterials.Length : 1;
         for (int i = 0; i < count; i++)
         {
             renderer.GetPropertyBlock(properties, i);
-            properties.SetFloat(Variant, visual);
+            properties.SetFloat(Enabled, option == Factory ? 0f : 1f);
             properties.SetVector(Region, region);
-            properties.SetVector(WrapBounds, bounds);
-            // The Tofu door skin is much lower than the roof; fit the art to the skin.
-            properties.SetFloat(WrapHeight, type == GarageCar.Tofu86 ? .335f : .65f);
-            if (visual >= 3 && Atlas) properties.SetTexture(WrapMap, Atlas);
-            properties.SetMatrix(Projection, car.worldToLocalMatrix * renderer.transform.localToWorldMatrix);
+            properties.SetFloat(LowerPanels, type == GarageCar.Tofu86 ? 1f : 0f);
+            properties.SetColor(PaintColor, ColorFor(type, option));
+            properties.SetMatrix(Projection, projection);
             renderer.SetPropertyBlock(properties, i);
         }
     }

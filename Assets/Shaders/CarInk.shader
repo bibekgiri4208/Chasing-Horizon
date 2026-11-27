@@ -8,9 +8,10 @@ Shader "Chasing Horizon/Matte Facets Ink"
         _Cull ("Cull", Float) = 2
         _OutlineColor ("Outline ink", Color) = (.105,.079,.106,1)
         _OutlineWidth ("Outline width (world metres)", Range(0,.02)) = .007
-        [PerRendererData] _GarageLivery ("Garage livery", Float) = 0
+        [PerRendererData] _GaragePaintEnabled ("Solid paint enabled", Float) = 0
+        [PerRendererData] _GaragePaintColor ("Solid body paint", Color) = (1,1,1,1)
         [PerRendererData] _GaragePaintRegion ("Paint atlas region", Vector) = (0,0,0,0)
-        [PerRendererData][NoScaleOffset] _GarageWrapMap ("Showcase wrap artwork", 2D) = "white" {}
+        [PerRendererData] _GaragePaintLowerPanels ("Include graphite door panels", Float) = 0
     }
     SubShader
     {
@@ -22,10 +23,9 @@ Shader "Chasing Horizon/Matte Facets Ink"
             half4 _BaseColor, _OutlineColor;
             float _OutlineWidth;
             half _VertexTint, _Cull;
-            half _GarageLivery;
+            half _GaragePaintEnabled, _GaragePaintLowerPanels;
+            half4 _GaragePaintColor;
             float4 _GaragePaintRegion;
-            float4 _GarageWrapBounds;
-            float _GarageWrapHeight;
             float4x4 _GaragePaintProjection;
         CBUFFER_END
         ENDHLSL
@@ -44,50 +44,6 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-            TEXTURE2D(_GarageWrapMap); SAMPLER(sampler_GarageWrapMap);
-
-            half3 WrapColor(float3 p, float3 normal)
-            {
-                float t = saturate((p.z - _GarageWrapBounds.z) / (_GarageWrapBounds.w - _GarageWrapBounds.z));
-                float x = saturate(.5 + p.x / (2 * _GarageWrapBounds.x));
-                float height = saturate((p.y - _GarageWrapBounds.y) / _GarageWrapHeight);
-                float row = (6 - _GarageLivery) * .25;
-                float2 side = float2(t, height);
-                // The design points toward the nose on both sides. Only the
-                // number plate reverses on the opposite side so 07 reads normally.
-                // Sakura's plate sits on plain paint in this 44-by-74 px box.
-                const float2 sakuraPlateX = float2(257, 301) / 512;
-                const float2 sakuraPlateY = 1 - float2(180, 106) / 256;
-                if (p.x < 0 && _GarageLivery < 3.5 && t > sakuraPlateX.x && t < sakuraPlateX.y &&
-                    height > sakuraPlateY.x && height < sakuraPlateY.y)
-                    side.x = sakuraPlateX.x + sakuraPlateX.y - t;
-                if (p.x < 0 && _GarageLivery > 5.5 && t > .46 && t < .634)
-                    side.x = .46 + .634 - t;
-                float2 top = float2(x, t);
-                float2 safe = float2(.003, .006);
-                side = clamp(side, safe, 1 - safe);
-                top = clamp(top, safe, 1 - safe);
-                half3 sideInk = SAMPLE_TEXTURE2D(_GarageWrapMap, sampler_GarageWrapMap, float2(side.x * .5, row + side.y * .25)).rgb;
-                half3 deckInk = SAMPLE_TEXTURE2D(_GarageWrapMap, sampler_GarageWrapMap, float2(.5 + top.x * .5, row + top.y * .25)).rgb;
-                float sideFacing = smoothstep(.52, .76, abs(normal.x));
-                if (_GarageLivery < 4.5)
-                {
-                    // Keep the lower front apron light with side accents, rather
-                    // than vertically smearing the hood artwork down the bumper.
-                    float front = smoothstep(.72, .91, t) * smoothstep(.52, .84, abs(normal.z))
-                        * (1 - smoothstep(.27, .44, p.y));
-                    float wedge = abs(x - .5) - (.24 + .24 * height);
-                    float slash = smoothstep(0, .018, wedge) * (1 - smoothstep(.077, .101, wedge));
-                    float corner = smoothstep(.29, .42, abs(x - .5)) * (1 - smoothstep(.20, .33, height));
-                    half3 light = _GarageLivery < 3.5 ? half3(1,.887,.863) : half3(.921,.855,.792);
-                    half3 edge = _GarageLivery < 3.5 ? half3(.66,.024,.15) : half3(.49,.013,.036);
-                    half3 apron = lerp(light, edge, slash);
-                    apron = lerp(apron, sideInk, corner);
-                    deckInk = lerp(deckInk, apron, front);
-                    sideFacing *= 1 - front * .85;
-                }
-                return lerp(deckInk, sideInk, sideFacing);
-            }
 
             struct Attributes { float3 pos:POSITION; float2 uv:TEXCOORD0; half4 color:COLOR; };
             struct Varyings { float4 pos:SV_POSITION; float3 ws:TEXCOORD0; float2 uv:TEXCOORD1; half3 color:COLOR; half fog:TEXCOORD2; float3 model:TEXCOORD3; };
@@ -118,31 +74,11 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 half3 diffuse=shade + sun.color * light * .66h;
                 half3 paint=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb*i.color;
                 bool paintSwatch = all(i.uv >= _GaragePaintRegion.xy) && all(i.uv <= _GaragePaintRegion.zw);
-                // Repaint the Tofu's graphite side panels, but leave window
-                // surrounds, handles, mirrors and lamp texels out of the wrap.
-                bool tofuWrap = _GarageLivery > 2.5 && _GarageLivery < 4.5;
-                bool lowerTofu = tofuWrap && i.uv.x >= .385 && i.uv.x <= .420 &&
-                    i.uv.y >= .35 && i.uv.y <= .55 && abs(i.model.x) > .46 && i.model.y < .18;
-                if (_GarageLivery > .5 && (paintSwatch || lowerTofu))
-                {
-                    if (_GarageLivery > 2.5)
-                    {
-                        float3 localFace = SafeNormalize(cross(ddy(i.model), ddx(i.model)));
-                        paint = WrapColor(i.model, localFace) * lerp(.86, 1.03, saturate(max(paint.r, max(paint.g, paint.b))));
-                    }
-                    else
-                    {
-                        // Project the graphics onto the body rather than across the palette swatches.
-                        float3 p = i.model;
-                        float2 stripeUV = _GarageLivery < 1.5 ? float2(p.x, p.z + p.y * .75) : float2(p.x, p.y + p.z);
-                        float span = max(fwidth(stripeUV.x), .00001);
-                        float width = .085;
-                        float t = abs(stripeUV.x + (_GarageLivery > 1.5 ? .28 * stripeUV.y : 0));
-                        float a = 1 - smoothstep(width - span, width + span, t);
-                        float b = 1 - smoothstep(width * .28 - span, width * .28 + span, abs(t - width * 1.55));
-                        paint = lerp(paint * .39, _GarageLivery < 1.5 ? half3(.89,.85,.75) : half3(.78,.02,.06), max(a,b));
-                    }
-                }
+                 // Include the Tofu's graphite door panels but keep its glass and trim.
+                 bool lowerTofu = _GaragePaintLowerPanels > .5 && i.uv.x >= .385 && i.uv.x <= .420 &&
+                     i.uv.y >= .35 && i.uv.y <= .55 && abs(i.model.x) > .46 && i.model.y < .18;
+                 if (_GaragePaintEnabled > .5 && (paintSwatch || lowerTofu))
+                     paint = _GaragePaintColor.rgb;
                 return half4(MixFog(paint*diffuse,i.fog),1);
             }
             ENDHLSL

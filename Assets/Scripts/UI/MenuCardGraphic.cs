@@ -10,6 +10,7 @@ public sealed class MenuCardGraphic : MaskableGraphic
     public bool primary;
     public bool toonOutline;
     private readonly List<Vector2> outline = new List<Vector2>(48);
+    private readonly List<Color> fringeColors = new List<Color>(48);
     private bool focused;
 
     internal void SetFocused(bool value)
@@ -64,23 +65,11 @@ public sealed class MenuCardGraphic : MaskableGraphic
         for (int i = 0; i < outline.Count; i++)
             vh.AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % outline.Count);
 
-        // A one-pixel coverage fringe keeps the silhouette smooth at any scale.
-        int fringe = vh.currentVertCount;
+        fringeColors.Clear();
         foreach (Vector2 p in outline)
-        {
-            Color c = Tint(Color.Lerp(bottom, top,
-                Mathf.InverseLerp(r.yMin + offset.y, r.yMax + offset.y, p.y)));
-            vh.AddVert(p, c, Vector2.zero);
-            c.a = 0f;
-            vh.AddVert(p + (p - center).normalized * 0.8f, c, Vector2.zero);
-        }
-        for (int i = 0; i < outline.Count; i++)
-        {
-            int a = fringe + i * 2;
-            int b = fringe + ((i + 1) % outline.Count) * 2;
-            vh.AddTriangle(a, a + 1, b);
-            vh.AddTriangle(a + 1, b + 1, b);
-        }
+            fringeColors.Add(Tint(Color.Lerp(bottom, top,
+                Mathf.InverseLerp(r.yMin + offset.y, r.yMax + offset.y, p.y))));
+        MenuEdge.Fringe(vh, outline, fringeColors, MenuEdge.Coverage(this));
     }
 
     private Color Tint(Color value) => value * color;

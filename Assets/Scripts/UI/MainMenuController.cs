@@ -31,13 +31,11 @@ public sealed class MainMenuController : MonoBehaviour
     public Button garagePrevious;
     public Button garageNext;
     public Button garageUse;
-    public GarageCarThumbnail garageThumbnail;
     public GaragePanelGraphic[] garageDots;
     public GameObject customizePanel;
     public Button garageCustomize, customizeBack, customizeApply, customizePrevious, customizeNext;
     public Text customizeCarName, customizeHeading, customizeOption;
     public Button[] customizeCategories, liveryOptions;
-    public GaragePanelGraphic[] liveryDots;
     public Transform showcaseRider;
     private GarageCar preview;
     private readonly List<GarageCar> garageCars = new();
@@ -248,7 +246,6 @@ public sealed class MainMenuController : MonoBehaviour
         if (garageSlider) garageSlider.SetValueWithoutNotify(index);
         int style = GarageLivery.Get(preview);
         GarageLivery.Apply(displayCar, preview, style);
-        if (garageThumbnail) garageThumbnail.Show(displayCar, preview, style);
         SetDots(garageDots, index, garageCars.Count);
     }
 
@@ -296,7 +293,7 @@ public sealed class MainMenuController : MonoBehaviour
     public void ChooseLivery(int index)
     {
         if (category != 0) return;
-        draftLivery = Mathf.Clamp(index, 0, GarageLivery.Options(preview).Length - 1);
+        draftLivery = GarageLivery.Clamp(index);
         GarageLivery.Apply(displayCar, preview, draftLivery);
         RefreshLiveries();
     }
@@ -305,36 +302,25 @@ public sealed class MainMenuController : MonoBehaviour
     public void NextLivery() => StepLivery(1);
     private void StepLivery(int direction)
     {
-        int count = GarageLivery.Options(preview).Length;
+        int count = GarageLivery.Count;
         ChooseLivery((draftLivery + direction + count) % count);
     }
 
     private void RefreshLiveries()
     {
         bool livery = category == 0;
-        var styles = GarageLivery.Options(preview);
         customizePrevious.gameObject.SetActive(livery);
         customizeNext.gameObject.SetActive(livery);
         for (int i = 0; i < liveryOptions.Length; i++)
         {
             var option = liveryOptions[i];
-            option.gameObject.SetActive(livery && i < styles.Length);
-            if (!option.gameObject.activeSelf) continue;
-            var rect = (RectTransform)option.transform;
-            rect.anchoredPosition = new Vector2(417 + (liveryOptions.Length - styles.Length) * 44.5f + 89 * i,
-                rect.anchoredPosition.y);
+            option.gameObject.SetActive(livery);
+            if (!livery) continue;
             option.targetGraphic.color = i == draftLivery ? Color.white : new Color32(96, 105, 110, 255);
             ((GaragePanelGraphic)option.targetGraphic).SetLiverySwatch(preview, i);
         }
-        SetDots(liveryDots, draftLivery, livery ? styles.Length : 0);
-        for (int i = 0; i < liveryDots.Length; i++)
-        {
-            var rect = liveryDots[i].rectTransform;
-            rect.anchoredPosition = new Vector2(507 + (liveryDots.Length - styles.Length) * 12.5f + 25 * i,
-                rect.anchoredPosition.y);
-        }
-        customizeOption.text = livery ? styles[draftLivery] : "FACTORY FITTED\nNO ALTERNATE PARTS";
-        customizeOption.rectTransform.anchoredPosition = new Vector2(390, livery ? -658 : -526);
+        customizeOption.text = livery ? GarageLivery.Name(draftLivery) : "FACTORY FITTED\nNO ALTERNATE PARTS";
+        customizeOption.rectTransform.anchoredPosition = new Vector2(390, livery ? -623 : -526);
     }
 
     public void ApplyCustomize()
