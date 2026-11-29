@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -79,6 +80,7 @@ public static class MainMenuBuilder
             events.transform.SetParent(root.transform);
             events.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
         }
+        ApplyNavigation(controller);
         // Repair the stale SampleScene entry so Play works in standalone builds too.
         var scenes = EditorBuildSettings.scenes.Where(s => File.Exists(s.path) && s.path != ScenePath &&
             s.path != "Assets/Scenes/Track.unity").ToList();
@@ -408,6 +410,7 @@ public static class MainMenuBuilder
         BuildGarage(frame, menu);
         menu.garagePanel.transform.SetSiblingIndex(order);
         menu.garagePanel.SetActive(false);
+        ApplyNavigation(menu);
     }
 
     private static void BuildSettings(RectTransform parent, MainMenuController c)
@@ -548,6 +551,119 @@ public static class MainMenuBuilder
         r.offsetMax = max;
     }
 
+    [MenuItem("Tools/Chasing Horizon/Refresh Menu Navigation")]
+    public static void RefreshNavigation()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        Scene scene = SceneManager.GetActiveScene();
+        if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
+        var menu = scene.GetRootGameObjects().Select(go => go.GetComponent<MainMenuController>()).First(c => c);
+        ApplyNavigation(menu);
+        Validate(menu);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save " + scene.path);
+        Debug.Log("Menu navigation refreshed for gamepad, keyboard, and mouse.");
+    }
+
+    // Reusable authoring step: the controller drives focus itself so keyboard,
+    // gamepad, and pointer all share one set of explicit, non-dead-end links.
+    public static void ApplyNavigation(MainMenuController c)
+    {
+        if (!c) throw new InvalidOperationException("Main menu controller is missing.");
+
+        VerticalNavigation(c.navigation.GetComponentsInChildren<Button>(true));
+
+        Link(c.garagePrevious, c.garageBack, c.garageCustomize, c.garageNext, c.garageSlider);
+        Link(c.garageSlider, c.garageBack, c.garageCustomize, c.garagePrevious, c.garageNext);
+        Link(c.garageNext, c.garageBack, c.garageCustomize, c.garageSlider, c.garagePrevious);
+        Link(c.garageCustomize, c.garageSlider, c.garageUse);
+        Link(c.garageUse, c.garageCustomize, c.garageBack);
+        Link(c.garageBack, c.garageUse, c.garagePrevious);
+
+        int categories = c.customizeCategories.Length;
+        for (int i = 0; i < categories; i++)
+            Link(c.customizeCategories[i], c.customizeCategories[(i + categories - 1) % categories],
+                i == categories - 1 ? (Selectable)c.customizePrevious : c.customizeCategories[i + 1]);
+        int swatches = c.liveryOptions.Length;
+        Selectable lastLivery = swatches > 0 ? c.liveryOptions[swatches - 1] : c.customizeNext;
+        Link(c.customizePrevious, c.customizeCategories[categories - 1], c.customizeApply, lastLivery, c.liveryOptions[0]);
+        for (int i = 0; i < swatches; i++)
+            Link(c.liveryOptions[i], c.customizeCategories[categories - 1], c.customizeApply,
+                i == 0 ? c.customizePrevious : c.liveryOptions[i - 1],
+                i == swatches - 1 ? c.customizeNext : c.liveryOptions[i + 1]);
+        Link(c.customizeNext, c.customizeCategories[categories - 1], c.customizeApply, lastLivery, c.customizePrevious);
+        Link(c.customizeApply, lastLivery, c.customizeBack);
+        Link(c.customizeBack, c.customizeApply, c.customizeCategories[0]);
+
+        Link(c.volume, c.settingsBack, c.fullscreen);
+        Link(c.fullscreen, c.volume, c.settingsBack);
+        Link(c.settingsBack, c.fullscreen, c.volume);
+
+        EnsureMotion(c.garageSlider);
+        EnsureMotion(c.volume);
+        EnsureMotion(c.fullscreen);
+        EnsureMotion(c.settingsBack);
+        foreach (Button swatch in c.liveryOptions) EnsureMotion(swatch);
+        EnsureSubmenuGroups(c);
+
+        // Built-in 2D-vector movement is replaced by the controller's single
+        // focus graph; Submit, Cancel, Point, and Click stay on the UI module.
+        var module = UnityEngine.Object.FindAnyObjectByType<InputSystemUIInputModule>();
+        if (module) module.move = null;
+    }
+
+    private static void Link(Selectable target, Selectable up = null, Selectable down = null,
+        Selectable left = null, Selectable right = null)
+    {
+        if (!target) return;
+        Navigation nav = target.navigation;
+        nav.mode = Navigation.Mode.Explicit;
+        nav.selectOnUp = up;
+        nav.selectOnDown = down;
+        nav.selectOnLeft = left;
+        nav.selectOnRight = right;
+        target.navigation = nav;
+    }
+
+    private static void EnsureMotion(Selectable target)
+    {
+        if (target && !target.GetComponent<MenuButtonMotion>()) target.gameObject.AddComponent<MenuButtonMotion>();
+    }
+
+    private static void EnsureSubmenuGroups(MainMenuController c)
+    {
+        var targets = new List<GameObject>();
+        AddSubmenuTarget(targets, c.customizeHeading ? c.customizeHeading.gameObject : null);
+        AddSubmenuTarget(targets, FindChild(c.customizePanel, "Option well"));
+        AddSubmenuTarget(targets, c.customizePrevious ? c.customizePrevious.gameObject : null);
+        AddSubmenuTarget(targets, c.customizeNext ? c.customizeNext.gameObject : null);
+        AddSubmenuTarget(targets, c.customizeOption ? c.customizeOption.gameObject : null);
+        AddSubmenuTarget(targets, c.customizeApply ? c.customizeApply.gameObject : null);
+        foreach (Button swatch in c.liveryOptions)
+            AddSubmenuTarget(targets, swatch ? swatch.gameObject : null);
+        c.customizeSubmenuGroups = targets.Select(EnsureCanvasGroup).Where(group => group).ToArray();
+    }
+
+    private static void AddSubmenuTarget(List<GameObject> targets, GameObject target)
+    {
+        if (target && !targets.Contains(target)) targets.Add(target);
+    }
+
+    private static GameObject FindChild(GameObject root, string name)
+    {
+        if (!root) return null;
+        foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            if (child.name == name) return child.gameObject;
+        return null;
+    }
+
+    private static CanvasGroup EnsureCanvasGroup(GameObject target)
+    {
+        if (!target) return null;
+        CanvasGroup group = target.GetComponent<CanvasGroup>();
+        return group ? group : target.AddComponent<CanvasGroup>();
+    }
+
     private static void VerticalNavigation(params Button[] buttons)
     {
         for (int i = 0; i < buttons.Length; i++)
@@ -555,6 +671,8 @@ public static class MainMenuBuilder
             Navigation nav = new Navigation { mode = Navigation.Mode.Explicit };
             nav.selectOnUp = buttons[(i + buttons.Length - 1) % buttons.Length];
             nav.selectOnDown = buttons[(i + 1) % buttons.Length];
+            nav.selectOnLeft = null;
+            nav.selectOnRight = null;
             buttons[i].navigation = nav;
         }
     }

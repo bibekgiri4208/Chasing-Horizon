@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -32,6 +33,7 @@ public static class MainMenuValidation
         EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
         ValidateGateStyle();
         ValidateCustomizeChrome();
+        ValidateNavigationSetup();
         SessionState.SetBool(RunningKey, true);
         EditorApplication.EnterPlaymode();
     }
@@ -92,8 +94,9 @@ public static class MainMenuValidation
                     SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(GarageCar.Skyline, 3)),
                     "Track applies the saved Skyline red paint");
                 Finish(true, "PASS: Six-car Garage carousel with in-selector car names, solid paint swatches, " +
-                    "preview/cancel/apply, Skyline paint on Track, inked shrine and temple gates, showcase sway, " +
-                    "settings, and 4:3/16:9/21:9 framing.");
+                    "locked Customize submenu until a category is clicked, selected-swatch instant apply, " +
+                    "preview/cancel/apply, Skyline paint on Track, inked shrine and temple gates, gamepad/keyboard/mouse " +
+                    "focus, buttery UI motion, showcase sway, settings, and 4:3/16:9/21:9 framing.");
                 return;
             }
             MainMenuController menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
@@ -141,6 +144,21 @@ public static class MainMenuValidation
             foreach (Button button in buttons)
                 Require(button.onClick.GetPersistentEventCount() == 1, button.name + " has a click action");
 
+            EventSystem.current.SetSelectedGameObject(null);
+            menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == buttons[0].gameObject,
+                "First directional input focuses Play");
+            menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == buttons[1].gameObject,
+                "Main menu focus walks down to Garage");
+            menu.CycleFocus(1);
+            Require(EventSystem.current.currentSelectedGameObject == buttons[2].gameObject,
+                "Tab-style focus walks to Settings");
+            menu.CycleFocus(-1);
+            Require(EventSystem.current.currentSelectedGameObject == buttons[1].gameObject,
+                "Reverse focus walks back to Garage");
+            EventSystem.current.SetSelectedGameObject(null);
+
             var equipped = GarageChoice.Selected;
             var equippedCar = menu.displayCar;
             buttons[1].onClick.Invoke();
@@ -148,6 +166,23 @@ public static class MainMenuValidation
             Require(menu.garagePanel.GetComponentInChildren<RawImage>(true) == null, "Garage uses only the live 3D preview");
             Require(EventSystem.current.currentSelectedGameObject == menu.garageUse.gameObject, "Use Car has initial focus");
             var slider = menu.garageSlider;
+            menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == menu.garageBack.gameObject,
+                "Garage focus walks down to Back");
+            menu.MoveSelection(true);
+            menu.MoveSelection(true);
+            Require(EventSystem.current.currentSelectedGameObject == menu.garageCustomize.gameObject,
+                "Garage focus walks up to Customize");
+            float focusedIndex = slider.value;
+            menu.NavigateHorizontal(true);
+            Require(slider.value == (focusedIndex + 1f) % 6f &&
+                EventSystem.current.currentSelectedGameObject == menu.garageCustomize.gameObject,
+                "Horizontal input browses cars without moving focus");
+            menu.NavigateHorizontal(false);
+            Require(slider.value == focusedIndex, "Reverse horizontal input returns to the previewed car");
+            menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == menu.garageUse.gameObject,
+                "Garage focus returns to Use Car");
             Require(slider && slider.wholeNumbers && slider.minValue == 0f && slider.maxValue == 5f,
                 "Garage slider has one stop per available car");
             float equippedIndex = slider.value;
@@ -194,25 +229,42 @@ public static class MainMenuValidation
                 Require(menu.liveryOptions.Length == palette.Length &&
                     menu.customizePanel.GetComponentInChildren<RawImage>(true) == null,
                     "Customize shows only the solid color palette");
+                Require(menu.customizeHeading.text == "SELECT CATEGORY" && !menu.liveryOptions[0].gameObject.activeSelf,
+                    "Customize keeps its submenu locked until a category is chosen");
+                Require(menu.customizeSubmenuGroups.Length > 0,
+                    "Customize submenu groups are authored for pointer and focus locking");
+                foreach (CanvasGroup group in menu.customizeSubmenuGroups)
+                    Require(group && group.alpha < .5f && !group.interactable && !group.blocksRaycasts,
+                        "Locked submenu is greyed out and ignores pointer input");
+                Require(!menu.customizeApply.interactable, "Apply is unavailable until a category is chosen");
+                string lockedOption = menu.customizeOption.text;
+                menu.NavigateHorizontal(true);
+                Require(menu.customizeOption.text == lockedOption, "Locked submenu ignores directional input");
+                menu.customizeCategories[0].onClick.Invoke();
+                Require(menu.customizeHeading.text == "LIVERY" && menu.liveryOptions[0].gameObject.activeSelf,
+                    "Choosing Livery unlocks the color palette");
+                foreach (CanvasGroup group in menu.customizeSubmenuGroups)
+                    Require(group && Mathf.Approximately(group.alpha, 1f) && group.interactable && group.blocksRaycasts,
+                        "Unlocked submenu returns to full opacity and input");
                 var body = menu.displayCar.Find("Car body");
                 var renderer = (body.Find("Body") ?? body).GetComponent<MeshRenderer>();
                 var block = new MaterialPropertyBlock();
                 for (int option = 0; option < palette.Length; option++)
                 {
                     Require(menu.liveryOptions[option].gameObject.activeSelf, "Swatch is available for every car");
-                    menu.liveryOptions[option].onClick.Invoke();
+                    menu.PreviewLivery(option);
                     renderer.GetPropertyBlock(block, 0);
                     Require(menu.customizeOption.text == palette[option] &&
                         block.GetFloat(GarageLivery.Enabled) == (option == GarageLivery.Factory ? 0f : 1f) &&
                         SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(car, option)),
                         "Live paint applies " + palette[option] + " to " + car);
                 }
-                menu.liveryOptions[0].onClick.Invoke();
+                menu.PreviewLivery(0);
                 menu.customizePrevious.onClick.Invoke();
                 Require(menu.customizeOption.text == "PINK", "Colors wrap backwards from Factory");
                 menu.customizeNext.onClick.Invoke();
                 Require(menu.customizeOption.text == "FACTORY", "Colors wrap forward to Factory");
-                menu.liveryOptions[captureOption].onClick.Invoke();
+                menu.PreviewLivery(captureOption);
                 CaptureLivery(capture);
                 menu.CloseCustomize();
             }
@@ -221,23 +273,53 @@ public static class MainMenuValidation
             int changed = (saved + 1) % GarageLivery.Count;
             menu.garageCustomize.onClick.Invoke();
             Require(menu.customizePanel.activeSelf && !menu.garagePanel.activeSelf &&
-                menu.customizeHeading.text == "LIVERY", "Customize opens with Livery selected");
+                menu.customizeHeading.text == "SELECT CATEGORY", "Customize opens with no category selected");
+            Require(!menu.liveryOptions[0].gameObject.activeSelf && !menu.customizeApply.interactable,
+                "Submenu stays unavailable on open");
+            Require(EventSystem.current.currentSelectedGameObject == menu.customizeCategories[0].gameObject,
+                "Customize opens with the first category focused");
+            menu.customizeCategories[0].onClick.Invoke();
+            Require(menu.customizeHeading.text == "LIVERY" && menu.liveryOptions[0].gameObject.activeSelf,
+                "Choosing a category unlocks the submenu");
+            menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == menu.customizeCategories[1].gameObject,
+                "Customize focus walks through categories");
+            menu.MoveSelection(true);
+            Require(EventSystem.current.currentSelectedGameObject == menu.customizeCategories[0].gameObject,
+                "Customize focus walks back to the first category");
+            string beforeLivery = menu.customizeOption.text;
+            menu.NavigateHorizontal(true);
+            Require(menu.customizeOption.text != beforeLivery, "Horizontal input steps the livery preview");
+            menu.NavigateHorizontal(false);
+            Require(menu.customizeOption.text == beforeLivery, "Reverse horizontal input restores the livery");
             menu.customizeCategories[1].onClick.Invoke();
             Require(menu.customizeHeading.text == "EXHAUST" && !menu.liveryOptions[0].gameObject.activeSelf,
                 "Part categories show only their own options");
             menu.customizeCategories[0].onClick.Invoke();
-            menu.liveryOptions[changed].onClick.Invoke();
+            menu.PreviewLivery(changed);
             Require(GarageLivery.Get(GarageCar.LancerEvo) == saved, "Preview does not save the livery");
             menu.customizeBack.onClick.Invoke();
             Require(menu.garagePanel.activeSelf && !menu.customizePanel.activeSelf, "Customize Back returns to Garage");
             menu.garageCustomize.onClick.Invoke();
-            menu.liveryOptions[changed].onClick.Invoke();
+            menu.customizeCategories[0].onClick.Invoke();
+            menu.PreviewLivery(changed);
             MainMenuBuilder.CapturePreview();
             File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
                 Path.Combine(Path.GetTempPath(), "opencode", "garage-customize.png"), true);
             menu.customizeApply.onClick.Invoke();
             Require(GarageLivery.Get(GarageCar.LancerEvo) == changed && menu.garagePanel.activeSelf,
                 "Apply saves the current car's livery");
+            GarageLivery.Save(GarageCar.LancerEvo, saved);
+
+            int instant = (saved + 2) % GarageLivery.Count;
+            menu.garageCustomize.onClick.Invoke();
+            menu.customizeCategories[0].onClick.Invoke();
+            menu.PreviewLivery(instant);
+            Require(GarageLivery.Get(GarageCar.LancerEvo) == saved && menu.customizePanel.activeSelf,
+                "Selecting a different swatch still only previews the paint");
+            menu.liveryOptions[instant].onClick.Invoke();
+            Require(GarageLivery.Get(GarageCar.LancerEvo) == instant && menu.garagePanel.activeSelf &&
+                !menu.customizePanel.activeSelf, "Clicking the already selected swatch applies immediately");
             GarageLivery.Save(GarageCar.LancerEvo, saved);
             menu.garageNext.onClick.Invoke();
             Require(slider.value == 5f && menu.displayCar == menu.skylineShowcase &&
@@ -262,6 +344,22 @@ public static class MainMenuValidation
 
             buttons[2].onClick.Invoke();
             Require(menu.settingsPanel.activeSelf && !menu.navigation.activeSelf, "Settings opens");
+            Require(EventSystem.current.currentSelectedGameObject == menu.volume.gameObject,
+                "Settings opens with volume focused");
+            float focusedVolume = menu.volume.value;
+            menu.NavigateHorizontal(true);
+            Require(menu.volume.value > focusedVolume, "Horizontal input adjusts the focused volume slider");
+            menu.volume.value = focusedVolume;
+            menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == menu.fullscreen.gameObject,
+                "Settings focus walks down to Fullscreen");
+            bool beforeFullscreen = menu.fullscreen.isOn;
+            menu.NavigateHorizontal(true);
+            Require(menu.fullscreen.isOn != beforeFullscreen, "Horizontal input toggles the focused Fullscreen control");
+            menu.fullscreen.isOn = beforeFullscreen;
+            menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == menu.settingsBack.gameObject,
+                "Settings focus walks down to Back");
             previousVolume = menu.volume.value;
             menu.volume.value = 0.37f;
             Require(Mathf.Abs(PlayerPrefs.GetFloat("Menu.MasterVolume") - 0.37f) < 0.001f,
@@ -290,7 +388,8 @@ public static class MainMenuValidation
             menu.OpenGarage();
             menu.PreviewGarageIndex(5);
             menu.OpenCustomize();
-            menu.liveryOptions[3].onClick.Invoke();
+            menu.customizeCategories[0].onClick.Invoke();
+            menu.PreviewLivery(3);
             menu.customizeApply.onClick.Invoke();
             menu.garageUse.onClick.Invoke();
             menu.Play();
@@ -308,6 +407,26 @@ public static class MainMenuValidation
 
     private static bool SameColor(Color a, Color b) =>
         Mathf.Abs(a.r - b.r) < .002f && Mathf.Abs(a.g - b.g) < .002f && Mathf.Abs(a.b - b.b) < .002f;
+
+    private static void ValidateNavigationSetup()
+    {
+        var module = UnityEngine.Object.FindAnyObjectByType<InputSystemUIInputModule>();
+        Require(module, "Menu UI input module exists");
+        Require(module.move == null, "Menu controller owns focus navigation");
+        var menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+        Require(menu, "Menu controller exists");
+        foreach (Selectable selectable in menu.GetComponentsInChildren<Selectable>(true))
+            Require(selectable.navigation.mode == Navigation.Mode.Explicit,
+                selectable.name + " has explicit navigation links");
+        Require(HasFocusMotion(menu.garageSlider) && HasFocusMotion(menu.volume) &&
+            HasFocusMotion(menu.fullscreen) && HasFocusMotion(menu.settingsBack),
+            "Carousel and settings controls show focus");
+        foreach (Button swatch in menu.liveryOptions)
+            Require(HasFocusMotion(swatch), swatch.name + " shows focus");
+    }
+
+    private static bool HasFocusMotion(Selectable selectable) =>
+        selectable && selectable.GetComponent<MenuButtonMotion>();
 
     private static void ValidateCustomizeChrome()
     {

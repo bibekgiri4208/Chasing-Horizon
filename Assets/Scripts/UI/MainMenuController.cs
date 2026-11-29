@@ -37,11 +37,13 @@ public sealed class MainMenuController : MonoBehaviour
     public Button garageCustomize, customizeBack, customizeApply, customizePrevious, customizeNext;
     public Text customizeCarName, customizeHeading, customizeOption;
     public Button[] customizeCategories, liveryOptions;
+    public CanvasGroup[] customizeSubmenuGroups;
     public Transform showcaseRider;
     private GarageCar preview;
     private readonly List<GarageCar> garageCars = new();
     private static readonly string[] Categories = { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS" };
-    private int category, draftLivery;
+    private int category = -1, draftLivery;
+    private bool HasCategory => category >= 0 && category < Categories.Length;
     public Camera menuCamera;
     public Vector3 showcaseCenter;
     public float showcaseDistance = 5f;
@@ -59,6 +61,8 @@ public sealed class MainMenuController : MonoBehaviour
     private Quaternion showcaseRestRotation;
     private float previousAspect = -1f;
     private bool loading;
+    private Vector2 lastAnalogAxis;
+    private float nextAnalogMove;
     private RacerReactionBubble riderReaction;
     // Settle into the authored ride height, never below it: the wheel arches
     // have very little clearance and the wheel transforms stay on the floor.
@@ -113,36 +117,160 @@ public sealed class MainMenuController : MonoBehaviour
             FrameShowcase();
         if (loading) return;
         SwayShowcase();
-        bool back = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
-                    (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
+        var keyboard = Keyboard.current;
+        var gamepad = Gamepad.current;
+        bool back = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
+                    (gamepad != null && gamepad.buttonEast.wasPressedThisFrame);
         if (back && (garagePanel.activeSelf || settingsPanel.activeSelf || (customizePanel && customizePanel.activeSelf)))
         {
             Back();
             return;
         }
-        bool customizing = customizePanel && customizePanel.activeSelf;
-        if (garagePanel.activeSelf || customizing)
+        if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
         {
-            var keyboard = Keyboard.current;
-            var pad = Gamepad.current;
-            bool left = (keyboard != null && keyboard.leftArrowKey.wasPressedThisFrame) ||
-                        (pad != null && pad.dpad.left.wasPressedThisFrame);
-            bool right = (keyboard != null && keyboard.rightArrowKey.wasPressedThisFrame) ||
-                         (pad != null && pad.dpad.right.wasPressedThisFrame);
-            if (left != right)
-            {
-                int direction = left ? -1 : 1;
-                if (customizing && category == 0) StepLivery(direction);
-                else if (!customizing) CycleCar(direction);
-            }
+            CycleFocus(keyboard.shiftKey.isPressed ? -1 : 1);
+            return;
         }
-        // Make keyboard/controller navigation available without imposing a hover state at startup.
-        bool navigate = (Keyboard.current != null && (Keyboard.current.upArrowKey.wasPressedThisFrame ||
-                         Keyboard.current.downArrowKey.wasPressedThisFrame || Keyboard.current.tabKey.wasPressedThisFrame)) ||
-                        (Gamepad.current != null && (Gamepad.current.dpad.ReadValue().sqrMagnitude > 0.1f ||
-                         Gamepad.current.leftStick.ReadValue().sqrMagnitude > 0.3f));
-        if (navigate && EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null)
-            Select(customizing ? customizeApply : garagePanel.activeSelf ? garageUse : settingsPanel.activeSelf ? settingsBack : playButton);
+        bool submit = (keyboard != null && (keyboard.enterKey.wasPressedThisFrame ||
+                       keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)) ||
+                      (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame);
+        if (submit && CurrentSelection() == null)
+        {
+            Selectable target = DefaultSelection();
+            Select(target);
+            if (target && EventSystem.current)
+                ExecuteEvents.Execute(target.gameObject, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+            return;
+        }
+        Vector2 axis = ReadNavigationAxis();
+        if (axis.sqrMagnitude < .01f) return;
+        if (Mathf.Abs(axis.x) > Mathf.Abs(axis.y))
+        {
+            // Horizontal input belongs to the focused value: the car carousel,
+            // livery choice, or a settings slider/toggle.
+            NavigateHorizontal(axis.x > 0f);
+            return;
+        }
+        MoveSelection(axis.y > 0f);
+    }
+
+    private Vector2 ReadNavigationAxis()
+    {
+        var keyboard = Keyboard.current;
+        float x = 0f, y = 0f;
+        if (keyboard != null)
+        {
+            if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) x -= 1f;
+            if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) x += 1f;
+            if (keyboard.downArrowKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame) y -= 1f;
+            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame) y += 1f;
+        }
+        if (x != 0f || y != 0f) return new Vector2(x, y).normalized;
+
+        var gamepad = Gamepad.current;
+        if (gamepad == null) return Vector2.zero;
+        Vector2 analog = gamepad.leftStick.ReadValue();
+        Vector2 dpad = gamepad.dpad.ReadValue();
+        if (dpad.sqrMagnitude > analog.sqrMagnitude) analog = dpad;
+        if (analog.magnitude < .42f)
+        {
+            lastAnalogAxis = Vector2.zero;
+            return Vector2.zero;
+        }
+        Vector2 direction = analog.normalized;
+        bool turned = lastAnalogAxis.sqrMagnitude < .01f || Vector2.Dot(direction, lastAnalogAxis) < .72f;
+        if (!turned && Time.unscaledTime < nextAnalogMove) return Vector2.zero;
+        lastAnalogAxis = direction;
+        nextAnalogMove = Time.unscaledTime + (turned ? .22f : .13f);
+        return direction;
+    }
+
+    public void NavigateHorizontal(bool right)
+    {
+        if (CurrentSelection() == null)
+        {
+            Select(DefaultSelection());
+            return;
+        }
+        if (garagePanel.activeSelf)
+        {
+            CycleCar(right ? 1 : -1);
+            return;
+        }
+        if (customizePanel && customizePanel.activeSelf && category == 0)
+        {
+            StepLivery(right ? 1 : -1);
+            return;
+        }
+        if (!settingsPanel.activeSelf) return;
+        Selectable current = CurrentSelection();
+        if (current == volume)
+            volume.value = Mathf.Clamp01(volume.value + (right ? .05f : -.05f));
+        else if (current == fullscreen)
+            fullscreen.isOn = !fullscreen.isOn;
+    }
+
+    public void MoveSelection(bool up)
+    {
+        Selectable current = CurrentSelection();
+        if (!current)
+        {
+            Select(DefaultSelection());
+            return;
+        }
+        Navigation nav = current.navigation;
+        Selectable next = Resolve(up ? nav.selectOnUp : nav.selectOnDown, !up, 0);
+        if (next) Select(next);
+    }
+
+    public void CycleFocus(int direction)
+    {
+        Selectable current = CurrentSelection();
+        if (!current)
+        {
+            Select(DefaultSelection());
+            return;
+        }
+        bool down = direction >= 0;
+        Navigation nav = current.navigation;
+        Selectable next = Resolve(down ? nav.selectOnDown : nav.selectOnUp, down, 0);
+        if (next) Select(next);
+    }
+
+    private static Selectable Resolve(Selectable target, bool down, int depth)
+    {
+        if (!target || depth > 16) return null;
+        if (target.gameObject.activeInHierarchy && target.enabled && target.interactable) return target;
+        Navigation nav = target.navigation;
+        Selectable skip = down ? nav.selectOnDown : nav.selectOnUp;
+        return skip == target ? null : Resolve(skip, down, depth + 1);
+    }
+
+    private static Selectable CurrentSelection()
+    {
+        if (!EventSystem.current) return null;
+        GameObject selected = EventSystem.current.currentSelectedGameObject;
+        return selected ? selected.GetComponent<Selectable>() : null;
+    }
+
+    private Selectable DefaultSelection()
+    {
+        if (customizePanel && customizePanel.activeSelf)
+            return customizeCategories != null && customizeCategories.Length > 0
+                ? customizeCategories[HasCategory ? category : 0] : customizeBack;
+        if (garagePanel.activeSelf) return garageUse;
+        if (settingsPanel.activeSelf) return volume;
+        return playButton;
+    }
+
+    private bool IsLiveryControl(GameObject target)
+    {
+        if (!target) return false;
+        if (customizePrevious && target == customizePrevious.gameObject) return true;
+        if (customizeNext && target == customizeNext.gameObject) return true;
+        foreach (Button option in liveryOptions)
+            if (option && target == option.gameObject) return true;
+        return false;
     }
 
     public void FrameShowcase()
@@ -260,31 +388,73 @@ public sealed class MainMenuController : MonoBehaviour
         customizeCarName.text = garageName.text;
         garagePanel.SetActive(false);
         customizePanel.SetActive(true);
-        ChooseCategory(0);
+        ClearCategory();
         Select(customizeCategories[0]);
+    }
+
+    private void ClearCategory()
+    {
+        category = -1;
+        RefreshCategoryHighlights();
+        SetSubmenuEnabled(false);
+        RefreshLiveries();
+        customizeHeading.text = "SELECT CATEGORY";
     }
 
     public void ChooseCategory(int index)
     {
         category = Mathf.Clamp(index, 0, Categories.Length - 1);
         customizeHeading.text = Categories[category];
+        RefreshCategoryHighlights();
+        SetSubmenuEnabled(true);
+        RefreshLiveries();
+        GameObject selected = CurrentSelection()?.gameObject;
+        if (category != 0 && IsLiveryControl(selected)) Select(customizeCategories[category]);
+    }
+
+    private void RefreshCategoryHighlights()
+    {
         for (int i = 0; i < customizeCategories.Length; i++)
         {
             var button = customizeCategories[i];
+            bool selected = HasCategory && i == category;
             if (button.targetGraphic is MenuCardGraphic card)
             {
-                card.primary = i == category;
+                card.primary = selected;
                 card.SetVerticesDirty();
             }
-            button.GetComponentInChildren<Text>().color = i == category ? Color.white : RallyMenuTheme.Ink;
-            button.GetComponentInChildren<MenuIconGraphic>().color = i == category ? Color.white : RallyMenuTheme.Ink;
+            button.GetComponentInChildren<Text>().color = selected ? Color.white : RallyMenuTheme.Ink;
+            button.GetComponentInChildren<MenuIconGraphic>().color = selected ? Color.white : RallyMenuTheme.Ink;
         }
-        RefreshLiveries();
+    }
+
+    private void SetSubmenuEnabled(bool enabled)
+    {
+        if (customizeApply) customizeApply.interactable = enabled;
+        if (customizeSubmenuGroups == null) return;
+        foreach (CanvasGroup group in customizeSubmenuGroups)
+        {
+            if (!group) continue;
+            group.alpha = enabled ? 1f : .42f;
+            group.interactable = enabled;
+            group.blocksRaycasts = enabled;
+        }
     }
 
     public void ChooseLivery(int index)
     {
-        if (category != 0) return;
+        if (!HasCategory || category != 0) return;
+        if (GarageLivery.Clamp(index) == draftLivery)
+        {
+            ApplyCustomize();
+            return;
+        }
+        PreviewLivery(index);
+    }
+
+    public void PreviewLivery(int index)
+    {
+        if (!HasCategory || category != 0) return;
         draftLivery = GarageLivery.Clamp(index);
         GarageLivery.Apply(displayCar, preview, draftLivery);
         RefreshLiveries();
@@ -295,12 +465,12 @@ public sealed class MainMenuController : MonoBehaviour
     private void StepLivery(int direction)
     {
         int count = GarageLivery.Count;
-        ChooseLivery((draftLivery + direction + count) % count);
+        PreviewLivery((draftLivery + direction + count) % count);
     }
 
     private void RefreshLiveries()
     {
-        bool livery = category == 0;
+        bool livery = HasCategory && category == 0;
         customizePrevious.gameObject.SetActive(livery);
         customizeNext.gameObject.SetActive(livery);
         for (int i = 0; i < liveryOptions.Length; i++)
@@ -311,7 +481,8 @@ public sealed class MainMenuController : MonoBehaviour
             option.targetGraphic.color = i == draftLivery ? Color.white : new Color32(96, 105, 110, 255);
             ((GaragePanelGraphic)option.targetGraphic).SetLiverySwatch(preview, i);
         }
-        customizeOption.text = livery ? GarageLivery.Name(draftLivery) : "FACTORY FITTED\nNO ALTERNATE PARTS";
+        customizeOption.text = !HasCategory ? "CHOOSE A CATEGORY ABOVE" :
+            livery ? GarageLivery.Name(draftLivery) : "FACTORY FITTED\nNO ALTERNATE PARTS";
         customizeOption.rectTransform.anchoredPosition = new Vector2(390, livery ? -623 : -526);
     }
 
@@ -392,7 +563,7 @@ public sealed class MainMenuController : MonoBehaviour
     {
         navigation.SetActive(false);
         settingsPanel.SetActive(true);
-        Select(settingsBack);
+        Select(volume);
     }
 
     public void Back()
@@ -442,8 +613,9 @@ public sealed class MainMenuController : MonoBehaviour
 
     private static void Select(Selectable selectable)
     {
-        if (EventSystem.current != null && selectable != null)
-            EventSystem.current.SetSelectedGameObject(selectable.gameObject);
+        if (!EventSystem.current || !selectable || !selectable.gameObject.activeInHierarchy || !selectable.interactable)
+            return;
+        EventSystem.current.SetSelectedGameObject(selectable.gameObject);
     }
 
     private void OnDestroy()

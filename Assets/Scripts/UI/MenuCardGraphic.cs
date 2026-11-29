@@ -11,12 +11,15 @@ public sealed class MenuCardGraphic : MaskableGraphic
     public bool toonOutline;
     private readonly List<Vector2> outline = new List<Vector2>(48);
     private readonly List<Color> fringeColors = new List<Color>(48);
-    private bool focused;
+    private float focus;
 
-    internal void SetFocused(bool value)
+    internal void SetFocused(bool value) => SetFocus(value ? 1f : 0f);
+
+    internal void SetFocus(float value)
     {
-        if (focused == value) return;
-        focused = value;
+        value = Mathf.Clamp01(value);
+        if (Mathf.Approximately(focus, value)) return;
+        focus = value;
         SetVerticesDirty();
     }
 
@@ -28,14 +31,18 @@ public sealed class MenuCardGraphic : MaskableGraphic
             primary ? new Color32(65, 8, 17, 255) : new Color32(15, 22, 25, 255),
             primary ? new Color32(47, 6, 12, 255) : new Color32(15, 22, 25, 255));
         var ink = new Color32(27, 18, 28, 255);
-        if (focused)
+        if (focus > .001f)
         {
-            // A dark keyline keeps the warm focus band visible over both the
-            // bright countryside and the dim pause overlay.
-            Draw(vh, Expand(r, 13f), Vector2.zero, ink, ink);
-            Draw(vh, Expand(r, 10f), Vector2.zero, RallyMenuTheme.Focus, RallyMenuTheme.Focus);
+            // Fade the keyline and warm band with the damped focus value so
+            // gamepad, keyboard, and pointer focus all arrive softly.
+            Color keyline = ink;
+            Color band = RallyMenuTheme.Focus;
+            keyline.a *= focus;
+            band.a *= focus;
+            Draw(vh, Expand(r, 13f), Vector2.zero, keyline, keyline);
+            Draw(vh, Expand(r, 10f), Vector2.zero, band, band);
         }
-        if (toonOutline || focused)
+        if (toonOutline || focus > .001f)
         {
             // Trace the existing silhouette behind its rim. Leave the face,
             // original trim, and clickable rectangle as authored.

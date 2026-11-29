@@ -9,27 +9,37 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
     private static MenuButtonMotion pointerTarget;
     private static GameObject selectionAtHover;
     private RectTransform rect;
-    private Vector2 origin;
+    private Selectable selectable;
     private Button button;
     private MenuCardGraphic card;
-    private Outline rectangularOutline;
+    private Outline outline;
+    private Color outlineColor;
+    private Vector2 origin;
+    private Vector2 offsetVelocity;
+    private float scaleVelocity;
+    private float focusVelocity;
+    private float focus;
     private bool pressed;
-    private bool CanFocus => isActiveAndEnabled && button && button.IsInteractable();
+    private bool CanFocus => isActiveAndEnabled && selectable && selectable.gameObject.activeInHierarchy &&
+        selectable.enabled && selectable.interactable;
 
     private void Awake()
     {
         rect = (RectTransform)transform;
         origin = rect.anchoredPosition;
-        button = GetComponent<Button>();
+        selectable = GetComponent<Selectable>();
+        button = selectable as Button;
         card = GetComponent<MenuCardGraphic>();
-        // The Settings Back button uses a plain Image, not a vector card.
-        if (!card && button && button.targetGraphic is Image image)
-        {
-            rectangularOutline = image.gameObject.AddComponent<Outline>();
-            rectangularOutline.effectColor = RallyMenuTheme.Focus;
-            rectangularOutline.effectDistance = new Vector2(6, 6);
-            rectangularOutline.enabled = false;
-        }
+        if (card || !selectable || !selectable.targetGraphic) return;
+
+        // Sliders, toggles, and solid swatches use a soft outline instead of
+        // the vector card's painted focus band.
+        outlineColor = RallyMenuTheme.Focus;
+        outline = selectable.targetGraphic.GetComponent<Outline>();
+        if (!outline) outline = selectable.targetGraphic.gameObject.AddComponent<Outline>();
+        outline.effectColor = outlineColor;
+        outline.effectDistance = new Vector2(6, 6);
+        outline.enabled = false;
     }
 
     private void LateUpdate()
@@ -40,31 +50,45 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
         bool active = CanFocus && (pointerTarget && pointerTarget.CanFocus
             ? pointerTarget == this
             : selection == gameObject);
-        SetOutline(active);
-        if (!card) return;
 
-        float blend = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
-        rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition,
-            origin + (active ? Vector2.right * 7f : Vector2.zero), blend);
-        float scale = pressed ? 0.985f : active ? 1.018f : 1f;
-        rect.localScale = Vector3.Lerp(rect.localScale, Vector3.one * scale, blend);
+        // Damped motion keeps the same authored endpoints but removes the
+        // first-frame snap when focus moves between gamepad, keys, and mouse.
+        float delta = Mathf.Min(Time.unscaledDeltaTime, .05f);
+        Vector2 targetOffset = active ? Vector2.right * 7f : Vector2.zero;
+        float targetScale = pressed ? .985f : active ? 1.018f : 1f;
+        float targetFocus = active ? 1f : 0f;
+        if (card)
+        {
+            rect.anchoredPosition = Vector2.SmoothDamp(rect.anchoredPosition, origin + targetOffset,
+                ref offsetVelocity, .12f, 64f, delta);
+            float scale = Mathf.SmoothDamp(rect.localScale.x, targetScale, ref scaleVelocity, .1f, 6f, delta);
+            rect.localScale = Vector3.one * scale;
+        }
+        focus = Mathf.SmoothDamp(focus, targetFocus, ref focusVelocity, .11f, 8f, delta);
+        if (card) card.SetFocus(focus);
+        else if (outline)
+        {
+            outline.enabled = focus > .002f;
+            outline.effectColor = new Color(outlineColor.r, outlineColor.g, outlineColor.b, outlineColor.a * focus);
+        }
     }
 
     private void OnDisable()
     {
         if (pointerTarget == this) ClearPointerTarget();
         pressed = false;
-        SetOutline(false);
+        offsetVelocity = Vector2.zero;
+        scaleVelocity = focusVelocity = 0f;
+        focus = 0f;
+        if (card) card.SetFocus(0f);
+        if (outline)
+        {
+            outline.enabled = false;
+            outline.effectColor = outlineColor;
+        }
         if (!rect || !card) return;
         rect.anchoredPosition = origin;
         rect.localScale = Vector3.one;
-    }
-
-    private void SetOutline(bool visible)
-    {
-        if (card) card.SetFocused(visible);
-        if (rectangularOutline && rectangularOutline.enabled != visible)
-            rectangularOutline.enabled = visible;
     }
 
     public void OnPointerEnter(PointerEventData e)
