@@ -249,7 +249,6 @@ public static class MainMenuBuilder
         c.garagePanel = panel.gameObject;
         GarageHeader(panel, "GARAGE", MenuIconGraphic.Symbol.Garage);
         Shape(panel, "Garage surround", 50, 293, 578, 418, GaragePanelGraphic.Profile.Garage);
-        c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(146, 311), new Vector2(431, 67), 59, Paper);
         c.garageInfo = Label(panel, "Description", "01 / 06    /    RWD    /    EQUIPPED", new Vector2(147, 376), new Vector2(430, 34), 28,
             new Color32(195, 200, 200, 255));
         BuildCarSelector(panel, c);
@@ -265,10 +264,10 @@ public static class MainMenuBuilder
     private static void BuildCarSelector(RectTransform panel, MainMenuController c)
     {
         Shape(panel, "Carousel recess", 119, 425, 460, 87, GaragePanelGraphic.Profile.Recess);
-        Shape(panel, "Selector rail", 214, 467, 270, 2, GaragePanelGraphic.Profile.Rule, new Color32(87, 98, 105, 255));
         c.garagePrevious = GarageArrow(panel, "Previous Car", 121, 441, 58, 54, MenuIconGraphic.Symbol.Previous, c.PreviousCar);
         c.garageNext = GarageArrow(panel, "Next Car", 519, 441, 58, 54, MenuIconGraphic.Symbol.Next, c.CycleCar);
-        c.garageDots = Dots(panel, 205, 459, 6, 67);
+        c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(188, 441), new Vector2(322, 54), 38, Paper);
+        c.garageName.alignment = TextAnchor.MiddleCenter;
         var rect = At("Drag carousel to browse", panel, new Vector2(213.5f, 436), new Vector2(270, 63));
         Image hit = rect.gameObject.AddComponent<Image>();
         hit.color = Color.clear;
@@ -339,15 +338,6 @@ public static class MainMenuBuilder
         shape.color = color ?? Color.white;
         shape.raycastTarget = false;
         return shape;
-    }
-
-    private static GaragePanelGraphic[] Dots(RectTransform panel, int x, int y, int count, int spacing)
-    {
-        var dots = new GaragePanelGraphic[count];
-        for (int i = 0; i < count; i++)
-            dots[i] = Shape(panel, $"Page {i + 1}", x + i * spacing, y, 17, 17, GaragePanelGraphic.Profile.Dot,
-                i == 0 ? RallyMenuTheme.Accent : Paper);
-        return dots;
     }
 
     private static void GarageHeader(RectTransform panel, string title, MenuIconGraphic.Symbol symbol)
@@ -507,9 +497,9 @@ public static class MainMenuBuilder
 
     private static Text Label(RectTransform parent, string name, string value, Vector2 position, Vector2 size, int fontSize, Color tint)
     {
-        // Rasterize the dynamic glyphs at twice the linear density, including on
-        // the horizontally stretched nav cards, without enlarging the controls.
-        const int density = 2;
+        // Rasterize the dynamic glyphs at three times the linear density, including
+        // on the horizontally stretched nav cards, without enlarging the controls.
+        const int density = 3;
         RectTransform rect = At(name, parent, position, size * density);
         rect.localScale = new Vector3(1f / density, 1f / density, 1f);
         Text text = rect.gameObject.AddComponent<Text>();

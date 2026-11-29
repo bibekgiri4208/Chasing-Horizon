@@ -89,8 +89,8 @@ public static class MainMenuValidation
                 Require(block.GetFloat(GarageLivery.Enabled) == 1f &&
                     SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(GarageCar.Skyline, 3)),
                     "Track applies the saved Skyline red paint");
-                Finish(true, "PASS: Six-car Garage carousel, solid paint swatches, preview/cancel/apply, " +
-                    "Skyline paint on Track, showcase sway, settings, and 4:3/16:9/21:9 framing.");
+                Finish(true, "PASS: Six-car Garage carousel with in-selector car names, solid paint swatches, " +
+                    "preview/cancel/apply, Skyline paint on Track, showcase sway, settings, and 4:3/16:9/21:9 framing.");
                 return;
             }
             MainMenuController menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
@@ -163,11 +163,12 @@ public static class MainMenuValidation
             drag.position = SliderPoint(2f / 5f);
             slider.OnDrag(drag);
             slider.OnPointerUp(drag);
-            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 06"),
-                "Dragging to the third slider stop previews the BMW");
+            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 06") &&
+                menu.garageName.text == "BMW M3", "Dragging to the third slider stop previews the BMW");
             RequireFrontShowcaseView(menu);
             menu.garageNext.onClick.Invoke();
-            Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase && menu.garageInfo.text.StartsWith("04 / 06"),
+            Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase &&
+                menu.garageInfo.text.StartsWith("04 / 06") && menu.garageName.text == "ROADSTER",
                 "Garage cycles from BMW to Roadster");
             RequireFrontShowcaseView(menu);
             MainMenuBuilder.CapturePreview();
@@ -237,7 +238,8 @@ public static class MainMenuValidation
             GarageLivery.Save(GarageCar.LancerEvo, saved);
             menu.garageNext.onClick.Invoke();
             Require(slider.value == 5f && menu.displayCar == menu.skylineShowcase &&
-                menu.garageInfo.text.StartsWith("06 / 06"), "Garage cycles from Lancer Evo to Skyline");
+                menu.garageInfo.text.StartsWith("06 / 06") && menu.garageName.text == "SKYLINE",
+                "Garage cycles from Lancer Evo to Skyline");
             menu.garageNext.onClick.Invoke();
             Require(slider.value == 0f && menu.displayCar == menu.redShowcase, "Next wraps from Skyline to Red Coupe");
             menu.garagePrevious.onClick.Invoke();

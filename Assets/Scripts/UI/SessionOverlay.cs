@@ -8,6 +8,7 @@ internal sealed class SessionOverlay
     public static readonly Color Muted = new Color32(173, 186, 194, 255);
     public static readonly Color Red = new Color32(235, 38, 71, 255);
     public static readonly Color Track = new Color32(50, 62, 72, 255);
+    private const int TextDensity = 3;
 
     public readonly RectTransform Root, Frame;
     private readonly Font font;
@@ -55,11 +56,11 @@ internal sealed class SessionOverlay
     public Text Label(string name, Transform parent, string value, float x, float y, float w, float h,
         int size, Color color, TextAnchor alignment = TextAnchor.MiddleLeft)
     {
-        var r = Rect(name, parent, x, y, w * 2, h * 2);
-        r.localScale = new Vector3(.5f, .5f, 1);
+        var r = Rect(name, parent, x, y, w * TextDensity, h * TextDensity);
+        r.localScale = Vector3.one / TextDensity;
         var label = r.gameObject.AddComponent<Text>();
         label.font = font;
-        label.fontSize = size * 2;
+        label.fontSize = size * TextDensity;
         label.alignment = alignment;
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
         label.verticalOverflow = VerticalWrapMode.Overflow;

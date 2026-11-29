@@ -33,7 +33,6 @@ public sealed class MainMenuController : MonoBehaviour
     public Button garagePrevious;
     public Button garageNext;
     public Button garageUse;
-    public GaragePanelGraphic[] garageDots;
     public GameObject customizePanel;
     public Button garageCustomize, customizeBack, customizeApply, customizePrevious, customizeNext;
     public Text customizeCarName, customizeHeading, customizeOption;
@@ -252,19 +251,6 @@ public sealed class MainMenuController : MonoBehaviour
         if (garageSlider) garageSlider.SetValueWithoutNotify(index);
         int style = GarageLivery.Get(preview);
         GarageLivery.Apply(displayCar, preview, style);
-        SetDots(garageDots, index, garageCars.Count);
-    }
-
-    private static void SetDots(GaragePanelGraphic[] dots, int index, int total)
-    {
-        if (dots == null) return;
-        int active = total <= dots.Length ? index : Mathf.RoundToInt(index * (dots.Length - 1f) / (total - 1f));
-        for (int i = 0; i < dots.Length; i++)
-        {
-            dots[i].gameObject.SetActive(i < Mathf.Min(total, dots.Length));
-            dots[i].color = i == active ? RallyMenuTheme.Accent : new Color32(194, 201, 199, 255);
-            dots[i].rectTransform.localScale = Vector3.one * (i == active ? 1.18f : 1f);
-        }
     }
 
     public void OpenCustomize()

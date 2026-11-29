@@ -7,6 +7,7 @@ internal sealed class RacerReactionBubble
 {
     private const float AppearAt = .55f;
     private const float HideAt = 2.55f;
+    private const int TextDensity = 3;
     private static readonly Vector2 Size = new Vector2(184, 72);
     private readonly Animator animator;
     private readonly Transform head;
@@ -49,12 +50,12 @@ internal sealed class RacerReactionBubble
         var textRect = (RectTransform)caption.transform;
         textRect.SetParent(bubble, false);
         textRect.anchorMin = textRect.anchorMax = textRect.pivot = new Vector2(.5f, .5f);
-        textRect.sizeDelta = Size * 2f;
-        textRect.localScale = new Vector3(.5f, .5f, 1);
+        textRect.sizeDelta = Size * TextDensity;
+        textRect.localScale = Vector3.one / TextDensity;
         label = caption.AddComponent<Text>();
         label.font = font;
         label.alignment = TextAnchor.MiddleCenter;
-        label.fontSize = 66;
+        label.fontSize = 33 * TextDensity;
         label.raycastTarget = false;
         node.SetActive(false);
     }
