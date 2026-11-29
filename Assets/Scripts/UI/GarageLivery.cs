@@ -14,10 +14,13 @@ public static class GarageLivery
     private const string Prefix = "Garage.Paint.";
 
     private static readonly string[] Names = { "FACTORY", "WHITE", "BLACK", "RED", "BLUE", "ORANGE", "PINK" };
+    // The ink shader multiplies these colours by faceted daylight. Keep every
+    // solid inside that range so whites and brights do not clip to flat paper,
+    // blacks keep their panel shading, and the saturated paints stay car-like.
     private static readonly Color32[] Colors =
     {
-        default, new(245, 245, 241, 255), new(30, 32, 38, 255), new(224, 42, 50, 255),
-        new(44, 104, 219, 255), new(251, 126, 29, 255), new(242, 107, 166, 255)
+        default, new(214, 213, 204, 255), new(58, 64, 70, 255), new(196, 54, 58, 255),
+        new(56, 96, 176, 255), new(206, 110, 46, 255), new(206, 98, 146, 255)
     };
 
     public static string Name(int option) => Names[Clamp(option)];
