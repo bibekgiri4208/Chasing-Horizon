@@ -30,6 +30,8 @@ public static class MainMenuValidation
         PlayerSettings.companyName = "Chasing Horizon UI Validation";
         ValidateSkylineExhaust();
         EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
+        ValidateGateStyle();
+        ValidateCustomizeChrome();
         SessionState.SetBool(RunningKey, true);
         EditorApplication.EnterPlaymode();
     }
@@ -90,7 +92,8 @@ public static class MainMenuValidation
                     SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(GarageCar.Skyline, 3)),
                     "Track applies the saved Skyline red paint");
                 Finish(true, "PASS: Six-car Garage carousel with in-selector car names, solid paint swatches, " +
-                    "preview/cancel/apply, Skyline paint on Track, showcase sway, settings, and 4:3/16:9/21:9 framing.");
+                    "preview/cancel/apply, Skyline paint on Track, inked shrine and temple gates, showcase sway, " +
+                    "settings, and 4:3/16:9/21:9 framing.");
                 return;
             }
             MainMenuController menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
@@ -305,6 +308,42 @@ public static class MainMenuValidation
 
     private static bool SameColor(Color a, Color b) =>
         Mathf.Abs(a.r - b.r) < .002f && Mathf.Abs(a.g - b.g) < .002f && Mathf.Abs(a.b - b.b) < .002f;
+
+    private static void ValidateCustomizeChrome()
+    {
+        GameObject panel = null;
+        foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                if (child.name == "Customize Panel") { panel = child.gameObject; break; }
+        Require(panel, "Customize Panel is present");
+        foreach (Transform child in panel.GetComponentsInChildren<Transform>(true))
+            Require(child.name != "Title rule", "Customize car name has no grey underline");
+    }
+
+    private static void ValidateGateStyle()
+    {
+        foreach (string name in new[] { "ShrineGateFenceTogether", "super gate" })
+        {
+            GameObject root = null;
+            foreach (GameObject candidate in SceneManager.GetActiveScene().GetRootGameObjects())
+                if (candidate.name == name) { root = candidate; break; }
+            Require(root, name + " is present in the Main menu scene");
+            int renderers = 0;
+            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                renderers++;
+                Material[] materials = renderer.sharedMaterials;
+                Require(materials.Length > 0, name + "/" + renderer.name + " has materials");
+                foreach (Material material in materials)
+                {
+                    Require(material, name + "/" + renderer.name + " has no missing materials");
+                    Require(material.shader.name == "Chasing Horizon/Matte Facets Ink",
+                        name + "/" + renderer.name + " uses the car ink shader");
+                }
+            }
+            Require(renderers > 0, name + " has styled renderers");
+        }
+    }
 
     private static void ValidateSkylineExhaust()
     {

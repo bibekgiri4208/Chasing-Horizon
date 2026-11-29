@@ -290,7 +290,6 @@ public static class MainMenuBuilder
         GarageHeader(panel, "CUSTOMIZE", MenuIconGraphic.Symbol.Wrench);
         Shape(panel, "Customize surround", 50, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
         c.customizeCarName = Label(panel, "Car Name", "RED COUPE", new Vector2(143, 309), new Vector2(384, 65), 56, Paper);
-        Shape(panel, "Title rule", 112, 380, 556, 2, GaragePanelGraphic.Profile.Rule, new Color32(137, 149, 157, 255));
         Shape(panel, "Option well", 383, 462, 329, 196, GaragePanelGraphic.Profile.Recess);
         Shape(panel, "Category divider", 368, 404, 2, 309, GaragePanelGraphic.Profile.Rule, new Color32(114, 126, 134, 255));
         var names = new[] { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS" };
