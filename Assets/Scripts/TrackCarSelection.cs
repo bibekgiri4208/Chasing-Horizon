@@ -9,6 +9,7 @@ public sealed class TrackCarSelection : MonoBehaviour
     public GameObject bmwM3;
     public GameObject roadster;
     public GameObject lancerEvo;
+    public GameObject skyline;
 
     private void Awake()
     {
@@ -18,6 +19,7 @@ public sealed class TrackCarSelection : MonoBehaviour
             GarageCar.BmwM3 => bmwM3,
             GarageCar.Roadster => roadster,
             GarageCar.LancerEvo => lancerEvo,
+            GarageCar.Skyline => skyline,
             _ => redCoupe
         };
         if (!chosen) chosen = redCoupe;
@@ -26,11 +28,13 @@ public sealed class TrackCarSelection : MonoBehaviour
         if (bmwM3 && bmwM3 != chosen) bmwM3.SetActive(false);
         if (roadster && roadster != chosen) roadster.SetActive(false);
         if (lancerEvo && lancerEvo != chosen) lancerEvo.SetActive(false);
+        if (skyline && skyline != chosen) skyline.SetActive(false);
         if (chosen)
         {
             chosen.SetActive(true);
-            var car = chosen == lancerEvo ? GarageCar.LancerEvo : chosen == roadster ? GarageCar.Roadster :
-                chosen == bmwM3 ? GarageCar.BmwM3 : chosen == tofu86 ? GarageCar.Tofu86 : GarageCar.RedCoupe;
+            var car = chosen == skyline ? GarageCar.Skyline : chosen == lancerEvo ? GarageCar.LancerEvo :
+                chosen == roadster ? GarageCar.Roadster : chosen == bmwM3 ? GarageCar.BmwM3 :
+                chosen == tofu86 ? GarageCar.Tofu86 : GarageCar.RedCoupe;
             GarageLivery.Apply(chosen.transform, car, GarageLivery.Get(car));
         }
     }

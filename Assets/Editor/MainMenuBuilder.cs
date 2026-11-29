@@ -140,7 +140,12 @@ public static class MainMenuBuilder
         var cameraData = camera.GetUniversalAdditionalCameraData();
         cameraData.renderPostProcessing = false;
         cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+        // Author the same 16:9 framing Play Mode gets, regardless of the Game
+        // view aspect that happens to be open while building the menu.
+        float previousAspect = camera.aspect;
+        camera.aspect = 1672f / 941f;
         controller.FrameShowcase();
+        camera.aspect = previousAspect;
 
         GameObject ground = scene.GetRootGameObjects().First(go => go.name == "Ground");
         ground.transform.position = controller.showcaseCenter;
@@ -245,7 +250,7 @@ public static class MainMenuBuilder
         GarageHeader(panel, "GARAGE", MenuIconGraphic.Symbol.Garage);
         Shape(panel, "Garage surround", 50, 293, 578, 418, GaragePanelGraphic.Profile.Garage);
         c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(146, 311), new Vector2(431, 67), 59, Paper);
-        c.garageInfo = Label(panel, "Description", "01 / 05    /    RWD    /    EQUIPPED", new Vector2(147, 376), new Vector2(430, 34), 28,
+        c.garageInfo = Label(panel, "Description", "01 / 06    /    RWD    /    EQUIPPED", new Vector2(147, 376), new Vector2(430, 34), 28,
             new Color32(195, 200, 200, 255));
         BuildCarSelector(panel, c);
         c.garageCustomize = GarageButton(panel, "Customize", "CUSTOMIZE", new Vector2(127, 532), new Vector2(431, 58), false, c.OpenCustomize, 36);
@@ -263,7 +268,7 @@ public static class MainMenuBuilder
         Shape(panel, "Selector rail", 214, 467, 270, 2, GaragePanelGraphic.Profile.Rule, new Color32(87, 98, 105, 255));
         c.garagePrevious = GarageArrow(panel, "Previous Car", 121, 441, 58, 54, MenuIconGraphic.Symbol.Previous, c.PreviousCar);
         c.garageNext = GarageArrow(panel, "Next Car", 519, 441, 58, 54, MenuIconGraphic.Symbol.Next, c.CycleCar);
-        c.garageDots = Dots(panel, 205, 459, 5, 67);
+        c.garageDots = Dots(panel, 205, 459, 6, 67);
         var rect = At("Drag carousel to browse", panel, new Vector2(213.5f, 436), new Vector2(270, 63));
         Image hit = rect.gameObject.AddComponent<Image>();
         hit.color = Color.clear;
@@ -595,6 +600,9 @@ public static class MainMenuBuilder
         RenderTexture previousTarget = camera.targetTexture;
         RenderTexture previousActive = RenderTexture.active;
         float previousScale = canvas.scaleFactor;
+        Vector3 previousCameraPosition = camera.transform.position;
+        Quaternion previousCameraRotation = camera.transform.rotation;
+        float previousCameraAspect = camera.aspect;
         var target = new RenderTexture(1672, 941, 24, RenderTextureFormat.ARGB32);
         var world = new RenderTexture(1672, 941, 24, RenderTextureFormat.ARGB32);
         var uiCameraObject = new GameObject("Menu preview compositing camera") { hideFlags = HideFlags.HideAndDontSave };
@@ -612,6 +620,7 @@ public static class MainMenuBuilder
             // Reproduce the runtime overlay order: grade the world, then draw
             // the crisp native menu on top, without running its text through DOF.
             camera.targetTexture = world;
+            camera.aspect = 1672f / 941f;
             controller.FrameShowcase();
             // Allow SRP to populate its reflection atlas for this target first.
             camera.Render();
@@ -651,7 +660,8 @@ public static class MainMenuBuilder
             canvas.scaleFactor = previousScale;
             scaler.enabled = true;
             camera.targetTexture = previousTarget;
-            controller.FrameShowcase();
+            camera.aspect = previousCameraAspect;
+            camera.transform.SetPositionAndRotation(previousCameraPosition, previousCameraRotation);
             RenderTexture.active = previousActive;
             uiCamera.targetTexture = null;
             UnityEngine.Object.DestroyImmediate(uiCameraObject);
@@ -660,11 +670,6 @@ public static class MainMenuBuilder
             target.Release();
             UnityEngine.Object.DestroyImmediate(target);
             UnityEngine.Object.DestroyImmediate(texture);
-            if (!Application.isPlaying)
-            {
-                EditorSceneManager.MarkSceneDirty(controller.gameObject.scene);
-                EditorSceneManager.SaveScene(controller.gameObject.scene);
-            }
         }
     }
 }

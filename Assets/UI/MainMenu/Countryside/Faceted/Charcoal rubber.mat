@@ -30,9 +30,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 2
-    - _OutlineWidth: 0.004
+    - _OutlineWidth: 0.006
     - _VertexTint: 0
     m_Colors:
     - _BaseColor: {r: 0.16078432, g: 0.18039216, b: 0.19607843, a: 1}
+    - _OutlineColor: {r: 0.10499997, g: 0.078999974, b: 0.10599997, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -132,6 +132,8 @@ public static class GarageAuthoring
             menu.roadsterShowcase = BuildVisualShowcase(menu, RoadsterAuthoring.PrefabPath, "Roadster - showcase");
         if (AssetDatabase.LoadAssetAtPath<GameObject>(LancerAuthoring.PrefabPath))
             menu.lancerShowcase = BuildVisualShowcase(menu, LancerAuthoring.PrefabPath, "Lancer Evo - showcase");
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(SkylineAuthoring.PrefabPath))
+            menu.skylineShowcase = BuildVisualShowcase(menu, SkylineAuthoring.PrefabPath, "Skyline - showcase");
     }
 
     internal static Transform BuildVisualShowcase(MainMenuController menu, string prefabPath, string previewName)
