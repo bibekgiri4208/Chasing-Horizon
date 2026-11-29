@@ -20,7 +20,7 @@ public static class MainMenuValidation
     private static float cameraSampleTime;
     private static bool waitingForTrack;
     private static GarageCar previousCar;
-    private static int previousTofuLivery;
+    private static int previousLancerLivery;
 
     public static void Run()
     {
@@ -74,15 +74,21 @@ public static class MainMenuValidation
             {
                 if (SceneManager.GetActiveScene().name != "Track") return;
                 var selection = UnityEngine.Object.FindAnyObjectByType<TrackCarSelection>();
-                Require(selection && selection.tofu86 && selection.tofu86.activeInHierarchy,
-                    "The equipped Tofu86 is active on Track");
+                Require(selection && selection.lancerEvo && selection.lancerEvo.activeInHierarchy,
+                    "The equipped Lancer Evo is active on Track");
+                Require(selection.redCoupe && !selection.redCoupe.activeInHierarchy &&
+                    selection.tofu86 && !selection.tofu86.activeInHierarchy &&
+                    selection.bmwM3 && !selection.bmwM3.activeInHierarchy &&
+                    selection.roadster && !selection.roadster.activeInHierarchy,
+                    "Only the equipped Lancer Evo is active on Track");
+                var body = selection.lancerEvo.transform.Find("Car body");
                 var block = new MaterialPropertyBlock();
-                selection.tofu86.transform.Find("Car body").GetComponent<MeshRenderer>().GetPropertyBlock(block, 0);
+                (body.Find("Body") ?? body).GetComponent<MeshRenderer>().GetPropertyBlock(block, 0);
                 Require(block.GetFloat(GarageLivery.Enabled) == 1f &&
-                    SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(GarageCar.Tofu86, 3)),
+                    SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(GarageCar.LancerEvo, 3)),
                     "Track applies the saved red paint");
-                Finish(true, "PASS: Garage carousel without thumbnail, solid paint swatches, preview/cancel/apply, saved paint on Track, " +
-                    "showcase sway, settings, and 4:3/16:9/21:9 framing.");
+                Finish(true, "PASS: Five-car Garage carousel, solid paint swatches, preview/cancel/apply, " +
+                    "Lancer Evo paint on Track, showcase sway, settings, and 4:3/16:9/21:9 framing.");
                 return;
             }
             MainMenuController menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
@@ -113,7 +119,9 @@ public static class MainMenuValidation
                 menu.bmwShowcase && menu.bmwShowcase.GetComponent<ArcadeCarController>() == null &&
                 menu.bmwShowcase.GetComponent<FrontTireSparks>() == null &&
                 menu.roadsterShowcase && menu.roadsterShowcase.GetComponent<ArcadeCarController>() == null &&
-                menu.roadsterShowcase.GetComponent<FrontTireSparks>() == null,
+                menu.roadsterShowcase.GetComponent<FrontTireSparks>() == null &&
+                menu.lancerShowcase && menu.lancerShowcase.GetComponent<ArcadeCarController>() == null &&
+                menu.lancerShowcase.GetComponent<FrontTireSparks>() == null,
                 "Showcase cars do not inherit driving controllers or tire sparks");
             Require(menu.menuCamera.GetComponent<RacingChaseCamera>() == null, "No chase camera is spawned");
             RequireFrontShowcaseView(menu);
@@ -133,12 +141,12 @@ public static class MainMenuValidation
             Require(menu.garagePanel.GetComponentInChildren<RawImage>(true) == null, "Garage uses only the live 3D preview");
             Require(EventSystem.current.currentSelectedGameObject == menu.garageUse.gameObject, "Use Car has initial focus");
             var slider = menu.garageSlider;
-            Require(slider && slider.wholeNumbers && slider.minValue == 0f && slider.maxValue == 3f,
+            Require(slider && slider.wholeNumbers && slider.minValue == 0f && slider.maxValue == 4f,
                 "Garage slider has one stop per available car");
             float equippedIndex = slider.value;
             menu.garageNext.onClick.Invoke();
             Require(menu.displayCar != equippedCar && GarageChoice.Selected == equipped, "Browsing previews without equipping");
-            Require(slider.value == (equippedIndex + 1f) % 4f, "Next arrow also moves the slider");
+            Require(slider.value == (equippedIndex + 1f) % 5f, "Next arrow also moves the slider");
             RequireFrontShowcaseView(menu);
             Canvas.ForceUpdateCanvases();
             var handleArea = (RectTransform)slider.handleRect.parent;
@@ -148,14 +156,14 @@ public static class MainMenuValidation
             var drag = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left,
                 position = SliderPoint(slider.normalizedValue) };
             slider.OnPointerDown(drag);
-            drag.position = SliderPoint(2f / 3f);
+            drag.position = SliderPoint(1f / 2f);
             slider.OnDrag(drag);
             slider.OnPointerUp(drag);
-            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 04"),
-                "Dragging to the third slider stop previews the BMW");
+            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 05"),
+                "Dragging to the middle slider stop previews the BMW");
             RequireFrontShowcaseView(menu);
             menu.garageNext.onClick.Invoke();
-            Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase && menu.garageInfo.text.StartsWith("04 / 04"),
+            Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase && menu.garageInfo.text.StartsWith("04 / 05"),
                 "Garage cycles from BMW to Roadster");
             RequireFrontShowcaseView(menu);
             MainMenuBuilder.CapturePreview();
@@ -167,7 +175,8 @@ public static class MainMenuValidation
                 (GarageCar.RedCoupe, 0, 6, "pink-coupe"),
                 (GarageCar.Tofu86, 1, 1, "white-tofu"),
                 (GarageCar.BmwM3, 2, 5, "orange-bmw"),
-                (GarageCar.Roadster, 3, 4, "blue-roadster")
+                (GarageCar.Roadster, 3, 4, "blue-roadster"),
+                (GarageCar.LancerEvo, 4, 5, "orange-lancer")
             })
             {
                 var (car, index, captureOption, capture) = entry;
@@ -198,7 +207,7 @@ public static class MainMenuValidation
                 CaptureLivery(capture);
                 menu.CloseCustomize();
             }
-            int saved = GarageLivery.Get(GarageCar.Roadster);
+            int saved = GarageLivery.Get(GarageCar.LancerEvo);
             int changed = (saved + 1) % GarageLivery.Count;
             menu.garageCustomize.onClick.Invoke();
             Require(menu.customizePanel.activeSelf && !menu.garagePanel.activeSelf &&
@@ -208,7 +217,7 @@ public static class MainMenuValidation
                 "Part categories show only their own options");
             menu.customizeCategories[0].onClick.Invoke();
             menu.liveryOptions[changed].onClick.Invoke();
-            Require(GarageLivery.Get(GarageCar.Roadster) == saved, "Preview does not save the livery");
+            Require(GarageLivery.Get(GarageCar.LancerEvo) == saved, "Preview does not save the livery");
             menu.customizeBack.onClick.Invoke();
             Require(menu.garagePanel.activeSelf && !menu.customizePanel.activeSelf, "Customize Back returns to Garage");
             menu.garageCustomize.onClick.Invoke();
@@ -217,18 +226,18 @@ public static class MainMenuValidation
             File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
                 Path.Combine(Path.GetTempPath(), "opencode", "garage-customize.png"), true);
             menu.customizeApply.onClick.Invoke();
-            Require(GarageLivery.Get(GarageCar.Roadster) == changed && menu.garagePanel.activeSelf,
+            Require(GarageLivery.Get(GarageCar.LancerEvo) == changed && menu.garagePanel.activeSelf,
                 "Apply saves the current car's livery");
-            GarageLivery.Save(GarageCar.Roadster, saved);
+            GarageLivery.Save(GarageCar.LancerEvo, saved);
             menu.garageNext.onClick.Invoke();
-            Require(slider.value == 0f && menu.displayCar == menu.redShowcase, "Next wraps from Roadster to Red Coupe");
+            Require(slider.value == 0f && menu.displayCar == menu.redShowcase, "Next wraps from Lancer Evo to Red Coupe");
             menu.garagePrevious.onClick.Invoke();
-            Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase, "Previous wraps from Red Coupe to Roadster");
+            Require(slider.value == 4f && menu.displayCar == menu.lancerShowcase, "Previous wraps from Red Coupe to Lancer Evo");
             menu.garageBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf, "Garage Back returns");
             Require(menu.displayCar == equippedCar && slider.value == equippedIndex, "Back restores the equipped showcase car and slider");
             menu.OpenGarage();
-            slider.value = (equippedIndex + 2f) % 4f;
+            slider.value = (equippedIndex + 2f) % 5f;
             var chosenPreview = menu.displayCar;
             menu.garageUse.onClick.Invoke();
             Require(GarageChoice.Selected != equipped && menu.displayCar == chosenPreview && menu.navigation.activeSelf,
@@ -262,10 +271,10 @@ public static class MainMenuValidation
             menu.menuCamera.ResetAspect();
             menu.FrameShowcase();
             previousCar = GarageChoice.Selected;
-            previousTofuLivery = GarageLivery.Get(GarageCar.Tofu86);
+            previousLancerLivery = GarageLivery.Get(GarageCar.LancerEvo);
             waitingForTrack = true;
             menu.OpenGarage();
-            menu.PreviewGarageIndex(1);
+            menu.PreviewGarageIndex(4);
             menu.OpenCustomize();
             menu.liveryOptions[3].onClick.Invoke();
             menu.customizeApply.onClick.Invoke();
@@ -308,7 +317,7 @@ public static class MainMenuValidation
         if (waitingForTrack)
         {
             GarageChoice.Equip(previousCar);
-            GarageLivery.Save(GarageCar.Tofu86, previousTofuLivery);
+            GarageLivery.Save(GarageCar.LancerEvo, previousLancerLivery);
         }
         File.WriteAllText("Library/MainMenuValidation.result", message);
         Debug.Log(message);

@@ -12,7 +12,7 @@ public static class BmwM3Authoring
 {
     internal const string PrefabPath = "Assets/Prefab/Cars/BMW M3.prefab";
     private const string RedPath = "Assets/Prefab/Cars/Red Coupe.prefab";
-    private const string Folder = "Assets/3D Models/BMW M3";
+    private const string Folder = "Assets/3D Models/Cars/BMW M3";
     private const string SharedArt = "Assets/UI/MainMenu/Countryside/Faceted/";
     private const string BrakeArt = "Assets/Effects/Brake Lights/";
     private static readonly string[] WheelNames = { "FL", "FR", "RL", "RR" };

@@ -25,6 +25,7 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform tofuShowcase;
     public Transform bmwShowcase;
     public Transform roadsterShowcase;
+    public Transform lancerShowcase;
     public Text garageName;
     public Text garageInfo;
     public Slider garageSlider;
@@ -218,6 +219,7 @@ public sealed class MainMenuController : MonoBehaviour
         GarageCar.Tofu86 => tofuShowcase,
         GarageCar.BmwM3 => bmwShowcase,
         GarageCar.Roadster => roadsterShowcase,
+        GarageCar.LancerEvo => lancerShowcase,
         _ => null
     };
 
@@ -239,6 +241,7 @@ public sealed class MainMenuController : MonoBehaviour
             GarageCar.Tofu86 => "TOFU86",
             GarageCar.BmwM3 => "BMW M3",
             GarageCar.Roadster => "ROADSTER",
+            GarageCar.LancerEvo => "LANCER EVO",
             _ => "RED COUPE"
         };
         garageInfo.text = $"{index + 1:00} / {garageCars.Count:00}     /     RWD     /     " +

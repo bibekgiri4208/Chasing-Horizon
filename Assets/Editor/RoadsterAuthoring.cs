@@ -12,7 +12,7 @@ public static class RoadsterAuthoring
 {
     internal const string PrefabPath = "Assets/Prefab/Cars/Roadster.prefab";
     private const string OriginalPath = "Assets/Prefab/Cars/Rodster.prefab";
-    private const string Folder = "Assets/3D Models/Rodster";
+    private const string Folder = "Assets/3D Models/Cars/Rodster";
     private const string SharedArt = "Assets/UI/MainMenu/Countryside/Faceted/";
 
     [MenuItem("Tools/Chasing Horizon/Author Roadster")]

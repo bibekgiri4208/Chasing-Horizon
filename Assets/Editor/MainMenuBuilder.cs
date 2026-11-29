@@ -111,7 +111,7 @@ public static class MainMenuBuilder
         // Explicit scene-only paint assignment also avoids the FBX importer's implicit texture search.
         MeshRenderer carBody = car.transform.Find("Car body").GetComponent<MeshRenderer>();
         Material[] paint = carBody.sharedMaterials;
-        paint[0] = AssetDatabase.LoadAssetAtPath<Material>("Assets/3D Models/Drift car/Materials/Car_WineRed.mat");
+        paint[0] = AssetDatabase.LoadAssetAtPath<Material>("Assets/3D Models/Cars/Drift car/Materials/Car_WineRed.mat");
         carBody.sharedMaterials = paint;
         Bounds bounds = new Bounds(car.transform.position, Vector3.zero);
         bool first = true;
@@ -245,7 +245,7 @@ public static class MainMenuBuilder
         GarageHeader(panel, "GARAGE", MenuIconGraphic.Symbol.Garage);
         Shape(panel, "Garage surround", 50, 293, 578, 418, GaragePanelGraphic.Profile.Garage);
         c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(146, 311), new Vector2(431, 67), 59, Paper);
-        c.garageInfo = Label(panel, "Description", "01 / 04    /    RWD    /    EQUIPPED", new Vector2(147, 376), new Vector2(430, 34), 28,
+        c.garageInfo = Label(panel, "Description", "01 / 05    /    RWD    /    EQUIPPED", new Vector2(147, 376), new Vector2(430, 34), 28,
             new Color32(195, 200, 200, 255));
         BuildCarSelector(panel, c);
         c.garageCustomize = GarageButton(panel, "Customize", "CUSTOMIZE", new Vector2(127, 532), new Vector2(431, 58), false, c.OpenCustomize, 36);
@@ -263,7 +263,7 @@ public static class MainMenuBuilder
         Shape(panel, "Selector rail", 214, 467, 270, 2, GaragePanelGraphic.Profile.Rule, new Color32(87, 98, 105, 255));
         c.garagePrevious = GarageArrow(panel, "Previous Car", 121, 441, 58, 54, MenuIconGraphic.Symbol.Previous, c.PreviousCar);
         c.garageNext = GarageArrow(panel, "Next Car", 519, 441, 58, 54, MenuIconGraphic.Symbol.Next, c.CycleCar);
-        c.garageDots = Dots(panel, 205, 459, 4, 90);
+        c.garageDots = Dots(panel, 205, 459, 5, 67);
         var rect = At("Drag carousel to browse", panel, new Vector2(213.5f, 436), new Vector2(270, 63));
         Image hit = rect.gameObject.AddComponent<Image>();
         hit.color = Color.clear;

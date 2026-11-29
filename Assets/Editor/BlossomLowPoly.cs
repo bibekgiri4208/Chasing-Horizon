@@ -118,7 +118,7 @@ public static class BlossomLowPoly
         // The original atlas paints continuous highlights into the pixels. Keep
         // the UV assignments but replace those ramps with restrained pigment.
         var src=new Texture2D(2,2);
-        src.LoadImage(File.ReadAllBytes("Assets/3D Models/Drift car/textures/Car_WineRed.png"));
+        src.LoadImage(File.ReadAllBytes("Assets/3D Models/Cars/Drift car/textures/Car_WineRed.png"));
         var pixels=src.GetPixels32();
         for(int y=0;y<src.height;y++)for(int x=0;x<src.width;x++){
             int k=y*src.width+x;Color32 old=pixels[k];

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Stable IDs rather than a scene object name or a hierarchy index.
-public enum GarageCar { RedCoupe, Tofu86, BmwM3, Roadster }
+public enum GarageCar { RedCoupe, Tofu86, BmwM3, Roadster, LancerEvo }
 
 public static class GarageChoice
 {
@@ -11,6 +11,7 @@ public static class GarageChoice
         "tofu86" => GarageCar.Tofu86,
         "bmw-m3" => GarageCar.BmwM3,
         "roadster" => GarageCar.Roadster,
+        "lancer-evo" => GarageCar.LancerEvo,
         _ => GarageCar.RedCoupe
     };
 
@@ -21,6 +22,7 @@ public static class GarageChoice
             GarageCar.Tofu86 => "tofu86",
             GarageCar.BmwM3 => "bmw-m3",
             GarageCar.Roadster => "roadster",
+            GarageCar.LancerEvo => "lancer-evo",
             _ => "red-coupe"
         });
         PlayerPrefs.Save();
