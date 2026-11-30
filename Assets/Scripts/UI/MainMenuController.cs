@@ -63,6 +63,12 @@ public sealed class MainMenuController : MonoBehaviour
     private bool loading;
     private Vector2 lastAnalogAxis;
     private float nextAnalogMove;
+    private Selectable navigationReturn;
+    private Selectable garageReturn;
+    private int previewCategory = -1, lastCategory;
+    private float appliedUntil;
+    private Vector2 lastPointerPosition;
+    private bool pointerTracked;
     private RacerReactionBubble riderReaction;
     // Settle into the authored ride height, never below it: the wheel arches
     // have very little clearance and the wheel transforms stay on the floor.
@@ -117,14 +123,24 @@ public sealed class MainMenuController : MonoBehaviour
             FrameShowcase();
         if (loading) return;
         SwayShowcase();
+        if (appliedUntil > 0f && Time.unscaledTime >= appliedUntil)
+        {
+            appliedUntil = 0f;
+            if (customizePanel && customizePanel.activeSelf) RefreshLiveries();
+        }
+        if (customizePanel && customizePanel.activeSelf) RefreshCategoryPreview();
         var keyboard = Keyboard.current;
         var gamepad = Gamepad.current;
         bool back = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
                     (gamepad != null && gamepad.buttonEast.wasPressedThisFrame);
-        if (back && (garagePanel.activeSelf || settingsPanel.activeSelf || (customizePanel && customizePanel.activeSelf)))
+        if (back)
         {
-            Back();
-            return;
+            if (customizePanel && customizePanel.activeSelf && ReturnToCategories()) return;
+            if (garagePanel.activeSelf || settingsPanel.activeSelf || customizePanel.activeSelf)
+            {
+                Back();
+                return;
+            }
         }
         if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
         {
@@ -199,7 +215,7 @@ public sealed class MainMenuController : MonoBehaviour
         }
         if (customizePanel && customizePanel.activeSelf && category == 0)
         {
-            StepLivery(right ? 1 : -1);
+            SelectLivery(draftLivery + (right ? 1 : -1));
             return;
         }
         if (!settingsPanel.activeSelf) return;
@@ -220,7 +236,11 @@ public sealed class MainMenuController : MonoBehaviour
         }
         Navigation nav = current.navigation;
         Selectable next = Resolve(up ? nav.selectOnUp : nav.selectOnDown, !up, 0);
-        if (next) Select(next);
+        next = SubmenuOptionTarget(current, next, !up);
+        if (!next) return;
+        Select(next);
+        PreviewFromSelection(next);
+        PreviewFocusedLivery(next);
     }
 
     public void CycleFocus(int direction)
@@ -234,7 +254,11 @@ public sealed class MainMenuController : MonoBehaviour
         bool down = direction >= 0;
         Navigation nav = current.navigation;
         Selectable next = Resolve(down ? nav.selectOnDown : nav.selectOnUp, down, 0);
-        if (next) Select(next);
+        next = SubmenuOptionTarget(current, next, down);
+        if (!next) return;
+        Select(next);
+        PreviewFromSelection(next);
+        PreviewFocusedLivery(next);
     }
 
     private static Selectable Resolve(Selectable target, bool down, int depth)
@@ -244,6 +268,70 @@ public sealed class MainMenuController : MonoBehaviour
         Navigation nav = target.navigation;
         Selectable skip = down ? nav.selectOnDown : nav.selectOnUp;
         return skip == target ? null : Resolve(skip, down, depth + 1);
+    }
+
+    private Selectable SubmenuOptionTarget(Selectable current, Selectable next, bool down)
+    {
+        if (!customizePanel || !customizePanel.activeSelf || !HasCategory) return next;
+        var options = ActiveSubmenuOptions();
+        if (options.Count == 0)
+            return IsCustomizeFooter(current) ? null : next;
+        if (IsSubmenuOption(current, options))
+            return NearestVerticalOption(current, options, down);
+        if (IsCustomizeFooter(current))
+            return down ? options[0] : options[options.Count - 1];
+        return next;
+    }
+
+    private static Selectable NearestVerticalOption(Selectable current, List<Selectable> options, bool down)
+    {
+        var currentRect = current ? current.transform as RectTransform : null;
+        if (!currentRect) return null;
+        float currentX = currentRect.anchoredPosition.x;
+        float currentY = currentRect.anchoredPosition.y;
+        Selectable best = null;
+        float bestScore = float.MaxValue;
+        foreach (Selectable option in options)
+        {
+            if (!option || option == current) continue;
+            var rect = option.transform as RectTransform;
+            if (!rect) continue;
+            float deltaY = rect.anchoredPosition.y - currentY;
+            if (down ? deltaY >= -1f : deltaY <= 1f) continue;
+            float score = Mathf.Abs(rect.anchoredPosition.x - currentX) + Mathf.Abs(deltaY) * .001f;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = option;
+            }
+        }
+        return best;
+    }
+
+    private List<Selectable> ActiveSubmenuOptions()
+    {
+        var options = new List<Selectable>();
+        if (category != 0) return options;
+        foreach (Button swatch in liveryOptions)
+            if (swatch && swatch.gameObject.activeInHierarchy && swatch.enabled && swatch.interactable)
+                options.Add(swatch);
+        return options;
+    }
+
+    private static bool IsSubmenuOption(Selectable target, List<Selectable> options) => options.Contains(target);
+
+    private bool IsCustomizeFooter(Selectable target) =>
+        target && (target == customizeApply || target == customizeBack);
+
+    private void PreviewFocusedLivery(Selectable target)
+    {
+        if (!customizePanel || !customizePanel.activeSelf || category != 0 || !target) return;
+        for (int i = 0; i < liveryOptions.Length; i++)
+            if (liveryOptions[i] && liveryOptions[i] == target)
+            {
+                PreviewLivery(i);
+                return;
+            }
     }
 
     private static Selectable CurrentSelection()
@@ -256,8 +344,11 @@ public sealed class MainMenuController : MonoBehaviour
     private Selectable DefaultSelection()
     {
         if (customizePanel && customizePanel.activeSelf)
+        {
+            if (HasCategory) return FirstSubmenuSelection();
             return customizeCategories != null && customizeCategories.Length > 0
-                ? customizeCategories[HasCategory ? category : 0] : customizeBack;
+                ? customizeCategories[0] : customizeBack;
+        }
         if (garagePanel.activeSelf) return garageUse;
         if (settingsPanel.activeSelf) return volume;
         return playButton;
@@ -333,8 +424,23 @@ public sealed class MainMenuController : MonoBehaviour
         operation.allowSceneActivation = true;
     }
 
+    private static Selectable RememberSelection(GameObject panel)
+    {
+        Selectable current = CurrentSelection();
+        return current && current.gameObject.activeInHierarchy && current.transform.IsChildOf(panel.transform)
+            ? current : null;
+    }
+
+    private static Selectable ReturnTarget(Selectable remembered, Selectable fallback)
+    {
+        return remembered && remembered.gameObject.activeInHierarchy && remembered.enabled && remembered.interactable
+            ? remembered : fallback;
+    }
+
     public void OpenGarage()
     {
+        Selectable remembered = RememberSelection(navigation);
+        if (remembered) navigationReturn = remembered;
         navigation.SetActive(false);
         garagePanel.SetActive(true);
         ShowCar(GarageChoice.Selected);
@@ -386,8 +492,12 @@ public sealed class MainMenuController : MonoBehaviour
         if (!customizePanel || !garagePanel.activeSelf || !displayCar) return;
         draftLivery = GarageLivery.Get(preview);
         customizeCarName.text = garageName.text;
+        Selectable remembered = RememberSelection(garagePanel);
+        if (remembered) garageReturn = remembered;
         garagePanel.SetActive(false);
         customizePanel.SetActive(true);
+        lastCategory = 0;
+        pointerTracked = false;
         ClearCategory();
         Select(customizeCategories[0]);
     }
@@ -395,21 +505,20 @@ public sealed class MainMenuController : MonoBehaviour
     private void ClearCategory()
     {
         category = -1;
-        RefreshCategoryHighlights();
-        SetSubmenuEnabled(false);
-        RefreshLiveries();
-        customizeHeading.text = "SELECT CATEGORY";
+        previewCategory = -1;
+        appliedUntil = 0f;
+        RefreshCustomizeView();
     }
 
     public void ChooseCategory(int index)
     {
+        if (!customizePanel || !customizePanel.activeSelf) return;
         category = Mathf.Clamp(index, 0, Categories.Length - 1);
-        customizeHeading.text = Categories[category];
-        RefreshCategoryHighlights();
-        SetSubmenuEnabled(true);
-        RefreshLiveries();
-        GameObject selected = CurrentSelection()?.gameObject;
-        if (category != 0 && IsLiveryControl(selected)) Select(customizeCategories[category]);
+        lastCategory = category;
+        previewCategory = category;
+        appliedUntil = 0f;
+        RefreshCustomizeView();
+        Select(FirstSubmenuSelection());
     }
 
     private void RefreshCategoryHighlights()
@@ -417,12 +526,14 @@ public sealed class MainMenuController : MonoBehaviour
         for (int i = 0; i < customizeCategories.Length; i++)
         {
             var button = customizeCategories[i];
-            bool selected = HasCategory && i == category;
+            bool selected = DisplayCategory == i;
             if (button.targetGraphic is MenuCardGraphic card)
             {
                 card.primary = selected;
                 card.SetVerticesDirty();
             }
+            var motion = button.GetComponent<MenuButtonMotion>();
+            if (motion) motion.SyncBaseGraphicColor(Color.white);
             button.GetComponentInChildren<Text>().color = selected ? Color.white : RallyMenuTheme.Ink;
             button.GetComponentInChildren<MenuIconGraphic>().color = selected ? Color.white : RallyMenuTheme.Ink;
         }
@@ -441,15 +552,97 @@ public sealed class MainMenuController : MonoBehaviour
         }
     }
 
+    private int DisplayCategory => previewCategory >= 0 ? previewCategory : category;
+
+    private void RefreshCustomizeView()
+    {
+        int shown = DisplayCategory;
+        customizeHeading.text = shown < 0 ? "SELECT CATEGORY" : Categories[shown];
+        RefreshCategoryHighlights();
+        RefreshLiveries();
+        SetSubmenuEnabled(HasCategory && (previewCategory < 0 || previewCategory == category));
+    }
+
+    public void PreviewCategory(int index)
+    {
+        if (!customizePanel || !customizePanel.activeSelf) return;
+        int next = Mathf.Clamp(index, 0, Categories.Length - 1);
+        if (previewCategory == next) return;
+        previewCategory = next;
+        RefreshCustomizeView();
+    }
+
+    private void RefreshCategoryPreview()
+    {
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        if (!EventSystem.current || mouse == null) return;
+        Vector2 pointerPosition = mouse.position.ReadValue();
+        if (pointerTracked && pointerPosition == lastPointerPosition) return;
+        lastPointerPosition = pointerPosition;
+        pointerTracked = true;
+
+        int hit = -1;
+        var pointer = new PointerEventData(EventSystem.current) { position = pointerPosition };
+        var results = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointer, results);
+        foreach (RaycastResult result in results)
+        {
+            for (int i = 0; i < customizeCategories.Length; i++)
+            {
+                if (customizeCategories[i] && result.gameObject.transform.IsChildOf(customizeCategories[i].transform))
+                {
+                    hit = i;
+                    break;
+                }
+            }
+            if (hit >= 0) break;
+        }
+        int next = hit >= 0 ? hit : category;
+        if (next == previewCategory) return;
+        previewCategory = next;
+        RefreshCustomizeView();
+    }
+
+    private void PreviewFromSelection(Selectable target)
+    {
+        if (!customizePanel || !customizePanel.activeSelf || !target) return;
+        for (int i = 0; i < customizeCategories.Length; i++)
+            if (customizeCategories[i] && target.transform.IsChildOf(customizeCategories[i].transform))
+            {
+                PreviewCategory(i);
+                return;
+            }
+        if (HasCategory && target.transform.IsChildOf(customizePanel.transform)) PreviewCategory(category);
+    }
+
+    private Selectable FirstSubmenuSelection()
+    {
+        if (category == 0 && liveryOptions.Length > 0)
+            return liveryOptions[Mathf.Clamp(draftLivery, 0, liveryOptions.Length - 1)];
+        return customizeCategories[Mathf.Clamp(category, 0, customizeCategories.Length - 1)];
+    }
+
+    public bool ReturnToCategories()
+    {
+        if (!customizePanel || !customizePanel.activeSelf || !HasCategory) return false;
+        category = -1;
+        appliedUntil = 0f;
+        previewCategory = -1;
+        RefreshCustomizeView();
+        if (customizeCategories.Length > 0)
+            Select(customizeCategories[Mathf.Clamp(lastCategory, 0, customizeCategories.Length - 1)]);
+        return true;
+    }
+
     public void ChooseLivery(int index)
     {
-        if (!HasCategory || category != 0) return;
-        if (GarageLivery.Clamp(index) == draftLivery)
-        {
-            ApplyCustomize();
-            return;
-        }
-        PreviewLivery(index);
+        if (!HasCategory || category != 0 || !customizePanel.activeSelf) return;
+        int applied = GarageLivery.Clamp(index);
+        draftLivery = applied;
+        GarageLivery.Save(preview, applied);
+        GarageLivery.Apply(displayCar, preview, applied);
+        RefreshLiveries();
+        ShowApplied(GarageLivery.Name(applied) + " APPLIED");
     }
 
     public void PreviewLivery(int index)
@@ -462,15 +655,20 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void PreviousLivery() => StepLivery(-1);
     public void NextLivery() => StepLivery(1);
-    private void StepLivery(int direction)
+    private void StepLivery(int direction) => SelectLivery(draftLivery + direction);
+
+    private void SelectLivery(int index)
     {
         int count = GarageLivery.Count;
-        PreviewLivery((draftLivery + direction + count) % count);
+        int next = ((index % count) + count) % count;
+        PreviewLivery(next);
+        if (next < liveryOptions.Length && liveryOptions[next]) Select(liveryOptions[next]);
     }
 
     private void RefreshLiveries()
     {
-        bool livery = HasCategory && category == 0;
+        int shown = DisplayCategory;
+        bool livery = shown == 0;
         customizePrevious.gameObject.SetActive(livery);
         customizeNext.gameObject.SetActive(livery);
         for (int i = 0; i < liveryOptions.Length; i++)
@@ -481,25 +679,38 @@ public sealed class MainMenuController : MonoBehaviour
             option.targetGraphic.color = i == draftLivery ? Color.white : new Color32(96, 105, 110, 255);
             ((GaragePanelGraphic)option.targetGraphic).SetLiverySwatch(preview, i);
         }
-        customizeOption.text = !HasCategory ? "CHOOSE A CATEGORY ABOVE" :
-            livery ? GarageLivery.Name(draftLivery) : "FACTORY FITTED\nNO ALTERNATE PARTS";
+        if (appliedUntil <= 0f)
+        {
+            customizeOption.text = shown < 0 ? "CHOOSE A CATEGORY ABOVE" :
+                livery ? GarageLivery.Name(draftLivery) : "FACTORY FITTED\nNO ALTERNATE PARTS";
+            customizeOption.color = RallyMenuTheme.Paper;
+        }
         customizeOption.rectTransform.anchoredPosition = new Vector2(390, livery ? -623 : -526);
+    }
+
+    private void ShowApplied(string message)
+    {
+        if (!customizeOption) return;
+        customizeOption.text = message;
+        customizeOption.color = RallyMenuTheme.Focus;
+        appliedUntil = Time.unscaledTime + 1.15f;
     }
 
     public void ApplyCustomize()
     {
-        if (!customizePanel || !customizePanel.activeSelf) return;
+        if (!customizePanel || !customizePanel.activeSelf || !HasCategory) return;
         GarageLivery.Save(preview, draftLivery);
-        CloseCustomize();
+        ShowApplied(Categories[category] + " APPLIED");
     }
 
     public void CloseCustomize()
     {
         if (!customizePanel || !customizePanel.activeSelf) return;
+        appliedUntil = 0f;
         customizePanel.SetActive(false);
         garagePanel.SetActive(true);
         ShowCar(preview);
-        Select(garageCustomize);
+        Select(ReturnTarget(garageReturn, garageCustomize));
     }
 
     public void PreviewGarageIndex(float index)
@@ -561,6 +772,8 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void OpenSettings()
     {
+        Selectable remembered = RememberSelection(navigation);
+        if (remembered) navigationReturn = remembered;
         navigation.SetActive(false);
         settingsPanel.SetActive(true);
         Select(volume);
@@ -579,7 +792,7 @@ public sealed class MainMenuController : MonoBehaviour
         navigation.SetActive(true);
         if (displayCar != null) displayCar.rotation = originalCarRotation;
         PlayerPrefs.Save();
-        Select(playButton);
+        Select(ReturnTarget(navigationReturn, playButton));
     }
 
     public void RotateCarLeft()

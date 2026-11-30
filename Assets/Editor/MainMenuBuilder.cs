@@ -305,6 +305,13 @@ public static class MainMenuBuilder
             UnityEventTools.AddIntPersistentListener(button.onClick, c.ChooseCategory, i);
             GarageIcon((RectTransform)button.transform, icons[i], 25, 8, 42, i == 0 ? Color.white : Ink);
             button.GetComponentInChildren<Text>().rectTransform.anchoredPosition += Vector2.right * 18f;
+            var motion = button.GetComponent<MenuButtonMotion>();
+            if (motion)
+            {
+                motion.suppressCardFocus = true;
+                motion.hoverPrimaryCard = true;
+                motion.hoverGraphicColor = Color.clear;
+            }
             c.customizeCategories[i] = button;
         }
         c.customizeHeading = Label(panel, "Category Title", "LIVERY", new Vector2(397, 399), new Vector2(256, 55), 39, Paper);
@@ -313,8 +320,11 @@ public static class MainMenuBuilder
         c.liveryOptions = new Button[GarageLivery.Count];
         for (int i = 0; i < c.liveryOptions.Length; i++)
         {
-            int x = i < 4 ? 425 + 64 * i : 457 + 64 * (i - 4);
-            var tile = Shape(panel, GarageLivery.Name(i), x, i < 4 ? 486 : 553, 56, 54, GaragePanelGraphic.Profile.Swatch);
+            int column = i % 4;
+            int row = i / 4;
+            int x = 425 + 64 * column;
+            int y = 486 + 67 * row;
+            var tile = Shape(panel, GarageLivery.Name(i), x, y, 56, 54, GaragePanelGraphic.Profile.Swatch);
             tile.raycastTarget = true;
             var button = tile.gameObject.AddComponent<Button>();
             button.targetGraphic = tile;
@@ -603,7 +613,12 @@ public static class MainMenuBuilder
         EnsureMotion(c.volume);
         EnsureMotion(c.fullscreen);
         EnsureMotion(c.settingsBack);
-        foreach (Button swatch in c.liveryOptions) EnsureMotion(swatch);
+        foreach (Button swatch in c.liveryOptions)
+        {
+            EnsureMotion(swatch);
+            var motion = swatch.GetComponent<MenuButtonMotion>();
+            if (motion) motion.focusOutlineColor = Color.white;
+        }
         EnsureSubmenuGroups(c);
 
         // Built-in 2D-vector movement is replaced by the controller's single

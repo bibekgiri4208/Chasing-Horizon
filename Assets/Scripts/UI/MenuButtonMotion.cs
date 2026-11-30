@@ -14,6 +14,21 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
     private MenuCardGraphic card;
     private Outline outline;
     private Color outlineColor;
+    public Color focusOutlineColor;
+    public bool suppressCardFocus;
+    public bool hoverPrimaryCard;
+    public Color hoverGraphicColor = Color.clear;
+    private bool hoverGraphicApplied;
+    private Color baseGraphicColor;
+    private Text[] hoverLabels;
+    private MenuIconGraphic[] hoverIcons;
+
+    public void SyncBaseGraphicColor(Color color)
+    {
+        baseGraphicColor = color;
+        if (!hoverGraphicApplied && selectable && selectable.targetGraphic)
+            selectable.targetGraphic.color = color;
+    }
     private Vector2 origin;
     private Vector2 offsetVelocity;
     private float scaleVelocity;
@@ -30,11 +45,16 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
         selectable = GetComponent<Selectable>();
         button = selectable as Button;
         card = GetComponent<MenuCardGraphic>();
+        if (card && hoverPrimaryCard)
+        {
+            hoverLabels = GetComponentsInChildren<Text>(true);
+            hoverIcons = GetComponentsInChildren<MenuIconGraphic>(true);
+        }
         if (card || !selectable || !selectable.targetGraphic) return;
 
         // Sliders, toggles, and solid swatches use a soft outline instead of
         // the vector card's painted focus band.
-        outlineColor = RallyMenuTheme.Focus;
+        outlineColor = focusOutlineColor.a > 0f ? focusOutlineColor : RallyMenuTheme.Focus;
         outline = selectable.targetGraphic.GetComponent<Outline>();
         if (!outline) outline = selectable.targetGraphic.gameObject.AddComponent<Outline>();
         outline.effectColor = outlineColor;
@@ -65,9 +85,41 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
             rect.localScale = Vector3.one * scale;
         }
         focus = Mathf.SmoothDamp(focus, targetFocus, ref focusVelocity, .11f, 8f, delta);
-        if (card) card.SetFocus(focus);
+        if (card)
+        {
+            card.SetFocus(suppressCardFocus ? 0f : focus);
+            if (hoverPrimaryCard)
+            {
+                card.SetHovered(active);
+                Color contentColor = active || card.primary ? Color.white : RallyMenuTheme.Ink;
+                if (hoverLabels != null)
+                    foreach (Text label in hoverLabels)
+                        if (label) label.color = contentColor;
+                if (hoverIcons != null)
+                    foreach (MenuIconGraphic icon in hoverIcons)
+                        if (icon) icon.color = contentColor;
+            }
+            if (hoverGraphicColor.a > 0f)
+            {
+                if (active)
+                {
+                    if (!hoverGraphicApplied)
+                    {
+                        baseGraphicColor = selectable.targetGraphic.color;
+                        hoverGraphicApplied = true;
+                    }
+                    selectable.targetGraphic.color = hoverGraphicColor;
+                }
+                else if (hoverGraphicApplied)
+                {
+                    selectable.targetGraphic.color = baseGraphicColor;
+                    hoverGraphicApplied = false;
+                }
+            }
+        }
         else if (outline)
         {
+            if (focusOutlineColor.a > 0f) outlineColor = focusOutlineColor;
             outline.enabled = focus > .002f;
             outline.effectColor = new Color(outlineColor.r, outlineColor.g, outlineColor.b, outlineColor.a * focus);
         }
@@ -80,7 +132,26 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
         offsetVelocity = Vector2.zero;
         scaleVelocity = focusVelocity = 0f;
         focus = 0f;
-        if (card) card.SetFocus(0f);
+        if (card)
+        {
+            card.SetFocus(0f);
+            card.SetHovered(false);
+            if (hoverPrimaryCard)
+            {
+                Color contentColor = card.primary ? Color.white : RallyMenuTheme.Ink;
+                if (hoverLabels != null)
+                    foreach (Text label in hoverLabels)
+                        if (label) label.color = contentColor;
+                if (hoverIcons != null)
+                    foreach (MenuIconGraphic icon in hoverIcons)
+                        if (icon) icon.color = contentColor;
+            }
+            if (hoverGraphicApplied && selectable && selectable.targetGraphic)
+            {
+                selectable.targetGraphic.color = baseGraphicColor;
+                hoverGraphicApplied = false;
+            }
+        }
         if (outline)
         {
             outline.enabled = false;

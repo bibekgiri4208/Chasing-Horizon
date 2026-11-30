@@ -12,8 +12,17 @@ public sealed class MenuCardGraphic : MaskableGraphic
     private readonly List<Vector2> outline = new List<Vector2>(48);
     private readonly List<Color> fringeColors = new List<Color>(48);
     private float focus;
+    private bool hovered;
+    private bool PrimaryLook => primary || hovered;
 
     internal void SetFocused(bool value) => SetFocus(value ? 1f : 0f);
+
+    internal void SetHovered(bool value)
+    {
+        if (hovered == value) return;
+        hovered = value;
+        SetVerticesDirty();
+    }
 
     internal void SetFocus(float value)
     {
@@ -28,8 +37,8 @@ public sealed class MenuCardGraphic : MaskableGraphic
         vh.Clear();
         Rect r = rectTransform.rect;
         Draw(vh, r, new Vector2(3f, -10f),
-            primary ? new Color32(65, 8, 17, 255) : new Color32(15, 22, 25, 255),
-            primary ? new Color32(47, 6, 12, 255) : new Color32(15, 22, 25, 255));
+            PrimaryLook ? new Color32(65, 8, 17, 255) : new Color32(15, 22, 25, 255),
+            PrimaryLook ? new Color32(47, 6, 12, 255) : new Color32(15, 22, 25, 255));
         var ink = new Color32(27, 18, 28, 255);
         if (focus > .001f)
         {
@@ -49,12 +58,12 @@ public sealed class MenuCardGraphic : MaskableGraphic
             Draw(vh, Expand(r, 4f), Vector2.zero, ink, ink);
         }
         Draw(vh, r, Vector2.zero,
-            primary ? new Color32(255, 50, 81, 255) : new Color32(15, 22, 25, 255),
-            primary ? new Color32(172, 17, 41, 255) : new Color32(15, 22, 25, 255));
+            PrimaryLook ? new Color32(255, 50, 81, 255) : new Color32(15, 22, 25, 255),
+            PrimaryLook ? new Color32(172, 17, 41, 255) : new Color32(15, 22, 25, 255));
         Rect face = new Rect(r.x + 3f, r.y + 3f, r.width - 6f, r.height - 6f);
         Draw(vh, face, Vector2.zero,
-            primary ? new Color32(233, 29, 64, 255) : new Color32(235, 231, 225, 255),
-            primary ? new Color32(199, 23, 51, 255) : new Color32(220, 216, 210, 255));
+            PrimaryLook ? new Color32(233, 29, 64, 255) : new Color32(235, 231, 225, 255),
+            PrimaryLook ? new Color32(199, 23, 51, 255) : new Color32(220, 216, 210, 255));
     }
 
     private static Rect Expand(Rect rect, float width) =>
