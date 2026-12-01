@@ -229,8 +229,8 @@ public static class MainMenuValidation
                 Require(menu.liveryOptions.Length == palette.Length && palette.Length == 8 &&
                     menu.customizePanel.GetComponentInChildren<RawImage>(true) == null,
                     "Customize shows two equal rows of solid colors");
-                Require(menu.customizeHeading.text == "SELECT CATEGORY" && !menu.liveryOptions[0].gameObject.activeSelf,
-                    "Customize keeps its submenu locked until a category is chosen");
+                Require(menu.customizeHeading.text == "LIVERY" && menu.liveryOptions[0].gameObject.activeSelf,
+                    "Customize opens on Livery with its submenu shown but locked");
                 Require(menu.customizeSubmenuGroups.Length > 0,
                     "Customize submenu groups are authored for pointer and focus locking");
                 foreach (CanvasGroup group in menu.customizeSubmenuGroups)
@@ -240,7 +240,7 @@ public static class MainMenuValidation
                 menu.PreviewCategory(1);
                 Require(menu.customizeHeading.text == "EXHAUST" && !menu.liveryOptions[0].gameObject.activeSelf &&
                     !menu.customizeApply.interactable,
-                    "Hovering another part previews its submenu without unlocking it");
+                    "Focusing another part previews its submenu without unlocking it");
                 menu.PreviewCategory(0);
                 string lockedOption = menu.customizeOption.text;
                 menu.NavigateHorizontal(true);
@@ -279,9 +279,9 @@ public static class MainMenuValidation
             int changed = (saved + 1) % GarageLivery.Count;
             menu.garageCustomize.onClick.Invoke();
             Require(menu.customizePanel.activeSelf && !menu.garagePanel.activeSelf &&
-                menu.customizeHeading.text == "SELECT CATEGORY", "Customize opens with no category selected");
-            Require(!menu.liveryOptions[0].gameObject.activeSelf && !menu.customizeApply.interactable,
-                "Submenu stays unavailable on open");
+                menu.customizeHeading.text == "LIVERY", "Customize opens with Livery shown");
+            Require(menu.liveryOptions[0].gameObject.activeSelf && !menu.customizeApply.interactable,
+                "Livery submenu is visible but locked on open");
             Require(EventSystem.current.currentSelectedGameObject == menu.customizeCategories[0].gameObject,
                 "Customize opens with the first category focused");
             menu.customizeCategories[0].onClick.Invoke();

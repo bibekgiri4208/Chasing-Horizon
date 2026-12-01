@@ -502,7 +502,10 @@ public sealed class MainMenuController : MonoBehaviour
     private void ClearCategory()
     {
         category = -1;
-        previewCategory = -1;
+        // Livery is the first category, so show its palette immediately. The
+        // active category stays unset, keeping the submenu greyed and locked
+        // until the player clicks Livery.
+        previewCategory = 0;
         appliedUntil = 0f;
         RefreshCustomizeView();
     }
