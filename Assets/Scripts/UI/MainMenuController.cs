@@ -68,8 +68,6 @@ public sealed class MainMenuController : MonoBehaviour
     private Selectable garageReturn;
     private int previewCategory = -1, lastCategory;
     private float appliedUntil;
-    private Vector2 lastPointerPosition;
-    private bool pointerTracked;
     private RacerReactionBubble riderReaction;
     // Settle into the authored ride height, never below it: the wheel arches
     // have very little clearance and the wheel transforms stay on the floor.
@@ -129,7 +127,6 @@ public sealed class MainMenuController : MonoBehaviour
             appliedUntil = 0f;
             if (customizePanel && customizePanel.activeSelf) RefreshLiveries();
         }
-        if (customizePanel && customizePanel.activeSelf) RefreshCategoryPreview();
         var keyboard = Keyboard.current;
         var gamepad = Gamepad.current;
         bool back = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
@@ -498,7 +495,6 @@ public sealed class MainMenuController : MonoBehaviour
         garagePanel.SetActive(false);
         customizePanel.SetActive(true);
         lastCategory = 0;
-        pointerTracked = false;
         ClearCategory();
         Select(customizeCategories[0]);
     }
@@ -569,37 +565,6 @@ public sealed class MainMenuController : MonoBehaviour
         if (!customizePanel || !customizePanel.activeSelf) return;
         int next = Mathf.Clamp(index, 0, Categories.Length - 1);
         if (previewCategory == next) return;
-        previewCategory = next;
-        RefreshCustomizeView();
-    }
-
-    private void RefreshCategoryPreview()
-    {
-        var mouse = UnityEngine.InputSystem.Mouse.current;
-        if (!EventSystem.current || mouse == null) return;
-        Vector2 pointerPosition = mouse.position.ReadValue();
-        if (pointerTracked && pointerPosition == lastPointerPosition) return;
-        lastPointerPosition = pointerPosition;
-        pointerTracked = true;
-
-        int hit = -1;
-        var pointer = new PointerEventData(EventSystem.current) { position = pointerPosition };
-        var results = new List<RaycastResult>();
-        EventSystem.current.RaycastAll(pointer, results);
-        foreach (RaycastResult result in results)
-        {
-            for (int i = 0; i < customizeCategories.Length; i++)
-            {
-                if (customizeCategories[i] && result.gameObject.transform.IsChildOf(customizeCategories[i].transform))
-                {
-                    hit = i;
-                    break;
-                }
-            }
-            if (hit >= 0) break;
-        }
-        int next = hit >= 0 ? hit : category;
-        if (next == previewCategory) return;
         previewCategory = next;
         RefreshCustomizeView();
     }

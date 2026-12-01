@@ -18,8 +18,10 @@ public static class RallyMenuTheme
         button.targetGraphic = graphic;
         ColorBlock colors = button.colors;
         colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f);
-        colors.selectedColor = colors.highlightedColor;
+        // Pointer movement must not brighten a button. Selection remains
+        // visible through MenuButtonMotion's focus band and motion.
+        colors.highlightedColor = colors.normalColor;
+        colors.selectedColor = new Color(1.08f, 1.08f, 1.08f);
         colors.pressedColor = new Color(.88f, .88f, .88f);
         colors.fadeDuration = .1f;
         button.colors = colors;

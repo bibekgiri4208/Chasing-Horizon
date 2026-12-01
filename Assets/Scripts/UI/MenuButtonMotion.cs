@@ -4,11 +4,9 @@ using UnityEngine.UI;
 using TMPro;
 
 [DisallowMultipleComponent]
-public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
-    IPointerMoveHandler, ISelectHandler, IPointerDownHandler, IPointerUpHandler
+public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPointerDownHandler,
+    IPointerUpHandler
 {
-    private static MenuButtonMotion pointerTarget;
-    private static GameObject selectionAtHover;
     private RectTransform rect;
     private Selectable selectable;
     private Button button;
@@ -45,6 +43,15 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
         origin = rect.anchoredPosition;
         selectable = GetComponent<Selectable>();
         button = selectable as Button;
+        if (selectable)
+        {
+            // Mouse movement only highlights through Unity's built-in color
+            // tint. Keep that tint neutral; selection and keyboard/gamepad
+            // focus are shown by this component's own motion and focus band.
+            ColorBlock colors = selectable.colors;
+            colors.highlightedColor = colors.normalColor;
+            selectable.colors = colors;
+        }
         card = GetComponent<MenuCardGraphic>();
         if (card && hoverPrimaryCard)
         {
@@ -66,11 +73,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
     private void LateUpdate()
     {
         var selection = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-        if (pointerTarget && selection != selectionAtHover && selection != pointerTarget.gameObject)
-            ClearPointerTarget();
-        bool active = CanFocus && (pointerTarget && pointerTarget.CanFocus
-            ? pointerTarget == this
-            : selection == gameObject);
+        bool active = CanFocus && selection == gameObject;
 
         // Damped motion keeps the same authored endpoints but removes the
         // first-frame snap when focus moves between gamepad, keys, and mouse.
@@ -128,7 +131,6 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
 
     private void OnDisable()
     {
-        if (pointerTarget == this) ClearPointerTarget();
         pressed = false;
         offsetVelocity = Vector2.zero;
         scaleVelocity = focusVelocity = 0f;
@@ -163,36 +165,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
         rect.localScale = Vector3.one;
     }
 
-    public void OnPointerEnter(PointerEventData e)
-    {
-        if (!CanFocus) return;
-        pointerTarget = this;
-        selectionAtHover = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-    }
-
-    public void OnPointerMove(PointerEventData e)
-    {
-        if (e.IsPointerMoving()) OnPointerEnter(e);
-    }
-
-    public void OnPointerExit(PointerEventData e)
-    {
-        if (pointerTarget == this) ClearPointerTarget();
-        pressed = false;
-    }
-
-    public void OnSelect(BaseEventData e)
-    {
-        // Keyboard/gamepad selection takes over until the mouse moves again.
-        if (!(e is PointerEventData)) ClearPointerTarget();
-    }
-
-    private static void ClearPointerTarget()
-    {
-        pointerTarget = null;
-        selectionAtHover = null;
-    }
-
+    public void OnPointerExit(PointerEventData e) => pressed = false;
     public void OnPointerDown(PointerEventData e) => pressed = true;
     public void OnPointerUp(PointerEventData e) => pressed = false;
 }
