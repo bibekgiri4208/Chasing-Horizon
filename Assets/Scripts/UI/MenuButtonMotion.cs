@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 [DisallowMultipleComponent]
 public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
@@ -20,7 +21,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
     public Color hoverGraphicColor = Color.clear;
     private bool hoverGraphicApplied;
     private Color baseGraphicColor;
-    private Text[] hoverLabels;
+    private TMP_Text[] hoverLabels;
     private MenuIconGraphic[] hoverIcons;
 
     public void SyncBaseGraphicColor(Color color)
@@ -47,7 +48,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
         card = GetComponent<MenuCardGraphic>();
         if (card && hoverPrimaryCard)
         {
-            hoverLabels = GetComponentsInChildren<Text>(true);
+            hoverLabels = GetComponentsInChildren<TMP_Text>(true);
             hoverIcons = GetComponentsInChildren<MenuIconGraphic>(true);
         }
         if (card || !selectable || !selectable.targetGraphic) return;
@@ -93,7 +94,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
                 card.SetHovered(active);
                 Color contentColor = active || card.primary ? Color.white : RallyMenuTheme.Ink;
                 if (hoverLabels != null)
-                    foreach (Text label in hoverLabels)
+                    foreach (TMP_Text label in hoverLabels)
                         if (label) label.color = contentColor;
                 if (hoverIcons != null)
                     foreach (MenuIconGraphic icon in hoverIcons)
@@ -140,7 +141,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
             {
                 Color contentColor = card.primary ? Color.white : RallyMenuTheme.Ink;
                 if (hoverLabels != null)
-                    foreach (Text label in hoverLabels)
+                    foreach (TMP_Text label in hoverLabels)
                         if (label) label.color = contentColor;
                 if (hoverIcons != null)
                     foreach (MenuIconGraphic icon in hoverIcons)

@@ -13,6 +13,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TMPro;
 
 // Authors normal, editable scene objects. Nothing is generated on entering Play.
 public static class MainMenuBuilder
@@ -24,7 +25,7 @@ public static class MainMenuBuilder
     private static readonly Color Paper = RallyMenuTheme.Paper;
     private static readonly Color SkyTop = new Color32(100, 126, 166, 255);
     private static readonly Color SkyHorizon = new Color32(207, 215, 222, 255);
-    private static Font font;
+    private static TMP_FontAsset font;
 
     [MenuItem("Tools/Chasing Horizon/Build Main Menu")]
     public static void Build()
@@ -34,8 +35,8 @@ public static class MainMenuBuilder
         if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
         GameObject previous = scene.GetRootGameObjects().FirstOrDefault(go => go.name == RootName);
         if (previous != null) UnityEngine.Object.DestroyImmediate(previous);
-        font = AssetDatabase.LoadAssetAtPath<Font>(Folder + "/Fonts/BarlowCondensed-BoldItalic.ttf");
-        if (font == null) throw new InvalidOperationException("The Barlow Condensed menu font is missing.");
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Folder + "/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+        if (font == null) throw new InvalidOperationException("The Barlow Condensed TMP font asset is missing.");
 
         var root = new GameObject(RootName);
         var controller = root.AddComponent<MainMenuController>();
@@ -256,7 +257,7 @@ public static class MainMenuBuilder
         BuildCarSelector(panel, c);
         c.garageCustomize = GarageButton(panel, "Customize", "CUSTOMIZE", new Vector2(127, 532), new Vector2(431, 58), false, c.OpenCustomize, 36);
         GarageIcon((RectTransform)c.garageCustomize.transform, MenuIconGraphic.Symbol.Wrench, 97, 7, 44, Ink);
-        c.garageCustomize.GetComponentInChildren<Text>().rectTransform.anchoredPosition += Vector2.right * 27f;
+        c.garageCustomize.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition += Vector2.right * 27f;
         c.garageBack = GarageButton(panel, "Back", "BACK", new Vector2(88, 607), new Vector2(204, 65), false, c.Back, 36);
         c.garageUse = GarageButton(panel, "Use Car", "USE CAR", new Vector2(300, 605), new Vector2(285, 68), true, c.EquipCar, 39);
         VerticalNavigation(c.garageCustomize, c.garageUse, c.garageBack);
@@ -269,7 +270,7 @@ public static class MainMenuBuilder
         c.garagePrevious = GarageArrow(panel, "Previous Car", 121, 441, 58, 54, MenuIconGraphic.Symbol.Previous, c.PreviousCar);
         c.garageNext = GarageArrow(panel, "Next Car", 519, 441, 58, 54, MenuIconGraphic.Symbol.Next, c.CycleCar);
         c.garageName = Label(panel, "Car Name", "RED COUPE", new Vector2(188, 441), new Vector2(322, 54), 38, Paper);
-        c.garageName.alignment = TextAnchor.MiddleCenter;
+        c.garageName.alignment = TextAlignmentOptions.Center;
         var rect = At("Drag carousel to browse", panel, new Vector2(213.5f, 436), new Vector2(270, 63));
         Image hit = rect.gameObject.AddComponent<Image>();
         hit.color = Color.clear;
@@ -304,7 +305,7 @@ public static class MainMenuBuilder
                 new Vector2(262 - i * 4, 58), i == 0, null, 34);
             UnityEventTools.AddIntPersistentListener(button.onClick, c.ChooseCategory, i);
             GarageIcon((RectTransform)button.transform, icons[i], 25, 8, 42, i == 0 ? Color.white : Ink);
-            button.GetComponentInChildren<Text>().rectTransform.anchoredPosition += Vector2.right * 18f;
+            button.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition += Vector2.right * 18f;
             var motion = button.GetComponent<MenuButtonMotion>();
             if (motion)
             {
@@ -334,7 +335,7 @@ public static class MainMenuBuilder
             c.liveryOptions[i] = button;
         }
         c.customizeOption = Label(panel, "Option Name", "FACTORY", new Vector2(390, 623), new Vector2(318, 58), 24, Paper);
-        c.customizeOption.alignment = TextAnchor.UpperCenter;
+        c.customizeOption.alignment = TextAlignmentOptions.Top;
         c.customizeBack = GarageButton(panel, "Customize Back", "BACK", new Vector2(89, 737), new Vector2(272, 70), false, c.CloseCustomize, 39);
         c.customizeApply = GarageButton(panel, "Apply", "APPLY", new Vector2(368, 737), new Vector2(326, 70), true, c.ApplyCustomize, 39);
         VerticalNavigation(c.customizeCategories.Concat(new[] { c.customizeApply, c.customizeBack }).ToArray());
@@ -392,7 +393,7 @@ public static class MainMenuBuilder
         ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
         if (action != null) UnityEventTools.AddPersistentListener(button.onClick, action);
         var label = Label(rect, "Label", title, Vector2.zero, size, labelSize, primary ? Color.white : Ink);
-        label.alignment = TextAnchor.MiddleCenter;
+        label.alignment = TextAlignmentOptions.Center;
         return button;
     }
 
@@ -411,8 +412,8 @@ public static class MainMenuBuilder
 
     public static void RefreshGarage(MainMenuController menu)
     {
-        font = AssetDatabase.LoadAssetAtPath<Font>(Folder + "/Fonts/BarlowCondensed-BoldItalic.ttf");
-        if (!font) throw new InvalidOperationException("The Barlow Condensed menu font is missing.");
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Folder + "/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+        if (!font) throw new InvalidOperationException("The Barlow Condensed TMP font asset is missing.");
         var frame = (RectTransform)menu.garagePanel.transform.parent;
         int order = menu.garagePanel.transform.GetSiblingIndex();
         UnityEngine.Object.DestroyImmediate(menu.garagePanel);
@@ -431,7 +432,7 @@ public static class MainMenuBuilder
         Label(panel, "Heading", "SETTINGS", new Vector2(130, 300), new Vector2(440, 85), 70, Paper);
         Label(panel, "Volume Label", "MASTER VOLUME", new Vector2(132, 418), new Vector2(310, 45), 32, Paper);
         c.volumeValue = Label(panel, "Volume Value", "80%", new Vector2(466, 418), new Vector2(100, 45), 32, Paper);
-        c.volumeValue.alignment = TextAnchor.MiddleRight;
+        c.volumeValue.alignment = TextAlignmentOptions.Right;
         RectTransform sliderRect = At("Master Volume", panel, new Vector2(136, 485), new Vector2(424, 30));
         c.volume = sliderRect.gameObject.AddComponent<Slider>();
         Image track = Image("Track", sliderRect, RallyMenuTheme.Control);
@@ -488,7 +489,7 @@ public static class MainMenuBuilder
         symbol.symbol = icon;
         symbol.color = primary ? Color.white : Ink;
         symbol.raycastTarget = false;
-        Text label = Label(rect, "Label", title, new Vector2(primary ? 188 : 191, -1),
+        TMP_Text label = Label(rect, "Label", title, new Vector2(primary ? 188 : 191, -1),
             new Vector2(size.x - 230, size.y), primary ? 79 : 59, primary ? Color.white : Ink);
         label.rectTransform.localScale = Vector3.Scale(label.rectTransform.localScale, new Vector3(1.25f, 1f, 1f));
         return button;
@@ -502,27 +503,24 @@ public static class MainMenuBuilder
         Button button = r.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         UnityEventTools.AddPersistentListener(button.onClick, action);
-        Text label = Label(r, "Label", text, Vector2.zero, size, 31, Paper);
-        label.alignment = TextAnchor.MiddleCenter;
+        TMP_Text label = Label(r, "Label", text, Vector2.zero, size, 31, Paper);
+        label.alignment = TextAlignmentOptions.Center;
         return button;
     }
 
-    private static Text Label(RectTransform parent, string name, string value, Vector2 position, Vector2 size, int fontSize, Color tint)
+    private static TMP_Text Label(RectTransform parent, string name, string value, Vector2 position, Vector2 size,
+        int fontSize, Color tint)
     {
-        // Rasterize the dynamic glyphs at three times the linear density, including
-        // on the horizontally stretched nav cards, without enlarging the controls.
-        const int density = 3;
-        RectTransform rect = At(name, parent, position, size * density);
-        rect.localScale = new Vector3(1f / density, 1f / density, 1f);
-        Text text = rect.gameObject.AddComponent<Text>();
+        RectTransform rect = At(name, parent, position, size);
+        TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
         text.font = font;
-        text.fontSize = fontSize * density;
-        text.fontStyle = FontStyle.Normal; // The font file is already bold italic.
+        text.fontSize = fontSize;
+        text.fontStyle = FontStyles.Normal; // The font file is already bold italic.
         text.text = value;
         text.color = tint;
-        text.alignment = TextAnchor.MiddleLeft;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.alignment = TextAlignmentOptions.Left;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Overflow;
         text.raycastTarget = false;
         return text;
     }

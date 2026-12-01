@@ -5,6 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TMPro;
 
 public sealed class MainMenuController : MonoBehaviour
 {
@@ -15,7 +16,7 @@ public sealed class MainMenuController : MonoBehaviour
     public Button playButton;
     public Button garageBack;
     public Button settingsBack;
-    public Text status;
+    public TMP_Text status;
     [SerializeField] private string raceScene = "Track";
     public Texture2D loadingArtwork;
 
@@ -27,15 +28,15 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform roadsterShowcase;
     public Transform lancerShowcase;
     public Transform skylineShowcase;
-    public Text garageName;
-    public Text garageInfo;
+    public TMP_Text garageName;
+    public TMP_Text garageInfo;
     public Slider garageSlider;
     public Button garagePrevious;
     public Button garageNext;
     public Button garageUse;
     public GameObject customizePanel;
     public Button garageCustomize, customizeBack, customizeApply, customizePrevious, customizeNext;
-    public Text customizeCarName, customizeHeading, customizeOption;
+    public TMP_Text customizeCarName, customizeHeading, customizeOption;
     public Button[] customizeCategories, liveryOptions;
     public CanvasGroup[] customizeSubmenuGroups;
     public Transform showcaseRider;
@@ -55,7 +56,7 @@ public sealed class MainMenuController : MonoBehaviour
     [Header("Settings")]
     public Slider volume;
     public Toggle fullscreen;
-    public Text volumeValue;
+    public TMP_Text volumeValue;
     private Quaternion originalCarRotation;
     private Vector3 showcaseRestPosition;
     private Quaternion showcaseRestRotation;
@@ -400,7 +401,7 @@ public sealed class MainMenuController : MonoBehaviour
             return;
         }
         loading = true;
-        var screen = new TrackLoadingScreen(transform, status.font, loadingArtwork);
+        var screen = new TrackLoadingScreen(transform, status.font ? status.font.sourceFontFile : null, loadingArtwork);
         navigation.SetActive(false);
         if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         PlayerPrefs.Save();
@@ -534,7 +535,7 @@ public sealed class MainMenuController : MonoBehaviour
             }
             var motion = button.GetComponent<MenuButtonMotion>();
             if (motion) motion.SyncBaseGraphicColor(Color.white);
-            button.GetComponentInChildren<Text>().color = selected ? Color.white : RallyMenuTheme.Ink;
+            button.GetComponentInChildren<TMP_Text>().color = selected ? Color.white : RallyMenuTheme.Ink;
             button.GetComponentInChildren<MenuIconGraphic>().color = selected ? Color.white : RallyMenuTheme.Ink;
         }
     }

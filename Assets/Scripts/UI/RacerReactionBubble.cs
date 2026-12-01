@@ -1,13 +1,12 @@
 using System;
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 // A presentation-only overlay: observe the Animator without changing its states.
 internal sealed class RacerReactionBubble
 {
     private const float AppearAt = .55f;
     private const float HideAt = 2.55f;
-    private const int TextDensity = 3;
     private static readonly Vector2 Size = new Vector2(184, 72);
     private readonly Animator animator;
     private readonly Transform head;
@@ -15,10 +14,10 @@ internal sealed class RacerReactionBubble
     private readonly RectTransform canvas, bubble;
     private readonly CanvasGroup visibility;
     private readonly RacerReactionGraphic graphic;
-    private readonly Text label;
+    private readonly TMP_Text label;
     private int shownState;
 
-    public static RacerReactionBubble Create(Transform rider, Camera camera, Text style)
+    public static RacerReactionBubble Create(Transform rider, Camera camera, TMP_Text style)
     {
         var animator = rider.GetComponent<Animator>();
         var canvas = style.GetComponentInParent<Canvas>(true);
@@ -27,7 +26,7 @@ internal sealed class RacerReactionBubble
         return head ? new RacerReactionBubble(animator, head, camera, canvas, style.font) : null;
     }
 
-    private RacerReactionBubble(Animator animator, Transform head, Camera camera, Canvas canvas, Font font)
+    private RacerReactionBubble(Animator animator, Transform head, Camera camera, Canvas canvas, TMP_FontAsset font)
     {
         this.animator = animator;
         this.head = head;
@@ -50,12 +49,14 @@ internal sealed class RacerReactionBubble
         var textRect = (RectTransform)caption.transform;
         textRect.SetParent(bubble, false);
         textRect.anchorMin = textRect.anchorMax = textRect.pivot = new Vector2(.5f, .5f);
-        textRect.sizeDelta = Size * TextDensity;
-        textRect.localScale = Vector3.one / TextDensity;
-        label = caption.AddComponent<Text>();
+        textRect.sizeDelta = Size;
+        label = caption.AddComponent<TextMeshProUGUI>();
         label.font = font;
-        label.alignment = TextAnchor.MiddleCenter;
-        label.fontSize = 33 * TextDensity;
+        label.alignment = TextAlignmentOptions.Center;
+        label.fontSize = 33;
+        label.fontStyle = FontStyles.Normal;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Overflow;
         label.raycastTarget = false;
         node.SetActive(false);
     }
