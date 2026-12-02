@@ -9,6 +9,7 @@ public static class RallyMenuTheme
     public static readonly Color Accent = new Color32(229, 29, 62, 255);
     public static readonly Color Control = new Color32(66, 77, 85, 255);
     public static readonly Color Focus = new Color32(255, 211, 101, 255);
+    public static readonly Color FocusOutline = new Color32(255, 255, 255, 255);
 
     public static Button AddCardButton(RectTransform rect, bool primary)
     {

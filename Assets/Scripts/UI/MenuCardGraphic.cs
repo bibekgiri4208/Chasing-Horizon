@@ -42,10 +42,10 @@ public sealed class MenuCardGraphic : MaskableGraphic
         var ink = new Color32(27, 18, 28, 255);
         if (focus > .001f)
         {
-            // Fade the keyline and warm band with the damped focus value so
-            // gamepad, keyboard, and pointer focus all arrive softly.
+            // Fade the keyline and white comic band with the damped focus
+            // value so gamepad, keyboard, and pointer focus all arrive softly.
             Color keyline = ink;
-            Color band = RallyMenuTheme.Focus;
+            Color band = RallyMenuTheme.FocusOutline;
             keyline.a *= focus;
             band.a *= focus;
             Draw(vh, Expand(r, 13f), Vector2.zero, keyline, keyline);
@@ -96,15 +96,16 @@ public sealed class MenuCardGraphic : MaskableGraphic
         // Coordinates use a 560 x 120 design grid, including the swept lower-right corner.
         Vector2 origin = r.position + offset;
         Vector2 scale = new Vector2(r.width / 560f, r.height / 120f);
-        Add(new Vector2(57, 120), origin, scale);
-        Add(new Vector2(542, 120), origin, scale);
-        Curve(new Vector2(542, 120), new Vector2(558, 120), new Vector2(563, 113), new Vector2(558, 97), origin, scale);
+        // Straight chamfers keep the button silhouette crisp; the lower-right
+        // sweep stays rounded so it keeps the rally-card signature.
+        Add(new Vector2(52, 120), origin, scale);
+        Add(new Vector2(545, 120), origin, scale);
+        Add(new Vector2(559, 101), origin, scale);
         Add(new Vector2(546, 57), origin, scale);
-        Curve(new Vector2(546, 57), new Vector2(535, 22), new Vector2(516, 0), new Vector2(486, 0), origin, scale);
+        Curve(new Vector2(546, 57), new Vector2(539, 28), new Vector2(522, 7), new Vector2(500, 0), origin, scale);
         Add(new Vector2(16, 0), origin, scale);
-        Curve(new Vector2(16, 0), new Vector2(3, 0), new Vector2(-1, 8), new Vector2(4, 23), origin, scale);
+        Add(new Vector2(6, 20), origin, scale);
         Add(new Vector2(29, 98), origin, scale);
-        Curve(new Vector2(29, 98), new Vector2(34, 114), new Vector2(42, 120), new Vector2(57, 120), origin, scale);
     }
 
     private void Add(Vector2 p, Vector2 origin, Vector2 scale) =>
@@ -112,9 +113,12 @@ public sealed class MenuCardGraphic : MaskableGraphic
 
     private void Curve(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector2 origin, Vector2 scale)
     {
-        for (int i = 1; i <= 10; i++)
+        // Fewer segments keep the corners lightly faceted so the comic
+        // silhouette reads sharper at menu scale.
+        const int segments = 6;
+        for (int i = 1; i <= segments; i++)
         {
-            float t = i / 10f, s = 1f - t;
+            float t = i / (float)segments, s = 1f - t;
             Add(s * s * s * a + 3f * s * s * t * b + 3f * s * t * t * c + t * t * t * d, origin, scale);
         }
     }

@@ -11,8 +11,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
     private Selectable selectable;
     private Button button;
     private MenuCardGraphic card;
-    private Outline outline;
-    private Color outlineColor;
+    private MenuComicOutline outline;
     public Color focusOutlineColor;
     public bool suppressCardFocus;
     public bool hoverPrimaryCard;
@@ -60,14 +59,14 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
         }
         if (card || !selectable || !selectable.targetGraphic) return;
 
-        // Sliders, toggles, and solid swatches use a soft outline instead of
-        // the vector card's painted focus band.
-        outlineColor = focusOutlineColor.a > 0f ? focusOutlineColor : RallyMenuTheme.Focus;
-        outline = selectable.targetGraphic.GetComponent<Outline>();
-        if (!outline) outline = selectable.targetGraphic.gameObject.AddComponent<Outline>();
-        outline.effectColor = outlineColor;
-        outline.effectDistance = new Vector2(6, 6);
-        outline.enabled = false;
+        // Sliders, toggles, and solid swatches use a two-tone comic outline
+        // instead of the vector card's painted focus band.
+        Outline legacy = selectable.targetGraphic.GetComponent<Outline>();
+        if (legacy) legacy.enabled = false;
+        outline = selectable.targetGraphic.GetComponent<MenuComicOutline>();
+        if (!outline) outline = selectable.targetGraphic.gameObject.AddComponent<MenuComicOutline>();
+        outline.SetInsideColor(focusOutlineColor.a > 0f ? focusOutlineColor : RallyMenuTheme.FocusOutline);
+        outline.SetIntensity(0f);
     }
 
     private void LateUpdate()
@@ -123,9 +122,8 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
         }
         else if (outline)
         {
-            if (focusOutlineColor.a > 0f) outlineColor = focusOutlineColor;
-            outline.enabled = focus > .002f;
-            outline.effectColor = new Color(outlineColor.r, outlineColor.g, outlineColor.b, outlineColor.a * focus);
+            if (focusOutlineColor.a > 0f) outline.SetInsideColor(focusOutlineColor);
+            outline.SetIntensity(focus);
         }
     }
 
@@ -155,11 +153,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
                 hoverGraphicApplied = false;
             }
         }
-        if (outline)
-        {
-            outline.enabled = false;
-            outline.effectColor = outlineColor;
-        }
+        if (outline) outline.SetIntensity(0f);
         if (!rect || !card) return;
         rect.anchoredPosition = origin;
         rect.localScale = Vector3.one;
