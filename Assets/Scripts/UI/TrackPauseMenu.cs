@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -10,6 +11,7 @@ using UnityEngine.UI;
 public sealed class TrackPauseMenu : MonoBehaviour
 {
     [SerializeField] private TMP_FontAsset labelFont;
+    [SerializeField] private Texture2D loadingArtwork;
     private SessionOverlay ui;
     private RectTransform actions, options;
     private Button resume, back;
@@ -90,7 +92,36 @@ public sealed class TrackPauseMenu : MonoBehaviour
         leaving = true;
         PlayerPrefs.Save();
         actions.GetComponent<CanvasGroup>().interactable = false;
-        SceneManager.LoadSceneAsync(menu);
+        // Reuse the same artwork/progress screen as the menu's Track launch.
+        var screen = new TrackLoadingScreen(transform,
+            labelFont ? labelFont.sourceFontFile : null, loadingArtwork);
+        ui.Root.gameObject.SetActive(false);
+        if (ownedEvents) ownedEvents.gameObject.SetActive(false);
+        StartCoroutine(LoadMainMenu(menu, screen));
+    }
+
+    private IEnumerator LoadMainMenu(string menu, TrackLoadingScreen screen)
+    {
+        yield return null; // Present the overlay before starting scene loading.
+        float shownAt = Time.unscaledTime;
+        AsyncOperation operation = SceneManager.LoadSceneAsync(menu);
+        operation.allowSceneActivation = false;
+        while (operation.progress < .9f)
+        {
+            screen.SetProgress(operation.progress / .9f);
+            yield return null;
+        }
+        screen.SetProgress(1f);
+        // Keep the loading screen readable even on a fast return.
+        yield return new WaitForSecondsRealtime(Mathf.Max(.12f, .65f - (Time.unscaledTime - shownAt)));
+        // Hand the menu a clean state; skip Restore so it can't reapply the
+        // racing cursor lock on scene teardown.
+        paused = false;
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        operation.allowSceneActivation = true;
     }
 
     private void ShowOptions(bool show)
