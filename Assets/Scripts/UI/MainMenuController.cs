@@ -103,6 +103,9 @@ public sealed class MainMenuController : MonoBehaviour
             settingsBack.gameObject.AddComponent<MenuButtonMotion>();
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
+        // Hover Play as soon as the menu appears, including when it reloads
+        // from Track, so the first confirm press launches the game.
+        Select(playButton);
         FrameShowcase();
         if (showcaseRider && menuCamera && status)
             riderReaction = RacerReactionBubble.Create(showcaseRider, menuCamera, status);
