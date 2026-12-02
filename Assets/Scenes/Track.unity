@@ -45837,7 +45837,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
-  font: {fileID: 12800000, guid: 709a524d2a929a143b30d976efa5c833, type: 3}
+  labelFont: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
 --- !u!1001 &5512838623852106547
 PrefabInstance:
   m_ObjectHideFlags: 0

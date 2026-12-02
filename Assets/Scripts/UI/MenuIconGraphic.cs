@@ -5,7 +5,7 @@ using UnityEngine.UI;
 [ExecuteAlways, RequireComponent(typeof(CanvasRenderer))]
 public sealed class MenuIconGraphic : MaskableGraphic
 {
-    public enum Symbol { Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler }
+    public enum Symbol { Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Pause }
     public Symbol symbol;
     private float meshScale;
 
@@ -91,6 +91,10 @@ public sealed class MenuIconGraphic : MaskableGraphic
                 Quad(vh, 7, 56, 86, 16);
                 Quad(vh, 22, 27, 10, 32);
                 Quad(vh, 67, 27, 10, 32);
+                break;
+            case Symbol.Pause:
+                Quad(vh, 27, 16, 17, 68);
+                Quad(vh, 56, 16, 17, 68);
                 break;
         }
     }

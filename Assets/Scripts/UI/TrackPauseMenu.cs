@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -8,17 +9,19 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(-100)]
 public sealed class TrackPauseMenu : MonoBehaviour
 {
-    [SerializeField] private Font font;
+    [SerializeField] private TMP_FontAsset labelFont;
     private SessionOverlay ui;
     private RectTransform actions, options;
     private Button resume, back;
     private Slider volume;
     private Toggle fullscreen;
-    private Text volumeValue, fullscreenValue;
+    private TMP_Text volumeValue, fullscreenValue;
     private EventSystem ownedEvents;
     private bool paused, leaving, priorAudioPause, priorCursorVisible;
     private float priorTimeScale;
     private CursorLockMode priorCursorLock;
+
+    private TMP_FontAsset LabelFont => labelFont ? labelFont : TMP_Settings.defaultFontAsset;
 
     private void Start() => MenuSettings.Apply();
 
@@ -114,81 +117,100 @@ public sealed class TrackPauseMenu : MonoBehaviour
             go.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
             ownedEvents = go.GetComponent<EventSystem>();
         }
-        ui = new SessionOverlay("Track Pause Menu", transform, font, new Color32(15, 22, 25, 146));
-        const float width = 660, height = 604;
-        var panel = SessionOverlay.Rect("Pause Panel", ui.Frame, (1672 - width) / 2, (941 - height) / 2, width, height);
-        panel.gameObject.AddComponent<PauseSurfaceGraphic>().raycastTarget = false;
-        for (int i = 0; i < 3; i++)
-        {
-            var stripe = SessionOverlay.Box("Rally stripe", panel, 62 + i * 15, 37, 9, 24,
-                i == 0 ? RallyMenuTheme.Accent : new Color32(152, 26, 48, 255));
-            stripe.rectTransform.localRotation = Quaternion.Euler(0, 0, -24);
-        }
-        ui.Label("Wordmark", panel, "CHASING HORIZON", 115, 29, 250, 38, 23, RallyMenuTheme.Paper);
-        ui.Label("Session type", panel, "01  /  FREE DRIVE", 380, 29, 224, 38, 21, SessionOverlay.Muted, TextAnchor.MiddleRight);
-        Rule(panel, 83);
-        Rule(panel, 520);
 
-        actions = SessionOverlay.Rect("Pause Actions", panel, 0, 0, width, height);
+        ui = new SessionOverlay("Track Pause Menu", transform, null, new Color32(15, 22, 25, 146));
+        actions = SessionOverlay.Rect("Pause Actions", ui.Frame, 0, 0, 1672, 941);
         actions.gameObject.AddComponent<CanvasGroup>();
-        Heading(actions, "PAUSED");
-        resume = PauseButton("RESUME", actions, 223, true, Resume, MenuIconGraphic.Symbol.Play);
-        var settings = PauseButton("OPTIONS", actions, 315, false, () => ShowOptions(true), MenuIconGraphic.Symbol.Settings);
-        var exit = PauseButton("EXIT TO MAIN MENU", actions, 407, false, ExitToMenu, MenuIconGraphic.Symbol.Quit);
-        Footer(actions, "RESUME DRIVING");
+
+        // Match the garage's header card, angular surround, and card buttons,
+        // centered as a modal instead of anchored to the garage's left edge.
+        Header(actions, "PAUSED", MenuIconGraphic.Symbol.Pause);
+        Shape(actions, "Pause surround", 547, 293, 578, 418, GaragePanelGraphic.Profile.Garage);
+        resume = PauseButton("RESUME", actions, 620.5f, 375, 431, 66, true, Resume,
+            MenuIconGraphic.Symbol.Play);
+        var settings = PauseButton("OPTIONS", actions, 620.5f, 469, 431, 66, false,
+            () => ShowOptions(true), MenuIconGraphic.Symbol.Settings);
+        var exit = PauseButton("EXIT TO MAIN MENU", actions, 620.5f, 563, 431, 66, false,
+            ExitToMenu, MenuIconGraphic.Symbol.Quit);
         LinkVertical(resume, settings, exit);
 
-        options = SessionOverlay.Rect("Pause Options", panel, 0, 0, width, height);
-        Heading(options, "OPTIONS");
+        options = SessionOverlay.Rect("Pause Options", ui.Frame, 0, 0, 1672, 941);
+        Header(options, "OPTIONS", MenuIconGraphic.Symbol.Settings);
+        Shape(options, "Options surround", 475, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
+        Label(options, "Section", "AUDIO  /  DISPLAY", 536, 322, 600, 38, 28,
+            new Color32(195, 200, 200, 255));
+        Rule(options, 536, 366, 600);
         BuildOptions();
-        back = PauseButton("BACK", options, 422, true, () => ShowOptions(false));
-        Footer(options, "BACK TO PAUSE");
+        back = PauseButton("BACK", options, 620.5f, 737, 431, 70, false, () => ShowOptions(false));
         LinkVertical(volume, fullscreen, back);
     }
 
-    private static void Rule(RectTransform panel, float y)
+    private void Header(RectTransform page, string title, MenuIconGraphic.Symbol symbol)
     {
-        SessionOverlay.Box("Divider", panel, 56, y, 548, 1, RallyMenuTheme.Control);
-        SessionOverlay.Box("Divider accent", panel, 56, y, 66, 3, RallyMenuTheme.Accent);
+        var accentRect = SessionOverlay.Rect("Header red backing", page, 610, 211, 502, 87);
+        var accent = accentRect.gameObject.AddComponent<MenuCardGraphic>();
+        accent.primary = accent.toonOutline = true;
+        accent.raycastTarget = false;
+
+        var rect = SessionOverlay.Rect(title + " header", page, 583, 182, 506, 96);
+        var header = rect.gameObject.AddComponent<MenuCardGraphic>();
+        header.toonOutline = true;
+        header.raycastTarget = false;
+        Icon(rect, symbol, 62, 18, 59, RallyMenuTheme.Ink);
+        // Header labels are drawn after the card so they inherit the garage
+        // header's left-aligned Barlow Condensed treatment.
+        var label = Label(rect, "Heading", title, 147, -1, 346, 96, 65, RallyMenuTheme.Ink);
+        label.alignment = TextAlignmentOptions.Left;
     }
 
-    private void Heading(RectTransform page, string title)
+    private static GaragePanelGraphic Shape(RectTransform parent, string name, float x, float y,
+        float w, float h, GaragePanelGraphic.Profile profile)
     {
-        ui.Label("Title", page, title, 56, 96, 548, 101, 80, RallyMenuTheme.Paper, TextAnchor.MiddleCenter);
+        var shape = SessionOverlay.Rect(name, parent, x, y, w, h).gameObject.AddComponent<GaragePanelGraphic>();
+        shape.profile = profile;
+        shape.color = Color.white;
+        shape.raycastTarget = false;
+        return shape;
     }
 
-    private void Footer(RectTransform page, string hint)
+    private static void Rule(RectTransform page, float x, float y, float width)
     {
-        var key = SessionOverlay.Box("Shortcut key", page, 181, 544, 126, 32, RallyMenuTheme.Paper);
-        ui.Label("Keys", key.transform, "ESC / START", 0, 0, 126, 32, 19, RallyMenuTheme.Ink, TextAnchor.MiddleCenter);
-        ui.Label("Shortcut", page, hint, 323, 544, 265, 32, 20, SessionOverlay.Muted);
+        SessionOverlay.Box("Divider", page, x, y, width, 2, RallyMenuTheme.Control);
+        SessionOverlay.Box("Divider accent", page, x, y, 66, 3, RallyMenuTheme.Accent);
     }
 
-    private Button PauseButton(string text, RectTransform parent, float y, bool primary,
-        UnityEngine.Events.UnityAction clicked, MenuIconGraphic.Symbol? icon = null)
+    private Button PauseButton(string text, RectTransform parent, float x, float y, float w, float h,
+        bool primary, UnityEngine.Events.UnityAction clicked, MenuIconGraphic.Symbol? icon = null)
     {
-        const float width = 516, height = 73;
-        var rect = SessionOverlay.Rect(text, parent, 72, y, width, height);
+        var rect = SessionOverlay.Rect(text, parent, x, y, w, h);
         var button = RallyMenuTheme.AddCardButton(rect, primary);
+        ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
         button.onClick.AddListener(clicked);
         Color ink = primary ? Color.white : RallyMenuTheme.Ink;
-        if (icon.HasValue)
-        {
-            var symbol = SessionOverlay.Rect("Icon", rect, 56, (height - 38) / 2, 38, 38).gameObject.AddComponent<MenuIconGraphic>();
-            symbol.symbol = icon.Value;
-            symbol.color = ink;
-            symbol.raycastTarget = false;
-        }
-        ui.Label("Label", rect, text, 0, 0, width, height, 38, ink, TextAnchor.MiddleCenter);
+        if (icon.HasValue) Icon(rect, icon.Value, 28, (h - 42) / 2, 42, ink);
+        Label(rect, "Label", text, icon.HasValue ? 82 : 0, 0, icon.HasValue ? w - 102 : w, h,
+            36, ink, TextAlignmentOptions.Center);
         return button;
+    }
+
+    private static void Icon(RectTransform parent, MenuIconGraphic.Symbol symbol, float x, float y,
+        float size, Color tint)
+    {
+        var icon = SessionOverlay.Rect("Icon", parent, x, y, size, size).gameObject.AddComponent<MenuIconGraphic>();
+        icon.symbol = symbol;
+        icon.color = tint;
+        icon.raycastTarget = false;
     }
 
     private void BuildOptions()
     {
-        ui.Label("Master volume label", options, "MASTER VOLUME", 72, 216, 380, 44, 28, RallyMenuTheme.Paper);
-        volumeValue = ui.Label("Master volume value", options, "", 458, 216, 130, 44, 28,
-            RallyMenuTheme.Paper, TextAnchor.MiddleRight);
-        var slider = SessionOverlay.Box("Master Volume", options, 72, 268, 516, 30, RallyMenuTheme.Control);
+        Shape(options, "Option well", 536, 388, 600, 250, GaragePanelGraphic.Profile.Recess);
+        Label(options, "Master volume label", "MASTER VOLUME", 578, 414, 360, 44, 32,
+            RallyMenuTheme.Paper);
+        volumeValue = Label(options, "Master volume value", "", 990, 414, 126, 44, 32,
+            RallyMenuTheme.Paper, TextAlignmentOptions.Right);
+        var slider = SessionOverlay.Box("Master Volume", options, 578, 466, 516, 30,
+            RallyMenuTheme.Control);
         slider.raycastTarget = true;
         var fillArea = SessionOverlay.Rect("Fill area", slider.transform, 0, 0, 0, 0);
         fillArea.anchorMin = Vector2.zero;
@@ -213,13 +235,16 @@ public sealed class TrackPauseMenu : MonoBehaviour
             volumeValue.text = MenuSettings.Percent(value);
         });
 
-        var row = SessionOverlay.Box("Fullscreen", options, 72, 326, 516, 62, Color.clear);
+        var row = SessionOverlay.Box("Fullscreen", options, 578, 526, 516, 62, Color.clear);
         row.raycastTarget = true;
-        ui.Label("Fullscreen label", row.transform, "FULLSCREEN", 0, 0, 305, 62, 30, RallyMenuTheme.Paper);
-        fullscreenValue = ui.Label("Fullscreen value", row.transform, "", 324, 0, 139, 62, 24,
-            RallyMenuTheme.Paper, TextAnchor.MiddleRight);
-        var toggleBox = SessionOverlay.Box("Box", row.transform, 478, 12, 38, 38, RallyMenuTheme.Control);
-        var check = SessionOverlay.Box("Enabled", toggleBox.transform, 7, 7, 24, 24, RallyMenuTheme.Accent);
+        Label(row.transform, "Fullscreen label", "FULLSCREEN", 0, 0, 305, 62, 32,
+            RallyMenuTheme.Paper);
+        fullscreenValue = Label(row.transform, "Fullscreen value", "", 324, 0, 139, 62, 26,
+            RallyMenuTheme.Paper, TextAlignmentOptions.Right);
+        var toggleBox = SessionOverlay.Box("Box", row.transform, 478, 12, 38, 38,
+            RallyMenuTheme.Control);
+        var check = SessionOverlay.Box("Enabled", toggleBox.transform, 7, 7, 24, 24,
+            RallyMenuTheme.Accent);
         fullscreen = row.gameObject.AddComponent<Toggle>();
         fullscreen.targetGraphic = toggleBox;
         fullscreen.graphic = check;
@@ -228,6 +253,35 @@ public sealed class TrackPauseMenu : MonoBehaviour
             MenuSettings.SetFullscreen(value);
             fullscreenValue.text = value ? "ON" : "OFF";
         });
+
+        // Slider handles and toggle boxes use the same comic focus band as the
+        // garage settings controls.
+        EnsureMotion(volume);
+        EnsureMotion(fullscreen);
+    }
+
+    private static void EnsureMotion(Selectable target)
+    {
+        if (target && !target.GetComponent<MenuButtonMotion>())
+            target.gameObject.AddComponent<MenuButtonMotion>();
+    }
+
+    private TMP_Text Label(Transform parent, string name, string value, float x, float y,
+        float w, float h, float size, Color color,
+        TextAlignmentOptions alignment = TextAlignmentOptions.Left)
+    {
+        var rect = SessionOverlay.Rect(name, parent, x, y, w, h);
+        var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        label.font = LabelFont;
+        label.fontSize = size;
+        label.fontStyle = FontStyles.Normal;
+        label.text = value;
+        label.color = color;
+        label.alignment = alignment;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Overflow;
+        label.raycastTarget = false;
+        return label;
     }
 
     private static void LinkVertical(params Selectable[] items)
