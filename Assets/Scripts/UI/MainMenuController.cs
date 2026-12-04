@@ -42,7 +42,7 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform showcaseRider;
     private GarageCar preview;
     private readonly List<GarageCar> garageCars = new();
-    private static readonly string[] Categories = { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS" };
+    private static readonly string[] Categories = { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS", "WHEELS" };
     private int category = -1, draftLivery;
     private bool HasCategory => category >= 0 && category < Categories.Length;
     public Camera menuCamera;
@@ -66,6 +66,7 @@ public sealed class MainMenuController : MonoBehaviour
     private float nextAnalogMove;
     private Selectable navigationReturn;
     private Selectable garageReturn;
+    private ScrollRect categoryScroll;
     private int previewCategory = -1, lastCategory;
     private float appliedUntil;
     private RacerReactionBubble riderReaction;
@@ -125,6 +126,7 @@ public sealed class MainMenuController : MonoBehaviour
             FrameShowcase();
         if (loading) return;
         SwayShowcase();
+        KeepCategoryInView();
         if (appliedUntil > 0f && Time.unscaledTime >= appliedUntil)
         {
             appliedUntil = 0f;
@@ -491,6 +493,7 @@ public sealed class MainMenuController : MonoBehaviour
     public void OpenCustomize()
     {
         if (!customizePanel || !garagePanel.activeSelf || !displayCar) return;
+        EnsureCategoryButtons();
         draftLivery = GarageLivery.Get(preview);
         customizeCarName.text = garageName.text;
         Selectable remembered = RememberSelection(garagePanel);
@@ -513,6 +516,148 @@ public sealed class MainMenuController : MonoBehaviour
         RefreshCustomizeView();
     }
 
+    private void EnsureCategoryButtons()
+    {
+        if (customizeCategories == null || customizeCategories.Length == 0) return;
+
+        RectTransform firstRect = (RectTransform)customizeCategories[0].transform;
+        RectTransform list = EnsureCategoryList(firstRect);
+
+        if (customizeCategories.Length < Categories.Length)
+        {
+            var expanded = new List<Button>(customizeCategories);
+            Button template = customizeCategories[customizeCategories.Length - 1];
+            for (int i = customizeCategories.Length; i < Categories.Length; i++)
+            {
+                var clone = Instantiate(template.gameObject, template.transform.parent);
+                clone.name = Categories[i];
+
+                var button = clone.GetComponent<Button>();
+                button.onClick = new Button.ButtonClickedEvent();
+                int index = i;
+                button.onClick.AddListener(() => ChooseCategory(index));
+
+                var label = clone.GetComponentInChildren<TMP_Text>();
+                if (label) label.text = Categories[i];
+
+                var icon = clone.GetComponentInChildren<MenuIconGraphic>();
+                if (icon) icon.symbol = CategoryIcon(Categories[i]);
+
+                expanded.Add(button);
+            }
+            customizeCategories = expanded.ToArray();
+        }
+
+        // Preserve the original authored spacing (68px vertical step).
+        for (int i = 0; i < customizeCategories.Length; i++)
+        {
+            var rect = (RectTransform)customizeCategories[i].transform;
+            rect.SetParent(list, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+            rect.anchoredPosition = new Vector2(8 - 2f * i, -(6 + 68f * i));
+            rect.sizeDelta = new Vector2(firstRect.sizeDelta.x - 4f * i, firstRect.sizeDelta.y);
+        }
+        list.sizeDelta = new Vector2(list.sizeDelta.x, 6 + 68f * customizeCategories.Length + 10);
+
+        for (int i = 0; i < customizeCategories.Length; i++)
+        {
+            var nav = customizeCategories[i].navigation;
+            nav.mode = Navigation.Mode.Explicit;
+            nav.selectOnUp = customizeCategories[(i + customizeCategories.Length - 1) % customizeCategories.Length];
+            nav.selectOnDown = i == customizeCategories.Length - 1
+                ? (customizePrevious ? (Selectable)customizePrevious : customizeApply)
+                : customizeCategories[i + 1];
+            customizeCategories[i].navigation = nav;
+        }
+        if (customizePrevious)
+        {
+            var nav = customizePrevious.navigation;
+            nav.selectOnUp = customizeCategories[customizeCategories.Length - 1];
+            customizePrevious.navigation = nav;
+        }
+        if (customizeBack)
+        {
+            var nav = customizeBack.navigation;
+            nav.selectOnDown = customizeCategories[0];
+            customizeBack.navigation = nav;
+        }
+    }
+
+    private RectTransform EnsureCategoryList(RectTransform firstRect)
+    {
+        Transform parent = firstRect.parent;
+        var existing = parent as RectTransform;
+        if (existing && existing.parent && existing.parent.GetComponent<ScrollRect>())
+        {
+            categoryScroll = existing.parent.GetComponent<ScrollRect>();
+            return existing;
+        }
+
+        var panel = parent as RectTransform;
+        var viewport = new GameObject("Category List", typeof(RectTransform), typeof(RectMask2D), typeof(ScrollRect));
+        viewport.layer = firstRect.gameObject.layer;
+        var viewportRect = (RectTransform)viewport.transform;
+        viewportRect.SetParent(panel, false);
+        viewportRect.anchorMin = viewportRect.anchorMax = viewportRect.pivot = new Vector2(0, 1);
+        // Cover the original category column area while keeping spacing intact.
+        viewportRect.anchoredPosition = new Vector2(90, -386);
+        viewportRect.sizeDelta = new Vector2(280, 330);
+
+        var content = new GameObject("Content", typeof(RectTransform));
+        content.layer = firstRect.gameObject.layer;
+        var contentRect = (RectTransform)content.transform;
+        contentRect.SetParent(viewportRect, false);
+        contentRect.anchorMin = new Vector2(0, 1);
+        contentRect.anchorMax = new Vector2(1, 1);
+        contentRect.pivot = new Vector2(0, 1);
+        contentRect.anchoredPosition = Vector2.zero;
+        contentRect.sizeDelta = new Vector2(280, 420);
+
+        var scroll = viewport.GetComponent<ScrollRect>();
+        scroll.viewport = viewportRect;
+        scroll.content = contentRect;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 28f;
+        scroll.inertia = true;
+        categoryScroll = scroll;
+
+        return contentRect;
+    }
+
+    private void KeepCategoryInView()
+    {
+        if (!categoryScroll || !customizePanel || !customizePanel.activeSelf) return;
+        Selectable selected = CurrentSelection();
+        if (!selected || !categoryScroll.content) return;
+        var rect = selected.transform as RectTransform;
+        if (!rect || !rect.IsChildOf(categoryScroll.content)) return;
+
+        Canvas.ForceUpdateCanvases();
+        float range = Mathf.Max(0f, categoryScroll.content.rect.height - categoryScroll.viewport.rect.height);
+        float top = -rect.anchoredPosition.y;
+        float bottom = top + rect.rect.height;
+        float visibleTop = (1f - categoryScroll.verticalNormalizedPosition) * range;
+        float visibleBottom = visibleTop + categoryScroll.viewport.rect.height;
+        if (top < visibleTop)
+            categoryScroll.verticalNormalizedPosition = Mathf.Clamp01(1f - top / Mathf.Max(1f, range));
+        else if (bottom > visibleBottom)
+            categoryScroll.verticalNormalizedPosition = Mathf.Clamp01(
+                1f - (bottom - categoryScroll.viewport.rect.height) / Mathf.Max(1f, range));
+    }
+
+    private static MenuIconGraphic.Symbol CategoryIcon(string category) => category switch
+    {
+        "LIVERY" => MenuIconGraphic.Symbol.Spray,
+        "EXHAUST" => MenuIconGraphic.Symbol.Exhaust,
+        "HOOD" => MenuIconGraphic.Symbol.Hood,
+        "FENDERS" => MenuIconGraphic.Symbol.Fender,
+        "SPOILERS" => MenuIconGraphic.Symbol.Spoiler,
+        "WHEELS" => MenuIconGraphic.Symbol.Wheel,
+        _ => MenuIconGraphic.Symbol.Wrench,
+    };
+
     public void ChooseCategory(int index)
     {
         if (!customizePanel || !customizePanel.activeSelf) return;
@@ -522,11 +667,13 @@ public sealed class MainMenuController : MonoBehaviour
         appliedUntil = 0f;
         RefreshCustomizeView();
         Select(FirstSubmenuSelection());
+        KeepCategoryInView();
     }
 
     private void RefreshCategoryHighlights()
     {
-        for (int i = 0; i < customizeCategories.Length; i++)
+        int count = Mathf.Min(customizeCategories.Length, Categories.Length);
+        for (int i = 0; i < count; i++)
         {
             var button = customizeCategories[i];
             bool selected = DisplayCategory == i;
@@ -573,12 +720,14 @@ public sealed class MainMenuController : MonoBehaviour
         if (previewCategory == next) return;
         previewCategory = next;
         RefreshCustomizeView();
+        KeepCategoryInView();
     }
 
     private void PreviewFromSelection(Selectable target)
     {
         if (!customizePanel || !customizePanel.activeSelf || !target) return;
-        for (int i = 0; i < customizeCategories.Length; i++)
+        int count = Mathf.Min(customizeCategories.Length, Categories.Length);
+        for (int i = 0; i < count; i++)
             if (customizeCategories[i] && target.transform.IsChildOf(customizeCategories[i].transform))
             {
                 PreviewCategory(i);

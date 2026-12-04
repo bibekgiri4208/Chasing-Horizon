@@ -5,7 +5,7 @@ using UnityEngine.UI;
 [ExecuteAlways, RequireComponent(typeof(CanvasRenderer))]
 public sealed class MenuIconGraphic : MaskableGraphic
 {
-    public enum Symbol { Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Pause }
+    public enum Symbol { Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Wheel, Pause }
     public Symbol symbol;
     private float meshScale;
 
@@ -91,6 +91,26 @@ public sealed class MenuIconGraphic : MaskableGraphic
                 Quad(vh, 7, 56, 86, 16);
                 Quad(vh, 22, 27, 10, 32);
                 Quad(vh, 67, 27, 10, 32);
+                break;
+            case Symbol.Wheel:
+                for (int i = 0; i < 20; i++)
+                {
+                    float a0 = i * 18f * Mathf.Deg2Rad, a1 = (i + 1) * 18f * Mathf.Deg2Rad;
+                    Vector2 d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
+                    Vector2 d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
+                    Polygon(vh, new Vector2(50, 50) + d0 * 28f, new Vector2(50, 50) + d0 * 38f,
+                        new Vector2(50, 50) + d1 * 38f, new Vector2(50, 50) + d1 * 28f);
+                }
+                for (int i = 0; i < 5; i++)
+                {
+                    float angle = (18f + i * 72f) * Mathf.Deg2Rad;
+                    Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    Vector2 perp = new Vector2(-dir.y, dir.x) * 7f;
+                    Vector2 inner = new Vector2(50, 50) + dir * 9f;
+                    Vector2 outer = new Vector2(50, 50) + dir * 29f;
+                    Polygon(vh, inner - perp, outer - perp * .7f, outer + perp * .7f, inner + perp);
+                }
+                Disc(vh, new Vector2(50, 50), 10, color);
                 break;
             case Symbol.Pause:
                 Quad(vh, 27, 16, 17, 68);

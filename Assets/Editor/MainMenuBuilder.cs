@@ -295,14 +295,31 @@ public static class MainMenuBuilder
         c.customizeCarName = Label(panel, "Car Name", "RED COUPE", new Vector2(143, 309), new Vector2(384, 65), 56, Paper);
         Shape(panel, "Option well", 383, 462, 329, 196, GaragePanelGraphic.Profile.Recess);
         Shape(panel, "Category divider", 368, 404, 2, 309, GaragePanelGraphic.Profile.Rule, new Color32(114, 126, 134, 255));
-        var names = new[] { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS" };
+        var names = new[] { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS", "WHEELS" };
         var icons = new[] { MenuIconGraphic.Symbol.Spray, MenuIconGraphic.Symbol.Exhaust, MenuIconGraphic.Symbol.Hood,
-            MenuIconGraphic.Symbol.Fender, MenuIconGraphic.Symbol.Spoiler };
+            MenuIconGraphic.Symbol.Fender, MenuIconGraphic.Symbol.Spoiler, MenuIconGraphic.Symbol.Wheel };
+        var list = Rect("Category List", panel, new Vector2(90, 386), new Vector2(280, 330));
+        list.gameObject.AddComponent<RectMask2D>();
+        var viewport = list;
+        var content = Rect("Content", viewport, Vector2.zero, new Vector2(280, 420));
+        content.anchorMin = new Vector2(0, 1);
+        content.anchorMax = new Vector2(1, 1);
+        content.pivot = new Vector2(0, 1);
+        content.anchoredPosition = Vector2.zero;
+        var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = viewport;
+        scroll.content = content;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 24f;
+        scroll.inertia = true;
         c.customizeCategories = new Button[names.Length];
         for (int i = 0; i < names.Length; i++)
         {
-            var button = GarageButton(panel, names[i], names[i], new Vector2(98 - i * 2, 392 + i * 68),
+            var button = GarageButton(panel, names[i], names[i], new Vector2(8 - i * 2, 6 + i * 68),
                 new Vector2(262 - i * 4, 58), i == 0, null, 34);
+            ((RectTransform)button.transform).SetParent(content, false);
             UnityEventTools.AddIntPersistentListener(button.onClick, c.ChooseCategory, i);
             GarageIcon((RectTransform)button.transform, icons[i], 25, 8, 42, i == 0 ? Color.white : Ink);
             button.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition += Vector2.right * 18f;
@@ -315,6 +332,7 @@ public static class MainMenuBuilder
             }
             c.customizeCategories[i] = button;
         }
+        content.sizeDelta = new Vector2(280, 6 + names.Length * 68 + 10);
         c.customizeHeading = Label(panel, "Category Title", "LIVERY", new Vector2(397, 399), new Vector2(256, 55), 39, Paper);
         c.customizePrevious = GarageArrow(panel, "Previous Livery", 385, 522, 32, 47, MenuIconGraphic.Symbol.Previous, c.PreviousLivery);
         c.customizeNext = GarageArrow(panel, "Next Livery", 680, 522, 32, 47, MenuIconGraphic.Symbol.Next, c.NextLivery);
