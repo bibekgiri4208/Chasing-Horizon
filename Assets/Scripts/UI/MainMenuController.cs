@@ -95,13 +95,12 @@ public sealed class MainMenuController : MonoBehaviour
         if (garageNext) garageNext.interactable = garageCars.Count > 1;
         ShowCar(GarageChoice.Selected);
         MenuSettings.Apply();
+        RestyleSettings();
         volume.SetValueWithoutNotify(MenuSettings.Volume);
         fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
         RefreshVolumeLabel();
         volume.onValueChanged.AddListener(SetVolume);
         fullscreen.onValueChanged.AddListener(SetFullscreen);
-        if (settingsBack && !settingsBack.TryGetComponent<MenuButtonMotion>(out _))
-            settingsBack.gameObject.AddComponent<MenuButtonMotion>();
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
         // Hover Play as soon as the menu appears, including when it reloads
@@ -889,6 +888,183 @@ public sealed class MainMenuController : MonoBehaviour
     {
         GarageChoice.Equip(preview);
         Back();
+    }
+
+    // The settings screen is rebuilt at runtime so scenes authored before the
+    // garage restyle still pick up the same header, inked surround, cards, and
+    // Barlow TMP labels as Garage and Customize.
+    private void RestyleSettings()
+    {
+        if (!settingsPanel) return;
+        var panel = (RectTransform)settingsPanel.transform;
+        for (int i = panel.childCount - 1; i >= 0; i--)
+            Destroy(panel.GetChild(i).gameObject);
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(.5f, .5f);
+        panel.anchoredPosition = Vector2.zero;
+        panel.sizeDelta = new Vector2(1672, 941);
+        TMP_FontAsset labelFont = status ? status.font : null;
+
+        RectTransform accent = SettingsAt(panel, "Header red backing", 122, 211, 502, 87);
+        var accentCard = accent.gameObject.AddComponent<MenuCardGraphic>();
+        accentCard.primary = accentCard.toonOutline = true;
+        accentCard.raycastTarget = false;
+
+        RectTransform header = SettingsAt(panel, "SETTINGS header", 95, 182, 506, 96);
+        var headerCard = header.gameObject.AddComponent<MenuCardGraphic>();
+        headerCard.toonOutline = true;
+        headerCard.raycastTarget = false;
+        SettingsIcon(header, MenuIconGraphic.Symbol.Settings, 62, 18, 59, RallyMenuTheme.Ink);
+        SettingsLabel(header, "Heading", "SETTINGS", 147, -1, 346, 96, 65, RallyMenuTheme.Ink, labelFont);
+
+        SettingsShape(panel, "Settings surround", 50, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
+        SettingsLabel(panel, "Section", "AUDIO  /  DISPLAY", 111, 322, 600, 38, 28,
+            new Color32(195, 200, 200, 255), labelFont);
+        SettingsShape(panel, "Divider", 111, 366, 600, 2, GaragePanelGraphic.Profile.Rule,
+            RallyMenuTheme.Control);
+        SettingsShape(panel, "Divider accent", 111, 366, 66, 3, GaragePanelGraphic.Profile.Rule,
+            RallyMenuTheme.Accent);
+        SettingsShape(panel, "Option well", 111, 388, 600, 250, GaragePanelGraphic.Profile.Recess);
+
+        SettingsLabel(panel, "Volume Label", "MASTER VOLUME", 153, 414, 360, 44, 32,
+            RallyMenuTheme.Paper, labelFont);
+        volumeValue = SettingsLabel(panel, "Volume Value", "80%", 565, 414, 126, 44, 32,
+            RallyMenuTheme.Paper, labelFont);
+        volumeValue.alignment = TextAlignmentOptions.Right;
+
+        RectTransform sliderRect = SettingsAt(panel, "Master Volume", 153, 466, 516, 30);
+        volume = sliderRect.gameObject.AddComponent<Slider>();
+        Image track = SettingsImage("Track", sliderRect, RallyMenuTheme.Control);
+        SettingsStretch(track.rectTransform, Vector2.zero, Vector2.zero);
+        RectTransform fillArea = SettingsAt(sliderRect, "Fill Area", 0, 0, 0, 0);
+        SettingsStretch(fillArea, Vector2.zero, Vector2.zero);
+        Image fill = SettingsImage("Fill", fillArea, RallyMenuTheme.Accent);
+        SettingsStretch(fill.rectTransform, Vector2.zero, Vector2.zero);
+        RectTransform handleArea = SettingsAt(sliderRect, "Handle Area", 0, 0, 0, 0);
+        SettingsStretch(handleArea, new Vector2(10, 0), new Vector2(-10, 0));
+        Image handle = SettingsImage("Handle", handleArea, RallyMenuTheme.Paper);
+        handle.rectTransform.anchorMin = Vector2.zero;
+        handle.rectTransform.anchorMax = new Vector2(0, 1);
+        handle.rectTransform.pivot = new Vector2(.5f, 1);
+        handle.rectTransform.sizeDelta = new Vector2(20, 0);
+        volume.fillRect = fill.rectTransform;
+        volume.handleRect = handle.rectTransform;
+        volume.targetGraphic = handle;
+        volume.direction = Slider.Direction.LeftToRight;
+        volume.value = MenuSettings.Volume;
+        volume.gameObject.AddComponent<MenuButtonMotion>();
+
+        RectTransform toggleRect = SettingsAt(panel, "Fullscreen", 153, 526, 516, 62);
+        fullscreen = toggleRect.gameObject.AddComponent<Toggle>();
+        SettingsLabel(toggleRect, "Label", "FULLSCREEN", 0, 0, 305, 62, 32,
+            RallyMenuTheme.Paper, labelFont);
+        Image box = SettingsImage("Box", toggleRect, RallyMenuTheme.Control);
+        box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(0, 1);
+        box.rectTransform.pivot = new Vector2(0, 1);
+        box.rectTransform.anchoredPosition = new Vector2(478, -12);
+        box.rectTransform.sizeDelta = new Vector2(38, 38);
+        Image check = SettingsImage("Enabled", box.transform, RallyMenuTheme.Accent);
+        SettingsStretch(check.rectTransform, new Vector2(7, 7), new Vector2(-7, -7));
+        fullscreen.targetGraphic = box;
+        fullscreen.graphic = check;
+        fullscreen.isOn = MenuSettings.Fullscreen;
+        fullscreen.gameObject.AddComponent<MenuButtonMotion>();
+
+        settingsBack = SettingsButton(panel, "Back", "BACK", 195.5f, 737, 431, 70, Back);
+
+        SettingsLink(volume, settingsBack, fullscreen);
+        SettingsLink(fullscreen, volume, settingsBack);
+        SettingsLink(settingsBack, fullscreen, volume);
+    }
+
+    private static RectTransform SettingsAt(Transform parent, string name, float x, float y, float w, float h)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.layer = parent.gameObject.layer;
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+        rect.anchoredPosition = new Vector2(x, -y);
+        rect.sizeDelta = new Vector2(w, h);
+        return rect;
+    }
+
+    private static void SettingsStretch(RectTransform rect, Vector2 min, Vector2 max)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = min;
+        rect.offsetMax = max;
+    }
+
+    private static TMP_Text SettingsLabel(Transform parent, string name, string value, float x, float y,
+        float w, float h, float size, Color tint, TMP_FontAsset labelFont)
+    {
+        RectTransform rect = SettingsAt(parent, name, x, y, w, h);
+        var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        if (labelFont) label.font = labelFont;
+        label.fontStyle = FontStyles.Normal;
+        label.text = value;
+        label.fontSize = size;
+        label.color = tint;
+        label.alignment = TextAlignmentOptions.Left;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Overflow;
+        label.raycastTarget = false;
+        return label;
+    }
+
+    private static Image SettingsImage(string name, Transform parent, Color tint)
+    {
+        RectTransform rect = SettingsAt(parent, name, 0, 0, 0, 0);
+        var image = rect.gameObject.AddComponent<Image>();
+        image.color = tint;
+        return image;
+    }
+
+    private static GaragePanelGraphic SettingsShape(RectTransform parent, string name, float x, float y,
+        float w, float h, GaragePanelGraphic.Profile profile, Color? tint = null)
+    {
+        RectTransform rect = SettingsAt(parent, name, x, y, w, h);
+        var shape = rect.gameObject.AddComponent<GaragePanelGraphic>();
+        shape.profile = profile;
+        shape.color = tint ?? Color.white;
+        shape.raycastTarget = false;
+        return shape;
+    }
+
+    private static void SettingsIcon(RectTransform parent, MenuIconGraphic.Symbol symbol, float x, float y,
+        float size, Color tint)
+    {
+        RectTransform rect = SettingsAt(parent, "Icon", x, y, size, size);
+        var icon = rect.gameObject.AddComponent<MenuIconGraphic>();
+        icon.symbol = symbol;
+        icon.color = tint;
+        icon.raycastTarget = false;
+    }
+
+    private Button SettingsButton(RectTransform parent, string name, string title, float x, float y,
+        float w, float h, UnityEngine.Events.UnityAction action)
+    {
+        RectTransform rect = SettingsAt(parent, name, x, y, w, h);
+        Button button = RallyMenuTheme.AddCardButton(rect, false);
+        ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
+        button.onClick.AddListener(action);
+        TMP_Text label = SettingsLabel(rect, "Label", title, 0, 0, w, h, 39, RallyMenuTheme.Ink,
+            status ? status.font : null);
+        label.alignment = TextAlignmentOptions.Center;
+        return button;
+    }
+
+    private static void SettingsLink(Selectable target, Selectable up, Selectable down)
+    {
+        if (!target) return;
+        Navigation nav = target.navigation;
+        nav.mode = Navigation.Mode.Explicit;
+        nav.selectOnUp = up;
+        nav.selectOnDown = down;
+        nav.selectOnLeft = null;
+        nav.selectOnRight = null;
+        target.navigation = nav;
     }
 
     public void OpenSettings()

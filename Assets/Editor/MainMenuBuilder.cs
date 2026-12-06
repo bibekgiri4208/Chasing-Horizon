@@ -446,42 +446,62 @@ public static class MainMenuBuilder
     {
         RectTransform panel = Rect("Settings Panel", parent, Vector2.zero, new Vector2(1672, 941));
         c.settingsPanel = panel.gameObject;
-        Panel(panel, new Vector2(80, 275), new Vector2(540, 485));
-        Label(panel, "Heading", "SETTINGS", new Vector2(130, 300), new Vector2(440, 85), 70, Paper);
-        Label(panel, "Volume Label", "MASTER VOLUME", new Vector2(132, 418), new Vector2(310, 45), 32, Paper);
-        c.volumeValue = Label(panel, "Volume Value", "80%", new Vector2(466, 418), new Vector2(100, 45), 32, Paper);
+
+        // Match the garage/customize header and card language.
+        var accent = At("Header red backing", panel, new Vector2(122, 211), new Vector2(502, 87)).gameObject.AddComponent<MenuCardGraphic>();
+        accent.primary = accent.toonOutline = true;
+        accent.raycastTarget = false;
+        var header = At("SETTINGS header", panel, new Vector2(95, 182), new Vector2(506, 96)).gameObject.AddComponent<MenuCardGraphic>();
+        header.toonOutline = true;
+        header.raycastTarget = false;
+        GarageIcon((RectTransform)header.transform, MenuIconGraphic.Symbol.Settings, 62, 18, 59, Ink);
+        Label((RectTransform)header.transform, "Heading", "SETTINGS", new Vector2(147, -1), new Vector2(346, 96), 65, Ink);
+
+        Shape(panel, "Settings surround", 50, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
+        Label(panel, "Section", "AUDIO  /  DISPLAY", new Vector2(111, 322), new Vector2(600, 38), 28, new Color32(195, 200, 200, 255));
+        Shape(panel, "Divider", 111, 366, 600, 2, GaragePanelGraphic.Profile.Rule, RallyMenuTheme.Control);
+        Shape(panel, "Divider accent", 111, 366, 66, 3, GaragePanelGraphic.Profile.Rule, RallyMenuTheme.Accent);
+        Shape(panel, "Option well", 111, 388, 600, 250, GaragePanelGraphic.Profile.Recess);
+
+        Label(panel, "Volume Label", "MASTER VOLUME", new Vector2(153, 414), new Vector2(360, 44), 32, Paper);
+        c.volumeValue = Label(panel, "Volume Value", "80%", new Vector2(565, 414), new Vector2(126, 44), 32, Paper);
         c.volumeValue.alignment = TextAlignmentOptions.Right;
-        RectTransform sliderRect = At("Master Volume", panel, new Vector2(136, 485), new Vector2(424, 30));
+        RectTransform sliderRect = At("Master Volume", panel, new Vector2(153, 466), new Vector2(516, 30));
         c.volume = sliderRect.gameObject.AddComponent<Slider>();
         Image track = Image("Track", sliderRect, RallyMenuTheme.Control);
-        Stretch(track.rectTransform, new Vector2(0, 10), new Vector2(0, -10));
+        Stretch(track.rectTransform, Vector2.zero, Vector2.zero);
         RectTransform fillArea = Rect("Fill Area", sliderRect, Vector2.zero, Vector2.zero);
-        Stretch(fillArea, new Vector2(0, 10), new Vector2(-14, -10));
+        Stretch(fillArea, Vector2.zero, Vector2.zero);
         Image fill = Image("Fill", fillArea, RallyMenuTheme.Accent);
         Stretch(fill.rectTransform, Vector2.zero, Vector2.zero);
         RectTransform handleArea = Rect("Handle Area", sliderRect, Vector2.zero, Vector2.zero);
-        Stretch(handleArea, new Vector2(8, 0), new Vector2(-8, 0));
+        Stretch(handleArea, new Vector2(10, 0), new Vector2(-10, 0));
         Image handle = Image("Handle", handleArea, Paper);
-        handle.rectTransform.sizeDelta = new Vector2(16, 30);
+        handle.rectTransform.anchorMin = Vector2.zero;
+        handle.rectTransform.anchorMax = new Vector2(0, 1);
+        handle.rectTransform.pivot = new Vector2(.5f, 1);
+        handle.rectTransform.sizeDelta = new Vector2(20, 0);
         c.volume.fillRect = fill.rectTransform;
         c.volume.handleRect = handle.rectTransform;
         c.volume.targetGraphic = handle;
         c.volume.value = 0.8f;
         c.volume.direction = Slider.Direction.LeftToRight;
 
-        RectTransform toggleRect = At("Fullscreen", panel, new Vector2(132, 554), new Vector2(430, 50));
+        RectTransform toggleRect = At("Fullscreen", panel, new Vector2(153, 526), new Vector2(516, 62));
         c.fullscreen = toggleRect.gameObject.AddComponent<Toggle>();
+        Label(toggleRect, "Label", "FULLSCREEN", Vector2.zero, new Vector2(305, 62), 32, Paper);
         Image box = Image("Box", toggleRect, RallyMenuTheme.Control);
-        box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(1, 0.5f);
-        box.rectTransform.anchoredPosition = new Vector2(-20, 0);
+        box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(0, 1);
+        box.rectTransform.pivot = new Vector2(0, 1);
+        box.rectTransform.anchoredPosition = new Vector2(478, -12);
         box.rectTransform.sizeDelta = new Vector2(38, 38);
         Image check = Image("Enabled", box.transform, RallyMenuTheme.Accent);
         Stretch(check.rectTransform, new Vector2(7, 7), new Vector2(-7, -7));
         c.fullscreen.targetGraphic = box;
         c.fullscreen.graphic = check;
         c.fullscreen.isOn = true;
-        Label(toggleRect, "Label", "FULLSCREEN", Vector2.zero, new Vector2(310, 50), 32, Paper);
-        c.settingsBack = SmallButton(panel, "Back", "BACK", new Vector2(128, 660), new Vector2(438, 65), c.Back);
+
+        c.settingsBack = GarageButton(panel, "Back", "BACK", new Vector2(195.5f, 737), new Vector2(431, 70), false, c.Back, 39);
     }
 
     private static void Panel(RectTransform parent, Vector2 topLeft, Vector2 size)
