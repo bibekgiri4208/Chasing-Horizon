@@ -3912,7 +3912,7 @@
 }
 
 {
-    "m_SGVersion": 1,
+    "m_SGVersion": 2,
     "m_Type": "UnityEditor.ShaderGraph.TransformNode",
     "m_ObjectId": "f20e2a89b20b4f3eb50129f976b61cdd",
     "m_Group": {
