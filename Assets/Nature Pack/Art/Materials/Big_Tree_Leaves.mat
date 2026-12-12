@@ -147,6 +147,8 @@ Material:
     - _RotationScrollSpeed: 0.04
     - _RotationSpeed: 0.03
     - _RotationStrengh: 0.5
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
     - _Smoothness: 0.113
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1

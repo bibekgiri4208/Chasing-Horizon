@@ -43,24 +43,7 @@ public static class BlossomLowPoly
 
     static void DressUnderstory(Transform landscape)
     {
-        var shapes=new Dictionary<Mesh,Mesh>();
-        var sage=Pigment("Hedgerow sage",0x718e67);
-        var olive=Pigment("Hedgerow olive",0x8d9d5f);
-        foreach(var r in landscape.Find("Orchard and distant groves").GetComponentsInChildren<MeshRenderer>()){
-            var source=PrefabUtility.GetCorrespondingObjectFromSource(r);
-            if(!source || !source.name.StartsWith("Shrubs_",StringComparison.Ordinal))continue;
-            var src=source.GetComponent<MeshFilter>().sharedMesh;
-            if(!shapes.TryGetValue(src,out var shape)){
-                // The pack shrubs use one leafy submesh. Fewer overlapping lobes
-                // than a tree crown retain each small bush's spreading silhouette.
-                shape=MakeCrown(src,0,source.name.EndsWith("03")?7:5," - hedgerow");
-                shapes.Add(src,shape);
-            }
-            var filter=r.GetComponent<MeshFilter>();filter.sharedMesh=shape;
-            r.sharedMaterial=source.name.EndsWith("02")?olive:sage;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(r);
-        }
+        // Keep the authored grass; do not recreate the removed blocky bushes.
         var painted=BreezeMaterial("Roadside grass breeze",false);
         foreach(bool fore in new[]{true,false})for(int i=1;i<=3;i++){
             var tf=landscape.Find((fore?"Front ":"Far ")+"Grass_0"+i);
