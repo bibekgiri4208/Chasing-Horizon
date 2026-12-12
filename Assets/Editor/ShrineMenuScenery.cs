@@ -473,7 +473,7 @@ public sealed class ShrineMenuScenery
             var light = stars[i];
             var lantern = Place($"Sky lantern {i + 1}", flame, AtScreen(light.x, light.y, light.depth));
             lantern.localScale = Vector3.one * light.height;
-            lantern.localRotation = Quaternion.Euler(i == 0 ? -8f : -3f, 13f + i * 39f, (i % 3 - 1) * 6f);
+            lantern.localRotation = Quaternion.Euler(0f, 13f + i * 39f, 0f);
             lantern.gameObject.AddComponent<ShrineLanternDrift>().SetMotion(
                 new Vector3(.011f, .018f, .009f) * light.depth, 21f + i * 2.2f, i * .89f, 4f);
             AddHalo(lantern);

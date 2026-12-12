@@ -3,6 +3,7 @@ using UnityEngine.Rendering;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
+[DefaultExecutionOrder(50)]
 public sealed class MenuDriftingLeaves : MonoBehaviour
 {
     [SerializeField] private Material leafMaterial;
@@ -10,62 +11,57 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
     [SerializeField] private Color lightTint = new Color32(160, 193, 73, 255);
     [SerializeField] private Color darkTint = new Color32(75, 126, 41, 255);
 
+    private const float HalfWidth = .43f;
+    private const float HalfLength = .5f;
+    private const float Fold = .09f;
+    private const float SurfaceGap = .004f;
+    private const float LandingTime = .25f;
+    private const int VerticesPerPetal = 6;
     private static readonly Vector3 KeyLight = new Vector3(-.52f, .68f, -.51f).normalized;
-    private const float NearFadeStart = 1.2f;
-    private const float NearFadeEnd = 1.65f;
+
     private readonly System.Random random = new System.Random(51431);
     private Camera view;
+    private MenuPetalContacts contacts;
     private Mesh mesh;
     private MeshRenderer leafRenderer;
-    private Leaf[] leaves;
+    private Petal[] petals;
     private Vector3[] vertices;
     private Color32[] colors;
+    private float breezeTime;
 
-    private struct Leaf
+    private struct Petal
     {
-        public Vector3 start, velocity;
-        public Quaternion frame;
-        public float age, life, size, phase, spin, sway, depthSway, wavelength, tint, opacity;
+        public Vector3 position, velocity, slip;
+        public Quaternion rotation, impactRotation, restRotation;
+        public Transform support;
+        public Vector3 localContact, localNormal;
+        public float age, life, size, phase, spin, frequency, fallSpeed, tint, opacity, restAge, restLife;
+        public bool resting;
     }
 
     private void LateUpdate()
     {
         if (!leafMaterial) return;
-        if (!mesh) CreateMesh();
+        if (!mesh) CreateBatch();
 
+        float dt = Mathf.Min(Time.unscaledDeltaTime, .045f);
+        breezeTime += dt;
+        bool showcaseMoved = contacts.UpdateShowcase();
         Matrix4x4 toLocal = transform.worldToLocalMatrix;
         bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
-        float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
-        for (int i = 0; i < leaves.Length; i++)
+        for (int i = 0; i < petals.Length; i++)
         {
-            ref Leaf leaf = ref leaves[i];
-            leaf.age += dt;
-            if (leaf.age >= leaf.life) Respawn(ref leaf, i);
-            float t = leaf.age;
-            float wave = t * leaf.wavelength + leaf.phase;
-            float swing = Mathf.Sin(wave);
-            Vector3 tumble = new Vector3(swing * leaf.sway, Mathf.Sin(wave * 1.45f) * leaf.sway * .28f,
-                Mathf.Cos(wave * .86f) * leaf.depthSway);
-            Vector3 center = toLocal.MultiplyPoint3x4(leaf.start + leaf.velocity * t + leaf.frame * tumble);
-            Quaternion roll = Quaternion.Euler(35f * Mathf.Sin(wave * 1.13f), t * leaf.spin + leaf.phase * 58f,
-                40f * swing + Mathf.Sin(wave * .57f) * 35f);
-            Quaternion rotation = leaf.frame * roll;
-            // Keep the supplied 16x25 silhouette in proportion as it tumbles.
-            Vector3 right = toLocal.MultiplyVector(rotation * Vector3.right) * (leaf.size * .32f);
-            Vector3 up = toLocal.MultiplyVector(rotation * Vector3.up) * (leaf.size * .5f);
-            int j = i * 4;
-            vertices[j] = center - right - up;
-            vertices[j + 1] = center + right - up;
-            vertices[j + 2] = center - right + up;
-            vertices[j + 3] = center + right + up;
-            float sideLight = Mathf.Abs(Vector3.Dot(roll * Vector3.forward, KeyLight));
-            Color color = Color.Lerp(darkTint, lightTint, .52f * leaf.tint + .48f * sideLight);
-            float fadeIn = Mathf.SmoothStep(0f, 1f, t / .55f);
-            float fadeOut = Mathf.SmoothStep(0f, 1f, (leaf.life - t) / 1.1f);
-            // Ease leaves out if their tumble or a camera reframe brings them too close.
-            float nearFade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(NearFadeStart, NearFadeEnd, center.z));
-            color.a = leaf.opacity * fadeIn * fadeOut * nearFade;
-            colors[j] = colors[j + 1] = colors[j + 2] = colors[j + 3] = linear ? color.linear : color;
+            ref Petal petal = ref petals[i];
+            if (petal.resting ? petal.restAge >= petal.restLife : petal.age >= petal.life)
+                Spawn(ref petal);
+            // A garage rotation can sweep the car into a petal between updates.
+            if (showcaseMoved && !petal.resting && contacts.IsOccupied(petal.position, petal.size * .67f))
+                Spawn(ref petal);
+            if (petal.resting)
+                UpdateRest(ref petal, dt);
+            else if (petal.life > 0f)
+                Fly(ref petal, dt);
+            WritePetal(i * VerticesPerPetal, petal, toLocal, linear);
         }
 
         mesh.SetVertices(vertices);
@@ -74,72 +70,150 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
         leafRenderer.enabled = true;
     }
 
-    private void Respawn(ref Leaf leaf, int index)
+    private void Fly(ref Petal petal, float dt)
     {
-        // Draw distant leaves first. Reserve a few slots for quick close passes
-        // rather than making every leaf large enough to cross the whole view.
-        int foregroundCount = Mathf.Max(1, leaves.Length / 7);
-        int ambientCount = leaves.Length - foregroundCount;
-        bool foreground = index >= ambientCount;
-        float layer = (float)index / (leaves.Length - 1);
-        float band = foreground ? (index - ambientCount + Range(.1f, .9f)) / foregroundCount
-            : (index + Range(.1f, .9f)) / ambientCount;
-        float depth = foreground ? Mathf.Lerp(2.35f, 1.55f, band) : Mathf.Lerp(18f, 2.5f, band);
-        depth = Mathf.Max(depth, view.nearClipPlane + .34f);
-        bool fromSide = Range(0f, 1f) < (foreground ? .48f : .21f);
-        float x = fromSide ? Range(-.16f, -.065f) : Range(foreground ? .09f : -.12f, foreground ? .66f : 1.04f);
-        float y = fromSide ? Range(.56f, .98f) : Range(.90f, 1.13f);
-        float height = 2f * depth * Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad);
-        leaf.start = view.ViewportToWorldPoint(new Vector3(x, y, depth));
-        leaf.frame = transform.rotation;
-        float across = foreground ? Range(.16f, .27f) : Range(.035f, .095f);
-        float fall = foreground ? Range(.15f, .27f) : Range(.073f, .135f);
-        float towardsLens = foreground ? Range(-.019f, .016f) * depth : Range(-.10f, .16f);
-        leaf.velocity = transform.right * (height * view.aspect * across)
-            + Vector3.down * (height * fall) + transform.forward * towardsLens;
-        leaf.age = 0f;
-        leaf.life = foreground ? Range(4.5f, 6.5f) : Range(6.6f, 9.4f);
-        leaf.size = height * (foreground ? Range(.036f, .056f) : Range(.010f, .026f) * Mathf.Lerp(.47f, 1f, layer));
-        leaf.phase = Range(0f, Mathf.PI * 2f);
-        leaf.spin = Range(49f, 143f) * (Range(0f, 1f) < .5f ? -1f : 1f);
-        leaf.sway = height * (foreground ? Range(.028f, .070f) : Range(.015f, .042f));
-        leaf.depthSway = leaf.sway * .74f;
-        leaf.wavelength = Range(1.3f, 3.2f);
-        leaf.tint = Range(0f, 1f);
-        leaf.opacity = foreground ? Range(.66f, .83f) : Mathf.Lerp(.58f, .95f, layer);
+        petal.age += dt;
+        float wave = petal.phase + petal.age * petal.frequency;
+        float gust = Mathf.PerlinNoise(petal.position.x * .18f + breezeTime * .19f, petal.position.z * .16f + 50f);
+        float crosswind = Mathf.PerlinNoise(petal.position.z * .14f - breezeTime * .13f, petal.phase);
+        Vector3 airSpeed = new Vector3((gust - .41f) * 1.18f, -petal.fallSpeed, (crosswind - .5f) * .82f);
+        airSpeed += new Vector3(Mathf.Sin(wave) * .21f, Mathf.Cos(wave * 2f) * .11f, Mathf.Cos(wave * .83f) * .16f);
+        petal.slip *= Mathf.Exp(-dt * 8f);
+        petal.velocity = Vector3.Lerp(petal.velocity, airSpeed + petal.slip, 1f - Mathf.Exp(-dt * 3.4f));
+        petal.rotation = Quaternion.Euler(46f * Mathf.Sin(wave * .79f), petal.phase * Mathf.Rad2Deg + petal.age * petal.spin,
+            43f * Mathf.Sin(wave) + 18f * Mathf.Sin(wave * 1.86f));
+        Move(ref petal, petal.velocity * dt);
     }
 
-    private void CreateMesh()
+    private void Move(ref Petal petal, Vector3 delta)
     {
-        view = GetComponent<Camera>();
-        leaves = new Leaf[leafCount];
-        vertices = new Vector3[leafCount * 4];
-        colors = new Color32[vertices.Length];
-        var uv = new Vector2[vertices.Length];
-        var indices = new int[leafCount * 6];
-        for (int i = 0; i < leaves.Length; i++)
+        float distance = delta.magnitude;
+        if (distance <= .00001f) return;
+        Vector3 direction = delta / distance;
+        float radius = petal.size * .67f;
+        if (!contacts.Sweep(petal.position, radius, direction, distance, out RaycastHit hit))
         {
-            Respawn(ref leaves[i], i);
-            leaves[i].age = Range(0f, leaves[i].life);
-            int j = i * 4, k = i * 6;
-            uv[j] = Vector2.zero;
-            uv[j + 1] = Vector2.right;
-            uv[j + 2] = Vector2.up;
-            uv[j + 3] = Vector2.one;
-            indices[k] = j;
-            indices[k + 1] = j + 2;
-            indices[k + 2] = j + 1;
-            indices[k + 3] = j + 1;
-            indices[k + 4] = j + 2;
-            indices[k + 5] = j + 3;
+            petal.position += delta;
+            return;
         }
 
-        mesh = new Mesh { name = "Drifting menu leaves", hideFlags = HideFlags.DontSave };
+        // A sweep can report an interpolated normal at a mesh edge. A short
+        // ray into the face gives a stable landing plane instead of the edge.
+        Vector3 normal = contacts.SurfaceNormal(hit);
+        petal.position += direction * hit.distance + normal * SurfaceGap;
+        if (normal.y < .44f)
+        {
+            petal.velocity = Vector3.ProjectOnPlane(petal.velocity, normal) * .62f + normal * .10f;
+            petal.slip = normal * .42f;
+            return;
+        }
+
+        petal.resting = true;
+        petal.support = hit.transform;
+        petal.localContact = petal.support.InverseTransformPoint(hit.point);
+        petal.localNormal = petal.support.localToWorldMatrix.transpose.MultiplyVector(normal).normalized;
+        Vector3 along = Vector3.ProjectOnPlane(petal.rotation * Vector3.up, normal).normalized;
+        if (along.sqrMagnitude < .5f) along = Vector3.ProjectOnPlane(Vector3.forward, normal).normalized;
+        Quaternion rest = Quaternion.LookRotation(normal, along);
+        Quaternion toSurface = Quaternion.Inverse(petal.support.rotation);
+        petal.impactRotation = toSurface * petal.rotation;
+        petal.restRotation = toSurface * rest;
+        petal.restAge = 0f;
+        petal.restLife = Range(2.4f, 4.8f);
+        UpdateRest(ref petal, 0f);
+    }
+
+    private void UpdateRest(ref Petal petal, float dt)
+    {
+        if (!petal.support || !petal.support.gameObject.activeInHierarchy)
+        {
+            petal.restAge = petal.restLife;
+            return;
+        }
+        petal.restAge += dt;
+        float settle = Mathf.SmoothStep(0f, 1f, petal.restAge / LandingTime);
+        petal.rotation = petal.support.rotation * Quaternion.Slerp(petal.impactRotation, petal.restRotation, settle);
+        Vector3 normal = petal.support.worldToLocalMatrix.transpose.MultiplyVector(petal.localNormal).normalized;
+        // Keep the whole folded petal above the contact plane while it rolls flat.
+        float clearance = petal.size * (Mathf.Abs(Vector3.Dot(normal, petal.rotation * Vector3.right)) * HalfWidth +
+            Mathf.Abs(Vector3.Dot(normal, petal.rotation * Vector3.up)) * HalfLength +
+            Mathf.Max(0f, -Vector3.Dot(normal, petal.rotation * Vector3.forward)) * Fold);
+        petal.position = petal.support.TransformPoint(petal.localContact) + normal * (clearance + SurfaceGap);
+    }
+
+    private void Spawn(ref Petal petal)
+    {
+        petal = default;
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            bool near = Range(0f, 1f) < .18f;
+            float depth = near ? Range(2.35f, 4f) : Range(4f, 17f);
+            float x = Range(-.06f, 1.06f);
+            float y = Range(.72f, 1.12f);
+            petal.position = view.ViewportToWorldPoint(new Vector3(x, y, depth));
+            petal.size = near ? Range(.028f, .047f) : Range(.041f, .088f);
+            if (contacts.IsOccupied(petal.position, petal.size * .67f)) continue;
+
+            petal.fallSpeed = Range(.28f, .67f);
+            petal.velocity = new Vector3(Range(-.16f, .23f), -petal.fallSpeed, Range(-.18f, .25f));
+            petal.phase = Range(0f, Mathf.PI * 2f);
+            petal.spin = Range(34f, 94f) * (Range(0f, 1f) < .5f ? -1f : 1f);
+            petal.frequency = Range(2.0f, 4.7f);
+            petal.life = Range(10f, 15f);
+            petal.tint = Range(.28f, .92f);
+            petal.opacity = Range(.72f, .94f);
+            return;
+        }
+    }
+
+    private void WritePetal(int first, Petal petal, Matrix4x4 toLocal, bool linear)
+    {
+        Vector3 center = toLocal.MultiplyPoint3x4(petal.position);
+        Vector3 right = toLocal.MultiplyVector(petal.rotation * Vector3.right) * (HalfWidth * petal.size);
+        Vector3 up = toLocal.MultiplyVector(petal.rotation * Vector3.up) * (HalfLength * petal.size);
+        Vector3 fold = toLocal.MultiplyVector(petal.rotation * Vector3.forward) * (Fold * petal.size);
+        vertices[first] = center - right - up;
+        vertices[first + 1] = center - up + fold;
+        vertices[first + 2] = center + right - up;
+        vertices[first + 3] = center - right + up;
+        vertices[first + 4] = center + up + fold;
+        vertices[first + 5] = center + right + up;
+        float light = Mathf.Abs(Vector3.Dot(petal.rotation * Vector3.forward, KeyLight));
+        Color color = Color.Lerp(darkTint, lightTint, .62f * petal.tint + .38f * light);
+        float appear = Mathf.SmoothStep(0f, 1f, petal.age / 1.1f);
+        float vanish = petal.resting ? (petal.restLife - petal.restAge) / .9f : (petal.life - petal.age) / 1.5f;
+        float nearFade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.3f, 2.2f, center.z));
+        color.a = petal.opacity * appear * Mathf.SmoothStep(0f, 1f, vanish) * nearFade;
+        Color32 tint = linear ? color.linear : color;
+        for (int i = 0; i < VerticesPerPetal; i++) colors[first + i] = tint;
+    }
+
+    private void CreateBatch()
+    {
+        view = GetComponent<Camera>();
+        contacts = new MenuPetalContacts(gameObject.scene, view);
+        contacts.UpdateShowcase();
+        petals = new Petal[leafCount];
+        vertices = new Vector3[leafCount * VerticesPerPetal];
+        colors = new Color32[vertices.Length];
+        var uv = new Vector2[vertices.Length];
+        var indices = new int[leafCount * 12];
+        int[] shape = { 0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5 };
+        for (int i = 0; i < petals.Length; i++)
+        {
+            ref Petal petal = ref petals[i];
+            Spawn(ref petal);
+            if (petal.life > 0f) Fly(ref petal, Range(0f, 3.8f));
+            int first = i * VerticesPerPetal;
+            for (int j = 0; j < VerticesPerPetal; j++) uv[first + j] = new Vector2(j % 3 * .5f, j / 3);
+            for (int j = 0; j < shape.Length; j++) indices[i * shape.Length + j] = first + shape[j];
+        }
+        mesh = new Mesh { name = "Falling sakura petals", hideFlags = HideFlags.DontSave };
         mesh.MarkDynamic();
         mesh.vertices = vertices;
         mesh.uv = uv;
         mesh.SetTriangles(indices, 0, false);
-        var batch = new GameObject("Drifting foliage", typeof(MeshFilter), typeof(MeshRenderer))
+        var batch = new GameObject("Falling sakura petals", typeof(MeshFilter), typeof(MeshRenderer))
             { hideFlags = HideFlags.DontSave, layer = gameObject.layer };
         batch.transform.SetParent(transform, false);
         batch.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -161,6 +235,7 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
 
     private void OnDestroy()
     {
+        contacts?.Dispose();
         if (leafRenderer) Destroy(leafRenderer.gameObject);
         if (mesh) Destroy(mesh);
     }

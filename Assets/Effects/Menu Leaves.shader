@@ -1,9 +1,5 @@
 Shader "Chasing Horizon/Menu Leaves"
 {
-    Properties
-    {
-        [NoScaleOffset] _BaseMap ("Leaf Silhouette", 2D) = "white" {}
-    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
@@ -19,9 +15,6 @@ Shader "Chasing Horizon/Menu Leaves"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-            TEXTURE2D(_BaseMap);
-            SAMPLER(sampler_BaseMap);
 
             struct Attributes
             {
@@ -47,12 +40,17 @@ Shader "Chasing Horizon/Menu Leaves"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a * input.color.a;
-                // A slight fold follows the diagonal of the supplied silhouette.
-                half fold = input.uv.x - lerp(.68h, .37h, input.uv.y);
-                half shade = lerp(.73h, 1.14h, smoothstep(-.10h, .10h, fold));
-                half vein = (1 - smoothstep(.018h, .067h, abs(fold))) * .12h;
-                half3 rgb = MixFog(input.color.rgb * (shade + vein), input.fog);
+                // Rounded, split tip and tapered base of a cherry petal.
+                float2 uv = input.uv;
+                float width = lerp(.24, .45, smoothstep(.15, .72, uv.y));
+                float center = .5 + .03 * sin(uv.y * 5);
+                float outline = length(float2((uv.x - center) / width, (uv.y - .50) / .46)) - 1;
+                float notch = (length((uv - float2(.54, .963)) * float2(1.22, 1)) - .12) * 2;
+                float edge = max(outline, -notch);
+                float aa = max(fwidth(edge), .002);
+                half alpha = (1 - smoothstep(-aa, aa, edge)) * input.color.a;
+                half fold = lerp(.82h, 1.07h, smoothstep(.40h, .68h, uv.x));
+                half3 rgb = MixFog(input.color.rgb * (fold + uv.y * .11h), input.fog);
                 return half4(rgb * alpha, alpha);
             }
             ENDHLSL
