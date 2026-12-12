@@ -7,9 +7,9 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
 {
     [SerializeField] private Material leafMaterial;
     [SerializeField, Range(8, 64)] private int leafCount = 36;
+    [SerializeField] private Color lightTint = new Color32(160, 193, 73, 255);
+    [SerializeField] private Color darkTint = new Color32(75, 126, 41, 255);
 
-    private static readonly Color LightGreen = new Color32(160, 193, 73, 255);
-    private static readonly Color DarkGreen = new Color32(75, 126, 41, 255);
     private static readonly Vector3 KeyLight = new Vector3(-.52f, .68f, -.51f).normalized;
     private const float NearFadeStart = 1.2f;
     private const float NearFadeEnd = 1.65f;
@@ -59,7 +59,7 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
             vertices[j + 2] = center - right + up;
             vertices[j + 3] = center + right + up;
             float sideLight = Mathf.Abs(Vector3.Dot(roll * Vector3.forward, KeyLight));
-            Color color = Color.Lerp(DarkGreen, LightGreen, .52f * leaf.tint + .48f * sideLight);
+            Color color = Color.Lerp(darkTint, lightTint, .52f * leaf.tint + .48f * sideLight);
             float fadeIn = Mathf.SmoothStep(0f, 1f, t / .55f);
             float fadeOut = Mathf.SmoothStep(0f, 1f, (leaf.life - t) / 1.1f);
             // Ease leaves out if their tumble or a camera reframe brings them too close.
@@ -139,7 +139,7 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
         mesh.vertices = vertices;
         mesh.uv = uv;
         mesh.SetTriangles(indices, 0, false);
-        var batch = new GameObject("Drifting green leaves", typeof(MeshFilter), typeof(MeshRenderer))
+        var batch = new GameObject("Drifting foliage", typeof(MeshFilter), typeof(MeshRenderer))
             { hideFlags = HideFlags.DontSave, layer = gameObject.layer };
         batch.transform.SetParent(transform, false);
         batch.GetComponent<MeshFilter>().sharedMesh = mesh;

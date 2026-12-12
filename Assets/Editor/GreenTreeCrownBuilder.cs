@@ -136,9 +136,20 @@ public static class GreenTreeCrownBuilder
         return Store(mesh);
     }
 
-    private static Mesh Store(Mesh mesh)
+    // Use the original leaf positions and branches of each species for a more
+    // finely broken-up silhouette in the shrine composition.
+    internal static Mesh SculptForShrine(Mesh source, int leaf, string folder, bool flowering)
     {
-        string path = Facets + "/" + mesh.name + ".asset";
+        var builder = new Canopy(source, leaf);
+        builder.AddSilhouette(flowering, true);
+        var mesh = builder.Create();
+        mesh.name = source.name + (flowering ? " - sakura crown" : " - shrine green crown");
+        return Store(mesh, folder);
+    }
+
+    private static Mesh Store(Mesh mesh, string folder = Facets)
+    {
+        string path = folder + "/" + mesh.name + ".asset";
         var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (old)
         {
@@ -190,15 +201,20 @@ public static class GreenTreeCrownBuilder
             return seed;
         }
 
-        public void AddSilhouette()
+        public void AddSilhouette(bool flowering = false, bool detailed = false)
         {
-            var centers = ClusterCenters(foliage, Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(foliage.Length) * .72f), 11, 21));
+            int count = detailed
+                ? Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(foliage.Length) * 1.35f), 19, 46)
+                : Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(foliage.Length) * .72f), 11, 21);
+            var centers = ClusterCenters(foliage, count);
             var assigned = Assign(foliage, centers);
 
             // One cohesive crown keeps the tree from reading as a pile of balls.
             AddLobe(foliageBounds.center + Vector3.up * foliageBounds.extents.y * .06f,
-                new Vector3(foliageBounds.extents.x * .82f, foliageBounds.extents.y * .72f, foliageBounds.extents.z * .82f),
-                11, 4, 811);
+                new Vector3(foliageBounds.extents.x * (flowering ? .55f : detailed ? .66f : .82f),
+                    foliageBounds.extents.y * (flowering ? .60f : .72f),
+                    foliageBounds.extents.z * (flowering ? .55f : detailed ? .66f : .82f)),
+                11, 4, 811, flowering ? .84f : 1f);
 
             for (int i = 0; i < centers.Length; i++)
             {
@@ -209,12 +225,13 @@ public static class GreenTreeCrownBuilder
                 if (!used) continue;
 
                 float height = Mathf.InverseLerp(foliageBounds.min.y, foliageBounds.max.y, centers[i].y);
-                float taper = Mathf.Lerp(1.08f, .68f, height);
+                float taper = detailed ? Mathf.Lerp(1.35f, 1.04f, height) : Mathf.Lerp(1.08f, .68f, height);
                 var radii = new Vector3(
-                    Mathf.Max(.12f, bounds.extents.x * 1.18f * taper),
-                    Mathf.Max(.14f, bounds.extents.y * 1.35f),
-                    Mathf.Max(.12f, bounds.extents.z * 1.18f * taper));
-                AddLobe(centers[i] + Vector3.up * bounds.extents.y * .08f, radii, 9, 4, 1301 + i * 37);
+                    Mathf.Max(detailed ? foliageBounds.extents.x * .075f : .12f, bounds.extents.x * 1.18f * taper),
+                    Mathf.Max(detailed ? foliageBounds.extents.y * .13f : .14f, bounds.extents.y * 1.35f),
+                    Mathf.Max(detailed ? foliageBounds.extents.z * .075f : .12f, bounds.extents.z * 1.18f * taper));
+                float clusterTint = detailed ? Range(random, .74f, 1.28f) : 1f;
+                AddLobe(centers[i] + Vector3.up * bounds.extents.y * .08f, radii, 9, 4, 1301 + i * 37, clusterTint);
 
                 // Small outer tufts break up the smooth spherical outline.
                 if (i % 2 == 0)
@@ -223,11 +240,18 @@ public static class GreenTreeCrownBuilder
                     var outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                     var tip = centers[i] + new Vector3(outward.x * radii.x * .84f,
                         (float)(random.NextDouble() - .35) * radii.y, outward.z * radii.z * .84f);
-                    AddLobe(tip, radii * .46f, 7, 3, 2903 + i * 53);
+                    AddLobe(tip, radii * (detailed ? .60f : .46f), 7, 3, 2903 + i * 53, clusterTint * 1.05f);
+                    if (detailed)
+                    {
+                        var upperBud = centers[i] + new Vector3(-outward.z * radii.x * .65f,
+                            radii.y * .71f, outward.x * radii.z * .65f);
+                        AddLobe(upperBud, radii * .52f, 6, 3, 3407 + i * 43, clusterTint * 1.13f);
+                    }
                 }
             }
 
             // A few higher, narrower leaf fans form a natural crown tip.
+            if (detailed) return;
             for (int i = 0; i < 4; i++)
             {
                 float angle = i * Mathf.PI * .5f + (float)random.NextDouble() * .45f;
@@ -285,7 +309,7 @@ public static class GreenTreeCrownBuilder
             return result;
         }
 
-        private void AddLobe(Vector3 center, Vector3 radii, int sides, int rings, int seed)
+        private void AddLobe(Vector3 center, Vector3 radii, int sides, int rings, int seed, float variation = 1f)
         {
             if (radii.x < .02f || radii.y < .02f || radii.z < .02f) return;
             var rand = new System.Random(seed);
@@ -310,14 +334,14 @@ public static class GreenTreeCrownBuilder
             for (int s = 0; s < sides; s++)
             {
                 int next = (s + 1) % sides;
-                Tri(bottom, rows[0, next], rows[0, s], Shade(-.8f, rand), center);
+                Tri(bottom, rows[0, next], rows[0, s], Shade(-.8f, rand) * variation, center);
                 for (int r = 0; r < rings - 1; r++)
                 {
                     float height = Mathf.Lerp(-.6f, .8f, (r + 1f) / rings);
-                    var tint = Shade(height, rand);
+                    var tint = Shade(height, rand) * variation;
                     Quad(rows[r, s], rows[r, next], rows[r + 1, next], rows[r + 1, s], tint, center);
                 }
-                Tri(top, rows[rings - 1, s], rows[rings - 1, next], Shade(.95f, rand), center);
+                Tri(top, rows[rings - 1, s], rows[rings - 1, next], Shade(.95f, rand) * variation, center);
             }
         }
 

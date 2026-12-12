@@ -6,6 +6,10 @@ Shader "Chasing Horizon/Matte Facets"
         _BaseColor ("Pigment", Color) = (1,1,1,1)
         _VertexTint ("Use painted vertex colours", Range(0,1)) = 0
         _Cull ("Cull", Float) = 2
+        _FillLight ("Painted fill light", Color) = (0,0,0,1)
+        [Toggle(_SHRINE_GLOW)] _ShrineGlow ("Light the lamp atlas", Float) = 0
+        _EmissionMap ("Lamp windows", 2D) = "black" {}
+        [HDR] _EmissionColor ("Window light", Color) = (0,0,0,1)
     }
     SubShader
     {
@@ -22,11 +26,13 @@ Shader "Chasing Horizon/Matte Facets"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
+            #pragma shader_feature_local_fragment _SHRINE_GLOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
             CBUFFER_START(UnityPerMaterial)
-                float4 _BaseMap_ST; half4 _BaseColor; half _VertexTint; half _Cull;
+                float4 _BaseMap_ST; half4 _BaseColor, _EmissionColor, _FillLight; half _VertexTint; half _Cull;
             CBUFFER_END
             struct Attributes { float3 pos:POSITION; float2 uv:TEXCOORD0; half4 color:COLOR; };
             struct Varyings { float4 pos:SV_POSITION; float3 ws:TEXCOORD0; float2 uv:TEXCOORD1; half3 color:COLOR; half fog:TEXCOORD2; };
@@ -50,7 +56,12 @@ Shader "Chasing Horizon/Matte Facets"
                 half3 shade=lerp(half3(.34,.38,.45),half3(.52,.57,.62),saturate(face.y*.5h+.5h));
                 half3 diffuse=shade + sun.color * light * .66h;
                 half3 paint=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb*i.color;
-                return half4(MixFog(paint*diffuse,i.fog),1);
+                half3 color = paint * (diffuse + _FillLight.rgb);
+                #if defined(_SHRINE_GLOW)
+                    half window = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).r;
+                    color += window * _EmissionColor.rgb;
+                #endif
+                return half4(MixFog(color,i.fog),1);
             }
             ENDHLSL
         }
