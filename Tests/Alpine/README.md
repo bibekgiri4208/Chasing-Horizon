@@ -1,9 +1,9 @@
 # Alpine Endless
 
-Open `Assets/Scenes/Alpine Endless.unity`, then press Play when convenient.
-The existing main-menu destination and practice scene are intentionally unchanged.
-The scene uses the garage's selected car, existing controls and pause menu, with
-no racing HUD copied from the reference.
+In the Main menu, equip a car in Garage with **Use Car**, then click **Play**
+to load `Assets/Scenes/Alpine Endless.unity`. The practice scene remains available
+separately. Alpine uses the garage's equipped car and saved paint, existing
+controls and pause menu, with no racing HUD copied from the reference.
 
 ## Design
 

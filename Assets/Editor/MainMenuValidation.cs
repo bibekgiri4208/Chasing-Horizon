@@ -19,7 +19,7 @@ public static class MainMenuValidation
     private static double started;
     private static Vector3 firstCameraPosition;
     private static float cameraSampleTime;
-    private static bool waitingForTrack;
+    private static bool waitingForAlpine;
     private static GarageCar previousCar;
     private static int previousSkylineLivery;
 
@@ -45,7 +45,7 @@ public static class MainMenuValidation
         frame = 0;
         cameraSampleTime = -1f;
         finished = false;
-        waitingForTrack = false;
+        waitingForAlpine = false;
         started = EditorApplication.timeSinceStartup;
         EditorApplication.update += Tick;
         Application.logMessageReceived += OnLog;
@@ -75,27 +75,32 @@ public static class MainMenuValidation
         if (++frame < 15) return;
         try
         {
-            if (waitingForTrack)
+            if (waitingForAlpine)
             {
-                if (SceneManager.GetActiveScene().name != "Track") return;
+                if (SceneManager.GetActiveScene().name != "Alpine Endless") return;
                 var selection = UnityEngine.Object.FindAnyObjectByType<TrackCarSelection>();
                 Require(selection && selection.skyline && selection.skyline.activeInHierarchy,
-                    "The equipped Skyline is active on Track");
+                    "The equipped Skyline is active on Alpine");
                 Require(selection.redCoupe && !selection.redCoupe.activeInHierarchy &&
                     selection.tofu86 && !selection.tofu86.activeInHierarchy &&
                     selection.bmwM3 && !selection.bmwM3.activeInHierarchy &&
                     selection.roadster && !selection.roadster.activeInHierarchy &&
                     selection.lancerEvo && !selection.lancerEvo.activeInHierarchy,
-                    "Only the equipped Skyline is active on Track");
+                    "Only the equipped Skyline is active on Alpine");
+                var driver = selection.skyline.GetComponent<ArcadeCarController>();
+                var course = UnityEngine.Object.FindAnyObjectByType<AlpineEndlessRoad>();
+                var chase = Camera.main ? Camera.main.GetComponent<RacingChaseCamera>() : null;
+                Require(course && course.driver == driver, "Alpine streams around the equipped car");
+                Require(chase && chase.Target == driver, "The camera follows the equipped car on Alpine");
                 var body = selection.skyline.transform.Find("Car body");
                 var block = new MaterialPropertyBlock();
                 (body.Find("Body") ?? body).GetComponent<MeshRenderer>().GetPropertyBlock(block, 0);
                 Require(block.GetFloat(GarageLivery.Enabled) == 1f &&
                     SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(GarageCar.Skyline, 3)),
-                    "Track applies the saved Skyline red paint");
+                    "Alpine applies the saved Skyline red paint");
                 Finish(true, "PASS: Six-car Garage carousel with in-selector car names, solid paint swatches, " +
                     "locked Customize submenu until a category is clicked, selected-swatch instant apply, " +
-                    "preview/cancel/apply, Skyline paint on Track, inked shrine and temple gates, gamepad/keyboard/mouse " +
+                    "preview/cancel/apply, Skyline paint on Alpine, inked shrine and temple gates, gamepad/keyboard/mouse " +
                     "focus, buttery UI motion, showcase sway, settings, and 4:3/16:9/21:9 framing.");
                 return;
             }
@@ -138,7 +143,7 @@ public static class MainMenuValidation
             foreach (MenuCardGraphic card in menu.GetComponentsInChildren<MenuCardGraphic>())
                 Require(card.GetComponent<CanvasRenderer>() != null, "Card has a CanvasRenderer");
             MainMenuBuilder.CapturePreview();
-            Require(Application.CanStreamedLevelBeLoaded("Track"), "Play destination is available");
+            Require(Application.CanStreamedLevelBeLoaded("Alpine Endless"), "Play destination is available");
             Button[] buttons = menu.navigation.GetComponentsInChildren<Button>();
             Require(buttons.Length == 4, "Four navigation buttons exist");
             foreach (Button button in buttons)
@@ -425,7 +430,7 @@ public static class MainMenuValidation
             menu.FrameShowcase();
             previousCar = GarageChoice.Selected;
             previousSkylineLivery = GarageLivery.Get(GarageCar.Skyline);
-            waitingForTrack = true;
+            waitingForAlpine = true;
             menu.OpenGarage();
             menu.PreviewGarageIndex(5);
             menu.OpenCustomize();
@@ -537,7 +542,7 @@ public static class MainMenuValidation
         SessionState.SetBool(RunningKey, false);
         EditorApplication.update -= Tick;
         Application.logMessageReceived -= OnLog;
-        if (waitingForTrack)
+        if (waitingForAlpine)
         {
             GarageChoice.Equip(previousCar);
             GarageLivery.Save(GarageCar.Skyline, previousSkylineLivery);

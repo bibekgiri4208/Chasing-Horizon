@@ -17,7 +17,7 @@ public sealed class MainMenuController : MonoBehaviour
     public Button garageBack;
     public Button settingsBack;
     public TMP_Text status;
-    [SerializeField] private string raceScene = "Track";
+    [SerializeField] private string raceScene = "Alpine Endless";
     public Texture2D loadingArtwork;
 
     [Header("Showcase (scene instance only)")]
@@ -104,7 +104,7 @@ public sealed class MainMenuController : MonoBehaviour
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
         // Hover Play as soon as the menu appears, including when it reloads
-        // from Track, so the first confirm press launches the game.
+        // from a drive, so the first confirm press launches the game.
         Select(playButton);
         FrameShowcase();
         if (showcaseRider && menuCamera && status)
