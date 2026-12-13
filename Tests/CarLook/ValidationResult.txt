@@ -1,0 +1,1 @@
+PASS: Six matte toon cars captured front/rear/chase in HDR; flat tinted glass, bright red idle lenses without brake emission/light/halo, no clearcoat/specular control, shader compilation, glow occlusion settings, brake fades at 30/60/144 FPS, handbrake and garage paint checked.

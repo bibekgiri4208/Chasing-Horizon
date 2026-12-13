@@ -108,13 +108,21 @@ public static class AlpineEndlessBuilder
             grade.contrast.Override(9);
             grade.saturation.Override(3);
             var bloom = profile.Add<Bloom>();
-            bloom.intensity.Override(.055f);
+            bloom.intensity.Override(.18f);
             bloom.threshold.Override(1.2f);
+            bloom.scatter.Override(.55f);
+            bloom.highQualityFiltering.Override(true);
             foreach (var component in profile.components) AssetDatabase.AddObjectToAsset(component, profile);
             EditorUtility.SetDirty(profile);
             atmosphere.sharedProfile = profile;
             // Reuse the existing pause flow. No racing HUD or reference UI is added.
-            new GameObject("Pause Session").AddComponent<TrackPauseMenu>();
+            var pause = new GameObject("Pause Session").AddComponent<TrackPauseMenu>();
+            var pauseSettings = new SerializedObject(pause);
+            pauseSettings.FindProperty("labelFont").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/UI/MainMenu/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+            pauseSettings.FindProperty("loadingArtwork").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Images/Chasing Horizon Thumbnail.png");
+            pauseSettings.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.SaveScene(scene, ScenePath);
             var builds = EditorBuildSettings.scenes.ToList();
             if (!builds.Any(s => s.path == ScenePath)) builds.Add(new EditorBuildSettingsScene(ScenePath, true));
@@ -132,12 +140,24 @@ public static class AlpineEndlessBuilder
     private static void ConfigureCamera(Camera camera)
     {
         var framing = new SerializedObject(camera.GetComponent<RacingChaseCamera>());
-        framing.FindProperty("distance").floatValue = 4.6f;
-        framing.FindProperty("height").floatValue = 1.6f;
-        framing.FindProperty("lookHeight").floatValue = .48f;
-        framing.FindProperty("lookAhead").floatValue = 2.8f;
+        framing.FindProperty("distance").floatValue = 3.6f;
+        framing.FindProperty("height").floatValue = 1.1f;
+        framing.FindProperty("lookHeight").floatValue = .5f;
+        framing.FindProperty("lookAhead").floatValue = 1.8f;
+        framing.FindProperty("positionSmoothTime").floatValue = .14f;
+        framing.FindProperty("verticalSmoothTime").floatValue = .28f;
+        framing.FindProperty("yawSmoothTime").floatValue = .26f;
+        framing.FindProperty("lookSmoothTime").floatValue = .12f;
+        framing.FindProperty("velocityHeadingInfluence").floatValue = .5f;
+        framing.FindProperty("driftHeadingInfluence").floatValue = .88f;
+        framing.FindProperty("driftYawSmoothTime").floatValue = .2f;
+        framing.FindProperty("driftSmoothTime").floatValue = .24f;
+        framing.FindProperty("driftSideOffset").floatValue = .3f;
+        framing.FindProperty("driftExtraDistance").floatValue = .2f;
+        framing.FindProperty("velocityLookAhead").floatValue = .055f;
         framing.FindProperty("baseFieldOfView").floatValue = 60f;
-        framing.FindProperty("fastFieldOfView").floatValue = 66f;
+        framing.FindProperty("fastFieldOfView").floatValue = 68f;
+        framing.FindProperty("extraDistanceAtSpeed").floatValue = .35f;
         framing.FindProperty("motionStrength").floatValue = .45f;
         framing.ApplyModifiedPropertiesWithoutUndo();
     }

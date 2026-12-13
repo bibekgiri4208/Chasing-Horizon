@@ -8,6 +8,14 @@ Shader "Chasing Horizon/Matte Facets Ink"
         _Cull ("Cull", Float) = 2
         _OutlineColor ("Outline ink", Color) = (.105,.079,.106,1)
         _OutlineWidth ("Outline width (world metres)", Range(0,.02)) = .007
+        [Toggle] _CarToon ("Bright rally-car toon shading", Float) = 0
+        _OutlinePixels ("Car outline (display pixels)", Range(.5,3)) = 1.25
+        _PaintBrightness ("Car pigment brightness", Range(.5,1.5)) = 1.22
+        _PaintSaturation ("Car pigment saturation", Range(0,1.5)) = 1.12
+        [Toggle] _ToonGlass ("Flat painted toon glass", Float) = 0
+        _GlassAtlasRegion ("Embedded glass atlas region", Vector) = (0,0,0,0)
+        _GlassMinimumHeight ("Embedded glass minimum mesh-local height", Float) = -10000
+        _ToonGlassColor ("Embedded glass tint", Color) = (.32,.40,.47,1)
         [PerRendererData] _GaragePaintEnabled ("Solid paint enabled", Float) = 0
         [PerRendererData] _GaragePaintColor ("Solid body paint", Color) = (1,1,1,1)
         [PerRendererData] _GaragePaintRegion ("Paint atlas region", Vector) = (0,0,0,0)
@@ -23,6 +31,12 @@ Shader "Chasing Horizon/Matte Facets Ink"
             half4 _BaseColor, _OutlineColor;
             float _OutlineWidth;
             half _VertexTint, _Cull;
+            half _CarToon, _PaintBrightness, _PaintSaturation;
+            half _ToonGlass;
+            half4 _ToonGlassColor;
+            float4 _GlassAtlasRegion;
+            float _GlassMinimumHeight;
+            float _OutlinePixels;
             half _GaragePaintEnabled, _GaragePaintLowerPanels;
             half4 _GaragePaintColor;
             float4 _GaragePaintRegion;
@@ -41,12 +55,14 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
-            struct Attributes { float3 pos:POSITION; float2 uv:TEXCOORD0; half4 color:COLOR; };
-            struct Varyings { float4 pos:SV_POSITION; float3 ws:TEXCOORD0; float2 uv:TEXCOORD1; half3 color:COLOR; half fog:TEXCOORD2; float3 model:TEXCOORD3; };
+            struct Attributes { float3 pos:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; half4 color:COLOR; };
+            struct Varyings { float4 pos:SV_POSITION; float3 ws:TEXCOORD0; float2 uv:TEXCOORD1; half3 color:COLOR; half fog:TEXCOORD2; float3 model:TEXCOORD3; half3 normal:TEXCOORD4; float meshHeight:TEXCOORD5; };
             Varyings Vert(Attributes i)
             {
                 Varyings o;
@@ -54,12 +70,24 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 o.pos=TransformWorldToHClip(o.ws);
                 o.uv=TRANSFORM_TEX(i.uv,_BaseMap);
                 o.model=mul(_GaragePaintProjection,float4(i.pos,1)).xyz;
+                o.normal=TransformObjectToWorldNormal(i.normal);
+                o.meshHeight=i.pos.y;
                 o.color=lerp(half3(1,1,1),i.color.rgb,_VertexTint);
                 o.fog=ComputeFogFactor(o.pos.z);
                 return o;
             }
             half4 Frag(Varyings i):SV_Target
             {
+                bool embeddedGlass=_CarToon>.5h && _GlassAtlasRegion.z>_GlassAtlasRegion.x &&
+                    all(i.uv>=_GlassAtlasRegion.xy) && all(i.uv<=_GlassAtlasRegion.zw) &&
+                    i.meshHeight>=_GlassMinimumHeight;
+                if (_ToonGlass>.5h || embeddedGlass)
+                {
+                    // Painted glass is a single tint, not a collection of lit
+                    // triangles. Ignore baked reflection ramps and face normals.
+                    half3 tint=_ToonGlass>.5h ? _BaseColor.rgb : _ToonGlassColor.rgb;
+                    return half4(MixFog(tint,i.fog),1);
+                }
                 // Same palette and faceted lighting as the non-ink material.
                 float3 face = SafeNormalize(cross(ddy(i.ws),ddx(i.ws)));
                 if(dot(face,GetWorldSpaceViewDir(i.ws))<0) face=-face;
@@ -79,7 +107,39 @@ Shader "Chasing Horizon/Matte Facets Ink"
                      i.uv.y >= .35 && i.uv.y <= .55 && abs(i.model.x) > .46 && i.model.y < .18;
                  if (_GaragePaintEnabled > .5 && (paintSwatch || lowerTofu))
                      paint = _GaragePaintColor.rgb;
-                return half4(MixFog(paint*diffuse,i.fog),1);
+                half3 result=paint*diffuse;
+                // Opt-in only: the same shader also serves shrine timber, trees
+                // and track props, whose established matte treatment is retained.
+                if (_CarToon > .5h)
+                {
+                    half luminance=dot(paint,half3(.2126h,.7152h,.0722h));
+                    paint=max(lerp(luminance.xxx,paint,_PaintSaturation),0.0h);
+                    // Preserve the model's authored panel normals instead of
+                    // exposing its internal triangle tessellation as diamonds.
+                    // Diffuse only: no clearcoat, specular or rim highlights.
+                    half3 normal=SafeNormalize(i.normal);
+                    half ndl=saturate(dot(normal,sun.direction));
+                    half aa=max(fwidth(ndl),.012h);
+                    half mid=smoothstep(.08h-aa,.08h+aa,ndl);
+                    half lit=smoothstep(.58h-aa,.58h+aa,ndl);
+                    half shadow=lerp(.68h,1.0h,sun.shadowAttenuation);
+                    half3 fill=half3(.58h,.65h,.78h);
+                    half3 key=min(sun.color,half3(1.5h,1.5h,1.5h));
+                    half3 cel=fill+key*(.24h*mid+.31h*lit)*shadow;
+                    // Cast shadows stay coloured and readable, not muddy black.
+                    cel*=lerp(.8h,1.0h,sun.shadowAttenuation);
+                    result=paint*cel*_PaintBrightness;
+                    #if defined(_ADDITIONAL_LIGHTS)
+                        uint count=GetAdditionalLightsCount();
+                        for (uint index=0u;index<count;index++)
+                        {
+                            Light lamp=GetAdditionalLight(index,i.ws);
+                            result+=paint*lamp.color*lamp.distanceAttenuation*lamp.shadowAttenuation*
+                                saturate(dot(normal,lamp.direction))*.5h;
+                        }
+                    #endif
+                }
+                return half4(MixFog(result,i.fog),1);
             }
             ENDHLSL
         }
@@ -106,8 +166,20 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 // Depth bias toward the far side, as on the rider, keeps ink
                 // from bleeding through the paint at hard trim and UV seams.
                 float3 away = -GetWorldSpaceNormalizeViewDir(positionWS);
-                positionWS += (TransformObjectToWorldNormal(normalOS) + away * 1.25) * _OutlineWidth;
-                o.pos = TransformWorldToHClip(positionWS);
+                if (_CarToon > .5h)
+                {
+                    // Display-pixel thickness survives different FBX scales,
+                    // chase-camera distances and URP's internal render scale.
+                    float3 normalVS=TransformWorldToViewDir(TransformObjectToWorldNormal(normalOS));
+                    float2 outward=normalVS.xy/max(length(normalVS.xy),.001);
+                    o.pos=TransformWorldToHClip(positionWS+away*.0015);
+                    o.pos.xy+=outward*(_OutlinePixels*2)/_ScreenParams.xy*o.pos.w;
+                }
+                else
+                {
+                    positionWS += (TransformObjectToWorldNormal(normalOS) + away * 1.25) * _OutlineWidth;
+                    o.pos = TransformWorldToHClip(positionWS);
+                }
                 o.fog = ComputeFogFactor(o.pos.z);
                 return o;
             }

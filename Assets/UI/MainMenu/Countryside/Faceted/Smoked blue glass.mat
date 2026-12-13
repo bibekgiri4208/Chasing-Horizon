@@ -29,10 +29,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CarToon: 1
+    - _ToonGlass: 1
+    - _OutlinePixels: 1
+    - _PaintBrightness: 1.1
     - _Cull: 2
     - _OutlineWidth: 0.004
     - _VertexTint: 0
     m_Colors:
-    - _BaseColor: {r: 0.21960784, g: 0.28627452, b: 0.32156864, a: 1}
+    - _BaseColor: {r: 0.32, g: 0.4, b: 0.47, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

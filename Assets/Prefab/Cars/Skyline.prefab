@@ -921,8 +921,8 @@ MonoBehaviour:
   sourceGlows:
   - {fileID: 3775878804080519130}
   - {fileID: 1563635244219983565}
-  emissionColor: {r: 1, g: 0.008, b: 0.002, a: 1}
-  brakeEmission: 1.8
+  emissionColor: {r: 1, g: 0.18, b: 0.035, a: 1}
+  brakeEmission: 8
   fadeInDuration: 0.14
   fadeOutDuration: 0.28
 --- !u!114 &4780905259351837129

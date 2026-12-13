@@ -196,21 +196,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RacingChaseCamera
   target: {fileID: 134849797}
-  distance: 4.6
-  height: 1.6
-  lookHeight: 0.48
-  lookAhead: 2.8
-  positionSmoothTime: 0.18
-  verticalSmoothTime: 0.32
-  yawSmoothTime: 0.32
-  lookSmoothTime: 0.16
-  velocityHeadingInfluence: 0.45
-  driftHeadingInfluence: 0.8
-  driftYawSmoothTime: 0.24
-  driftSmoothTime: 0.28
-  driftSideOffset: 0.4
-  driftExtraDistance: 0.45
-  velocityLookAhead: 0.09
+  distance: 3.6
+  height: 1.1
+  lookHeight: 0.5
+  lookAhead: 1.8
+  positionSmoothTime: 0.14
+  verticalSmoothTime: 0.28
+  yawSmoothTime: 0.26
+  lookSmoothTime: 0.12
+  velocityHeadingInfluence: 0.5
+  driftHeadingInfluence: 0.88
+  driftYawSmoothTime: 0.2
+  driftSmoothTime: 0.24
+  driftSideOffset: 0.3
+  driftExtraDistance: 0.2
+  velocityLookAhead: 0.055
   motionStrength: 0.45
   cornerBank: 2.4
   driftBank: 3.6
@@ -219,9 +219,9 @@ MonoBehaviour:
   accelerationPitch: 1.6
   accelerationMovement: 0.45
   baseFieldOfView: 60
-  fastFieldOfView: 66
+  fastFieldOfView: 68
   fullEffectSpeed: 90
-  extraDistanceAtSpeed: 1
+  extraDistanceAtSpeed: 0.35
   obstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -933,8 +933,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
-  labelFont: {fileID: 0}
-  loadingArtwork: {fileID: 0}
+  labelFont: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
 --- !u!4 &1747856287
 Transform:
   m_ObjectHideFlags: 0

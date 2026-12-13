@@ -10,23 +10,23 @@ public sealed class RacingChaseCamera : MonoBehaviour
     [SerializeField] private ArcadeCarController target;
     [Header("Chase framing")]
     [SerializeField, Min(0.5f)] private float distance = 3.6f;
-    [SerializeField, Min(0f)] private float height = 1.15f;
-    [SerializeField, Min(0f)] private float lookHeight = 0.45f;
-    [SerializeField, Min(0f)] private float lookAhead = 2f;
-    [SerializeField, Min(0.01f)] private float positionSmoothTime = 0.18f;
-    [SerializeField, Min(0.01f)] private float verticalSmoothTime = 0.32f;
-    [SerializeField, Min(0.01f)] private float yawSmoothTime = 0.32f;
-    [SerializeField, Min(0.01f)] private float lookSmoothTime = 0.16f;
+    [SerializeField, Min(0f)] private float height = 1.1f;
+    [SerializeField, Min(0f)] private float lookHeight = 0.5f;
+    [SerializeField, Min(0f)] private float lookAhead = 1.8f;
+    [SerializeField, Min(0.01f)] private float positionSmoothTime = 0.14f;
+    [SerializeField, Min(0.01f)] private float verticalSmoothTime = 0.28f;
+    [SerializeField, Min(0.01f)] private float yawSmoothTime = 0.26f;
+    [SerializeField, Min(0.01f)] private float lookSmoothTime = 0.12f;
     [Header("Inertia and drift")]
     [Tooltip("Blend between the car's nose and its actual direction of travel during a slide.")]
-    [SerializeField, Range(0f, 1f)] private float velocityHeadingInfluence = 0.45f;
+    [SerializeField, Range(0f, 1f)] private float velocityHeadingInfluence = 0.5f;
     [Tooltip("Follow the slide's travel direction more than the nose, so the car rotates visibly inside the frame.")]
-    [SerializeField, Range(0f, 1f)] private float driftHeadingInfluence = 0.8f;
-    [SerializeField, Min(0.01f)] private float driftYawSmoothTime = 0.24f;
-    [SerializeField, Min(0.01f)] private float driftSmoothTime = 0.28f;
-    [SerializeField, Range(0f, 1f)] private float driftSideOffset = 0.4f;
-    [SerializeField, Min(0f)] private float driftExtraDistance = 0.45f;
-    [SerializeField, Min(0f)] private float velocityLookAhead = 0.09f;
+    [SerializeField, Range(0f, 1f)] private float driftHeadingInfluence = 0.88f;
+    [SerializeField, Min(0.01f)] private float driftYawSmoothTime = 0.2f;
+    [SerializeField, Min(0.01f)] private float driftSmoothTime = 0.24f;
+    [SerializeField, Range(0f, 1f)] private float driftSideOffset = 0.3f;
+    [SerializeField, Min(0f)] private float driftExtraDistance = 0.2f;
+    [SerializeField, Min(0f)] private float velocityLookAhead = 0.055f;
     [Tooltip("Overall strength of roll, pitch and sideways sway. Zero keeps a level horizon.")]
     [SerializeField, Range(0f, 1f)] private float motionStrength = 1f;
     [SerializeField, Range(0f, 6f)] private float cornerBank = 2.4f;
@@ -37,9 +37,9 @@ public sealed class RacingChaseCamera : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float accelerationMovement = 0.45f;
     [Header("Sense of speed")]
     [SerializeField, Range(30f, 100f)] private float baseFieldOfView = 60f;
-    [SerializeField, Range(30f, 110f)] private float fastFieldOfView = 75f;
+    [SerializeField, Range(30f, 110f)] private float fastFieldOfView = 68f;
     [SerializeField, Min(1f)] private float fullEffectSpeed = 90f;
-    [SerializeField, Min(0f)] private float extraDistanceAtSpeed = 1f;
+    [SerializeField, Min(0f)] private float extraDistanceAtSpeed = 0.35f;
     [Header("Obstacles")]
     [SerializeField] private LayerMask obstacleLayers = ~0;
     [SerializeField, Min(0.05f)] private float collisionRadius = 0.25f;
@@ -278,7 +278,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
             : Vector3.ProjectOnPlane(target.Body.linearVelocity, Vector3.up);
         // Compensate steady travel so damping doesn't leave the camera tens of
         // metres behind at race speed. Changes in velocity still have inertia.
-        carPosition += planarVelocity * (positionSmoothTime * 0.85f);
+        carPosition += planarVelocity * positionSmoothTime;
         float yVelocity = followVelocity.y;
         float y = Mathf.SmoothDamp(followPosition.y, carPosition.y, ref yVelocity, verticalSmoothTime, Mathf.Infinity, dt);
         followPosition = Vector3.SmoothDamp(followPosition, carPosition, ref followVelocity,
@@ -384,7 +384,9 @@ public sealed class RacingChaseCamera : MonoBehaviour
         lookPoint = target.transform.position + Vector3.up * lookHeight + forward * (lookAhead * Mathf.Lerp(1f, 0.65f, driftBlend));
         if (target.Body != null)
             lookPoint += Vector3.ClampMagnitude(Vector3.ProjectOnPlane(target.Body.linearVelocity, Vector3.up) * velocityLookAhead, 3f);
-        lookPoint += heading * Vector3.right * (target.CameraSteeringInput * speedEffect * 0.4f);
+        // Countersteering catches the slide; it should not jerk the camera's aim
+        // away from the travel direction when the steering changes sign.
+        lookPoint += heading * Vector3.right * (target.CameraSteeringInput * speedEffect * 0.4f * (1f - driftBlend));
     }
 
     private Vector3 CollisionOrigin()

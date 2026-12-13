@@ -12,8 +12,8 @@ public sealed class CarBrakeLights : MonoBehaviour
     [SerializeField] private LensFlareComponentSRP[] sourceGlows;
 
     [Header("Lens surface (nearby illumination comes from the Unity Lights)")]
-    [SerializeField, ColorUsage(false, true)] private Color emissionColor = new Color(1f, 0.008f, 0.002f);
-    [SerializeField, Min(0f)] private float brakeEmission = 1.8f;
+    [SerializeField, ColorUsage(false, true)] private Color emissionColor = new Color(1f, 0.18f, 0.035f);
+    [SerializeField, Min(0f)] private float brakeEmission = 8f;
 
     [Header("Lamp fade, in seconds")]
     [SerializeField, Min(0.01f)] private float fadeInDuration = 0.14f;

@@ -13,6 +13,16 @@ public static class BrakeLightPrefabBuilder
     [MenuItem("Tools/Chasing Horizon/Rebuild Unity Brake Light Fixtures")]
     public static void Rebuild()
     {
+        RefreshSourceGlow();
+        var flareData = AssetDatabase.LoadAssetAtPath<LensFlareDataSRP>(Folder + "/Brake Lamp Source Glow.asset");
+        foreach (string name in new[] { "Tofu86", "Red Coupe" })
+            Build("Assets/Prefab/Cars/" + name + ".prefab", flareData);
+        AssetDatabase.SaveAssets();
+    }
+
+    [MenuItem("Tools/Chasing Horizon/Refresh Rally Brake Source Glow")]
+    public static void RefreshSourceGlow()
+    {
         LensFlareDataSRP flareData = AssetDatabase.LoadAssetAtPath<LensFlareDataSRP>(Folder + "/Brake Lamp Source Glow.asset");
         if (flareData == null)
         {
@@ -24,16 +34,23 @@ public static class BrakeLightPrefabBuilder
             new LensFlareDataElementSRP
             {
                 visible = true, flareType = SRPLensFlareType.Circle,
-                position = 0f, localIntensity = 0.75f,
-                sizeXY = new Vector2(0.55f, 0.24f), uniformScale = 1f,
+                position = 0f, localIntensity = 1.1f,
+                sizeXY = new Vector2(0.9f, 0.55f), uniformScale = 1f,
                 tint = Color.white, modulateByLightColor = true,
                 blendMode = SRPLensFlareBlendMode.Additive,
-                allowMultipleElement = false, fallOff = 3f, edgeOffset = 0.5f
+                allowMultipleElement = false, fallOff = 1f, edgeOffset = 0.7f
+            },
+            new LensFlareDataElementSRP
+            {
+                visible = true, flareType = SRPLensFlareType.Circle,
+                position = 0f, localIntensity = 1.5f,
+                sizeXY = new Vector2(0.3f, 0.15f), uniformScale = 1f,
+                tint = new Color(1f, .32f, .08f), modulateByLightColor = false,
+                blendMode = SRPLensFlareBlendMode.Additive,
+                allowMultipleElement = false, fallOff = 1f, edgeOffset = 0.65f
             }
         };
         EditorUtility.SetDirty(flareData);
-        foreach (string name in new[] { "Tofu86", "Red Coupe" })
-            Build("Assets/Prefab/Cars/" + name + ".prefab", flareData);
         AssetDatabase.SaveAssets();
     }
 
@@ -51,7 +68,8 @@ public static class BrakeLightPrefabBuilder
             GameObject fixture = previous != null ? previous.gameObject : Child(body, "Brake Lights");
             if (PrefabUtility.IsAnyPrefabInstanceRoot(fixture))
                 PrefabUtility.UnpackPrefabInstance(fixture, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-            GetOrAdd<MeshFilter>(fixture).sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/" + car.name + " Brake Lenses.asset");
+            string lensName = car.name == "Red Coupe" ? "Drift car red" : car.name;
+            GetOrAdd<MeshFilter>(fixture).sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/" + lensName + " Brake Lenses.asset");
             MeshRenderer lenses = GetOrAdd<MeshRenderer>(fixture);
             lenses.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Brake Lens.mat");
             lenses.shadowCastingMode = ShadowCastingMode.Off;
@@ -106,7 +124,7 @@ public static class BrakeLightPrefabBuilder
             }
             // Keep the fixtures as ordinary nested prefabs: their actual Unity
             // Light inspectors are available without running the game.
-            string fixturePath = Folder + "/" + car.name + " Brake Lights.prefab";
+            string fixturePath = Folder + "/" + lensName + " Brake Lights.prefab";
             GameObject fixtureAsset = PrefabUtility.SaveAsPrefabAsset(fixture, fixturePath);
             UnityEngine.Object.DestroyImmediate(fixture);
             fixture = (GameObject)PrefabUtility.InstantiatePrefab(fixtureAsset, body);
@@ -123,7 +141,8 @@ public static class BrakeLightPrefabBuilder
             serialized.FindProperty("lenses").objectReferenceValue = lenses;
             Assign(serialized.FindProperty("brakeLights"), lights);
             Assign(serialized.FindProperty("sourceGlows"), glows);
-            serialized.FindProperty("brakeEmission").floatValue = 1.8f;
+            serialized.FindProperty("emissionColor").colorValue = new Color(1f, .18f, .035f);
+            serialized.FindProperty("brakeEmission").floatValue = 8f;
             serialized.FindProperty("fadeInDuration").floatValue = 0.14f;
             serialized.FindProperty("fadeOutDuration").floatValue = 0.28f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
