@@ -6,7 +6,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Brake Lights - panel seams and creases
+  m_Name: Roadster Lines 1
   serializedVersion: 12
   m_SubMeshes:
   - serializedVersion: 2
@@ -152,7 +152,7 @@ Mesh:
     m_UVInfo: 0
   m_LocalAABB:
     m_Center: {x: 0, y: 0.4382501, z: -1.2072378}
-    m_Extent: {x: 0.50710726, y: 0.025, z: 0.025}
+    m_Extent: {x: 0.49460724, y: 0.0125, z: 0.0125}
   m_CookingOptions: 30
   m_PreBakeConvexCollisionMesh: 0
   m_PreBakeTriangleCollisionMesh: 0

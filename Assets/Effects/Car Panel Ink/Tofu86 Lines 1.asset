@@ -6,7 +6,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Brake Lights - panel seams and creases
+  m_Name: Tofu86 Lines 1
   serializedVersion: 12
   m_SubMeshes:
   - serializedVersion: 2
@@ -152,7 +152,7 @@ Mesh:
     m_UVInfo: 0
   m_LocalAABB:
     m_Center: {x: 0, y: 0.2188558, z: -1.1860547}
-    m_Extent: {x: 0.419306, y: 0.07187201, z: 0.04078301}
+    m_Extent: {x: 0.406806, y: 0.05937201, z: 0.028283011}
   m_CookingOptions: 30
   m_PreBakeConvexCollisionMesh: 0
   m_PreBakeTriangleCollisionMesh: 0

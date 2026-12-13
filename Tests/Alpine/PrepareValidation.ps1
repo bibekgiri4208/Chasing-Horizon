@@ -1,4 +1,7 @@
-param([string]$Destination = "$env:LOCALAPPDATA/Temp/opencode/chasing-horizon-alpine-validation")
+param(
+    [string]$Destination = "$env:LOCALAPPDATA/Temp/opencode/chasing-horizon-alpine-validation",
+    [switch]$IncludeMainMenu
+)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 if (Test-Path "$Destination/Assets/Scenes/Alpine Endless.unity") {
@@ -10,7 +13,7 @@ New-Item -ItemType Directory -Path "$Destination/Packages" -Force | Out-Null
 Copy-Item "$root/Packages/manifest.json" "$Destination/Packages/"
 Copy-Item "$root/Packages/packages-lock.json" "$Destination/Packages/"
 Copy-Item "$root/ProjectSettings/*" "$Destination/ProjectSettings/"
-# No original scenes are copied or opened by the isolated editor.
+# Original scenes are excluded unless explicitly requested for menu regression.
 Copy-Item "$root/Assets/Scripts" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/Scripts.meta" "$Destination/Assets/" -ErrorAction SilentlyContinue
 Copy-Item "$root/Assets/Editor/AlpineEndlessBuilder.cs*" "$Destination/Assets/Editor/"
@@ -27,6 +30,7 @@ foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
     if ($text -match '(?m)^guid: ([0-9a-f]{32})') { $index[$Matches[1]] = $meta.FullName.Substring(0, $meta.FullName.Length - 5) }
 }
 $queue = [Collections.Generic.Queue[string]]::new()
+if ($IncludeMainMenu) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Main menu.unity')) }
 foreach ($file in Get-ChildItem "$root/Assets/Prefab/Cars" -Filter *.prefab) { $queue.Enqueue($file.FullName) }
 foreach ($file in Get-ChildItem "$root/Assets/Shaders" -Filter *.shader) { $queue.Enqueue($file.FullName) }
 foreach ($file in Get-ChildItem "$root/Assets/Settings" -File | Where-Object { $_.Extension -ne '.meta' }) { $queue.Enqueue($file.FullName) }
@@ -40,7 +44,7 @@ while ($queue.Count -gt 0) {
     Copy-Item $file $target -Force
     if (Test-Path "$file.meta") { Copy-Item "$file.meta" "$target.meta" -Force }
     $text = ''
-    if ([IO.Path]::GetExtension($file) -in @('.prefab','.mat','.asset','.shader','.cs')) {
+    if ([IO.Path]::GetExtension($file) -in @('.prefab','.mat','.asset','.shader','.cs','.unity')) {
         $text = [IO.File]::ReadAllText($file)
     }
     if (Test-Path "$file.meta") { $text += [IO.File]::ReadAllText("$file.meta") }

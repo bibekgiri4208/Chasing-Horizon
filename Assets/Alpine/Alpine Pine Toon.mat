@@ -29,8 +29,13 @@ Material:
     - _SurfaceType: 3
     - _DetailStrength: 0.8
     - _ToonStrength: 0.92
+    - _OutlinePixels: 1.4
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _ShadowTint: {r: 0.78, g: 0.86, b: 0.86, a: 1}
+    - _FoliageShadow: {r: 0.23, g: 0.34, b: 0.25, a: 1}
+    - _FoliageMid: {r: 0.43, g: 0.52, b: 0.29, a: 1}
+    - _FoliageLight: {r: 0.68, g: 0.68, b: 0.33, a: 1}
+    - _OutlineColor: {r: 0.045, g: 0.065, b: 0.045, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

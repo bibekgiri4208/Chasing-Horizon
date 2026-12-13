@@ -8,6 +8,11 @@ Shader "Chasing Horizon/Alpine Surface"
         _DetailStrength ("Painted texture detail", Range(0,2)) = 1
         _ToonStrength ("Stepped sunlight", Range(0,1)) = 0
         _ShadowTint ("Cool shadow pigment", Color) = (.68,.78,.87,1)
+        _FoliageShadow ("Pine forest shadow", Color) = (.23,.34,.25,1)
+        _FoliageMid ("Pine olive midtone", Color) = (.43,.52,.29,1)
+        _FoliageLight ("Pine golden sunlight", Color) = (.68,.68,.33,1)
+        _OutlineColor ("Pine silhouette ink", Color) = (.045,.065,.045,1)
+        _OutlinePixels ("Pine outline (display pixels)", Range(0,3)) = 1.4
     }
     SubShader
     {
@@ -29,6 +34,8 @@ Shader "Chasing Horizon/Alpine Surface"
                 half _Asphalt;
                 half _SurfaceType, _DetailStrength, _ToonStrength;
                 half4 _ShadowTint;
+                half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
+                float _OutlinePixels;
             CBUFFER_END
             struct A { float3 p:POSITION; float3 n:NORMAL; half4 color:COLOR; float2 uv:TEXCOORD0; };
             struct V { float4 p:SV_POSITION; float3 ws:TEXCOORD0; half3 n:TEXCOORD1; half4 color:COLOR; half fog:TEXCOORD2; float2 uv:TEXCOORD3; float height:TEXCOORD4; };
@@ -56,6 +63,19 @@ Shader "Chasing Horizon/Alpine Surface"
                 half3 w=pow(abs(n),4); w/=max(dot(w,half3(1,1,1)),.001);
                 return filteredNoise(p.yz)*w.x+filteredNoise(p.xz)*w.y+filteredNoise(p.xy)*w.z;
             }
+            float crackDistance(float2 q)
+            {
+                float2 cell=floor(q);
+                float nearest=10, next=10;
+                for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++)
+                {
+                    float2 k=cell+float2(x,y);
+                    float2 p=k+float2(hash(k),hash(k+19.7));
+                    float d=length(p-q);
+                    if(d<nearest) { next=nearest; nearest=d; } else next=min(next,d);
+                }
+                return next-nearest;
+            }
             half4 Frag(V i):SV_Target
             {
                 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
@@ -80,19 +100,22 @@ Shader "Chasing Horizon/Alpine Surface"
                 // Filtered aggregate and sparse, fine weathering, not a shiny road.
                 if (_Asphalt > .5)
                 {
-                    float2 q=i.uv*1.65, cell=floor(q);
-                    float nearest=10, next=10;
-                    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++)
-                    {
-                        float2 k=cell+float2(x,y);
-                        float2 p=k+float2(hash(k),hash(k+19.7));
-                        float d=length(p-q);
-                        if(d<nearest) { next=nearest; nearest=d; } else next=min(next,d);
-                    }
-                    float crack=1-smoothstep(.012,.012+max(length(fwidth(q))*.6,.015),next-nearest);
-                    float grain=(hash(floor(i.uv*95))-.5)*.09/(1+length(fwidth(i.uv*95)));
-                    float weather=(noise(i.uv*.55)-.5)*.16+(noise(i.uv*5)-.5)*.045;
-                    pigment*=1+weather+grain-crack*.16;
+                    // Warped, unequal patches of weathered asphalt, not paving
+                    // tiles. The pale worn lips frame a fine darker fissure.
+                    float2 warp=float2(noise(i.uv*1.6),noise(i.uv*1.6+37.2));
+                    float2 q=i.uv*2.45+(warp-.5)*.74;
+                    float edge=crackDistance(q);
+                    float aa=max(length(fwidth(q))*.55,.002);
+                    float fissure=1-smoothstep(.002,.010+aa,edge);
+                    float wornLip=1-smoothstep(.014,.063+aa,edge);
+                    // Sparse secondary fractures break up otherwise closed
+                    // cellular patches, instead of looking like stone paving.
+                    float split=crackDistance(i.uv*5.8+warp*.55);
+                    float splitMask=smoothstep(.48,.66,filteredNoise(i.uv*.61+13));
+                    float hairline=(1-smoothstep(.005,.025+aa*1.8,split))*splitMask;
+                    float grain=(filteredNoise(i.uv*87)-.5)*.13;
+                    float weather=(filteredNoise(i.uv*.43)-.5)*.20+(filteredNoise(i.uv*4.7)-.5)*.075;
+                    pigment*=1+weather+grain+wornLip*.23-fissure*.27+hairline*.075;
                 }
                 else if (_SurfaceType > .5 && _SurfaceType < 2.5)
                 {
@@ -146,16 +169,81 @@ Shader "Chasing Horizon/Alpine Surface"
                 }
                 else if (_SurfaceType > 2.5 && _SurfaceType < 3.5)
                 {
-                    float brush=filteredNoise(i.uv*3.5+float2(i.height*.8,i.height*1.7));
-                    pigment*=1+(brush-.5)*.16*_DetailStrength;
-                    // Open, sage-green shadow planes and a restrained sunlit rim.
-                    light=lerp(light,max(light,half3(.56,.64,.60)),.55);
-                    half rim=pow(1-saturate(dot(normal,GetWorldSpaceNormalizeViewDir(i.ws))),3);
-                    light+=half3(.15,.13,.065)*rim*ndl*shadow;
+                    float brush=filteredNoise(i.uv*2.2+float2(i.height*.6,i.height*1.1));
+                    bool needles=i.color.g>i.color.r*.96 && i.color.g>i.color.b*1.16;
+                    if (needles)
+                    {
+                        half key=dot(normal,sun.direction);
+                        half mid=smoothstep(-.08,.02,key);
+                        half lit=smoothstep(.42,.50,key)*shadow;
+                        half3 palette=lerp(_FoliageShadow.rgb,_FoliageMid.rgb,mid);
+                        pigment=lerp(palette,_FoliageLight.rgb,lit)*_BaseColor.rgb;
+                        pigment*=.89+brush*.23*_DetailStrength;
+                        light=half3(1,1,1);
+                    }
+                    else
+                    {
+                        // Warm brown trunks retain dark side planes.
+                        pigment*=.94+brush*.12;
+                        light=lerp(half3(.46,.52,.49),half3(1.04,1,.87),ndl*shadow);
+                    }
                 }
                 else if (_SurfaceType > 3.5) light=half3(.78,.84,.82);
                 else pigment*=.98+filteredNoise(i.uv*2.4)*.04;
                 return half4(MixFog(pigment*light,i.fog),1);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Jagged pine silhouette"
+            Tags { "LightMode"="SRPDefaultUnlit" }
+            Cull Front ZWrite On ZTest LEqual
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex PineOutlineVert
+            #pragma fragment PineOutlineFrag
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+                half _Asphalt;
+                half _SurfaceType, _DetailStrength, _ToonStrength;
+                half4 _ShadowTint;
+                half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
+                float _OutlinePixels;
+            CBUFFER_END
+            struct OutlineV { float4 p:SV_POSITION; half fog:TEXCOORD0; };
+            OutlineV PineOutlineVert(float3 p:POSITION, float3 n:NORMAL, float3 shell:TEXCOORD1)
+            {
+                OutlineV o;
+                if (abs(_SurfaceType-3)>.49 || _OutlinePixels<.001)
+                {
+                    // Other Alpine surfaces share the shader, but should not
+                    // rasterize or pay for a silhouette shell.
+                    o.p=float4(0,0,2,1); o.fog=0; return o;
+                }
+                float3 ws=TransformObjectToWorld(p);
+                // Lighting keeps the actual face normals; the independent UV1
+                // normals only weld the expanded silhouette across hard splits.
+                float3 normal=TransformObjectToWorldNormal(dot(shell,shell)>.001 ? shell : n);
+                float4 clipPos=TransformWorldToHClip(ws);
+                float4 expanded=TransformWorldToHClip(ws+normal*.05);
+                float2 dir=(expanded.xy/expanded.w-clipPos.xy/clipPos.w)*_ScreenParams.xy;
+                dir=normalize(dir+float2(.00001,0));
+                float fade=lerp(1,.35,smoothstep(45,220,distance(ws,_WorldSpaceCameraPos)));
+                // Keep the back-face shell behind paint; do not trace every
+                // triangle within the canopy.
+                o.p=TransformWorldToHClip(ws-GetWorldSpaceNormalizeViewDir(ws)*.004);
+                o.p.xy+=dir*_OutlinePixels*2*fade/_ScreenParams.xy*o.p.w;
+                o.fog=ComputeFogFactor(o.p.z);
+                return o;
+            }
+            half4 PineOutlineFrag(OutlineV i):SV_Target
+            {
+                clip(.49-abs(_SurfaceType-3));
+                clip(_OutlinePixels-.001);
+                return half4(MixFog(_OutlineColor.rgb,i.fog),1);
             }
             ENDHLSL
         }

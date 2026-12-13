@@ -230,13 +230,22 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
 
     private void OnDisable()
     {
-        if (leafRenderer) leafRenderer.enabled = false;
+        ReleaseBatch();
     }
 
-    private void OnDestroy()
+    private void OnDestroy() => ReleaseBatch();
+
+    private void ReleaseBatch()
     {
         contacts?.Dispose();
-        if (leafRenderer) Destroy(leafRenderer.gameObject);
+        contacts = null;
+        if (leafRenderer)
+        {
+            leafRenderer.enabled = false;
+            Destroy(leafRenderer.gameObject);
+        }
+        leafRenderer = null;
         if (mesh) Destroy(mesh);
+        mesh = null;
     }
 }

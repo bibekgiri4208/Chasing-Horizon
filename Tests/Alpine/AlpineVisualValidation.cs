@@ -16,6 +16,7 @@ public static class AlpineVisualValidation
             var startup = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             if (string.IsNullOrEmpty(startup.path)) EditorSceneManager.SaveScene(startup, "Assets/Validation Startup.unity");
             CheckEdgeSelection();
+            CheckPinePolygons();
             CarPanelInkBuilder.Bake();
             if (!File.Exists(AlpineEndlessBuilder.ScenePath)) AlpineEndlessBuilder.Build();
             AlpineEndlessBuilder.Validate();
@@ -25,6 +26,9 @@ public static class AlpineVisualValidation
             var course = UnityEngine.Object.FindAnyObjectByType<AlpineEndlessRoad>();
             if (!course.meadowMaterial || !course.mountainMaterial || !course.foliageMaterial || !course.inkMaterial)
                 throw new Exception("Missing scene-local surface treatments.");
+            if (course.foliageMaterial.FindPass("Jagged pine silhouette") < 0 ||
+                course.foliageMaterial.GetFloat("_OutlinePixels") <= 0)
+                throw new Exception("Missing outlined pine treatment.");
             var filters = course.GetComponentsInChildren<MeshFilter>();
             foreach (string name in new[] { "Faceted Meadow", "Graded Grass Verge", "Pale Mountain Faces",
                 "Angular Alpine Pines", "Roadside Pine Silhouettes", "Drawn Branch Edges" })
@@ -53,6 +57,27 @@ public static class AlpineVisualValidation
             var cars = camera.gameObject.scene.GetRootGameObjects()
                 .SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)).ToArray();
             foreach (var candidate in cars) candidate.gameObject.SetActive(false);
+            var pine = filters.First(f => f.name == "Roadside Pine Silhouettes");
+            var pineVertices = pine.sharedMesh.vertices;
+            var shellNormals = new System.Collections.Generic.List<Vector3>();
+            pine.sharedMesh.GetUVs(1, shellNormals);
+            if (shellNormals.Count != pineVertices.Length)
+                throw new Exception("Pine silhouette normals are missing from the independent UV1 channel.");
+            var trunk = new Bounds(pineVertices[0], Vector3.zero);
+            for (int i = 1; i < 36; i++) trunk.Encapsulate(pineVertices[i]);
+            Vector3 foot = pine.transform.TransformPoint(new Vector3(trunk.center.x, trunk.min.y, trunk.center.z));
+            float treeHeight = trunk.size.y / .54f;
+            Vector3 treeTarget = foot + Vector3.up * treeHeight * .52f;
+            Vector3 treeView = foot + new Vector3(6.6f, treeHeight * .5f, 4.5f);
+            camera.transform.SetPositionAndRotation(treeView, Quaternion.LookRotation(treeTarget - treeView));
+            Frame(camera, "VisualCaptures/TreeClose.png");
+            var pathPreview = new AlpineRoadPath(course.seed);
+            pathPreview.EnsureAhead(100);
+            var roadSample = pathPreview.Samples.First(s => s.distance >= 39);
+            Vector3 roadView = roadSample.position - roadSample.forward * 2 + Vector3.up * 1.8f;
+            camera.transform.SetPositionAndRotation(roadView,
+                Quaternion.LookRotation(roadSample.position + roadSample.forward * 3 - roadView));
+            Frame(camera, "VisualCaptures/AsphaltClose.png");
             foreach (var car in cars)
             {
                 car.gameObject.SetActive(true);
@@ -99,6 +124,19 @@ public static class AlpineVisualValidation
         }
     }
 
+    private static void CheckPinePolygons()
+    {
+        var mesh = new AlpineMesh();
+        for (int i = 0; i < 24; i++)
+        {
+            mesh.Reuse(Vector2.zero);
+            float height = 2.8f + i * .21f;
+            mesh.Pine(Vector3.zero, height, height * .225f, i * .317f, new Color(.45f,.55f,.3f));
+            if (mesh.VertexCount != 756)
+                throw new Exception("A concave pine branch failed to triangulate at rotation " + i);
+        }
+    }
+
     private static void CheckEdgeSelection()
     {
         var go = new GameObject("Synthetic panel");
@@ -116,7 +154,11 @@ public static class AlpineVisualValidation
             var ink = CarPanelInkBuilder.BuildEdges(filter, go.transform, Array.Empty<Material>(), palettes, out int edges);
             if (ink) UnityEngine.Object.DestroyImmediate(ink);
             if (edges != 4) throw new Exception("Coplanar triangulation/UV splits were incorrectly inked: " + edges);
-            var points = mesh.vertices; points[5].y = 1; mesh.vertices = points;
+            var points = mesh.vertices; points[5].y = .35f; mesh.vertices = points;
+            ink = CarPanelInkBuilder.BuildEdges(filter, go.transform, Array.Empty<Material>(), palettes, out edges);
+            if (ink) UnityEngine.Object.DestroyImmediate(ink);
+            if (edges != 4) throw new Exception("A shallow incidental body facet was traced: " + edges);
+            points[5].y = 1; mesh.vertices = points;
             ink = CarPanelInkBuilder.BuildEdges(filter, go.transform, Array.Empty<Material>(), palettes, out edges);
             if (ink) UnityEngine.Object.DestroyImmediate(ink);
             if (edges != 5) throw new Exception("A sharp internal crease was not inked: " + edges);

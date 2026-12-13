@@ -25,8 +25,8 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _LineWidth: 1.15
+    - _LineWidth: 1.4
     m_Colors:
-    - _BaseColor: {r: 0.025, g: 0.03, b: 0.035, a: 1}
+    - _BaseColor: {r: 0.008, g: 0.012, b: 0.010, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

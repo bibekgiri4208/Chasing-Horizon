@@ -2,8 +2,8 @@ Shader "Chasing Horizon/Car Panel Ink"
 {
     Properties
     {
-        _BaseColor ("Panel ink", Color) = (.025,.03,.035,1)
-        _LineWidth ("Line width (screen pixels)", Range(.5,3)) = 1.15
+        _BaseColor ("Panel ink", Color) = (.008,.012,.010,1)
+        _LineWidth ("Line width (display pixels)", Range(.5,3)) = 1.4
     }
     SubShader
     {
@@ -43,15 +43,17 @@ Shader "Chasing Horizon/Car Panel Ink"
                 float3 view=GetWorldSpaceNormalizeViewDir(ws);
                 // Back-facing creases must not show through the body or glass.
                 o.visible=max(dot(nA,view),dot(nB,view));
-                float4 p=TransformWorldToHClip(ws);
-                float4 q=TransformWorldToHClip(other);
+                // A sub-millimetre lift avoids z-fighting on flat panel paint.
+                // Hidden panels remain occluded by the car's real depth.
+                float4 p=TransformWorldToHClip(ws+view*.0007);
+                float4 q=TransformWorldToHClip(other+GetWorldSpaceNormalizeViewDir(other)*.0007);
                 float2 direction=(q.xy/max(q.w,.001)-p.xy/max(p.w,.001))*_ScaledScreenParams.xy;
                 direction=normalize(direction+float2(.00001,0))*i.edge.x;
                 float2 across=float2(-direction.y,direction.x);
                 // Screen-space width, independent of FBX scale and camera distance.
                 // Fade very distant cars instead of leaving floating black pixels.
                 float fade=1-smoothstep(35,85,distance(ws,_WorldSpaceCameraPos));
-                p.xy+=across*i.edge.y*(_LineWidth+1)*fade/_ScaledScreenParams.xy*p.w;
+                p.xy+=across*i.edge.y*(_LineWidth+1)*fade/_ScreenParams.xy*p.w;
                 o.p=p; o.edge=float2(i.edge.y,fade); o.fog=ComputeFogFactor(p.z);
                 return o;
             }

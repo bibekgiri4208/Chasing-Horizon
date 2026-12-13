@@ -1,1 +1,1 @@
-PASS: six cars; 12 renamed ink overlays excluded; real-body spherecasts; cached collider reactivation; no PhysX errors.
+PASS: prefabs plus legacy untagged ribbons; six cars; 12 renamed ink overlays excluded; real-body spherecasts; cached collider reactivation; asset names match filenames; no PhysX errors.

@@ -17,23 +17,31 @@ no racing HUD copied from the reference.
 - Mountains have denser, irregular spurs/gullies, asymmetric peaks, matching
   analytical normals at band joins and altitude/slope-based meadow-to-scree
   transitions. They remain bounded, streamed, non-collidable background geometry.
-- Brighter sage/olive pines use three daylight bands, cool open shadow planes,
-  subtle painted mottling, warm edge light and fine branch ink. Serrated tier
-  geometry replaces the plain straight-edged cones.
+- Five-tier, jagged pines use a forest-green/olive/golden-yellow palette,
+  broad cel-shaded planes, dark eaves and a true back-face silhouette outline.
+  Shared radial extrusion normals avoid cracks at hard lighting faces.
+- Asphalt uses warped alligator cracking with pale worn lips, narrow dark
+  fissures, aggregate and broad weathering, rather than uniform dark paving cells.
 - Clearer valley air, warm daylight and a slightly stronger color grade preserve
   foreground texture while retaining distant blue aerial perspective.
 - All six playable car prefabs include **Toon Panel Lines** children. Their baked
-  meshes mark real sharp creases, open borders and palette/material transitions
-  (windows, lights, trim); coplanar same-color triangulation is excluded.
+  meshes mark strong structural folds and glass/lamp/trim boundaries, plus
+  continuous authored door and bonnet gaps projected onto each actual body mesh.
+  Rear hatch/plate/lamp contours follow the real model, rather than generic rear
+  rectangles that could land on a bumper. Shallow facets and paint variations are
+  excluded instead of tracing every small mesh crease.
   Lines are near-black, antialiased, depth-tested and screen-width controlled,
   fading beyond 35–85 m. Wheels are excluded to avoid dense spoke wireframes.
   They follow existing body/suspension transforms and require no per-frame CPU
   edge extraction. Existing silhouette ink and garage paint selection are kept.
-  Crease selection adapts to the imported mesh density, keeping subtler hood and
-  fender folds on the simpler cars without turning detailed cars into wireframes.
+  Line thickness is measured in display pixels, including when URP supersamples
+  the scene; it is not weakened by the PC pipeline's internal render scale.
   The ink shader opts out of menu petal contacts with `MenuPetalContact=Ignore`.
   Its shader-expanded ribbons have zero-area CPU triangles and must never be
   cooked as MeshColliders; petals still collide with the real body and scenery.
+  A cached CPU-triangle check also rejects collapsed ribbons when a legacy
+  showcase has lost the material tag. Particle batches and their isolated
+  physics scenes are released when the leaf effect is disabled.
 - Re-bake after changing car geometry/materials using
   `Tools > Chasing Horizon > Bake Car Panel Ink`. This updates only the six car
   prefabs and generated assets under `Assets/Effects/Car Panel Ink`.
@@ -105,11 +113,25 @@ Prepare with `PrepareValidation.ps1`, then run Unity with `-batchmode
 -force-d3d11 -noaudio -executeMethod AlpineVisualValidation.Capture`.
 Results are written to `VisualResult.txt` and `VisualCaptures/`.
 `CarPanelPreview.png` is the checked rear three-quarter view of the red coupe.
+`CarFrontPreview.png` shows the cleaner bonnet, glass, door and lamp contours.
+`TreeClose.png` and `AsphaltClose.png` show the revised reference palette,
+silhouette treatment and smaller fractured-asphalt pattern at close range.
+The pine check also triangulates 24 size/rotation variations and verifies that
+silhouette normals remain independent from lighting normals.
 
 `MenuPetalContactValidation.Run` checks all six car prefabs in an isolated
 headless editor: renamed ink overlays must be excluded from the petal physics
 scene, spherecasts must still hit real car surfaces, and cached collider
-reactivation must not log PhysX errors. Its result is `MenuPetalContactResult.txt`.
+reactivation must not log PhysX errors. Legacy copies with an ordinary material
+exercise the independent zero-area guard. All baked mesh main-object names must
+match their asset filenames. Its result is `MenuPetalContactResult.txt`.
+
+To include the actual menu geometry/showcase transforms, prepare a fresh isolated
+project with `PrepareValidation.ps1 -IncludeMainMenu`, then run
+`MenuPetalContactValidation.RunMenuScene`. This checks scenery, all six authored
+showcases and the real leaf effect's resource cleanup, writing
+`FullMenuContactResult.txt`. The original scene is only copied, never driven in
+the user's editor.
 
 `Tools > Chasing Horizon > Validate Alpine Road Generator` checks deterministic
 output, sample spacing, tangent continuity, full hairpins, non-intersection,

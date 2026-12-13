@@ -131,8 +131,8 @@ public sealed partial class AlpineEndlessRoad
                     float grove = Mathf.PerlinNoise((float)(xBase + x) * .013f + 14, (float)(zBase + z) * .013f + 69);
                     if (Next() > .35f + grove * .65f) continue;
                     float h = 2.8f + Next() * 4.8f;
-                    Color green = Color.Lerp(new Color(.40f, .51f, .35f), new Color(.60f, .67f, .45f), Next());
-                    pines.Pine(p, h, h * (.18f + Next() * .035f), Next() * Mathf.PI, green, distance < 65 ? pineInk : null);
+                    Color green = Color.Lerp(new Color(.42f, .51f, .28f), new Color(.55f, .60f, .32f), Next());
+                    pines.Pine(p, h, h * (.21f + Next() * .035f), Next() * Mathf.PI, green, distance < 65 ? pineInk : null);
                 }
                 else if (i < pinesPerTile + 15)
                 {

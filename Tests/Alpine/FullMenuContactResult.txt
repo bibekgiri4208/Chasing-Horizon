@@ -1,0 +1,1 @@
+PASS: actual menu scenery and showcases; six cars; 2 renamed ink overlays excluded; real-body spherecasts; cached collider reactivation; leaf-disable resource cleanup; asset names match filenames; no PhysX errors.

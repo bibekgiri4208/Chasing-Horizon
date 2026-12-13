@@ -21,6 +21,7 @@ internal sealed class MenuPetalContacts
     private readonly Scene scene;
     private readonly PhysicsScene physics;
     private readonly Dictionary<Transform, List<Surface>> cars = new();
+    private readonly Dictionary<Mesh, bool> contactGeometry = new();
     private readonly Collider[] overlaps = new Collider[1];
     private readonly MainMenuController menu;
     private List<Surface> activeCar;
@@ -63,6 +64,7 @@ internal sealed class MenuPetalContacts
             // Shader-expanded ink ribbons have zero-area CPU triangles. They
             // are visible decoration, not surfaces PhysX can cook for petals.
             if (!HasContactSurface(renderer)) continue;
+            if (!HasContactGeometry(filter.sharedMesh)) continue;
             var copy = new GameObject(renderer.name) { hideFlags = HideFlags.DontSave };
             SceneManager.MoveGameObjectToScene(copy, scene);
             MatchTransform(renderer.transform, copy.transform);
@@ -78,6 +80,32 @@ internal sealed class MenuPetalContacts
         foreach (var material in renderer.sharedMaterials)
             if (material && material.GetTag("MenuPetalContact", false, "") != "Ignore") return true;
         return false;
+    }
+
+    private bool HasContactGeometry(Mesh mesh)
+    {
+        if (contactGeometry.TryGetValue(mesh, out bool valid)) return valid;
+        // Do not rely on a material/name alone: old showcase copies can carry
+        // an ordinary material on shader-expanded, zero-area ribbon geometry.
+        // Imported non-readable physical meshes remain Unity's responsibility.
+        if (!mesh.isReadable) return contactGeometry[mesh] = true;
+        var vertices = mesh.vertices;
+        for (int sub = 0; sub < mesh.subMeshCount; sub++)
+        {
+            if (mesh.GetTopology(sub) != MeshTopology.Triangles) continue;
+            var indices = mesh.GetTriangles(sub);
+            for (int i = 0; i + 2 < indices.Length; i += 3)
+            {
+                Vector3 cross = Vector3.Cross(vertices[indices[i + 1]] - vertices[indices[i]],
+                    vertices[indices[i + 2]] - vertices[indices[i]]);
+                float area = cross.sqrMagnitude;
+                // No fixed world-unit epsilon: FBX bodies can use very small
+                // local vertices under large transform scales.
+                if (area > 0 && !float.IsInfinity(area) && !float.IsNaN(area))
+                    return contactGeometry[mesh] = true;
+            }
+        }
+        return contactGeometry[mesh] = false;
     }
 
     private static bool MatchTransform(Transform source, Transform copy)

@@ -12,10 +12,15 @@ public sealed class AlpineMesh
     private readonly List<Color> colors = new List<Color>();
     private readonly List<Vector2> uv = new List<Vector2>();
     private readonly List<int> triangles = new List<int>();
+    private List<Vector3> outlineNormals;
+    private bool hasOutlineNormals;
+    private readonly Vector3[] pineFace = new Vector3[8];
+    private readonly Vector2[] pineFaceProjection = new Vector2[8];
+    private readonly int[] pineFaceOrder = new int[8];
     private Vector2 uvOffset;
     private Vector3[] clipA, clipB, clipNormals;
-    private static readonly float[] PineBottomHeights = { .26f, .44f, .62f, .79f };
-    private static readonly float[] PineTopHeights = { .58f, .75f, .89f, 1f };
+    private static readonly float[] PineBottomHeights = { .25f, .41f, .57f, .72f, .85f };
+    private static readonly float[] PineTopHeights = { .59f, .73f, .86f, .96f, 1.04f };
     public static readonly object WaitingForCollider = new object();
     private const MeshColliderCookingOptions ColliderOptions = MeshColliderCookingOptions.CookForFasterSimulation |
         MeshColliderCookingOptions.EnableMeshCleaning | MeshColliderCookingOptions.WeldColocatedVertices |
@@ -33,6 +38,7 @@ public sealed class AlpineMesh
     public void Reuse(Vector2 offset)
     {
         vertices.Clear(); normals.Clear(); colors.Clear(); uv.Clear(); triangles.Clear();
+        outlineNormals?.Clear(); hasOutlineNormals = false;
         uvOffset = offset;
     }
 
@@ -50,6 +56,7 @@ public sealed class AlpineMesh
         for (int i = 0; i < 3; i++)
         {
             normals.Add(normal); colors.Add(color); triangles.Add(first + i);
+            if (hasOutlineNormals) outlineNormals.Add(normal);
         }
         uv.Add(new Vector2(a.x, a.z) + uvOffset);
         uv.Add(new Vector2(b.x, b.z) + uvOffset);
@@ -154,17 +161,25 @@ public sealed class AlpineMesh
 
     public void Pine(Vector3 p, float height, float width, float angle, Color green, AlpineMesh ink = null)
     {
+        if (!hasOutlineNormals)
+        {
+            if (outlineNormals == null) outlineNormals = new List<Vector3>();
+            outlineNormals.Clear(); outlineNormals.AddRange(normals);
+            hasOutlineNormals = true;
+        }
         Vector3 r = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
         Vector3 f = Vector3.Cross(r, Vector3.up);
-        Color bark = new Color(.43f, .35f, .28f);
-        Color pen = new Color(.16f, .21f, .17f);
+        int begin = vertices.Count;
+        Color bark = new Color(.34f, .26f, .21f);
+        Color pen = new Color(.055f, .085f, .055f);
         float trunk = Mathf.Clamp(height * .033f, .11f, .22f);
         Box(p + Vector3.up * height * .27f, r, f, new Vector3(trunk, height * .54f, trunk), bark);
         ink?.InkLine(p - r * trunk * .51f, p - r * trunk * .51f + Vector3.up * height * .42f, .012f, pen);
-        for (int tier = 0; tier < 4; tier++)
+        int canopyBegin = vertices.Count;
+        for (int tier = 0; tier < PineBottomHeights.Length; tier++)
         {
             float bottom = height * PineBottomHeights[tier];
-            float radius = width * (1f - tier * .225f);
+            float radius = width * (1f - tier * .19f);
             Vector3 lean = r * height * .022f * PineTopHeights[tier];
             Vector3 tip = p + lean + Vector3.up * (height * PineTopHeights[tier]);
             for (int k = 0; k < 6; k++)
@@ -177,19 +192,84 @@ public sealed class AlpineMesh
                 float mid = (a + b) * .5f;
                 Vector3 branch = p + lean * .5f + new Vector3(Mathf.Cos(mid) * radius * 1.10f,
                     bottom - height * .025f, Mathf.Sin(mid) * radius * 1.10f);
+                Vector3 radial0 = v0 - p; radial0.y = 0;
+                Vector3 radial1 = v1 - p; radial1.y = 0;
+                // A projecting branch followed by a recessed notch breaks the
+                // long straight side of each tier, as in the painted reference.
+                Vector3 shoulder0 = Vector3.Lerp(tip, v0, .60f) + radial0 * .24f;
+                Vector3 notch0 = Vector3.Lerp(tip, v0, .69f) - radial0 * .07f;
+                Vector3 shoulder1 = Vector3.Lerp(tip, v1, .60f) + radial1 * .24f;
+                Vector3 notch1 = Vector3.Lerp(tip, v1, .69f) - radial1 * .07f;
                 Color face = green * (k % 3 == 0 ? 1.04f : .98f) * (1f + tier * .025f);
-                Triangle(v0, tip, branch, face);
-                Triangle(branch, tip, v1, face);
+                pineFace[0] = v0; pineFace[1] = notch0; pineFace[2] = shoulder0; pineFace[3] = tip;
+                pineFace[4] = shoulder1; pineFace[5] = notch1; pineFace[6] = v1; pineFace[7] = branch;
+                PineFace(face, Vector3.Cross(tip - v0, v1 - v0).normalized);
                 Vector3 underside = p + lean * .5f + Vector3.up * bottom;
                 Triangle(v0, branch, underside, green * .82f);
                 Triangle(branch, v1, underside, green * .82f);
                 // Actual branch-edge geometry: a restrained ink silhouette,
                 // not identical stacked cone primitives with a flat fill.
-                ink?.InkLine(v0, branch, .010f, pen);
-                ink?.InkLine(branch, v1, .010f, pen);
-                if (k % 3 == 0) ink?.InkLine(v0, tip, .007f, pen);
+                ink?.InkLine(v0, branch, .013f, pen);
+                ink?.InkLine(branch, v1, .013f, pen);
             }
         }
+        // Shared radial normals make a closed silhouette shell at hard face
+        // splits. The foliage shader still lights the real flat face normals.
+        for (int i = begin; i < vertices.Count; i++)
+        {
+            Vector3 radial = vertices[i] - p;
+            float rise = radial.y / height;
+            radial.y = 0;
+            if (i >= canopyBegin) radial.y = height * (rise > .98f ? .15f : .018f);
+            outlineNormals[i] = radial.sqrMagnitude > .000001f ? radial.normalized : Vector3.up;
+        }
+    }
+
+    private void PineFace(Color color, Vector3 normal)
+    {
+        // A true concave polygon, not an overlapping triangle fan: the branch
+        // notch must cut into the silhouette without holes or diagonal ink.
+        Vector3 u = (pineFace[6] - pineFace[0]).normalized;
+        Vector3 v = Vector3.Cross(normal, u);
+        float area = 0;
+        for (int i = 0; i < 8; i++)
+        {
+            pineFaceProjection[i] = new Vector2(Vector3.Dot(pineFace[i], u), Vector3.Dot(pineFace[i], v));
+            pineFaceOrder[i] = i;
+        }
+        for (int i = 0; i < 8; i++) area += Cross(pineFaceProjection[i], pineFaceProjection[(i + 1) % 8]);
+        float winding = area >= 0 ? 1 : -1;
+        int count = 8;
+        while (count > 3)
+        {
+            bool clipped = false;
+            for (int i = 0; i < count; i++)
+            {
+                int a = pineFaceOrder[(i + count - 1) % count], b = pineFaceOrder[i], c = pineFaceOrder[(i + 1) % count];
+                Vector2 pa = pineFaceProjection[a], pb = pineFaceProjection[b], pc = pineFaceProjection[c];
+                if (Cross(pb - pa, pc - pb) * winding <= 1e-8f) continue;
+                bool occupied = false;
+                for (int j = 0; j < count; j++)
+                {
+                    int index = pineFaceOrder[j];
+                    if (index == a || index == b || index == c) continue;
+                    Vector2 p = pineFaceProjection[index];
+                    if (Cross(pb - pa, p - pa) * winding >= -1e-8f &&
+                        Cross(pc - pb, p - pb) * winding >= -1e-8f &&
+                        Cross(pa - pc, p - pc) * winding >= -1e-8f) { occupied = true; break; }
+                }
+                if (occupied) continue;
+                SmoothTriangle(pineFace[a], pineFace[b], pineFace[c], normal, normal, normal, color);
+                for (int j = i; j < count - 1; j++) pineFaceOrder[j] = pineFaceOrder[j + 1];
+                count--; clipped = true; break;
+            }
+            if (!clipped) break;
+        }
+        if (count == 3)
+            SmoothTriangle(pineFace[pineFaceOrder[0]], pineFace[pineFaceOrder[1]], pineFace[pineFaceOrder[2]],
+                normal, normal, normal, color);
+
+        static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
     }
 
     public void GrassClump(Vector3 p, float height, float phase, Color color)
@@ -227,6 +307,7 @@ public sealed class AlpineMesh
         var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
         mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetColors(colors);
         mesh.SetUVs(0, uv); mesh.SetTriangles(triangles, 0, false); mesh.RecalculateBounds();
+        if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -254,6 +335,7 @@ public sealed class AlpineMesh
         mesh.SetVertices(vertices); mesh.SetNormals(normals);
         yield return null;
         mesh.SetColors(colors); mesh.SetUVs(0, uv);
+        if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
         yield return null;
         mesh.SetTriangles(triangles, 0, false); mesh.RecalculateBounds();
         yield return null;

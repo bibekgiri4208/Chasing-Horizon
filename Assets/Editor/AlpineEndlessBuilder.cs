@@ -213,6 +213,14 @@ public static class AlpineEndlessBuilder
             material.SetFloat("_DetailStrength", detail);
             material.SetFloat("_ToonStrength", toon);
             material.SetColor("_ShadowTint", type == 3 ? new Color(.78f, .86f, .86f) : new Color(.78f, .86f, .94f));
+            if (type == 3)
+            {
+                material.SetColor("_FoliageShadow", new Color(.23f, .34f, .25f));
+                material.SetColor("_FoliageMid", new Color(.43f, .52f, .29f));
+                material.SetColor("_FoliageLight", new Color(.68f, .68f, .33f));
+                material.SetColor("_OutlineColor", new Color(.045f, .065f, .045f));
+                material.SetFloat("_OutlinePixels", 1.4f);
+            }
             EditorUtility.SetDirty(material);
             return material;
         }

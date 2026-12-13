@@ -104,8 +104,8 @@ public sealed partial class AlpineEndlessRoad
                     {
                         p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
                         float h = 3.9f + variation * 2.4f;
-                        pines.Pine(p, h, h * .19f, slot * 1.9f,
-                            Color.Lerp(new Color(.41f, .52f, .36f), new Color(.61f, .67f, .46f), variation), pineInk);
+                        pines.Pine(p, h, h * .225f, slot * 1.9f,
+                            Color.Lerp(new Color(.42f, .51f, .28f), new Color(.55f, .60f, .32f), variation), pineInk);
                     }
                 }
                 yield return null;
