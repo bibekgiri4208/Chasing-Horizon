@@ -25,6 +25,11 @@ no racing HUD copied from the reference.
 - Rolling, smoothly shaded meadow terrain, banked asphalt, clustered pines with
   three-dimensional branch outlines, close roadside grass tufts, faceted
   limestone, more detailed pale mountain folds, and stronger daylight shadows.
+- Custom volumetric valley air replaces Unity's uniform exponential fog in this
+  scene. Height-integrated blue-grey aerial perspective separates the distant
+  ridges; low mist has drifting 3D density, soft height falloff and directional
+  sunlight/shadowing. The first 18 m stay clear, with a gradual fade beyond.
+  Noise remains anchored to the logical world when the floating origin shifts.
 - Generated meshes are transient. Editor previews rebuild on scene load.
 - Road chunks retire behind the car; scenery is a bounded tile window. A floating
   origin preserves local precision. R recovers onto the nearby road, not the
@@ -107,6 +112,35 @@ The higher median is intentional: work is distributed instead of concentrating
 into occasional large stalls. Neither run needed to wait for road coverage.
 The 7.6 km collision/seam check also passed with two origin shifts and a maximum
 0.0054 m height difference across 5 cm at the terrain joins.
+
+## Atmosphere
+
+The **Alpine Atmosphere** component on the course controls haze density/height,
+valley mist, wind, sunlight and cost. This is a custom URP RenderGraph integration,
+not the stock fog switch or a stack of transparent fog planes. The renderer
+feature is installed on both renderer assets, but only enqueues for a scene with
+an enabled atmosphere component; menus and other tracks retain their own look.
+Orthographic/preview/reflection and overlay cameras are excluded.
+
+The default uses 24 steps at one-third of the internal render resolution (half
+the display resolution with the PC pipeline's 1.5x render scale). Depth-aware
+upsampling protects car/branch silhouettes. There is no full-resolution scene
+color copy, temporal history, per-frame volume allocation or CPU particle system.
+One opaque-depth resolve includes every stylized surface (even materials absent
+from URP's normals prepass), with MSAA handled by URP's depth-copy implementation.
+The small repeatable density texture is generated once when the feature loads.
+Transparent tire effects draw after the fog and are not incorrectly fogged using
+the terrain behind them. This is single-scattering mist, not multiple scattering
+or a general-purpose local-volume framework.
+
+To check it without using the open editor, copy
+`AlpineAtmosphereValidation.cs` into the isolated project's `Assets/Editor` and
+run Unity with `-batchmode -force-d3d11 -noaudio -executeMethod
+AlpineAtmosphereValidation.Capture`. Do **not** use `-nographics` for this test.
+It writes `AtmosphereResult.txt` and three matched before/after views under
+`AtmosphereCaptures`, checks shader compilation/renderer registration, and tests
+clear foreground, scene isolation and floating-origin density coordinates. GPU performance still needs measurement
+on the intended hardware; the earlier streaming CPU table is not a fog benchmark.
 
 For an offscreen PNG in the isolated project, run Unity with `-batchmode
 -force-d3d11 -noaudio` (without `-nographics`) and

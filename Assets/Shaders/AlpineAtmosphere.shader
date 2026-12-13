@@ -1,0 +1,156 @@
+Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
+{
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" }
+        Cull Off ZWrite Off ZTest Always
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #define USE_FULL_PRECISION_BLIT_TEXTURE
+        #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        TEXTURE3D(_AirNoise); SAMPLER(sampler_AirNoise);
+        TEXTURE2D_X_FLOAT(_AirSceneDepth);
+        float4 _Haze, _Mist, _AirShape, _AirOffset, _AirBufferSize;
+        half4 _HazeColor, _MistColor;
+        int _RaySteps;
+        float _SunShadows;
+
+        float AirDepth(float2 uv)
+        {
+            // Sample normalized UVs explicitly: URP's Load-based helper uses
+            // the current viewport size, which differs during low-res integration.
+            return SAMPLE_TEXTURE2D_X_LOD(_AirSceneDepth, sampler_PointClamp, uv, 0).r;
+        }
+        float DeviceDepth(float raw)
+        {
+            #if UNITY_REVERSED_Z
+                return raw;
+            #else
+                return lerp(UNITY_NEAR_CLIP_VALUE, 1, raw);
+            #endif
+        }
+        float SurfaceDepth(float raw)
+        {
+            return min(LinearEyeDepth(raw, _ZBufferParams), _Haze.z);
+        }
+
+        // Exact height integral, including rays that cross the valley's base.
+        // This prevents horizon banding even with the modest mist step count.
+        float HeightIntegral(float y, float dy, float distance, float height)
+        {
+            if (abs(dy) < .0001) return distance * exp(-max(y, 0) / height);
+            float endY = y + dy * distance;
+            float below = 0;
+            if (y < 0 && endY < 0) return distance;
+            if (y < 0 || endY < 0)
+                below = (y < 0 ? -y : -endY) / abs(dy);
+            float a = max(y, 0), b = max(endY, 0);
+            return below + height * (exp(-a / height) - exp(-b / height)) / dy;
+        }
+
+        half4 Integrate(Varyings input) : SV_Target
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+            float2 uv = input.texcoord;
+            float raw = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0).r;
+            float3 endWS = ComputeWorldSpacePosition(uv, DeviceDepth(raw), UNITY_MATRIX_I_VP);
+            float3 ray = normalize(endWS - _WorldSpaceCameraPos);
+            float distance = min(length(endWS - _WorldSpaceCameraPos), _Haze.z);
+            float sky = step(_Haze.z - 1, distance);
+            // Upper blue sky stays clean; the horizon still receives real air.
+            float skyWeight = 1 - sky * smoothstep(.04, .48, ray.y);
+            float hazeTau = _Haze.x * HeightIntegral(_WorldSpaceCameraPos.y, ray.y, distance, _Haze.y);
+            hazeTau *= smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, distance) * skyWeight;
+            Light sun = GetMainLight();
+            float mu = dot(ray, sun.direction);
+            float phase = .6975 / pow(max(.1, 1.3025 - 1.1 * mu), 1.5);
+            half3 sunTint = sun.color * (_Haze.w * .14 * phase);
+            half3 hazeLight = _HazeColor.rgb + sunTint;
+            float transmittance = 1;
+            half3 scattering = 0;
+            float lengthToMarch = min(distance, _Mist.w);
+            // Static spatial jitter: no per-frame sparkle or history ghosting.
+            float jitter = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(.06711056, .00583715))));
+            float visibility = 1;
+            [loop] for (int i = 0; i < _RaySteps; i++)
+            {
+                float a = (float)i / _RaySteps, b = (float)(i + 1) / _RaySteps;
+                a *= a; b *= b;
+                float dt = (b - a) * lengthToMarch;
+                float t = lerp(a, b, lerp(.25, .75, jitter)) * lengthToMarch;
+                float3 p = _WorldSpaceCameraPos + ray * t;
+                float3 q = p * _AirShape.x + _AirOffset.xyz;
+                float broad = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, q, 0).r;
+                float detail = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, q * 3 + .37, 0).r;
+                float patch = smoothstep(.25, .73, broad * .78 + detail * .22);
+                patch = lerp(1, patch * 1.8, _AirShape.y);
+                float density = _Mist.x * exp(-max(0, p.y - _Mist.y) / _Mist.z) * patch;
+                density *= smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, t);
+                density *= 1 - smoothstep(_Mist.w * .65, _Mist.w, t);
+                density *= skyWeight;
+                #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+                    if (_SunShadows > .5 && (i % 4) == 0)
+                        visibility = lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), 1, GetMainLightShadowFade(p));
+                #endif
+                half3 light = _MistColor.rgb * lerp(.78, 1, visibility) + sunTint * visibility;
+                float stepT = exp(-density * dt);
+                scattering += transmittance * (1 - stepT) * light;
+                transmittance *= stepT;
+            }
+            float hazeT = exp(-hazeTau);
+            // Gentle aerial veil behind the local wisps, not an opaque fog wall.
+            scattering += transmittance * (1 - hazeT) * hazeLight;
+            return half4(scattering, transmittance * hazeT);
+        }
+
+        half4 Composite(Varyings input) : SV_Target
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+            float2 uv = input.texcoord;
+            float depth = SurfaceDepth(AirDepth(uv));
+            float2 texel = uv * _AirBufferSize.xy - .5;
+            float2 corner = floor(texel), f = frac(texel);
+            half4 sum = 0;
+            float total = 0;
+            [unroll] for (int y = 0; y < 2; y++) [unroll] for (int x = 0; x < 2; x++)
+            {
+                float2 tap = clamp((corner + float2(x, y) + .5) * _AirBufferSize.zw,
+                    _AirBufferSize.zw * .5, 1 - _AirBufferSize.zw * .5);
+                float tapDepth = SurfaceDepth(AirDepth(tap));
+                float weight = (x == 0 ? 1 - f.x : f.x) * (y == 0 ? 1 - f.y : f.y);
+                weight *= exp(-abs(tapDepth - depth) / max(1, depth * .025));
+                sum += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, tap, 0) * weight;
+                total += weight;
+            }
+            // Thin objects with no matching low-res sample get a cheap analytic
+            // fallback, never the background's dense fog bleeding over the car.
+            float tau = _Haze.x * depth * smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, depth);
+            half t = exp(-tau);
+            return total > .0001 ? sum / total : half4(_HazeColor.rgb * (1 - t), t);
+        }
+        ENDHLSL
+        Pass
+        {
+            Name "Integrate valley air"
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Integrate
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Depth aware upsample"
+            Blend One SrcAlpha, Zero One
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Composite
+            ENDHLSL
+        }
+    }
+    Fallback Off
+}

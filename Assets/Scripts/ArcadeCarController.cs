@@ -23,6 +23,12 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float throttleResponse = 10f;
     [SerializeField] private Vector3 centerOfMass = new Vector3(0f, -0.12f, 0.05f);
 
+    [Header("Stationary tire grip")]
+    [Tooltip("Catch idle creep below this road-relative speed (m/s). Higher-speed coasting is unchanged.")]
+    [SerializeField, Min(0f)] private float idleHoldSpeed = .25f;
+    [Tooltip("Maximum static tire acceleration on gentle slopes. Zero disables idle hold.")]
+    [SerializeField, Min(0f)] private float idleHoldAcceleration = 6f;
+
     [Header("Arcade steering")]
     [SerializeField, Range(1f, 50f)] private float steeringAngle = 34f;
     [SerializeField, Range(1f, 30f)] private float highSpeedSteeringAngle = 18f;
@@ -442,7 +448,32 @@ public sealed class ArcadeCarController : MonoBehaviour
 
         ApplyAntiRoll(wheels[0], wheels[1]);
         ApplyAntiRoll(wheels[2], wheels[3]);
+        ApplyIdleHold(groundNormal, surfaceVelocity, grounded, dt);
         UpdateWheelSpin(dt);
+    }
+
+    private void ApplyIdleHold(Vector3 normal, Vector3 surfaceVelocity, int grounded, float dt)
+    {
+        // Static grip only: never interfere with pedals, a slide, a landing,
+        // partial support, or a wall/very steep slope. Handbrake parking is OK.
+        if (grounded < 3 || idleHoldAcceleration <= 0f || idleHoldSpeed <= 0f ||
+            accelerator > .01f || serviceBrake > .01f || Mathf.Abs(throttle) > .01f ||
+            driftBlend > .05f || Vector3.Dot(normal, Vector3.up) < .766f) return;
+        Vector3 relative = body.linearVelocity - surfaceVelocity;
+        Vector3 planar = Vector3.ProjectOnPlane(relative, normal);
+        if (planar.sqrMagnitude > idleHoldSpeed * idleHoldSpeed ||
+            Mathf.Abs(Vector3.Dot(relative, normal)) > .4f ||
+            Mathf.Abs(Vector3.Dot(body.angularVelocity, normal)) > .3f) return;
+
+        // Account for ALL forces already submitted this tick, including the
+        // suspension and anti-roll forces. Cancelling gravity alone can push
+        // the car uphill when those forces already support a banked surface.
+        Vector3 acceleration = body.GetAccumulatedForce(dt) / body.mass;
+        if (body.useGravity) acceleration += Physics.gravity;
+        Vector3 correction = -planar / dt - Vector3.ProjectOnPlane(acceleration, normal);
+        body.AddForce(Vector3.ClampMagnitude(correction, idleHoldAcceleration), ForceMode.Acceleration);
+        // Do not freeze/teleport the Rigidbody: suspension, impacts, moving
+        // ground and vertical motion must remain physically responsive.
     }
 
     private void UpdateSuspension(Wheel wheel)

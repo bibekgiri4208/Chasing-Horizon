@@ -44,7 +44,7 @@ public static class AlpineEndlessBuilder
             RenderSettings.ambientEquatorColor = new Color(.63f, .67f, .65f);
             RenderSettings.ambientGroundColor = new Color(.36f, .39f, .32f);
             RenderSettings.ambientIntensity = 1f;
-            RenderSettings.fog = true;
+            RenderSettings.fog = false; // Custom height-integrated atmosphere, not uniform Unity fog.
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = .0009f;
             RenderSettings.fogColor = new Color(.79f, .85f, .84f);
@@ -90,6 +90,7 @@ public static class AlpineEndlessBuilder
             EditorUtility.SetDirty(course.asphaltMaterial);
             course.paintMaterial = Material("Alpine Lane Paint", "Chasing Horizon/Alpine Surface");
             course.driver = cars[0].GetComponent<ArcadeCarController>();
+            course.gameObject.AddComponent<AlpineAtmosphere>();
             course.Rebuild();
             PlaceCars(cars.Select(c => c.GetComponent<ArcadeCarController>()).ToArray(), course.seed, 7f);
             camera.GetComponent<RacingChaseCamera>().SetTarget(course.driver);
@@ -171,7 +172,9 @@ public static class AlpineEndlessBuilder
             ConfigureCamera(camera);
             camera.GetComponent<RacingChaseCamera>().SetTarget(cars.First(c => c.gameObject.activeSelf));
             RenderSettings.sun.intensity = 1.4f;
+            RenderSettings.fog = false;
             RenderSettings.fogDensity = .0009f;
+            if (!course.TryGetComponent<AlpineAtmosphere>(out _)) course.gameObject.AddComponent<AlpineAtmosphere>();
             var profile = roots.SelectMany(g => g.GetComponentsInChildren<Volume>()).First().sharedProfile;
             if (profile.TryGet<ColorAdjustments>(out var grade))
             {

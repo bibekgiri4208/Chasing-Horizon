@@ -16,6 +16,7 @@ Copy-Item "$root/Assets/Scripts.meta" "$Destination/Assets/" -ErrorAction Silent
 Copy-Item "$root/Assets/Editor/AlpineEndlessBuilder.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineBatchValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineStreamingPerformance.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineAtmosphereValidation.cs" "$Destination/Assets/Editor/"
 
 $index = @{}
 foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {

@@ -46,6 +46,10 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     public int LiveSamples => path == null ? 0 : path.Samples.Count;
     public int OriginShifts { get; private set; }
 
+    // Keep procedural air stationary across floating-origin shifts, without
+    // eventually losing noise precision on very long drives.
+    public Vector3 AtmosphereOrigin(float period) => new Vector3((float)(originX % period), 0, (float)(originZ % period));
+
     private void OnEnable()
     {
         if (!Application.isPlaying && surfaceMaterial && asphaltMaterial && paintMaterial) Rebuild();

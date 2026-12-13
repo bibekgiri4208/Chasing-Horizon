@@ -14,7 +14,7 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 1
+  m_Fog: 0
   m_FogColor: {r: 0.79, g: 0.85, b: 0.84, a: 1}
   m_FogMode: 3
   m_FogDensity: 0.0009
@@ -388,6 +388,7 @@ GameObject:
   m_Component:
   - component: {fileID: 141386822}
   - component: {fileID: 141386821}
+  - component: {fileID: 141386823}
   m_Layer: 0
   m_Name: Alpine Endless - Seeded Drift Course
   m_TagString: Untagged
@@ -419,6 +420,36 @@ MonoBehaviour:
   pinesPerTile: 42
   grassPerTile: 700
   layoutRevision: 4
+--- !u!114 &141386823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 141386820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a17e0010199a471d846aacd40f311001, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
+  hazeColor: {r: 0.69, g: 0.79, b: 0.85, a: 1}
+  hazeDensity: 0.00065
+  hazeHeight: 350
+  maximumDistance: 2200
+  mistColor: {r: 0.78, g: 0.83, b: 0.82, a: 1}
+  mistDensity: 0.0032
+  mistBaseHeight: 3
+  mistHeight: 18
+  mistDistance: 520
+  noiseRepeatDistance: 2000
+  patchiness: 0.75
+  wind: {x: 0.65, y: 0.22}
+  clearDistance: 18
+  nearFadeDistance: 55
+  sunScattering: 0.45
+  raySteps: 24
+  downsample: 3
+  sunShadows: 1
 --- !u!4 &141386822
 Transform:
   m_ObjectHideFlags: 0
