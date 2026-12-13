@@ -60,7 +60,9 @@ public sealed partial class AlpineEndlessRoad
     private static Color MeadowColor(double x, double z)
     {
         float pigment = Mathf.PerlinNoise((float)(x * .018) + 40, (float)(z * .018) + 40);
-        return Color.Lerp(new Color(.35f, .49f, .26f), new Color(.56f, .65f, .37f), pigment);
+        float patches = Mathf.PerlinNoise((float)(x * .065) + 117, (float)(z * .065) + 73);
+        return Color.Lerp(new Color(.40f, .53f, .29f), new Color(.60f, .68f, .40f),
+            pigment * .75f + patches * .25f);
     }
 
     // This samples the triangles actually baked into the meadow, rather than

@@ -32,11 +32,11 @@ public static class AlpineEndlessBuilder
             sun.type = LightType.Directional;
             sun.transform.rotation = Quaternion.Euler(43f, 145f, 0);
             sun.color = new Color(1f, .96f, .86f);
-            sun.intensity = 1.4f;
+            sun.intensity = 1.55f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .78f;
-            sun.shadowBias = .08f;
-            sun.shadowNormalBias = .25f;
+            sun.shadowStrength = .82f;
+            sun.shadowBias = .045f;
+            sun.shadowNormalBias = .18f;
             sun.GetUniversalAdditionalLightData().softShadowQuality = SoftShadowQuality.High;
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -89,6 +89,7 @@ public static class AlpineEndlessBuilder
             course.asphaltMaterial.SetFloat("_Asphalt", 1f);
             EditorUtility.SetDirty(course.asphaltMaterial);
             course.paintMaterial = Material("Alpine Lane Paint", "Chasing Horizon/Alpine Surface");
+            ConfigurePalette(course);
             course.driver = cars[0].GetComponent<ArcadeCarController>();
             course.gameObject.AddComponent<AlpineAtmosphere>();
             course.Rebuild();
@@ -104,8 +105,8 @@ public static class AlpineEndlessBuilder
             tone.mode.Override(TonemappingMode.Neutral);
             var grade = profile.Add<ColorAdjustments>();
             grade.postExposure.Override(.12f);
-            grade.contrast.Override(7);
-            grade.saturation.Override(-2);
+            grade.contrast.Override(9);
+            grade.saturation.Override(3);
             var bloom = profile.Add<Bloom>();
             bloom.intensity.Override(.055f);
             bloom.threshold.Override(1.2f);
@@ -165,21 +166,27 @@ public static class AlpineEndlessBuilder
             course.roadHalfWidth = 2.4f;
             course.pinesPerTile = 42;
             course.grassPerTile = 700;
+            ConfigurePalette(course);
             course.Rebuild();
             var cars = roots.SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)).ToArray();
             PlaceCars(cars, course.seed, 7f);
             var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
             ConfigureCamera(camera);
             camera.GetComponent<RacingChaseCamera>().SetTarget(cars.First(c => c.gameObject.activeSelf));
-            RenderSettings.sun.intensity = 1.4f;
+            RenderSettings.sun.intensity = 1.55f;
+            RenderSettings.sun.shadowStrength = .82f;
+            RenderSettings.sun.shadowBias = .045f;
+            RenderSettings.sun.shadowNormalBias = .18f;
             RenderSettings.fog = false;
             RenderSettings.fogDensity = .0009f;
-            if (!course.TryGetComponent<AlpineAtmosphere>(out _)) course.gameObject.AddComponent<AlpineAtmosphere>();
+            if (!course.TryGetComponent<AlpineAtmosphere>(out var air)) air = course.gameObject.AddComponent<AlpineAtmosphere>();
+            air.hazeDensity = .00048f;
+            air.mistDensity = .0014f;
             var profile = roots.SelectMany(g => g.GetComponentsInChildren<Volume>()).First().sharedProfile;
             if (profile.TryGet<ColorAdjustments>(out var grade))
             {
-                grade.contrast.Override(7);
-                grade.saturation.Override(-2);
+                grade.contrast.Override(9);
+                grade.saturation.Override(3);
             }
             EditorUtility.SetDirty(profile);
             EditorSceneManager.SaveScene(scene);
@@ -189,6 +196,25 @@ public static class AlpineEndlessBuilder
         {
             EditorSceneManager.CloseScene(scene, true);
             if (previous.IsValid()) SceneManager.SetActiveScene(previous);
+        }
+    }
+
+    private static void ConfigurePalette(AlpineEndlessRoad course)
+    {
+        course.meadowMaterial = Surface("Alpine Meadow", 1, 1.45f, .12f);
+        course.mountainMaterial = Surface("Alpine Limestone", 2, 1.35f, .08f);
+        course.foliageMaterial = Surface("Alpine Pine Toon", 3, .8f, .92f);
+        course.inkMaterial = Surface("Alpine Branch Ink", 4, 0, 0);
+
+        Material Surface(string name, float type, float detail, float toon)
+        {
+            var material = Material(name, "Chasing Horizon/Alpine Surface");
+            material.SetFloat("_SurfaceType", type);
+            material.SetFloat("_DetailStrength", detail);
+            material.SetFloat("_ToonStrength", toon);
+            material.SetColor("_ShadowTint", type == 3 ? new Color(.78f, .86f, .86f) : new Color(.78f, .86f, .94f));
+            EditorUtility.SetDirty(material);
+            return material;
         }
     }
 
@@ -296,6 +322,9 @@ public static class AlpineEndlessBuilder
         {
             var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             camera.targetTexture = texture;
+            // Warm newly imported material variants and render-graph resources;
+            // the very first editor render can still contain fallback variants.
+            camera.Render();
             camera.Render();
             var image = new Texture2D(width, height, TextureFormat.RGB24, false);
             var previousTarget = RenderTexture.active;

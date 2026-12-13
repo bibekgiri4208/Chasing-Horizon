@@ -105,18 +105,18 @@ public sealed partial class AlpineEndlessRoad
                         p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
                         float h = 3.9f + variation * 2.4f;
                         pines.Pine(p, h, h * .19f, slot * 1.9f,
-                            Color.Lerp(new Color(.32f, .43f, .32f), new Color(.49f, .56f, .38f), variation), pineInk);
+                            Color.Lerp(new Color(.41f, .52f, .36f), new Color(.61f, .67f, .46f), variation), pineInk);
                     }
                 }
                 yield return null;
             }
             foreach (var step in Steps(road.BakeSteps("Alpine Asphalt", root.transform, asphaltMaterial, true, true, background))) yield return step;
             foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, surfaceMaterial, true, false, background))) yield return step;
-            foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, surfaceMaterial, true, false, background))) yield return step;
+            foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;
             foreach (var step in Steps(signs.BakeSteps("Bend Chevrons and Reflectors", root.transform, surfaceMaterial))) yield return step;
-            foreach (var step in Steps(pines.BakeSteps("Roadside Pine Silhouettes", root.transform, surfaceMaterial))) yield return step;
-            foreach (var step in Steps(pineInk.BakeSteps("Pine Branch Ink", root.transform, surfaceMaterial, false, false))) yield return step;
+            foreach (var step in Steps(pines.BakeSteps("Roadside Pine Silhouettes", root.transform, FoliageMaterial))) yield return step;
+            foreach (var step in Steps(pineInk.BakeSteps("Pine Branch Ink", root.transform, InkMaterial, false, false))) yield return step;
             foreach (var step in Steps(verge.BakeSteps("Tufted Roadside Verge", root.transform, surfaceMaterial, false, false))) yield return step;
             root.SetActive(true);
             complete(root);

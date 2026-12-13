@@ -416,6 +416,10 @@ MonoBehaviour:
   surfaceMaterial: {fileID: 2100000, guid: 05ca978474470514682a2c71c64bd370, type: 2}
   asphaltMaterial: {fileID: 2100000, guid: 957e47388fff16f489dd907a0d3f8a02, type: 2}
   paintMaterial: {fileID: 2100000, guid: dcc960f8bec771a4c98c3b81cbcb4f6f, type: 2}
+  meadowMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47301, type: 2}
+  mountainMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47302, type: 2}
+  foliageMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47303, type: 2}
+  inkMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47304, type: 2}
   sceneryRadius: 4
   pinesPerTile: 42
   grassPerTile: 700
@@ -433,11 +437,11 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
   hazeColor: {r: 0.69, g: 0.79, b: 0.85, a: 1}
-  hazeDensity: 0.00065
+  hazeDensity: 0.00048
   hazeHeight: 350
   maximumDistance: 2200
   mistColor: {r: 0.78, g: 0.83, b: 0.82, a: 1}
-  mistDensity: 0.0032
+  mistDensity: 0.0014
   mistBaseHeight: 3
   mistHeight: 18
   mistDistance: 520
@@ -1001,7 +1005,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 1, g: 0.96, b: 0.86, a: 1}
-  m_Intensity: 1.4
+  m_Intensity: 1.55
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1010,9 +1014,9 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.78
-    m_Bias: 0.08
-    m_NormalBias: 0.25
+    m_Strength: 0.82
+    m_Bias: 0.045
+    m_NormalBias: 0.18
     m_NearPlane: 0.2
     m_CullingMatrixOverride:
       e00: 1

@@ -1,0 +1,1 @@
+PASS: surface materials; mountain position/normal joins; six cars with baked panel ink; shaders compiled; road determinism; offscreen landscape and car captures.

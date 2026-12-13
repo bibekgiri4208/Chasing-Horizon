@@ -1,4 +1,7 @@
-param([string]$OutputDirectory = "$PSScriptRoot/../../Temp/AlpineCompile")
+param(
+    [string]$OutputDirectory = "$PSScriptRoot/../../Temp/AlpineCompile",
+    [switch]$IncludeValidation
+)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $output = [IO.Path]::GetFullPath($OutputDirectory)
@@ -29,6 +32,7 @@ foreach ($assembly in @('Assembly-CSharp', 'Assembly-CSharp-Editor')) {
         $arguments.Add("/reference:`"$output/Assembly-CSharp.dll`"")
         $sources = Get-ChildItem "$root/Assets/Editor" -Filter *.cs
         $sources += Get-Item "$root/Assets/TutorialInfo/Scripts/Editor/ReadmeEditor.cs"
+        if ($IncludeValidation) { $sources += Get-ChildItem $PSScriptRoot -Filter *.cs }
     }
     foreach ($file in $sources) { $arguments.Add("`"$($file.FullName)`"") }
     $response = "$output/$assembly.rsp"

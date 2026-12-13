@@ -7,6 +7,42 @@ no racing HUD copied from the reference.
 
 ## Design
 
+### Reference-inspired visual treatment
+
+- Scene-local **Alpine Meadow**, **Alpine Limestone**, **Alpine Pine Toon** and
+  **Alpine Branch Ink** materials separate landscape detail from props/asphalt.
+  Filtered procedural turf fibres, grass patches, mineral grain and triplanar
+  limestone strata replace flat color; no external texture downloads are needed.
+  Detail uses baked logical-world coordinates, not moving screen-space noise.
+- Mountains have denser, irregular spurs/gullies, asymmetric peaks, matching
+  analytical normals at band joins and altitude/slope-based meadow-to-scree
+  transitions. They remain bounded, streamed, non-collidable background geometry.
+- Brighter sage/olive pines use three daylight bands, cool open shadow planes,
+  subtle painted mottling, warm edge light and fine branch ink. Serrated tier
+  geometry replaces the plain straight-edged cones.
+- Clearer valley air, warm daylight and a slightly stronger color grade preserve
+  foreground texture while retaining distant blue aerial perspective.
+- All six playable car prefabs include **Toon Panel Lines** children. Their baked
+  meshes mark real sharp creases, open borders and palette/material transitions
+  (windows, lights, trim); coplanar same-color triangulation is excluded.
+  Lines are near-black, antialiased, depth-tested and screen-width controlled,
+  fading beyond 35–85 m. Wheels are excluded to avoid dense spoke wireframes.
+  They follow existing body/suspension transforms and require no per-frame CPU
+  edge extraction. Existing silhouette ink and garage paint selection are kept.
+  Crease selection adapts to the imported mesh density, keeping subtler hood and
+  fender folds on the simpler cars without turning detailed cars into wireframes.
+  The ink shader opts out of menu petal contacts with `MenuPetalContact=Ignore`.
+  Its shader-expanded ribbons have zero-area CPU triangles and must never be
+  cooked as MeshColliders; petals still collide with the real body and scenery.
+- Re-bake after changing car geometry/materials using
+  `Tools > Chasing Horizon > Bake Car Panel Ink`. This updates only the six car
+  prefabs and generated assets under `Assets/Effects/Car Panel Ink`.
+  The line material exposes ink color and width in screen pixels.
+
+The visual direction follows the supplied rally references, not an exact asset
+or renderer reproduction. No copied HUD, road barriers or vehicle physics changes
+are included.
+
 - A **4.8-unit, single-lane asphalt road**, widened modestly from 4 units.
   **No side barriers or barrier colliders.** Edge paint, signs and reflectors remain.
 - Connected 0.55-unit gravel shoulders start at the asphalt's exact edge height.
@@ -60,12 +96,28 @@ on the new first bend rather than leaving it at the obsolete flat-road spawn.
 
 ## Automated checks
 
+`AlpineVisualValidation.Capture` in an isolated graphics-enabled project bakes all
+six cars, checks surface assignment and mountain position/normal continuity,
+checks shader compilation and captures the driving view plus close front/rear
+views of every car. Synthetic checks reject coplanar triangulation/UV-split lines
+and retain true creases/material borders, including tiny FBX local coordinates.
+Prepare with `PrepareValidation.ps1`, then run Unity with `-batchmode
+-force-d3d11 -noaudio -executeMethod AlpineVisualValidation.Capture`.
+Results are written to `VisualResult.txt` and `VisualCaptures/`.
+`CarPanelPreview.png` is the checked rear three-quarter view of the red coupe.
+
+`MenuPetalContactValidation.Run` checks all six car prefabs in an isolated
+headless editor: renamed ink overlays must be excluded from the petal physics
+scene, spherecasts must still hit real car surfaces, and cached collider
+reactivation must not log PhysX errors. Its result is `MenuPetalContactResult.txt`.
+
 `Tools > Chasing Horizon > Validate Alpine Road Generator` checks deterministic
 output, sample spacing, tangent continuity, full hairpins, non-intersection,
 short steering transfers, path trimming and coordinate rebasing over multiple seeds.
 
 `Tests/Alpine/Compile.ps1` compiles runtime and editor code against the installed
 Unity references without interacting with a running editor.
+Add `-IncludeValidation` to compile the isolated validation scripts as well.
 
 For isolated Unity validation:
 

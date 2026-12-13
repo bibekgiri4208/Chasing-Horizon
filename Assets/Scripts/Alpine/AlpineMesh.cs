@@ -156,8 +156,8 @@ public sealed class AlpineMesh
     {
         Vector3 r = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
         Vector3 f = Vector3.Cross(r, Vector3.up);
-        Color bark = new Color(.34f, .28f, .23f);
-        Color pen = new Color(.12f, .17f, .145f);
+        Color bark = new Color(.43f, .35f, .28f);
+        Color pen = new Color(.16f, .21f, .17f);
         float trunk = Mathf.Clamp(height * .033f, .11f, .22f);
         Box(p + Vector3.up * height * .27f, r, f, new Vector3(trunk, height * .54f, trunk), bark);
         ink?.InkLine(p - r * trunk * .51f, p - r * trunk * .51f + Vector3.up * height * .42f, .012f, pen);
@@ -174,12 +174,20 @@ public sealed class AlpineMesh
                 float rb = radius * (1f + Mathf.Sin(b * 3 + tier) * .10f);
                 Vector3 v0 = p + lean * .5f + new Vector3(Mathf.Cos(a) * ra, bottom + (k % 2) * height * .024f, Mathf.Sin(a) * ra);
                 Vector3 v1 = p + lean * .5f + new Vector3(Mathf.Cos(b) * rb, bottom + ((k + 1) % 2) * height * .024f, Mathf.Sin(b) * rb);
-                Triangle(v0, tip, v1, green * (k % 3 == 0 ? 1.04f : .94f));
-                Triangle(v0, v1, p + lean * .5f + Vector3.up * bottom, green * .67f);
+                float mid = (a + b) * .5f;
+                Vector3 branch = p + lean * .5f + new Vector3(Mathf.Cos(mid) * radius * 1.10f,
+                    bottom - height * .025f, Mathf.Sin(mid) * radius * 1.10f);
+                Color face = green * (k % 3 == 0 ? 1.04f : .98f) * (1f + tier * .025f);
+                Triangle(v0, tip, branch, face);
+                Triangle(branch, tip, v1, face);
+                Vector3 underside = p + lean * .5f + Vector3.up * bottom;
+                Triangle(v0, branch, underside, green * .82f);
+                Triangle(branch, v1, underside, green * .82f);
                 // Actual branch-edge geometry: a restrained ink silhouette,
                 // not identical stacked cone primitives with a flat fill.
-                ink?.InkLine(v0, v1, .014f, pen);
-                if (k % 3 == 0) ink?.InkLine(v0, tip, .010f, pen);
+                ink?.InkLine(v0, branch, .010f, pen);
+                ink?.InkLine(branch, v1, .010f, pen);
+                if (k % 3 == 0) ink?.InkLine(v0, tip, .007f, pen);
             }
         }
     }

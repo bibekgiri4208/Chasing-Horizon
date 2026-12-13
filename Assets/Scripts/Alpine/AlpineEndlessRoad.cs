@@ -15,6 +15,10 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     public Material surfaceMaterial;
     public Material asphaltMaterial;
     public Material paintMaterial;
+    public Material meadowMaterial;
+    public Material mountainMaterial;
+    public Material foliageMaterial;
+    public Material inkMaterial;
     [Header("Scenery")]
     [Range(2, 5)] public int sceneryRadius = 4;
     [Range(8, 64)] public int pinesPerTile = 42;
@@ -33,6 +37,11 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     private double originX, originZ;
     private bool started;
     private int recoverySample;
+    // Old authored scenes remain usable if a specialized material is unassigned.
+    private Material MeadowMaterial => meadowMaterial ? meadowMaterial : surfaceMaterial;
+    private Material MountainMaterial => mountainMaterial ? mountainMaterial : surfaceMaterial;
+    private Material FoliageMaterial => foliageMaterial ? foliageMaterial : surfaceMaterial;
+    private Material InkMaterial => inkMaterial ? inkMaterial : surfaceMaterial;
 
     private sealed class RoadChunk
     {

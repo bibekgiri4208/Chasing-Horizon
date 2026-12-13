@@ -60,6 +60,9 @@ internal sealed class MenuPetalContacts
         foreach (var renderer in group.GetComponentsInChildren<MeshRenderer>())
         {
             if (!renderer.enabled || !renderer.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) continue;
+            // Shader-expanded ink ribbons have zero-area CPU triangles. They
+            // are visible decoration, not surfaces PhysX can cook for petals.
+            if (!HasContactSurface(renderer)) continue;
             var copy = new GameObject(renderer.name) { hideFlags = HideFlags.DontSave };
             SceneManager.MoveGameObjectToScene(copy, scene);
             MatchTransform(renderer.transform, copy.transform);
@@ -68,6 +71,13 @@ internal sealed class MenuPetalContacts
             surfaces.Add(new Surface(renderer, collider));
         }
         return surfaces;
+    }
+
+    private static bool HasContactSurface(MeshRenderer renderer)
+    {
+        foreach (var material in renderer.sharedMaterials)
+            if (material && material.GetTag("MenuPetalContact", false, "") != "Ignore") return true;
+        return false;
     }
 
     private static bool MatchTransform(Transform source, Transform copy)

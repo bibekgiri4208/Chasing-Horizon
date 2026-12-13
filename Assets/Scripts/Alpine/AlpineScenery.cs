@@ -11,8 +11,9 @@ public sealed partial class AlpineEndlessRoad
     private readonly Color[,] tileColors = new Color[TerrainResolution + 1, TerrainResolution + 1];
     private readonly List<Vector2Int> retiredTiles = new List<Vector2Int>();
     private readonly List<int> retiredRidges = new List<int>();
-    private static readonly float[] RidgeWidths = { 190, 260, 335, 420, 510, 610, 740, 900, 1120, 1390, 1770 };
-    private static readonly float[] RidgeLevels = { -20, 12, 45, 100, 190, 310, 400, 370, 260, 190, 70 };
+    private static readonly float[] RidgeWidths = { 190, 240, 310, 400, 500, 630, 770, 930, 1100, 1300, 1510, 1780, 2120 };
+    private static readonly float[] RidgeLevels = { -22, 4, 25, 70, 145, 235, 340, 420, 465, 390, 290, 200, 80 };
+    private const int RidgeCrossSegments = 24, RidgeAlongSegments = 32;
 
     private void UpdateScenery(Vector3 focus, int budget)
     {
@@ -130,7 +131,7 @@ public sealed partial class AlpineEndlessRoad
                     float grove = Mathf.PerlinNoise((float)(xBase + x) * .013f + 14, (float)(zBase + z) * .013f + 69);
                     if (Next() > .35f + grove * .65f) continue;
                     float h = 2.8f + Next() * 4.8f;
-                    Color green = Color.Lerp(new Color(.30f, .41f, .31f), new Color(.49f, .56f, .38f), Next());
+                    Color green = Color.Lerp(new Color(.40f, .51f, .35f), new Color(.60f, .67f, .45f), Next());
                     pines.Pine(p, h, h * (.18f + Next() * .035f), Next() * Mathf.PI, green, distance < 65 ? pineInk : null);
                 }
                 else if (i < pinesPerTile + 15)
@@ -146,10 +147,10 @@ public sealed partial class AlpineEndlessRoad
                     grass.GrassClump(p, h, Next() * 6.28f, blade);
                 }
             }
-            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, surfaceMaterial, true, false, background))) yield return step;
-            foreach (var step in Steps(pines.BakeSteps("Angular Alpine Pines", root.transform, surfaceMaterial))) yield return step;
-            foreach (var step in Steps(pineInk.BakeSteps("Drawn Branch Edges", root.transform, surfaceMaterial, false, false))) yield return step;
-            foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, surfaceMaterial, false, false))) yield return step;
+            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background))) yield return step;
+            foreach (var step in Steps(pines.BakeSteps("Angular Alpine Pines", root.transform, FoliageMaterial))) yield return step;
+            foreach (var step in Steps(pineInk.BakeSteps("Drawn Branch Edges", root.transform, InkMaterial, false, false))) yield return step;
+            foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, MountainMaterial, false, false))) yield return step;
             foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, surfaceMaterial, false, false))) yield return step;
             root.SetActive(true);
             complete(root);
@@ -184,50 +185,79 @@ public sealed partial class AlpineEndlessRoad
         root.transform.SetParent(generated, false);
         root.SetActive(false);
         root.transform.position = new Vector3((float)-originX, 0, (float)(zBase - originZ));
-        var mesh = RentMesh();
+        var mesh = RentMesh(new Vector2(0, (float)zBase));
+        var floor = RentMesh(new Vector2(0, (float)zBase));
         try
         {
             // A hazed valley floor continues beyond the detailed, collidable tiles.
-            mesh.Quad(new Vector3(-230, -12, 0), new Vector3(-230, -12, 512),
-                new Vector3(330, -12, 512), new Vector3(330, -12, 0), new Color(.47f, .58f, .34f));
+            floor.Quad(new Vector3(-230, -12, 0), new Vector3(-230, -12, 512),
+                new Vector3(330, -12, 512), new Vector3(330, -12, 0), new Color(.49f, .60f, .35f));
             for (int sideIndex = 0; sideIndex < 2; sideIndex++)
             {
                 float side = sideIndex == 0 ? -1f : 1f;
-                for (int x = 0; x < RidgeWidths.Length - 1; x++)
+                for (int x = 0; x < RidgeCrossSegments; x++)
                 {
-                    for (int z = 0; z < 16; z++)
+                    for (int z = 0; z < RidgeAlongSegments; z++)
                     {
                         Vector3 a = RidgePoint(x, z, side), b = RidgePoint(x, z + 1, side);
                         Vector3 c = RidgePoint(x + 1, z + 1, side), d = RidgePoint(x + 1, z, side);
-                        float elevation = (a.y + b.y + c.y + d.y) * .25f;
-                        float strata = Mathf.PerlinNoise((float)(zBase + z * 32) * .026f + 16, x * .42f + 7);
-                        Color limestone = Color.Lerp(new Color(.69f, .69f, .60f), new Color(.90f, .87f, .75f), strata);
-                        Color rock = Color.Lerp(new Color(.46f, .57f, .33f), limestone,
-                            Mathf.InverseLerp(12, 85, elevation));
-                        if (elevation > 350) rock = Color.Lerp(rock, new Color(.92f, .91f, .84f), .48f);
-                        if (side > 0) { mesh.Triangle(a, b, c, rock); mesh.Triangle(a, c, d, rock * .98f); }
-                        else { mesh.Triangle(a, c, b, rock); mesh.Triangle(a, d, c, rock * .98f); }
+                        Vector3 na = RidgeNormal(x, z, side), nb = RidgeNormal(x, z + 1, side);
+                        Vector3 nc = RidgeNormal(x + 1, z + 1, side), nd = RidgeNormal(x + 1, z, side);
+                        // Shared analytical normals remove the old diagonal stripes.
+                        // Alternating diagonals keep the broad spurs from reading as a grid.
+                        if (((x + z) & 1) == 0)
+                        {
+                            Emit(a, b, c, na, nb, nc); Emit(a, c, d, na, nc, nd);
+                        }
+                        else
+                        {
+                            Emit(a, b, d, na, nb, nd); Emit(b, c, d, nb, nc, nd);
+                        }
+
+                        void Emit(Vector3 p, Vector3 q, Vector3 r, Vector3 pn, Vector3 qn, Vector3 rn)
+                        {
+                            if (side > 0) mesh.SmoothTriangle(p, q, r, pn, qn, rn, Color.white);
+                            else mesh.SmoothTriangle(p, r, q, pn, rn, qn, Color.white);
+                        }
+                        if ((z & 7) == 7) yield return null;
                     }
                     yield return null;
                 }
             }
 
-            foreach (var step in Steps(mesh.BakeSteps("Pale Mountain Faces", root.transform, surfaceMaterial, false, false))) yield return step;
+            foreach (var step in Steps(floor.BakeSteps("Distant Valley Meadow", root.transform, MeadowMaterial, false, false))) yield return step;
+            foreach (var step in Steps(mesh.BakeSteps("Pale Mountain Faces", root.transform, MountainMaterial, false, false))) yield return step;
             root.SetActive(true);
             complete(root);
         }
-        finally { ReturnMesh(mesh); }
+        finally { ReturnMesh(floor); ReturnMesh(mesh); }
 
-        Vector3 RidgePoint(int x, int z, float side)
+        Vector3 RidgeNormal(float x, float z, float side)
         {
-            // Neighboring bands evaluate exactly the same shared edge.
-            double logicalZ = zBase + z * 32;
-            float n = Mathf.PerlinNoise((float)(logicalZ % 100000) * .0028f + 29f,
-                x * .67f + seed % 1000 + (side > 0 ? 45 : 0));
-            float fine = Mathf.PerlinNoise((float)(logicalZ % 100000) * .013f + 51f, x * 1.3f + 90);
-            float peak = (.4f + n * .95f + fine * .33f) * (side > 0 ? 1.12f : .76f);
-            float folded = Mathf.Sin((float)(logicalZ % 100000) * .018f + x * .8f) * Mathf.Max(0, RidgeLevels[x]) * .06f;
-            return new Vector3(24f + RidgeWidths[x] * side, RidgeLevels[x] * peak + folded, z * 32);
+            Vector3 across = RidgePoint(x + .025f, z, side) - RidgePoint(x - .025f, z, side);
+            Vector3 along = RidgePoint(x, z + .025f, side) - RidgePoint(x, z - .025f, side);
+            return (Vector3.Cross(along, across) * side).normalized;
+        }
+
+        Vector3 RidgePoint(float x, float z, float side)
+        {
+            // Absolute longitudinal coordinates keep both positions AND normals
+            // identical at band joins, including after a floating-origin shift.
+            float profile = Mathf.Clamp(x * (RidgeWidths.Length - 1) / RidgeCrossSegments, 0, RidgeWidths.Length - 1.001f);
+            int row = Mathf.FloorToInt(profile);
+            float t = profile - row;
+            float width = Mathf.Lerp(RidgeWidths[row], RidgeWidths[row + 1], t);
+            float level = Mathf.Lerp(RidgeLevels[row], RidgeLevels[row + 1], t);
+            float logicalZ = (float)(zBase + z * (512f / RidgeAlongSegments));
+            float offset = seed % 1000 + (side > 0 ? 45 : 217);
+            float n = Mathf.PerlinNoise(logicalZ * .0017f + 29, width * .0012f + offset);
+            float spine = 1f - Mathf.Abs(Mathf.PerlinNoise(logicalZ * .0045f + 51,
+                width * .0028f + offset) * 2 - 1);
+            float gullies = Mathf.PerlinNoise(logicalZ * .018f + width * .007f, width * .009f + offset);
+            float peak = (.48f + n * .65f + spine * spine * .46f) * (side > 0 ? 1.10f : .88f);
+            float fold = (gullies - .5f) * Mathf.Max(0, level) * .16f;
+            float wander = Mathf.Sin(logicalZ * .004f + width * .005f) * Mathf.SmoothStep(0, 32, x / RidgeCrossSegments);
+            return new Vector3(24 + (width + wander) * side, level * peak + fold, z * (512f / RidgeAlongSegments));
         }
     }
 }
