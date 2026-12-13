@@ -117,7 +117,7 @@ public sealed partial class AlpineEndlessRoad
             }
             var random = new System.Random(unchecked(seed ^ key.x * 73856093 ^ key.y * 19349663));
             float Next() => (float)random.NextDouble();
-            for (int i = 0; i < pinesPerTile + 15 + grassPerTile; i++)
+            for (int i = 0; i < pinesPerTile + stonesPerTile + grassPerTile; i++)
             {
                 if ((i & 7) == 0) yield return null;
                 float x = Next() * TileSize, z = Next() * TileSize;
@@ -134,24 +134,24 @@ public sealed partial class AlpineEndlessRoad
                     Color green = Color.Lerp(new Color(.42f, .51f, .28f), new Color(.55f, .60f, .32f), Next());
                     pines.Pine(p, h, h * (.21f + Next() * .035f), Next() * Mathf.PI, green, distance < 65 ? pineInk : null);
                 }
-                else if (i < pinesPerTile + 15)
+                else if (i < pinesPerTile + stonesPerTile)
                 {
                     float size = .35f + Next() * 1.2f;
-                    Color stone = Color.Lerp(new Color(.47f, .49f, .43f), new Color(.66f, .65f, .56f), Next());
+                    Color stone = Color.Lerp(new Color(.53f, .54f, .48f), new Color(.70f, .68f, .59f), Next());
                     rocks.Limestone(p, size, Next() * 6.28f, stone);
                 }
                 else
                 {
-                    float h = .16f + Next() * .28f;
-                    Color blade = Color.Lerp(new Color(.53f, .62f, .34f), new Color(.79f, .80f, .52f), Next());
+                    float h = .23f + Next() * .36f;
+                    Color blade = Color.Lerp(new Color(.62f, .71f, .36f), new Color(.88f, .86f, .56f), Next());
                     grass.GrassClump(p, h, Next() * 6.28f, blade);
                 }
             }
             foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background))) yield return step;
             foreach (var step in Steps(pines.BakeSteps("Angular Alpine Pines", root.transform, FoliageMaterial))) yield return step;
             foreach (var step in Steps(pineInk.BakeSteps("Drawn Branch Edges", root.transform, InkMaterial, false, false))) yield return step;
-            foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, MountainMaterial, false, false))) yield return step;
-            foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, surfaceMaterial, false, false))) yield return step;
+            foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, PropMaterial))) yield return step;
+            foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, GrassMaterial, false, false))) yield return step;
             root.SetActive(true);
             complete(root);
         }

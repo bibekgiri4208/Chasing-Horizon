@@ -165,7 +165,8 @@ public static class AlpineEndlessBuilder
             var course = roots.SelectMany(g => g.GetComponentsInChildren<AlpineEndlessRoad>()).First();
             course.roadHalfWidth = 2.4f;
             course.pinesPerTile = 42;
-            course.grassPerTile = 700;
+            course.grassPerTile = 900;
+            course.stonesPerTile = 26;
             ConfigurePalette(course);
             course.Rebuild();
             var cars = roots.SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)).ToArray();
@@ -201,10 +202,21 @@ public static class AlpineEndlessBuilder
 
     private static void ConfigurePalette(AlpineEndlessRoad course)
     {
+        AlpineGroundTextureBaker.Ensure();
         course.meadowMaterial = Surface("Alpine Meadow", 1, 1.45f, .12f);
         course.mountainMaterial = Surface("Alpine Limestone", 2, 1.35f, .08f);
         course.foliageMaterial = Surface("Alpine Pine Toon", 3, .8f, .92f);
         course.inkMaterial = Surface("Alpine Branch Ink", 4, 0, 0);
+        course.propMaterial = Surface("Alpine Props Toon", 5, 1, 1);
+        course.grassMaterial = Surface("Alpine Grass Blades", 6, 1, .6f);
+        var meadowMap = AssetDatabase.LoadAssetAtPath<Texture2D>(AlpineGroundTextureBaker.MeadowPath);
+        var dirtMap = AssetDatabase.LoadAssetAtPath<Texture2D>(AlpineGroundTextureBaker.DirtPath);
+        if (!meadowMap || !dirtMap) throw new InvalidOperationException("Alpine ground albedo assets must import as 2D textures.");
+        course.meadowMaterial.SetTexture("_MeadowMap", meadowMap);
+        course.meadowMaterial.SetTexture("_DirtMap", dirtMap);
+        course.meadowMaterial.SetFloat("_TerrainTextureStrength", 1);
+        course.meadowMaterial.SetFloat("_TerrainTiling", .20f);
+        EditorUtility.SetDirty(course.meadowMaterial);
 
         Material Surface(string name, float type, float detail, float toon)
         {
@@ -221,6 +233,12 @@ public static class AlpineEndlessBuilder
                 material.SetColor("_OutlineColor", new Color(.045f, .065f, .045f));
                 material.SetFloat("_OutlinePixels", 1.4f);
             }
+            if (type == 5)
+            {
+                material.SetColor("_OutlineColor", new Color(.035f, .045f, .04f));
+                material.SetFloat("_OutlinePixels", 1.05f);
+            }
+            if (type == 6) material.SetFloat("_OutlinePixels", 0);
             EditorUtility.SetDirty(material);
             return material;
         }

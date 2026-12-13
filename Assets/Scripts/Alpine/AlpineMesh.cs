@@ -17,6 +17,8 @@ public sealed class AlpineMesh
     private readonly Vector3[] pineFace = new Vector3[8];
     private readonly Vector2[] pineFaceProjection = new Vector2[8];
     private readonly int[] pineFaceOrder = new int[8];
+    private readonly Vector3[] boxCorners = new Vector3[8];
+    private readonly Vector3[] stoneBase = new Vector3[7], stoneShoulder = new Vector3[7];
     private Vector2 uvOffset;
     private Vector3[] clipA, clipB, clipNormals;
     private static readonly float[] PineBottomHeights = { .25f, .41f, .57f, .72f, .85f };
@@ -138,8 +140,10 @@ public sealed class AlpineMesh
 
     private static float Cross2D(Vector3 a, Vector3 b) => a.x * b.z - a.z * b.x;
 
-    public void Box(Vector3 center, Vector3 right, Vector3 forward, Vector3 size, Color color)
+    public void Box(Vector3 center, Vector3 right, Vector3 forward, Vector3 size, Color color, bool outlined = false)
     {
+        if (outlined) EnsureOutlineNormals();
+        int begin = vertices.Count;
         Vector3 r = right * size.x * .5f, f = forward * size.z * .5f, u = Vector3.up * size.y * .5f;
         Quad(center-r-u-f, center-r+u-f, center+r+u-f, center+r-u-f, color);
         Quad(center+r-u+f, center+r+u+f, center-r+u+f, center-r-u+f, color);
@@ -147,6 +151,31 @@ public sealed class AlpineMesh
         Quad(center+r-u-f, center+r+u-f, center+r+u+f, center+r-u+f, color);
         Quad(center-r+u-f, center-r+u+f, center+r+u+f, center+r+u-f, color);
         Quad(center-r-u+f, center-r-u-f, center+r-u-f, center+r-u+f, color);
+        if (outlined)
+        {
+            boxCorners[0] = center-r-u-f; boxCorners[1] = center+r-u-f;
+            boxCorners[2] = center+r-u+f; boxCorners[3] = center-r-u+f;
+            for (int i = 0; i < 4; i++) boxCorners[i + 4] = boxCorners[i] + u * 2;
+            Color pen = new Color(.025f, .032f, .028f);
+            for (int i = 0; i < 4; i++)
+            {
+                int next = (i + 1) % 4;
+                InkEdge(boxCorners[i], boxCorners[next], .003f, pen);
+                InkEdge(boxCorners[i + 4], boxCorners[next + 4], .003f, pen);
+                InkEdge(boxCorners[i], boxCorners[i + 4], .003f, pen);
+            }
+            var basis = Matrix4x4.identity;
+            basis.SetColumn(0, new Vector4(right.x, right.y, right.z, 0));
+            basis.SetColumn(2, new Vector4(forward.x, forward.y, forward.z, 0));
+            var inverse = basis.inverse;
+            var normalTransform = inverse.transpose;
+            for (int i = begin; i < vertices.Count; i++)
+            {
+                Vector3 local = inverse.MultiplyVector(vertices[i] - center);
+                Vector3 corner = new Vector3(Mathf.Sign(local.x), Mathf.Sign(local.y), Mathf.Sign(local.z));
+                outlineNormals[i] = normalTransform.MultiplyVector(corner).normalized;
+            }
+        }
     }
 
     public void InkLine(Vector3 a, Vector3 b, float width, Color color)
@@ -159,14 +188,22 @@ public sealed class AlpineMesh
         Quad(a + edge, b + edge, b - edge, a - edge, color);
     }
 
+    private void InkEdge(Vector3 a, Vector3 b, float width, Color color)
+    {
+        // Two crossed, double-sided strips: real-area triangles visible from
+        // either side, rather than collapsed vertices expanded only by a shader.
+        InkLine(a, b, width, color);
+        Vector3 direction = (b - a).normalized;
+        Vector3 edge = Vector3.Cross(direction, Vector3.up).normalized;
+        if (edge.sqrMagnitude < .01f) edge = Vector3.right;
+        edge *= width;
+        Quad(a-edge, b-edge, b+edge, a+edge, color);
+        Quad(a+edge, b+edge, b-edge, a-edge, color);
+    }
+
     public void Pine(Vector3 p, float height, float width, float angle, Color green, AlpineMesh ink = null)
     {
-        if (!hasOutlineNormals)
-        {
-            if (outlineNormals == null) outlineNormals = new List<Vector3>();
-            outlineNormals.Clear(); outlineNormals.AddRange(normals);
-            hasOutlineNormals = true;
-        }
+        EnsureOutlineNormals();
         Vector3 r = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
         Vector3 f = Vector3.Cross(r, Vector3.up);
         int begin = vertices.Count;
@@ -279,15 +316,23 @@ public sealed class AlpineMesh
             float a = phase + i * 2.2f;
             Vector3 r = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
             Vector3 foot = p + r * .055f;
-            Vector3 tip = foot + Vector3.up * height * (i == 1 ? 1f : .72f) + r * height * .22f;
-            Vector3 edge = Vector3.Cross(r, Vector3.up) * .018f;
-            Triangle(foot - edge, tip, foot + edge, color);
-            Triangle(foot + edge, tip, foot - edge, color);
+            float h = height * (i == 1 ? 1f : .72f);
+            Vector3 tip = foot + Vector3.up * h + r * h * .34f;
+            Vector3 edge = Vector3.Cross(r, Vector3.up) * Mathf.Max(.018f, h * .075f);
+            Vector3 knee = foot + Vector3.up * h * .48f + r * h * .12f + edge * .60f;
+            // Bent, double-sided folded blades read as a little 3D grass model
+            // instead of nearly invisible straight dark needles.
+            Triangle(foot - edge, tip, knee, color * 1.04f);
+            Triangle(foot - edge, knee, foot + edge, color * .91f);
+            Triangle(knee, tip, foot - edge, color * 1.04f);
+            Triangle(foot + edge, knee, foot - edge, color * .91f);
         }
     }
 
     public void Limestone(Vector3 p, float size, float angle, Color color)
     {
+        EnsureOutlineNormals();
+        int begin = vertices.Count;
         Vector3 top = p + new Vector3(size * .17f, size * .64f, -size * .05f);
         for (int i = 0; i < 7; i++)
         {
@@ -296,9 +341,28 @@ public sealed class AlpineMesh
             Vector3 v1 = p + new Vector3(Mathf.Cos(b) * size, 0, Mathf.Sin(b) * size * .7f);
             Vector3 shoulder0 = Vector3.Lerp(v0, top, .35f) + Vector3.up * size * .18f;
             Vector3 shoulder1 = Vector3.Lerp(v1, top, .35f) + Vector3.up * size * .18f;
+            stoneBase[i] = v0; stoneShoulder[i] = shoulder0;
             Quad(v0, shoulder0, shoulder1, v1, color * .9f);
             Triangle(shoulder0, top, shoulder1, color);
         }
+        Color pen = new Color(.025f, .032f, .028f);
+        for (int i = 0; i < 7; i++)
+        {
+            int next = (i + 1) % 7;
+            InkEdge(stoneBase[i], stoneBase[next], .0025f + size * .001f, pen);
+            InkEdge(stoneShoulder[i], stoneShoulder[next], .0025f + size * .001f, pen);
+        }
+        Vector3 center = p + Vector3.up * size * .28f;
+        for (int i = begin; i < vertices.Count; i++)
+            outlineNormals[i] = (vertices[i] - center).normalized;
+    }
+
+    private void EnsureOutlineNormals()
+    {
+        if (hasOutlineNormals) return;
+        if (outlineNormals == null) outlineNormals = new List<Vector3>();
+        outlineNormals.Clear(); outlineNormals.AddRange(normals);
+        hasOutlineNormals = true;
     }
 
     public GameObject Bake(string name, Transform parent, Material material, bool collider = false, bool shadows = true)

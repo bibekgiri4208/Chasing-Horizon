@@ -1,6 +1,7 @@
 param(
     [string]$Destination = "$env:LOCALAPPDATA/Temp/opencode/chasing-horizon-alpine-validation",
-    [switch]$IncludeMainMenu
+    [switch]$IncludeMainMenu,
+    [switch]$IncludeAlpineScene
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -13,16 +14,18 @@ New-Item -ItemType Directory -Path "$Destination/Packages" -Force | Out-Null
 Copy-Item "$root/Packages/manifest.json" "$Destination/Packages/"
 Copy-Item "$root/Packages/packages-lock.json" "$Destination/Packages/"
 Copy-Item "$root/ProjectSettings/*" "$Destination/ProjectSettings/"
-# Original scenes are excluded unless explicitly requested for menu regression.
+# Original scenes are excluded unless explicitly requested for regression checks.
 Copy-Item "$root/Assets/Scripts" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/Scripts.meta" "$Destination/Assets/" -ErrorAction SilentlyContinue
 Copy-Item "$root/Assets/Editor/AlpineEndlessBuilder.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$root/Assets/Editor/CarPanelInkBuilder.cs*" "$Destination/Assets/Editor/"
+Copy-Item "$root/Assets/Editor/AlpineGroundTextureBaker.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineBatchValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineStreamingPerformance.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineAtmosphereValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineVisualValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/MenuPetalContactValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineTerrainValidation.cs" "$Destination/Assets/Editor/"
 
 $index = @{}
 foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
@@ -31,6 +34,7 @@ foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
 }
 $queue = [Collections.Generic.Queue[string]]::new()
 if ($IncludeMainMenu) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Main menu.unity')) }
+if ($IncludeAlpineScene) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Alpine Endless.unity')) }
 foreach ($file in Get-ChildItem "$root/Assets/Prefab/Cars" -Filter *.prefab) { $queue.Enqueue($file.FullName) }
 foreach ($file in Get-ChildItem "$root/Assets/Shaders" -Filter *.shader) { $queue.Enqueue($file.FullName) }
 foreach ($file in Get-ChildItem "$root/Assets/Settings" -File | Where-Object { $_.Extension -ne '.meta' }) { $queue.Enqueue($file.FullName) }

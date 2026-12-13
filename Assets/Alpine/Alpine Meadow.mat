@@ -22,13 +22,23 @@ Material:
   m_LockedProperties:
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _MeadowMap:
+        m_Texture: {fileID: 2800000, guid: d384f7fc24814d20bf184ad564112101, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DirtMap:
+        m_Texture: {fileID: 2800000, guid: d384f7fc24814d20bf184ad564112102, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Asphalt: 0
     - _SurfaceType: 1
     - _DetailStrength: 1.45
     - _ToonStrength: 0.12
+    - _TerrainTextureStrength: 1
+    - _TerrainTiling: 0.2
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _ShadowTint: {r: 0.78, g: 0.86, b: 0.94, a: 1}

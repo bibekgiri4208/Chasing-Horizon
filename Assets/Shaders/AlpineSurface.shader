@@ -4,15 +4,19 @@ Shader "Chasing Horizon/Alpine Surface"
     {
         _BaseColor ("Pigment", Color) = (1,1,1,1)
         _Asphalt ("Asphalt grain", Range(0,1)) = 0
-        [Enum(Pigment,0,Meadow,1,Limestone,2,Foliage,3,Ink,4)] _SurfaceType ("Surface treatment", Float) = 0
+        [Enum(Pigment,0,Meadow,1,Limestone,2,Foliage,3,Ink,4,Props,5,Grass,6)] _SurfaceType ("Surface treatment", Float) = 0
+        _MeadowMap ("Painted meadow albedo", 2D) = "white" {}
+        _DirtMap ("Verge dirt and gravel albedo", 2D) = "white" {}
+        _TerrainTextureStrength ("Terrain albedo coverage", Range(0,1)) = 0
+        _TerrainTiling ("Terrain texture repeats per metre", Float) = .2
         _DetailStrength ("Painted texture detail", Range(0,2)) = 1
         _ToonStrength ("Stepped sunlight", Range(0,1)) = 0
         _ShadowTint ("Cool shadow pigment", Color) = (.68,.78,.87,1)
         _FoliageShadow ("Pine forest shadow", Color) = (.23,.34,.25,1)
         _FoliageMid ("Pine olive midtone", Color) = (.43,.52,.29,1)
         _FoliageLight ("Pine golden sunlight", Color) = (.68,.68,.33,1)
-        _OutlineColor ("Pine silhouette ink", Color) = (.045,.065,.045,1)
-        _OutlinePixels ("Pine outline (display pixels)", Range(0,3)) = 1.4
+        _OutlineColor ("Toon silhouette ink", Color) = (.045,.065,.045,1)
+        _OutlinePixels ("Toon outline (display pixels)", Range(0,3)) = 1.4
     }
     SubShader
     {
@@ -36,7 +40,10 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _ShadowTint;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
+                float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
+            TEXTURE2D(_MeadowMap); SAMPLER(sampler_MeadowMap);
+            TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
             struct A { float3 p:POSITION; float3 n:NORMAL; half4 color:COLOR; float2 uv:TEXCOORD0; };
             struct V { float4 p:SV_POSITION; float3 ws:TEXCOORD0; half3 n:TEXCOORD1; half4 color:COLOR; half fog:TEXCOORD2; float2 uv:TEXCOORD3; float height:TEXCOORD4; };
             V Vert(A i)
@@ -75,6 +82,22 @@ Shader "Chasing Horizon/Alpine Surface"
                     if(d<nearest) { next=nearest; nearest=d; } else next=min(next,d);
                 }
                 return next-nearest;
+            }
+            half3 paintedTerrain(float2 uv, half coverage)
+            {
+                half4 turf=SAMPLE_TEXTURE2D(_MeadowMap,sampler_MeadowMap,uv*_TerrainTiling);
+                half3 largeTurf=SAMPLE_TEXTURE2D(_MeadowMap,sampler_MeadowMap,
+                    float2(-uv.y,uv.x)*(_TerrainTiling*.473)+float2(.31,.67)).rgb;
+                half3 grass=lerp(turf.rgb,largeTurf,.24);
+                grass*=.93+noise(uv*.027)*.14;
+                half3 dirt=SAMPLE_TEXTURE2D(_DirtMap,sampler_DirtMap,uv*(_TerrainTiling*1.37)).rgb;
+                // Coverage is carried through the SAME conformed road/verge
+                // vertices. Noise feathers only the interior: 0 stays pure dirt
+                // and 1 stays the exact same grass as the neighboring meadow.
+                half feather=4*coverage*(1-coverage);
+                half blend=saturate(coverage+(turf.a-.5)*.75*feather);
+                blend=smoothstep(.02,.98,blend);
+                return lerp(dirt,grass,blend)*_BaseColor.rgb;
             }
             half4 Frag(V i):SV_Target
             {
@@ -119,6 +142,12 @@ Shader "Chasing Horizon/Alpine Surface"
                 }
                 else if (_SurfaceType > .5 && _SurfaceType < 2.5)
                 {
+                    if (_SurfaceType < 1.5 && _TerrainTextureStrength > .001)
+                    {
+                        pigment=lerp(pigment,paintedTerrain(i.uv,saturate(i.color.a)),_TerrainTextureStrength);
+                    }
+                    else
+                    {
                     // UVs contain logical-world X/Z, so detail crosses tile seams
                     // and remains attached to geometry during floating-origin shifts.
                     float3 p=float3(i.uv.x,i.height,i.uv.y);
@@ -166,6 +195,7 @@ Shader "Chasing Horizon/Alpine Surface"
                         pigment=lerp(pigment,scree*_BaseColor.rgb,rockMask);
                     }
                     pigment*=1+lerp(grassDetail,rockDetail,rockMask)*_DetailStrength;
+                    }
                 }
                 else if (_SurfaceType > 2.5 && _SurfaceType < 3.5)
                 {
@@ -188,7 +218,18 @@ Shader "Chasing Horizon/Alpine Surface"
                         light=lerp(half3(.46,.52,.49),half3(1.04,1,.87),ndl*shadow);
                     }
                 }
-                else if (_SurfaceType > 3.5) light=half3(.78,.84,.82);
+                else if (_SurfaceType > 4.5 && _SurfaceType < 5.5)
+                {
+                    half cel=.22+.44*smoothstep(.22,.29,ndl)+.34*smoothstep(.61,.68,ndl);
+                    light=lerp(half3(.38,.46,.47),half3(1.11,1.08,.97),cel*shadow);
+                    pigment*=.97+filteredNoise(i.uv*2.4+i.height*.3)*.06;
+                }
+                else if (_SurfaceType > 5.5 && _SurfaceType < 6.5)
+                {
+                    half wrap=saturate(dot(normal,sun.direction)*.5+.5);
+                    light=lerp(half3(.72,.78,.65),half3(1.10,1.09,.92),wrap*shadow);
+                }
+                else if (_SurfaceType > 3.5 && _SurfaceType < 4.5) light=half3(.78,.84,.82);
                 else pigment*=.98+filteredNoise(i.uv*2.4)*.04;
                 return half4(MixFog(pigment*light,i.fog),1);
             }
@@ -212,12 +253,13 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _ShadowTint;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
+                float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             struct OutlineV { float4 p:SV_POSITION; half fog:TEXCOORD0; };
             OutlineV PineOutlineVert(float3 p:POSITION, float3 n:NORMAL, float3 shell:TEXCOORD1)
             {
                 OutlineV o;
-                if (abs(_SurfaceType-3)>.49 || _OutlinePixels<.001)
+                if ((abs(_SurfaceType-3)>.49 && abs(_SurfaceType-5)>.49) || _OutlinePixels<.001)
                 {
                     // Other Alpine surfaces share the shader, but should not
                     // rasterize or pay for a silhouette shell.
@@ -232,6 +274,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float2 dir=(expanded.xy/expanded.w-clipPos.xy/clipPos.w)*_ScreenParams.xy;
                 dir=normalize(dir+float2(.00001,0));
                 float fade=lerp(1,.35,smoothstep(45,220,distance(ws,_WorldSpaceCameraPos)));
+                if (_SurfaceType > 4.5) fade*=1-smoothstep(35,110,distance(ws,_WorldSpaceCameraPos));
                 // Keep the back-face shell behind paint; do not trace every
                 // triangle within the canopy.
                 o.p=TransformWorldToHClip(ws-GetWorldSpaceNormalizeViewDir(ws)*.004);
@@ -241,7 +284,7 @@ Shader "Chasing Horizon/Alpine Surface"
             }
             half4 PineOutlineFrag(OutlineV i):SV_Target
             {
-                clip(.49-abs(_SurfaceType-3));
+                clip(max(.49-abs(_SurfaceType-3),.49-abs(_SurfaceType-5)));
                 clip(_OutlinePixels-.001);
                 return half4(MixFog(_OutlineColor.rgb,i.fog),1);
             }

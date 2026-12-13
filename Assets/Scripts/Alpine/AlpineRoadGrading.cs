@@ -150,6 +150,9 @@ public sealed partial class AlpineEndlessRoad
                 gradePoints[i] = p;
                 gradeNormals[i] = Vector3.Lerp(roadNormal, normal, gradeClipB[i].blend);
                 gradeColors[i] = grass ? va.color * u + vb.color * v + vc.color * w : color;
+                // Only the material coverage changes; the conformed collision
+                // vertices and all existing road/terrain joins stay identical.
+                if (grass) gradeColors[i].a = gradeClipB[i].blend;
             }
             for (int i = 1; i + 1 < count; i++)
             {

@@ -9,11 +9,22 @@ no racing HUD copied from the reference.
 
 ### Reference-inspired visual treatment
 
-- Scene-local **Alpine Meadow**, **Alpine Limestone**, **Alpine Pine Toon** and
-  **Alpine Branch Ink** materials separate landscape detail from props/asphalt.
-  Filtered procedural turf fibres, grass patches, mineral grain and triplanar
-  limestone strata replace flat color; no external texture downloads are needed.
-  Detail uses baked logical-world coordinates, not moving screen-space noise.
+- Scene-local **Alpine Meadow**, **Alpine Limestone**, **Alpine Pine Toon**,
+  **Alpine Branch Ink**, **Alpine Props Toon** and **Alpine Grass Blades**
+  materials separate the different scenery treatments.
+- Meadow and dirt use actual seamless 1024px painted-style albedo PNGs, with
+  wrapped grass strokes, dry patches and gravel grain. Trilinear mipmaps and
+  8x anisotropic filtering retain detail on shallow slopes. Two meadow scales
+  plus world-anchored macro variation break up repetition.
+- Dirt shoulders, graded verges and meadow share the same terrain shader.
+  Vertex alpha carries dirt-to-grass coverage through the existing clipped
+  grading triangles; texture alpha feathers the middle of the transition while
+  preserving exactly matching boundary coverage. Collision positions are unchanged.
+- Grass clumps have three folded, bent, double-sided blades with pale green /
+  straw variation. The default is 900 clumps and 26 faceted stones per tile.
+  Stones cast shadows; stones, direction boards and black-banded white guide
+  posts share the stepped-lighting/ink silhouette treatment. These props do not
+  introduce additional colliders or zero-area line meshes.
 - Mountains have denser, irregular spurs/gullies, asymmetric peaks, matching
   analytical normals at band joins and altitude/slope-based meadow-to-scree
   transitions. They remain bounded, streamed, non-collidable background geometry.
@@ -50,6 +61,11 @@ no racing HUD copied from the reference.
 The visual direction follows the supplied rally references, not an exact asset
 or renderer reproduction. No copied HUD, road barriers or vehicle physics changes
 are included.
+
+The ground PNGs are `Assets/Alpine/Alpine Meadow Albedo.png` and
+`Assets/Alpine/Alpine Verge Dirt.png`. They can be edited/replaced normally.
+`Tools > Chasing Horizon > Create Missing Alpine Ground Textures` only creates
+missing files; refreshing the scene does not overwrite artist-edited textures.
 
 - A **4.8-unit, single-lane asphalt road**, widened modestly from 4 units.
   **No side barriers or barrier colliders.** Edge paint, signs and reflectors remain.
@@ -103,6 +119,23 @@ Old prototype widths are migrated on rebuild, and Play places the selected car
 on the new first bend rather than leaving it at the obsolete flat-road spawn.
 
 ## Automated checks
+
+`AlpineTerrainValidation.Capture` in the isolated graphics-enabled project checks
+texture size/import settings, dirt/grass coverage, outlined stone/board/pole
+batches, folded grass models, finite/non-collapsed scenery triangles, shader
+compilation and scene-construction PhysX logs. `CaptureSavedScene` runs the same
+checks without refreshing/repairing the authored scene or materials first.
+Prepare that check with `PrepareValidation.ps1 -IncludeAlpineScene` so the
+scene's original material/texture GUIDs are included rather than newly generated.
+It writes `TerrainResult.txt` and `TerrainCaptures/` (driving, overhead,
+meadow close-up, verge blend and individual prop close-ups).
+The checked-in `MeadowClose.png`, `VergeBlend.png`, `ToonStone.png`,
+`ToonPole.png` and `ToonBoard.png` show the terrain pass at close range.
+The post-terrain 7.6 km regression passed with two origin shifts, bounded
+retention (21 road chunks / 99 scenery tiles), and a maximum 0.0057 m height
+difference across 5 cm at road/terrain joins. No PhysX mesh-cleaning failures
+were logged in that isolated run; this does not diagnose a separately reported
+failure in another scene.
 
 `AlpineVisualValidation.Capture` in an isolated graphics-enabled project bakes all
 six cars, checks surface assignment and mountain position/normal continuity,

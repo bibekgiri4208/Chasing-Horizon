@@ -27,10 +27,11 @@ public sealed partial class AlpineEndlessRoad
         var pines = RentMesh();
         var pineInk = RentMesh();
         var verge = RentMesh();
+        var vergeRocks = RentMesh();
         Color asphalt = new Color(.46f, .465f, .48f);
-        Color sand = new Color(.72f, .70f, .59f);
+        Color sand = new Color(.69f, .67f, .56f, 0f);
         Color ivory = new Color(.94f, .925f, .81f);
-        Color ink = new Color(.20f, .25f, .24f);
+        Color ink = new Color(.075f, .10f, .09f);
         try
         {
             for (int i = first; i < last; i++)
@@ -64,10 +65,9 @@ public sealed partial class AlpineEndlessRoad
                     Vector3 up = Vector3.up;
                     if ((int)(a.distance / 18f) != (int)(b.distance / 18f))
                     {
-                        Vector3 post = ap + ar * (half + .58f) * side + up * .4f;
-                        signs.Box(post, ar, a.forward, new Vector3(.07f, .70f, .07f), ivory);
-                        signs.Box(post + up * .23f, ar, a.forward, new Vector3(.075f, .08f, .075f),
-                            side > 0 ? new Color(.77f, .34f, .18f) : ink);
+                        Vector3 post = ap + ar * (half + .58f) * side + up * .42f;
+                        signs.Box(post, ar, a.forward, new Vector3(.10f, .82f, .10f), ivory, true);
+                        signs.Box(post + up * .27f, ar, a.forward, new Vector3(.108f, .085f, .108f), ink, true);
                     }
                     if ((int)(a.distance / 2f) != (int)(b.distance / 2f))
                         for (int tuft = 0; tuft < 3; tuft++)
@@ -77,10 +77,10 @@ public sealed partial class AlpineEndlessRoad
                             Nearest(p + origin, out float clearance, out _, false);
                             if (clearance < half + .72f) continue;
                             p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
-                            verge.GrassClump(p, .23f + .18f * Mathf.Abs(Mathf.Sin(phase)), phase,
-                                Color.Lerp(new Color(.48f, .59f, .29f), new Color(.82f, .83f, .59f), Mathf.Abs(Mathf.Cos(phase))));
+                            verge.GrassClump(p, .27f + .27f * Mathf.Abs(Mathf.Sin(phase)), phase,
+                                Color.Lerp(new Color(.63f, .71f, .36f), new Color(.88f, .86f, .56f), Mathf.Abs(Mathf.Cos(phase))));
                             if (tuft == 2 && (int)(a.distance / 2) % 11 == 0)
-                                verge.Limestone(p, .22f + .15f * Mathf.Abs(Mathf.Sin(phase)), phase, new Color(.65f, .64f, .54f));
+                                vergeRocks.Limestone(p, .22f + .15f * Mathf.Abs(Mathf.Sin(phase)), phase, new Color(.65f, .64f, .54f));
                         }
                     yield return null;
                 }
@@ -111,19 +111,20 @@ public sealed partial class AlpineEndlessRoad
                 yield return null;
             }
             foreach (var step in Steps(road.BakeSteps("Alpine Asphalt", root.transform, asphaltMaterial, true, true, background))) yield return step;
-            foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, surfaceMaterial, true, false, background))) yield return step;
+            foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, MeadowMaterial, true, false, background))) yield return step;
             foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;
-            foreach (var step in Steps(signs.BakeSteps("Bend Chevrons and Reflectors", root.transform, surfaceMaterial))) yield return step;
+            foreach (var step in Steps(signs.BakeSteps("Bend Chevrons and Reflectors", root.transform, PropMaterial))) yield return step;
             foreach (var step in Steps(pines.BakeSteps("Roadside Pine Silhouettes", root.transform, FoliageMaterial))) yield return step;
             foreach (var step in Steps(pineInk.BakeSteps("Pine Branch Ink", root.transform, InkMaterial, false, false))) yield return step;
-            foreach (var step in Steps(verge.BakeSteps("Tufted Roadside Verge", root.transform, surfaceMaterial, false, false))) yield return step;
+            foreach (var step in Steps(verge.BakeSteps("Tufted Roadside Verge", root.transform, GrassMaterial, false, false))) yield return step;
+            foreach (var step in Steps(vergeRocks.BakeSteps("Outlined Verge Stones", root.transform, PropMaterial))) yield return step;
             root.SetActive(true);
             complete(root);
         }
         finally
         {
-            ReturnMesh(verge); ReturnMesh(pineInk); ReturnMesh(pines); ReturnMesh(signs);
+            ReturnMesh(vergeRocks); ReturnMesh(verge); ReturnMesh(pineInk); ReturnMesh(pines); ReturnMesh(signs);
             ReturnMesh(paint); ReturnMesh(grading); ReturnMesh(shoulders); ReturnMesh(road);
         }
     }
@@ -132,8 +133,8 @@ public sealed partial class AlpineEndlessRoad
         float side, float offset, Color ink, Color ivory)
     {
         Vector3 center = p + right * (side * offset) + Vector3.up * 1.05f;
-        mesh.Box(center - Vector3.up * .5f, right, forward, new Vector3(.06f, 1.1f, .06f), ink);
-        mesh.Box(center, right, forward, new Vector3(.72f, .43f, .065f), ink);
+        mesh.Box(center - Vector3.up * .5f, right, forward, new Vector3(.07f, 1.1f, .07f), ink, true);
+        mesh.Box(center, right, forward, new Vector3(.72f, .43f, .065f), ink, true);
         Vector3 face = center - forward * .039f;
         // Two broad diagonal strokes on the approaching face.
         Vector3 mid = face - right * side * .18f;

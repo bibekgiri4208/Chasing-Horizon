@@ -1,0 +1,1 @@
+PASS: saved scene; 1024px repeatable sRGB/mipmapped/aniso terrain albedos; shared shoulder/verge/meadow material; continuous coverage mask; folded grass models; outlined stone/board/pole batches; finite, non-collapsed scenery triangles; no added prop colliders; shader compilation; close-up/driving/overhead captures; no PhysX cleaning errors during scene construction.

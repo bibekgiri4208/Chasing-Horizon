@@ -19,10 +19,13 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     public Material mountainMaterial;
     public Material foliageMaterial;
     public Material inkMaterial;
+    public Material propMaterial;
+    public Material grassMaterial;
     [Header("Scenery")]
     [Range(2, 5)] public int sceneryRadius = 4;
     [Range(8, 64)] public int pinesPerTile = 42;
-    [Range(40, 1200)] public int grassPerTile = 700;
+    [Range(40, 1200)] public int grassPerTile = 900;
+    [Range(8, 64)] public int stonesPerTile = 26;
     [SerializeField, HideInInspector] private int layoutRevision;
 
     private const float TileSize = 128f;
@@ -42,6 +45,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     private Material MountainMaterial => mountainMaterial ? mountainMaterial : surfaceMaterial;
     private Material FoliageMaterial => foliageMaterial ? foliageMaterial : surfaceMaterial;
     private Material InkMaterial => inkMaterial ? inkMaterial : surfaceMaterial;
+    private Material PropMaterial => propMaterial ? propMaterial : surfaceMaterial;
+    private Material GrassMaterial => grassMaterial ? grassMaterial : surfaceMaterial;
 
     private sealed class RoadChunk
     {
