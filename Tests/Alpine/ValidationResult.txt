@@ -1,0 +1,22 @@
+Unity 6000.7.0f1, isolated headless project:
+
+PASS: 11,781 deterministic road samples across 12 seeds.
+All-curve layout: circular bend primitives only, with short steering transfers.
+Checked spacing, tangent continuity, full hairpins, separated road envelopes,
+path trimming and origin shifting. No straight connector legs.
+
+PASS: 7.6 km of programmatically advanced streaming.
+Two origin shifts, 21 live road chunks, 99 scenery tiles,
+4,567 retained samples (including the terrain-grading window).
+Center AND edge asphalt collisions, initial tire contact under physics,
+4.8-unit road scale, absence of side barriers, garage selection, mesh winding,
+old-scene layout/spawn migration and nearby-road recovery checked.
+
+PASS: asphalt/shoulder/grass/terrain continuity checks on both sides.
+1,020 join pairs checked over the streaming run.
+Largest height difference over a 5 cm cross-section: 0.0063 m.
+
+PASS: offscreen Direct3D 11 render; no shader compilation errors.
+See Preview.png, DriftTransfer.png, Hairpin.png and CourseOverhead.png.
+
+This is not a manual drift-feel or frame-rate benchmark.

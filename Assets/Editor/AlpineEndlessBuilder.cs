@@ -1,0 +1,312 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+public static class AlpineEndlessBuilder
+{
+    public const string ScenePath = "Assets/Scenes/Alpine Endless.unity";
+    private const string Folder = "Assets/Alpine";
+
+    [MenuItem("Tools/Chasing Horizon/Create Alpine Endless Scene")]
+    public static void Build()
+    {
+        if (File.Exists(ScenePath))
+            throw new InvalidOperationException("Alpine scene already exists. Open it and use Rebuild Alpine Preview on the course component.");
+        if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets", "Alpine");
+        if (!AssetDatabase.IsValidFolder("Assets/Scenes")) AssetDatabase.CreateFolder("Assets", "Scenes");
+        Scene previous = SceneManager.GetActiveScene();
+        if (string.IsNullOrEmpty(previous.path))
+            throw new InvalidOperationException("Save the current untitled scene before creating the Alpine scene.");
+        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        SceneManager.SetActiveScene(scene);
+        try
+        {
+            var sun = new GameObject("Alpine Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(43f, 145f, 0);
+            sun.color = new Color(1f, .96f, .86f);
+            sun.intensity = 1.4f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = .78f;
+            sun.shadowBias = .08f;
+            sun.shadowNormalBias = .25f;
+            sun.GetUniversalAdditionalLightData().softShadowQuality = SoftShadowQuality.High;
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.62f, .75f, .89f);
+            RenderSettings.ambientEquatorColor = new Color(.63f, .67f, .65f);
+            RenderSettings.ambientGroundColor = new Color(.36f, .39f, .32f);
+            RenderSettings.ambientIntensity = 1f;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = .0009f;
+            RenderSettings.fogColor = new Color(.79f, .85f, .84f);
+            RenderSettings.skybox = Material("Alpine Day Sky", "Chasing Horizon/Alpine Sky");
+            RenderSettings.reflectionIntensity = .5f;
+
+            var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(RacingChaseCamera))
+                .GetComponent<Camera>();
+            camera.tag = "MainCamera";
+            camera.farClipPlane = 2400f;
+            camera.nearClipPlane = .1f;
+            camera.fieldOfView = 58f;
+            camera.allowHDR = true;
+            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.transform.position = new Vector3(0, 2.8f, 3);
+            camera.transform.rotation = Quaternion.Euler(7f, 0, 0);
+            var data = camera.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            data.requiresDepthTexture = true;
+            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            data.antialiasingQuality = AntialiasingQuality.High;
+            data.dithering = true;
+            ConfigureCamera(camera);
+
+            var selection = new GameObject("Garage Car Selection").AddComponent<TrackCarSelection>();
+            string[] names = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline" };
+            var cars = new GameObject[names.Length];
+            for (int i = 0; i < cars.Length; i++)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Cars/" + names[i] + ".prefab");
+                if (!prefab) throw new InvalidOperationException("Missing car prefab " + names[i]);
+                cars[i] = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                cars[i].transform.SetPositionAndRotation(new Vector3(0, .4f, 9), Quaternion.identity);
+                cars[i].SetActive(i == 0);
+            }
+            selection.redCoupe = cars[0]; selection.tofu86 = cars[1]; selection.bmwM3 = cars[2];
+            selection.roadster = cars[3]; selection.lancerEvo = cars[4]; selection.skyline = cars[5];
+
+            var course = new GameObject("Alpine Endless - Seeded Drift Course").AddComponent<AlpineEndlessRoad>();
+            course.surfaceMaterial = Material("Alpine Matte", "Chasing Horizon/Alpine Surface");
+            course.asphaltMaterial = Material("Alpine Asphalt", "Chasing Horizon/Alpine Surface");
+            course.asphaltMaterial.SetFloat("_Asphalt", 1f);
+            EditorUtility.SetDirty(course.asphaltMaterial);
+            course.paintMaterial = Material("Alpine Lane Paint", "Chasing Horizon/Alpine Surface");
+            course.driver = cars[0].GetComponent<ArcadeCarController>();
+            course.Rebuild();
+            PlaceCars(cars.Select(c => c.GetComponent<ArcadeCarController>()).ToArray(), course.seed, 7f);
+            camera.GetComponent<RacingChaseCamera>().SetTarget(course.driver);
+
+            var atmosphere = new GameObject("Alpine Daylight Grade").AddComponent<Volume>();
+            atmosphere.isGlobal = true;
+            atmosphere.priority = 10;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, Folder + "/Alpine Daylight.asset");
+            var tone = profile.Add<Tonemapping>();
+            tone.mode.Override(TonemappingMode.Neutral);
+            var grade = profile.Add<ColorAdjustments>();
+            grade.postExposure.Override(.12f);
+            grade.contrast.Override(7);
+            grade.saturation.Override(-2);
+            var bloom = profile.Add<Bloom>();
+            bloom.intensity.Override(.055f);
+            bloom.threshold.Override(1.2f);
+            foreach (var component in profile.components) AssetDatabase.AddObjectToAsset(component, profile);
+            EditorUtility.SetDirty(profile);
+            atmosphere.sharedProfile = profile;
+            // Reuse the existing pause flow. No racing HUD or reference UI is added.
+            new GameObject("Pause Session").AddComponent<TrackPauseMenu>();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            var builds = EditorBuildSettings.scenes.ToList();
+            if (!builds.Any(s => s.path == ScenePath)) builds.Add(new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = builds.ToArray();
+            AssetDatabase.SaveAssets();
+        }
+        finally
+        {
+            EditorSceneManager.CloseScene(scene, true);
+            if (previous.IsValid()) SceneManager.SetActiveScene(previous);
+        }
+        Debug.Log("Alpine Endless scene created. Existing scenes and menu navigation unchanged.");
+    }
+
+    private static void ConfigureCamera(Camera camera)
+    {
+        var framing = new SerializedObject(camera.GetComponent<RacingChaseCamera>());
+        framing.FindProperty("distance").floatValue = 4.6f;
+        framing.FindProperty("height").floatValue = 1.6f;
+        framing.FindProperty("lookHeight").floatValue = .48f;
+        framing.FindProperty("lookAhead").floatValue = 2.8f;
+        framing.FindProperty("baseFieldOfView").floatValue = 60f;
+        framing.FindProperty("fastFieldOfView").floatValue = 66f;
+        framing.FindProperty("motionStrength").floatValue = .45f;
+        framing.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void PlaceCars(ArcadeCarController[] cars, int seed, float distance)
+    {
+        var path = new AlpineRoadPath(seed);
+        path.AppendCell();
+        var sample = path.Samples.First(s => s.distance >= distance);
+        foreach (var car in cars)
+            car.transform.SetPositionAndRotation(sample.position + Vector3.up * .35f, Quaternion.LookRotation(sample.forward));
+    }
+
+    // Explicit authoring command, also used in the isolated test project. Never
+    // reauthors the menu, practice track, car prefabs or shared pipeline settings.
+    [MenuItem("Tools/Chasing Horizon/Apply Revised Alpine Course Presentation")]
+    public static void RefreshPresentation()
+    {
+        Scene previous = SceneManager.GetActiveScene();
+        Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+        SceneManager.SetActiveScene(scene);
+        try
+        {
+            var roots = scene.GetRootGameObjects();
+            var course = roots.SelectMany(g => g.GetComponentsInChildren<AlpineEndlessRoad>()).First();
+            course.roadHalfWidth = 2.4f;
+            course.pinesPerTile = 42;
+            course.grassPerTile = 700;
+            course.Rebuild();
+            var cars = roots.SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)).ToArray();
+            PlaceCars(cars, course.seed, 7f);
+            var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
+            ConfigureCamera(camera);
+            camera.GetComponent<RacingChaseCamera>().SetTarget(cars.First(c => c.gameObject.activeSelf));
+            RenderSettings.sun.intensity = 1.4f;
+            RenderSettings.fogDensity = .0009f;
+            var profile = roots.SelectMany(g => g.GetComponentsInChildren<Volume>()).First().sharedProfile;
+            if (profile.TryGet<ColorAdjustments>(out var grade))
+            {
+                grade.contrast.Override(7);
+                grade.saturation.Override(-2);
+            }
+            EditorUtility.SetDirty(profile);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+        }
+        finally
+        {
+            EditorSceneManager.CloseScene(scene, true);
+            if (previous.IsValid()) SceneManager.SetActiveScene(previous);
+        }
+    }
+
+    private static Material Material(string name, string shaderName)
+    {
+        string path = Folder + "/" + name + ".mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material) return material;
+        Shader shader = Shader.Find(shaderName);
+        if (!shader) throw new InvalidOperationException("Missing shader: " + shaderName);
+        material = new Material(shader) { name = name };
+        AssetDatabase.CreateAsset(material, path);
+        return material;
+    }
+
+    [MenuItem("Tools/Chasing Horizon/Validate Alpine Road Generator")]
+    public static void Validate()
+    {
+        int turns = 0, tested = 0;
+        float maxTransfer = 0f;
+        for (int seed = 0; seed < 12; seed++)
+        {
+            var path = new AlpineRoadPath(seed);
+            var same = new AlpineRoadPath(seed);
+            for (int cell = 0; cell < 4; cell++) { path.AppendCell(); same.AppendCell(); }
+            if (path.Samples.Count != same.Samples.Count) throw new Exception("Determinism failure.");
+            float transferRun = 0f;
+            for (int i = 1; i < path.Samples.Count; i++)
+            {
+                var a = path.Samples[i - 1]; var b = path.Samples[i];
+                if (b.position != same.Samples[i].position) throw new Exception("Seed mismatch.");
+                float length = Vector3.Distance(a.position, b.position);
+                if (length < .01f || length > 1.85f) throw new Exception("Road sampling gap/duplicate at " + i);
+                if (b.distance <= a.distance) throw new Exception("Distance not monotonic.");
+                float angle = Vector3.Angle(a.forward, b.forward);
+                if (angle > 8f) throw new Exception("Abrupt tangent at " + i + ": " + angle);
+                transferRun = angle / length < .20f ? transferRun + length : 0f;
+                maxTransfer = Mathf.Max(maxTransfer, transferRun);
+                if (Vector3.Dot(b.forward, Vector3.back) > .95f) turns++;
+                // Ignore nearby samples along the same strip. All other center
+                // lines must leave room for BOTH walls, shoulders and road widths.
+                for (int j = i + 32; j < path.Samples.Count; j++)
+                {
+                    Vector3 d = b.position - path.Samples[j].position;
+                    // 5.9-unit road/shoulder envelope, plus separation between
+                    // opposing switchback strips; don't demand highway spacing.
+                    if (Mathf.Abs(d.z) > 7.5f || Mathf.Abs(d.x) > 7.5f) continue;
+                    if (new Vector2(d.x, d.z).magnitude < 7.5f)
+                        throw new Exception("Road self-intersection seed " + seed + ", samples " + i + "/" + j);
+                }
+                tested++;
+            }
+            Vector3 before = path.Samples[100].position;
+            path.Shift(new Vector3(128, 0, 1536));
+            if (Vector3.Distance(path.Samples[100].position, before - new Vector3(128, 0, 1536)) > .001f)
+                throw new Exception("Origin shift changed geometry.");
+            path.TrimBefore(path.Samples[path.Samples.Count / 2].distance);
+            path.AppendCell();
+            if (path.Samples.Count > 2200) throw new Exception("Path retention exceeded bound.");
+        }
+        if (turns < 100) throw new Exception("Missing true hairpins.");
+        if (maxTransfer > 2.6f) throw new Exception("Low-curvature transfer too long: " + maxTransfer.ToString("F1") + " units");
+        Debug.Log("ALPINE VALIDATION PASSED: " + tested + " samples; full hairpins, no intersections. Maximum low-curvature steering transfer: " + maxTransfer.ToString("F1") + " units.");
+    }
+
+    public static void Capture(string output)
+    {
+        Scene previous = SceneManager.GetActiveScene();
+        Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+        SceneManager.SetActiveScene(scene);
+        try
+        {
+            Camera camera = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
+            camera.overrideSceneCullingMask = EditorSceneManager.GetSceneCullingMask(scene);
+            var course = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<AlpineEndlessRoad>()).First();
+            var cars = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>()).ToArray();
+            ConfigureCamera(camera);
+            string folder = Path.GetDirectoryName(output);
+            Directory.CreateDirectory(folder);
+            foreach (float distance in new[] { 7f, 39f, 82f })
+            {
+                PlaceCars(cars, course.seed, distance);
+                var pose = cars[0].transform;
+                float bottom = cars[0].GetComponentsInChildren<MeshRenderer>().Min(r => r.bounds.min.y);
+                pose.position += Vector3.up * (AlpineRoadPath.RoadHeight(pose.position.z) + .15f - bottom);
+                Physics.SyncTransforms();
+                camera.GetComponent<RacingChaseCamera>().SetTarget(cars[0]);
+                SaveFrame(camera, distance == 7f ? output : Path.Combine(folder, distance == 39f ? "DriftTransfer.png" : "Hairpin.png"));
+            }
+            camera.orthographic = true;
+            camera.orthographicSize = 140;
+            camera.transform.SetPositionAndRotation(new Vector3(24, 420, 120), Quaternion.Euler(90, 0, 0));
+            SaveFrame(camera, Path.Combine(folder, "CourseOverhead.png"), 1200, 1200);
+        }
+        finally
+        {
+            EditorSceneManager.CloseScene(scene, true);
+            if (previous.IsValid()) SceneManager.SetActiveScene(previous);
+        }
+    }
+
+    private static void SaveFrame(Camera camera, string output, int width = 1600, int height = 900)
+    {
+        try
+        {
+            var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            camera.targetTexture = texture;
+            camera.Render();
+            var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+            var previousTarget = RenderTexture.active;
+            RenderTexture.active = texture;
+            image.ReadPixels(new Rect(0, 0, width, height), 0, 0); image.Apply();
+            RenderTexture.active = previousTarget;
+            File.WriteAllBytes(output, image.EncodeToPNG());
+            camera.targetTexture = null;
+            Object.DestroyImmediate(image); texture.Release(); Object.DestroyImmediate(texture);
+        }
+        finally
+        {
+            camera.targetTexture = null;
+        }
+    }
+}
+

@@ -102,6 +102,13 @@ public sealed class RacingChaseCamera : MonoBehaviour
         initialized = false;
     }
 
+    public void ShiftWorldOrigin(Vector3 offset)
+    {
+        followPosition -= offset;
+        smoothLookPoint -= offset;
+        transform.position -= offset;
+    }
+
     public void SetTarget(ArcadeCarController car)
     {
         if (target != car)

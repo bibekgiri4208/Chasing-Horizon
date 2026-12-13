@@ -253,6 +253,14 @@ public sealed class TireSkidMarks : MonoBehaviour
         foreach (Stroke stroke in strokes) EndStroke(stroke);
     }
 
+    public void ClearForOriginShift()
+    {
+        BreakStrokes();
+        if (colors == null) return;
+        System.Array.Clear(colors, 0, colors.Length);
+        dirty = true;
+    }
+
     private void OnDisable()
     {
         BreakStrokes();

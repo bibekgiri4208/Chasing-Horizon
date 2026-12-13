@@ -1,0 +1,47 @@
+param([string]$Destination = "$env:LOCALAPPDATA/Temp/opencode/chasing-horizon-alpine-validation")
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path "$PSScriptRoot/../..").Path
+if (Test-Path "$Destination/Assets/Scenes/Alpine Endless.unity") {
+    throw 'Use a fresh validation destination; generated scenes are not overwritten.'
+}
+New-Item -ItemType Directory -Path "$Destination/Assets/Editor" -Force | Out-Null
+New-Item -ItemType Directory -Path "$Destination/ProjectSettings" -Force | Out-Null
+New-Item -ItemType Directory -Path "$Destination/Packages" -Force | Out-Null
+Copy-Item "$root/Packages/manifest.json" "$Destination/Packages/"
+Copy-Item "$root/Packages/packages-lock.json" "$Destination/Packages/"
+Copy-Item "$root/ProjectSettings/*" "$Destination/ProjectSettings/"
+# No original scenes are copied or opened by the isolated editor.
+Copy-Item "$root/Assets/Scripts" "$Destination/Assets/" -Recurse -Force
+Copy-Item "$root/Assets/Scripts.meta" "$Destination/Assets/" -ErrorAction SilentlyContinue
+Copy-Item "$root/Assets/Editor/AlpineEndlessBuilder.cs*" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineBatchValidation.cs" "$Destination/Assets/Editor/"
+
+$index = @{}
+foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
+    $text = [IO.File]::ReadAllText($meta.FullName)
+    if ($text -match '(?m)^guid: ([0-9a-f]{32})') { $index[$Matches[1]] = $meta.FullName.Substring(0, $meta.FullName.Length - 5) }
+}
+$queue = [Collections.Generic.Queue[string]]::new()
+foreach ($file in Get-ChildItem "$root/Assets/Prefab/Cars" -Filter *.prefab) { $queue.Enqueue($file.FullName) }
+foreach ($file in Get-ChildItem "$root/Assets/Shaders" -Filter *.shader) { $queue.Enqueue($file.FullName) }
+foreach ($file in Get-ChildItem "$root/Assets/Settings" -File | Where-Object { $_.Extension -ne '.meta' }) { $queue.Enqueue($file.FullName) }
+$seen = [Collections.Generic.HashSet[string]]::new()
+while ($queue.Count -gt 0) {
+    $file = $queue.Dequeue()
+    if (-not $seen.Add($file) -or -not (Test-Path $file -PathType Leaf)) { continue }
+    $relative = $file.Substring($root.Length + 1)
+    $target = Join-Path $Destination $relative
+    New-Item -ItemType Directory -Path (Split-Path $target) -Force | Out-Null
+    Copy-Item $file $target -Force
+    if (Test-Path "$file.meta") { Copy-Item "$file.meta" "$target.meta" -Force }
+    $text = ''
+    if ([IO.Path]::GetExtension($file) -in @('.prefab','.mat','.asset','.shader','.cs')) {
+        $text = [IO.File]::ReadAllText($file)
+    }
+    if (Test-Path "$file.meta") { $text += [IO.File]::ReadAllText("$file.meta") }
+    foreach ($match in [regex]::Matches($text, 'guid: ([0-9a-f]{32})')) {
+        $guid = $match.Groups[1].Value
+        if ($index.ContainsKey($guid)) { $queue.Enqueue($index[$guid]) }
+    }
+}
+Write-Output "Prepared isolated Unity project: $Destination ($($seen.Count) dependency assets)."

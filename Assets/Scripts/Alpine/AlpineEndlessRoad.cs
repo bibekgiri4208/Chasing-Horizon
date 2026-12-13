@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+[ExecuteAlways, DefaultExecutionOrder(-80), DisallowMultipleComponent]
+public sealed partial class AlpineEndlessRoad : MonoBehaviour
+{
+    [Header("Course")]
+    public int seed = 61423;
+    [Range(2.1f, 2.8f)] public float roadHalfWidth = 2.4f;
+    [Min(800f)] public float roadAhead = 1800f;
+    [Min(250f)] public float roadBehind = 380f;
+    public ArcadeCarController driver;
+    [Header("Alpine palette")]
+    public Material surfaceMaterial;
+    public Material asphaltMaterial;
+    public Material paintMaterial;
+    [Header("Scenery")]
+    [Range(2, 5)] public int sceneryRadius = 4;
+    [Range(8, 64)] public int pinesPerTile = 42;
+    [Range(40, 1200)] public int grassPerTile = 700;
+    [SerializeField, HideInInspector] private int layoutRevision;
+
+    private const float TileSize = 128f;
+    private const float SearchCell = 32f;
+    private Transform generated;
+    private AlpineRoadPath path;
+    private readonly List<RoadChunk> roads = new List<RoadChunk>();
+    private readonly Dictionary<Vector2Int, GameObject> tiles = new Dictionary<Vector2Int, GameObject>();
+    private readonly Dictionary<int, GameObject> ridges = new Dictionary<int, GameObject>();
+    private readonly Dictionary<Vector2Int, List<int>> roadIndex = new Dictionary<Vector2Int, List<int>>();
+    private double progress, nextRoadDistance;
+    private double originX, originZ;
+    private bool started;
+    private int recoverySample;
+
+    private sealed class RoadChunk
+    {
+        public GameObject root;
+        public double end;
+    }
+
+    public double DistanceTravelled => progress;
+    public int LiveRoadChunks => roads.Count;
+    public int LiveSceneryTiles => tiles.Count;
+    public int LiveSamples => path == null ? 0 : path.Samples.Count;
+    public int OriginShifts { get; private set; }
+
+    private void OnEnable()
+    {
+        if (!Application.isPlaying && surfaceMaterial && asphaltMaterial && paintMaterial) Rebuild();
+    }
+
+    private void Start()
+    {
+        if (!Application.isPlaying) return;
+        // Garage selection has already enabled exactly one controller in Awake.
+        var chase = Camera.main ? Camera.main.GetComponent<RacingChaseCamera>() : null;
+        if (chase && chase.Target && chase.Target.isActiveAndEnabled) driver = chase.Target;
+        else driver = FindAnyObjectByType<ArcadeCarController>();
+        Rebuild();
+        if (driver && path != null)
+        {
+            // Also fixes an already-open prototype scene whose car still has
+            // the old flat-road spawn after scripts have been refreshed.
+            int spawn = 0;
+            while (spawn + 1 < path.Samples.Count && path.Samples[spawn].distance < 7) spawn++;
+            var sample = path.Samples[spawn];
+            driver.SetRecoveryPose(sample.position, Quaternion.LookRotation(sample.forward));
+            driver.ResetCar();
+        }
+        started = true;
+    }
+
+    [ContextMenu("Rebuild Alpine Preview")]
+    public void Rebuild()
+    {
+        Clear();
+        if (layoutRevision < 4)
+        {
+            roadHalfWidth = 2.4f;
+            layoutRevision = 4;
+        }
+        if (!surfaceMaterial || !asphaltMaterial || !paintMaterial) return;
+        originX = originZ = progress = nextRoadDistance = 0;
+        OriginShifts = 0;
+        path = new AlpineRoadPath(seed);
+        path.EnsureAhead(roadAhead + 1600f);
+        Reindex();
+        generated = new GameObject("Alpine - Streamed Geometry").transform;
+        generated.SetParent(transform, false);
+        // Preview is reconstructed on scene load; never serialize transient meshes.
+        generated.gameObject.hideFlags = HideFlags.DontSave;
+        GenerateRoads();
+        UpdateScenery(Vector3.zero, int.MaxValue);
+        recoverySample = 0;
+    }
+
+    private void Update()
+    {
+        if (!Application.isPlaying || !started || !driver || path == null || Time.timeScale <= 0f) return;
+        Vector3 p = driver.transform.position;
+        int nearest = Nearest(p, out float lateral, out Vector3 point);
+        progress = path.Samples[nearest].distance;
+        recoverySample = Mathf.Max(0, nearest - 3);
+        AlpineRoadPath.Sample recovery = path.Samples[recoverySample];
+        driver.SetRecoveryPose(recovery.position, Quaternion.LookRotation(recovery.forward));
+        if (p.y < point.y - 12f || lateral > 100f)
+        {
+            driver.ResetCar();
+            p = driver.transform.position;
+        }
+
+        int previousCount = path.Samples.Count;
+        path.EnsureAhead(progress + roadAhead + 1600f);
+        if (path.Samples.Count != previousCount) Reindex();
+        GenerateRoads();
+        for (int i = roads.Count - 1; i >= 0; i--)
+        {
+            if (roads[i].end >= progress - roadBehind) continue;
+            AlpineMesh.Release(roads[i].root);
+            roads.RemoveAt(i);
+        }
+        // Terrain grading needs the road under the entire retained scenery
+        // window, not only the shorter window of rendered asphalt chunks.
+        float gradingBehind = Mathf.Max(roadBehind, (sceneryRadius + 2) * TileSize * 2.6f);
+        if (path.Samples.Count > 0 && path.Samples[0].distance < progress - gradingBehind - 100f)
+        {
+            path.TrimBefore(progress - gradingBehind - 15f);
+            Reindex();
+        }
+        UpdateScenery(p, 2);
+        if (new Vector2(p.x, p.z).sqrMagnitude > 1600f * 1600f) Rebase(p);
+    }
+
+    private void Reindex()
+    {
+        roadIndex.Clear();
+        for (int i = 0; i < path.Samples.Count - 1; i++)
+        {
+            Vector3 p = path.Samples[i].position;
+            var key = new Vector2Int(Mathf.FloorToInt(p.x / SearchCell), Mathf.FloorToInt(p.z / SearchCell));
+            if (!roadIndex.TryGetValue(key, out var list)) roadIndex[key] = list = new List<int>();
+            list.Add(i);
+        }
+    }
+
+    private int Nearest(Vector3 p, out float lateral, out Vector3 point, bool fallback = true)
+    {
+        var key = new Vector2Int(Mathf.FloorToInt(p.x / SearchCell), Mathf.FloorToInt(p.z / SearchCell));
+        float best = float.MaxValue;
+        Vector3 foundPoint = p;
+        int found = 0;
+        for (int x = -2; x <= 2; x++)
+            for (int z = -2; z <= 2; z++)
+            {
+                if (!roadIndex.TryGetValue(key + new Vector2Int(x, z), out var list)) continue;
+                foreach (int i in list) Test(i);
+            }
+        if (fallback && best == float.MaxValue)
+            for (int i = 0; i < path.Samples.Count - 1; i++) Test(i);
+        point = foundPoint;
+        lateral = Mathf.Sqrt(best);
+        return found;
+
+        void Test(int i)
+        {
+            Vector3 a = path.Samples[i].position, ab = path.Samples[i + 1].position - a;
+            Vector2 delta = new Vector2(p.x - a.x, p.z - a.z);
+            float t = Mathf.Clamp01(Vector2.Dot(delta, new Vector2(ab.x, ab.z)) /
+                Mathf.Max(.0001f, ab.x * ab.x + ab.z * ab.z));
+            Vector3 q = a + ab * t;
+            float d = (new Vector2(q.x - p.x, q.z - p.z)).sqrMagnitude;
+            if (d >= best) return;
+            best = d; found = i; foundPoint = q;
+        }
+    }
+
+    private void GenerateRoads()
+    {
+        var samples = path.Samples;
+        int first = 0;
+        while (first < samples.Count && samples[first].distance < nextRoadDistance - .01) first++;
+        while (first + 1 < samples.Count && samples[first].distance < progress + roadAhead)
+        {
+            int last = first;
+            while (last + 1 < samples.Count && samples[last].distance - samples[first].distance < 110f) last++;
+            if (last == first) break;
+            roads.Add(new RoadChunk { root = BuildRoadChunk(first, last), end = samples[last].distance });
+            nextRoadDistance = samples[last].distance;
+            first = last;
+        }
+    }
+
+    private void Rebase(Vector3 p)
+    {
+        Vector3 offset = new Vector3(Mathf.Round(p.x / TileSize) * TileSize, 0f, Mathf.Round(p.z / TileSize) * TileSize);
+        foreach (Transform child in generated) child.position -= offset;
+        originX += offset.x; originZ += offset.z;
+        path.Shift(offset);
+        Reindex();
+        driver.ShiftWorldOrigin(offset);
+        Physics.SyncTransforms();
+        OriginShifts++;
+    }
+
+    private void OnDisable() { started = false; Clear(); }
+
+    private void Clear()
+    {
+        if (generated) AlpineMesh.Release(generated.gameObject);
+        generated = null; path = null;
+        roads.Clear(); tiles.Clear(); ridges.Clear(); roadIndex.Clear();
+        ClearGradingCache();
+    }
+}

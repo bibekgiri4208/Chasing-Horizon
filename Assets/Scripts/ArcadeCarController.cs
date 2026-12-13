@@ -871,6 +871,27 @@ public sealed class ArcadeCarController : MonoBehaviour
         ResetBodyMotion();
     }
 
+    // Endless courses move the recovery point forward before old chunks retire.
+    // Existing scenes retain the spawn pose captured in Awake.
+    public void SetRecoveryPose(Vector3 position, Quaternion rotation)
+    {
+        spawnPosition = position;
+        spawnRotation = rotation;
+    }
+
+    public void ShiftWorldOrigin(Vector3 offset)
+    {
+        spawnPosition -= offset;
+        body.position -= offset;
+        transform.position = body.position;
+        // Effects use this revision to break strokes/clear world-space smoke.
+        ResetRevision++;
+        foreach (Wheel wheel in wheels) { wheel.grounded = false; wheel.hit = default; }
+        if (TryGetComponent(out TireSkidMarks marks)) marks.ClearForOriginShift();
+        if (Camera.main != null && Camera.main.TryGetComponent(out RacingChaseCamera chase) && chase.Target == this)
+            chase.ShiftWorldOrigin(offset);
+    }
+
     public void ResetCar()
     {
         ResetRevision++;
