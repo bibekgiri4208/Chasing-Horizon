@@ -93,13 +93,23 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         generated.gameObject.hideFlags = HideFlags.DontSave;
         GenerateRoads();
         UpdateScenery(Vector3.zero, int.MaxValue);
+        WarmStreaming();
         recoverySample = 0;
     }
 
     private void Update()
     {
         if (!Application.isPlaying || !started || !driver || path == null || Time.timeScale <= 0f) return;
-        Vector3 p = driver.transform.position;
+        long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        using (StreamingMarker.Auto()) TickStreaming(frameStart);
+        LastStreamingMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - frameStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+    }
+
+    private void TickStreaming(long frameStart)
+    {
+        // Physics owns the driving pose. An interpolated Transform can briefly
+        // retain a pre-rebase position and must not retire road kilometres ahead.
+        Vector3 p = driver.Body.position;
         int nearest = Nearest(p, out float lateral, out Vector3 point);
         progress = path.Samples[nearest].distance;
         recoverySample = Mathf.Max(0, nearest - 3);
@@ -108,39 +118,51 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         if (p.y < point.y - 12f || lateral > 100f)
         {
             driver.ResetCar();
-            p = driver.transform.position;
+            p = driver.Body.position;
         }
 
         int previousCount = path.Samples.Count;
         path.EnsureAhead(progress + roadAhead + 1600f);
         if (path.Samples.Count != previousCount) Reindex();
-        GenerateRoads();
         for (int i = roads.Count - 1; i >= 0; i--)
         {
             if (roads[i].end >= progress - roadBehind) continue;
-            AlpineMesh.Release(roads[i].root);
+            Retire(roads[i].root);
             roads.RemoveAt(i);
         }
         // Terrain grading needs the road under the entire retained scenery
         // window, not only the shorter window of rendered asphalt chunks.
         float gradingBehind = Mathf.Max(roadBehind, (sceneryRadius + 2) * TileSize * 2.6f);
-        if (path.Samples.Count > 0 && path.Samples[0].distance < progress - gradingBehind - 100f)
+        bool trim = path.Samples.Count > 0 && path.Samples[0].distance < progress - gradingBehind - 100f;
+        bool rebase = new Vector2(p.x, p.z).sqrMagnitude > 1600f * 1600f;
+        RetireScenery(p);
+        // A coordinate/index change cannot interrupt a partially generated mesh.
+        // Finish existing work, then perform maintenance before starting another.
+        if ((trim || rebase) && !GeometryBusy)
         {
-            path.TrimBefore(progress - gradingBehind - 15f);
-            Reindex();
+            // Maintenance gets its own frame rather than being added after a
+            // full frame's generation/upload budget.
+            if (trim)
+            {
+                path.TrimBefore(progress - gradingBehind - 15f);
+                Reindex();
+            }
+            if (rebase) Rebase(p);
+            return;
         }
-        UpdateScenery(p, 2);
-        if (new Vector2(p.x, p.z).sqrMagnitude > 1600f * 1600f) Rebase(p);
+        ServiceStreaming(p, frameStart, trim || rebase);
     }
 
     private void Reindex()
     {
+        foreach (var list in roadIndex.Values) { list.Clear(); indexBuckets.Push(list); }
         roadIndex.Clear();
         for (int i = 0; i < path.Samples.Count - 1; i++)
         {
             Vector3 p = path.Samples[i].position;
             var key = new Vector2Int(Mathf.FloorToInt(p.x / SearchCell), Mathf.FloorToInt(p.z / SearchCell));
-            if (!roadIndex.TryGetValue(key, out var list)) roadIndex[key] = list = new List<int>();
+            if (!roadIndex.TryGetValue(key, out var list))
+                roadIndex[key] = list = indexBuckets.Count > 0 ? indexBuckets.Pop() : new List<int>(64);
             list.Add(i);
         }
     }
@@ -208,6 +230,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
 
     private void Clear()
     {
+        CancelStreaming();
         if (generated) AlpineMesh.Release(generated.gameObject);
         generated = null; path = null;
         roads.Clear(); tiles.Clear(); ridges.Clear(); roadIndex.Clear();

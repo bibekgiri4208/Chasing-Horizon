@@ -18,6 +18,8 @@ public static class AlpineBatchValidation
     private static bool frozen;
     private static double settleUntil;
     private static float maximumJoinStep;
+    private static readonly System.Collections.Generic.Queue<string> recentStreaming = new System.Collections.Generic.Queue<string>();
+    private static double previousProgress = -1;
     private static readonly FieldInfo PathField = typeof(AlpineEndlessRoad).GetField("path", BindingFlags.Instance | BindingFlags.NonPublic);
 
     static AlpineBatchValidation() { EditorApplication.update += Tick; }
@@ -123,6 +125,14 @@ public static class AlpineBatchValidation
                 nextStep = EditorApplication.timeSinceStartup + .1;
             }
             if (EditorApplication.timeSinceStartup < nextStep) return;
+            if (course.DistanceTravelled != previousProgress)
+            {
+                previousProgress = course.DistanceTravelled;
+                recentStreaming.Enqueue("progress=" + course.DistanceTravelled.ToString("F2") + " car=" + course.driver.transform.position +
+                    " body=" + course.driver.Body.position + " ready=" + course.StreamingReady + " shifts=" + course.OriginShifts);
+                while (recentStreaming.Count > 40) recentStreaming.Dequeue();
+            }
+            if (!course.StreamingReady) return; // Artificial teleports must not outrun budgeted generation.
             nextStep = EditorApplication.timeSinceStartup + .16;
             var path = (AlpineRoadPath)PathField.GetValue(course);
             var sample = path.Samples.First(s => s.distance >= course.DistanceTravelled + 45);
@@ -134,7 +144,10 @@ public static class AlpineBatchValidation
             var hit = Physics.RaycastAll(sample.position + Vector3.up * 5, Vector3.down, 10)
                 .Where(h => !h.collider.attachedRigidbody).OrderBy(h => h.distance).FirstOrDefault();
             if (!hit.collider || hit.collider.name != "Alpine Asphalt")
+            {
+                DescribeCollision(sample.position, sample.distance);
                 throw new Exception("Asphalt collision missing at " + sample.distance + ", hit " + (hit.collider ? hit.collider.name : "nothing"));
+            }
             foreach (float side in new[] { -1f, 1f })
             {
                 Vector3 edge = sample.position + sample.Right * (course.roadHalfWidth - .22f) * side;
@@ -182,6 +195,40 @@ public static class AlpineBatchValidation
         if (!hit.collider) throw new Exception("Missing collidable surface at a road/terrain join.");
         return hit.point.y;
     }
+
+    private static void DescribeCollision(Vector3 p, double distance)
+    {
+        var report = new System.Text.StringBuilder();
+        foreach (var line in recentStreaming) report.AppendLine(line);
+        report.AppendLine("At " + p + ", distance " + distance + ", origin shifts " + course.OriginShifts);
+        foreach (var hit in Physics.RaycastAll(p + Vector3.up * 5, Vector3.down, 10).OrderBy(h => h.distance))
+            report.AppendLine(hit.collider.name + " hit y=" + hit.point.y.ToString("F6") + ", triangle " + hit.triangleIndex);
+        foreach (var filter in course.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.name != "Alpine Asphalt") continue;
+            Vector3 q = filter.transform.InverseTransformPoint(p);
+            Bounds bounds = filter.sharedMesh.bounds;
+            if (double.TryParse(filter.transform.parent.name.Replace("Drift Road ", ""), out double start) && Math.Abs(start - distance) < 180)
+                report.AppendLine("Nearby " + filter.transform.parent.name + " active=" + filter.gameObject.activeInHierarchy +
+                    " root=" + filter.transform.position + " local bounds=" + bounds);
+            if (q.x < bounds.min.x || q.x > bounds.max.x || q.z < bounds.min.z || q.z > bounds.max.z) continue;
+            var vertices = filter.sharedMesh.vertices;
+            var indices = filter.sharedMesh.triangles;
+            for (int i = 0; i < indices.Length; i += 3)
+            {
+                Vector3 a = vertices[indices[i]], b = vertices[indices[i + 1]], c = vertices[indices[i + 2]];
+                float area = Cross(b - a, c - a);
+                if (Mathf.Abs(area) < .0000001f) continue;
+                float v = Cross(q - a, c - a) / area, w = Cross(b - a, q - a) / area, u = 1 - v - w;
+                if (u < -.0001f || v < -.0001f || w < -.0001f) continue;
+                report.AppendLine(filter.transform.parent.name + " rendered triangle " + i / 3 + ", y=" +
+                    (filter.transform.position.y + a.y * u + b.y * v + c.y * w).ToString("F6"));
+            }
+        }
+        File.WriteAllText("CollisionDiagnostic.txt", report.ToString());
+    }
+
+    private static float Cross(Vector3 a, Vector3 b) => a.x * b.z - a.z * b.x;
 
     private static void Fail(Exception error)
     {

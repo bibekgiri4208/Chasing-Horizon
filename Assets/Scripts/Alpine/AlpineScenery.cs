@@ -1,14 +1,25 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public sealed partial class AlpineEndlessRoad
 {
+    private const int TerrainResolution = (int)(TileSize / GroundGrid);
+    private readonly float[,] tileHeights = new float[TerrainResolution + 1, TerrainResolution + 1];
+    private readonly Vector3[,] tileNormals = new Vector3[TerrainResolution + 1, TerrainResolution + 1];
+    private readonly Color[,] tileColors = new Color[TerrainResolution + 1, TerrainResolution + 1];
+    private readonly List<Vector2Int> retiredTiles = new List<Vector2Int>();
+    private readonly List<int> retiredRidges = new List<int>();
+    private static readonly float[] RidgeWidths = { 190, 260, 335, 420, 510, 610, 740, 900, 1120, 1390, 1770 };
+    private static readonly float[] RidgeLevels = { -20, 12, 45, 100, 190, 310, 400, 370, 260, 190, 70 };
+
     private void UpdateScenery(Vector3 focus, int budget)
     {
         var center = new Vector2Int((int)Math.Floor((focus.x + originX) / TileSize),
             (int)Math.Floor((focus.z + originZ) / TileSize));
-        var retired = new List<Vector2Int>();
+        var retired = retiredTiles;
+        retired.Clear();
         foreach (var item in tiles)
             if (Mathf.Abs(item.Key.x - center.x) > sceneryRadius + 1 ||
                 Mathf.Abs(item.Key.y - center.y) > sceneryRadius + 1) retired.Add(item.Key);
@@ -27,7 +38,8 @@ public sealed partial class AlpineEndlessRoad
                 }
 
         int band = (int)Math.Floor((focus.z + originZ) / 512);
-        var oldRidges = new List<int>();
+        var oldRidges = retiredRidges;
+        oldRidges.Clear();
         foreach (var item in ridges)
             if (item.Key < band - 3 || item.Key > band + 4) oldRidges.Add(item.Key);
         foreach (int key in oldRidges) { AlpineMesh.Release(ridges[key]); ridges.Remove(key); }
@@ -53,78 +65,99 @@ public sealed partial class AlpineEndlessRoad
 
     private GameObject BuildMeadow(Vector2Int key)
     {
+        GameObject result = null;
+        Drain(BuildMeadowSteps(key, root => result = root));
+        return result;
+    }
+
+    private IEnumerator BuildMeadowSteps(Vector2Int key, Action<GameObject> complete, bool background = false)
+    {
         double xBase = (double)key.x * TileSize, zBase = (double)key.y * TileSize;
         var root = new GameObject("Alpine Meadow " + key.x + " " + key.y);
         root.transform.SetParent(generated, false);
+        root.SetActive(false);
         root.transform.position = new Vector3((float)(xBase - originX), 0f, (float)(zBase - originZ));
-        var ground = new AlpineMesh(new Vector2((float)xBase, (float)zBase));
-        var pines = new AlpineMesh();
-        var pineInk = new AlpineMesh();
-        var rocks = new AlpineMesh();
-        var grass = new AlpineMesh();
-        const int resolution = (int)(TileSize / GroundGrid);
+        var ground = RentMesh(new Vector2((float)xBase, (float)zBase));
+        var pines = RentMesh();
+        var pineInk = RentMesh();
+        var rocks = RentMesh();
+        var grass = RentMesh();
+        const int resolution = TerrainResolution;
         const float spacing = GroundGrid;
-        var heights = new float[resolution + 1, resolution + 1];
-        var normals = new Vector3[resolution + 1, resolution + 1];
-        var colors = new Color[resolution + 1, resolution + 1];
-        int gridX = (int)(xBase / GroundGrid), gridZ = (int)(zBase / GroundGrid);
-        for (int x = 0; x <= resolution; x++)
-            for (int z = 0; z <= resolution; z++)
-            {
-                var vertex = GridVertex(gridX + x, gridZ + z);
-                heights[x, z] = vertex.height;
-                normals[x, z] = vertex.normal;
-                colors[x, z] = vertex.color;
-            }
-        for (int x = 0; x < resolution; x++)
-            for (int z = 0; z < resolution; z++)
-            {
-                Vector3 a = new Vector3(x * spacing, heights[x, z], z * spacing);
-                Vector3 b = new Vector3(x * spacing, heights[x, z + 1], z * spacing + spacing);
-                Vector3 c = new Vector3(x * spacing + spacing, heights[x + 1, z + 1], z * spacing + spacing);
-                Vector3 d = new Vector3(x * spacing + spacing, heights[x + 1, z], z * spacing);
-                ground.SmoothTriangle(a, b, c, normals[x, z], normals[x, z + 1], normals[x + 1, z + 1],
-                    colors[x, z], colors[x, z + 1], colors[x + 1, z + 1]);
-                ground.SmoothTriangle(a, c, d, normals[x, z], normals[x + 1, z + 1], normals[x + 1, z],
-                    colors[x, z], colors[x + 1, z + 1], colors[x + 1, z]);
-            }
-        var random = new System.Random(unchecked(seed ^ key.x * 73856093 ^ key.y * 19349663));
-        float Next() => (float)random.NextDouble();
-        for (int i = 0; i < pinesPerTile + 15 + grassPerTile; i++)
+        var heights = tileHeights;
+        var normals = tileNormals;
+        var colors = tileColors;
+        try
         {
-            float x = Next() * TileSize, z = Next() * TileSize;
-            Nearest(new Vector3((float)(xBase + x - originX), 0, (float)(zBase + z - originZ)), out float distance, out _, false);
-            float height = TileHeight(x, z);
-            Vector3 p = new Vector3(x, height, z);
-            if (distance < roadHalfWidth + 1f) continue;
-            if (i < pinesPerTile)
+            int gridX = (int)(xBase / GroundGrid), gridZ = (int)(zBase / GroundGrid);
+            for (int x = 0; x <= resolution; x++)
+                for (int z = 0; z <= resolution; z++)
+                {
+                    var vertex = GridVertex(gridX + x, gridZ + z);
+                    heights[x, z] = vertex.height;
+                    normals[x, z] = vertex.normal;
+                    colors[x, z] = vertex.color;
+                    if ((z & 3) == 3) yield return null;
+                }
+            for (int x = 0; x < resolution; x++)
             {
-                if (distance < roadHalfWidth + 3.4f) continue;
-                float grove = Mathf.PerlinNoise((float)(xBase + x) * .013f + 14, (float)(zBase + z) * .013f + 69);
-                if (Next() > .35f + grove * .65f) continue;
-                float h = 2.8f + Next() * 4.8f;
-                Color green = Color.Lerp(new Color(.30f, .41f, .31f), new Color(.49f, .56f, .38f), Next());
-                pines.Pine(p, h, h * (.18f + Next() * .035f), Next() * Mathf.PI, green, distance < 65 ? pineInk : null);
+                for (int z = 0; z < resolution; z++)
+                {
+                    Vector3 a = new Vector3(x * spacing, heights[x, z], z * spacing);
+                    Vector3 b = new Vector3(x * spacing, heights[x, z + 1], z * spacing + spacing);
+                    Vector3 c = new Vector3(x * spacing + spacing, heights[x + 1, z + 1], z * spacing + spacing);
+                    Vector3 d = new Vector3(x * spacing + spacing, heights[x + 1, z], z * spacing);
+                    ground.SmoothTriangle(a, b, c, normals[x, z], normals[x, z + 1], normals[x + 1, z + 1],
+                        colors[x, z], colors[x, z + 1], colors[x + 1, z + 1]);
+                    ground.SmoothTriangle(a, c, d, normals[x, z], normals[x + 1, z + 1], normals[x + 1, z],
+                        colors[x, z], colors[x + 1, z + 1], colors[x + 1, z]);
+                }
+                yield return null;
             }
-            else if (i < pinesPerTile + 15)
+            var random = new System.Random(unchecked(seed ^ key.x * 73856093 ^ key.y * 19349663));
+            float Next() => (float)random.NextDouble();
+            for (int i = 0; i < pinesPerTile + 15 + grassPerTile; i++)
             {
-                float size = .35f + Next() * 1.2f;
-                Color stone = Color.Lerp(new Color(.47f, .49f, .43f), new Color(.66f, .65f, .56f), Next());
-                rocks.Limestone(p, size, Next() * 6.28f, stone);
+                if ((i & 7) == 0) yield return null;
+                float x = Next() * TileSize, z = Next() * TileSize;
+                Nearest(new Vector3((float)(xBase + x - originX), 0, (float)(zBase + z - originZ)), out float distance, out _, false);
+                float height = TileHeight(x, z);
+                Vector3 p = new Vector3(x, height, z);
+                if (distance < roadHalfWidth + 1f) continue;
+                if (i < pinesPerTile)
+                {
+                    if (distance < roadHalfWidth + 3.4f) continue;
+                    float grove = Mathf.PerlinNoise((float)(xBase + x) * .013f + 14, (float)(zBase + z) * .013f + 69);
+                    if (Next() > .35f + grove * .65f) continue;
+                    float h = 2.8f + Next() * 4.8f;
+                    Color green = Color.Lerp(new Color(.30f, .41f, .31f), new Color(.49f, .56f, .38f), Next());
+                    pines.Pine(p, h, h * (.18f + Next() * .035f), Next() * Mathf.PI, green, distance < 65 ? pineInk : null);
+                }
+                else if (i < pinesPerTile + 15)
+                {
+                    float size = .35f + Next() * 1.2f;
+                    Color stone = Color.Lerp(new Color(.47f, .49f, .43f), new Color(.66f, .65f, .56f), Next());
+                    rocks.Limestone(p, size, Next() * 6.28f, stone);
+                }
+                else
+                {
+                    float h = .16f + Next() * .28f;
+                    Color blade = Color.Lerp(new Color(.53f, .62f, .34f), new Color(.79f, .80f, .52f), Next());
+                    grass.GrassClump(p, h, Next() * 6.28f, blade);
+                }
             }
-            else
-            {
-                float h = .16f + Next() * .28f;
-                Color blade = Color.Lerp(new Color(.53f, .62f, .34f), new Color(.79f, .80f, .52f), Next());
-                grass.GrassClump(p, h, Next() * 6.28f, blade);
-            }
+            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, surfaceMaterial, true, false, background))) yield return step;
+            foreach (var step in Steps(pines.BakeSteps("Angular Alpine Pines", root.transform, surfaceMaterial))) yield return step;
+            foreach (var step in Steps(pineInk.BakeSteps("Drawn Branch Edges", root.transform, surfaceMaterial, false, false))) yield return step;
+            foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, surfaceMaterial, false, false))) yield return step;
+            foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, surfaceMaterial, false, false))) yield return step;
+            root.SetActive(true);
+            complete(root);
         }
-        ground.Bake("Faceted Meadow", root.transform, surfaceMaterial, true, false);
-        pines.Bake("Angular Alpine Pines", root.transform, surfaceMaterial);
-        pineInk.Bake("Drawn Branch Edges", root.transform, surfaceMaterial, false, false);
-        rocks.Bake("Scattered Limestone", root.transform, surfaceMaterial, false, false);
-        grass.Bake("Pale Grass Flecks", root.transform, surfaceMaterial, false, false);
-        return root;
+        finally
+        {
+            ReturnMesh(grass); ReturnMesh(rocks); ReturnMesh(pineInk); ReturnMesh(pines); ReturnMesh(ground);
+        }
 
         float TileHeight(float x, float z)
         {
@@ -139,34 +172,51 @@ public sealed partial class AlpineEndlessRoad
 
     private GameObject BuildRidge(int band)
     {
+        GameObject result = null;
+        Drain(BuildRidgeSteps(band, root => result = root));
+        return result;
+    }
+
+    private IEnumerator BuildRidgeSteps(int band, Action<GameObject> complete)
+    {
         double zBase = (double)band * 512;
         var root = new GameObject("Limestone Massifs " + band);
         root.transform.SetParent(generated, false);
+        root.SetActive(false);
         root.transform.position = new Vector3((float)-originX, 0, (float)(zBase - originZ));
-        var mesh = new AlpineMesh();
-        // A hazed valley floor continues beyond the detailed, collidable tiles.
-        mesh.Quad(new Vector3(-230, -12, 0), new Vector3(-230, -12, 512),
-            new Vector3(330, -12, 512), new Vector3(330, -12, 0), new Color(.47f, .58f, .34f));
-        float[] widths = { 190, 260, 335, 420, 510, 610, 740, 900, 1120, 1390, 1770 };
-        float[] levels = { -20, 12, 45, 100, 190, 310, 400, 370, 260, 190, 70 };
-        foreach (float side in new[] { -1f, 1f })
-            for (int x = 0; x < widths.Length - 1; x++)
-                for (int z = 0; z < 16; z++)
+        var mesh = RentMesh();
+        try
+        {
+            // A hazed valley floor continues beyond the detailed, collidable tiles.
+            mesh.Quad(new Vector3(-230, -12, 0), new Vector3(-230, -12, 512),
+                new Vector3(330, -12, 512), new Vector3(330, -12, 0), new Color(.47f, .58f, .34f));
+            for (int sideIndex = 0; sideIndex < 2; sideIndex++)
+            {
+                float side = sideIndex == 0 ? -1f : 1f;
+                for (int x = 0; x < RidgeWidths.Length - 1; x++)
                 {
-                    Vector3 a = RidgePoint(x, z, side), b = RidgePoint(x, z + 1, side);
-                    Vector3 c = RidgePoint(x + 1, z + 1, side), d = RidgePoint(x + 1, z, side);
-                    float elevation = (a.y + b.y + c.y + d.y) * .25f;
-                    float strata = Mathf.PerlinNoise((float)(zBase + z * 32) * .026f + 16, x * .42f + 7);
-                    Color limestone = Color.Lerp(new Color(.69f, .69f, .60f), new Color(.90f, .87f, .75f), strata);
-                    Color rock = Color.Lerp(new Color(.46f, .57f, .33f), limestone,
-                        Mathf.InverseLerp(12, 85, elevation));
-                    if (elevation > 350) rock = Color.Lerp(rock, new Color(.92f, .91f, .84f), .48f);
-                    if (side > 0) { mesh.Triangle(a, b, c, rock); mesh.Triangle(a, c, d, rock * .98f); }
-                    else { mesh.Triangle(a, c, b, rock); mesh.Triangle(a, d, c, rock * .98f); }
+                    for (int z = 0; z < 16; z++)
+                    {
+                        Vector3 a = RidgePoint(x, z, side), b = RidgePoint(x, z + 1, side);
+                        Vector3 c = RidgePoint(x + 1, z + 1, side), d = RidgePoint(x + 1, z, side);
+                        float elevation = (a.y + b.y + c.y + d.y) * .25f;
+                        float strata = Mathf.PerlinNoise((float)(zBase + z * 32) * .026f + 16, x * .42f + 7);
+                        Color limestone = Color.Lerp(new Color(.69f, .69f, .60f), new Color(.90f, .87f, .75f), strata);
+                        Color rock = Color.Lerp(new Color(.46f, .57f, .33f), limestone,
+                            Mathf.InverseLerp(12, 85, elevation));
+                        if (elevation > 350) rock = Color.Lerp(rock, new Color(.92f, .91f, .84f), .48f);
+                        if (side > 0) { mesh.Triangle(a, b, c, rock); mesh.Triangle(a, c, d, rock * .98f); }
+                        else { mesh.Triangle(a, c, b, rock); mesh.Triangle(a, d, c, rock * .98f); }
+                    }
+                    yield return null;
                 }
+            }
 
-        mesh.Bake("Pale Mountain Faces", root.transform, surfaceMaterial, false, false);
-        return root;
+            foreach (var step in Steps(mesh.BakeSteps("Pale Mountain Faces", root.transform, surfaceMaterial, false, false))) yield return step;
+            root.SetActive(true);
+            complete(root);
+        }
+        finally { ReturnMesh(mesh); }
 
         Vector3 RidgePoint(int x, int z, float side)
         {
@@ -176,8 +226,8 @@ public sealed partial class AlpineEndlessRoad
                 x * .67f + seed % 1000 + (side > 0 ? 45 : 0));
             float fine = Mathf.PerlinNoise((float)(logicalZ % 100000) * .013f + 51f, x * 1.3f + 90);
             float peak = (.4f + n * .95f + fine * .33f) * (side > 0 ? 1.12f : .76f);
-            float folded = Mathf.Sin((float)(logicalZ % 100000) * .018f + x * .8f) * Mathf.Max(0, levels[x]) * .06f;
-            return new Vector3(24f + widths[x] * side, levels[x] * peak + folded, z * 32);
+            float folded = Mathf.Sin((float)(logicalZ % 100000) * .018f + x * .8f) * Mathf.Max(0, RidgeLevels[x]) * .06f;
+            return new Vector3(24f + RidgeWidths[x] * side, RidgeLevels[x] * peak + folded, z * 32);
         }
     }
 }

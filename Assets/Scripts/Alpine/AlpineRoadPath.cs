@@ -41,7 +41,7 @@ public sealed class AlpineRoadPath
         float entryRadius = 12f + (float)random.NextDouble() * 2f;
         float entryAngle = (55f + (float)random.NextDouble() * 10f) * Mathf.Deg2Rad;
         double zBase = nextCellZ;
-        var points = new List<Vector2> { Vector2.zero };
+        var points = new List<Vector2>(512) { Vector2.zero };
         float heading = 0f;
 
         // Sustained opposite-lock entry: 55–65°, then 110–130°, then back.
@@ -57,10 +57,12 @@ public sealed class AlpineRoadPath
         float linkAngle = (80f + (float)random.NextDouble() * 7f) * Mathf.Deg2Rad;
         float shift = Mathf.Abs(points[points.Count - 1].x) * .5f;
         float low = 8f, high = 30f;
+        var trial = new List<Vector2>(128);
         for (int iteration = 0; iteration < 16; iteration++)
         {
             float testRadius = (low + high) * .5f;
-            var trial = new List<Vector2> { Vector2.zero };
+            trial.Clear();
+            trial.Add(Vector2.zero);
             Vector2 p = AppendTurn(trial, Vector2.zero, 0f, linkAngle, testRadius);
             p = AppendTurn(trial, p, linkAngle, -linkAngle, testRadius);
             if (Mathf.Abs(p.x) < shift) low = testRadius; else high = testRadius;
@@ -123,7 +125,7 @@ public sealed class AlpineRoadPath
 
     private static List<Vector2> Resample(List<Vector2> source)
     {
-        var result = new List<Vector2> { source[0] };
+        var result = new List<Vector2>(source.Count + 8) { source[0] };
         float carry = 0f;
         for (int i = 1; i < source.Count; i++)
         {

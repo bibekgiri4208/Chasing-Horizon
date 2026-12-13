@@ -1,4 +1,6 @@
+using System.Collections;
 using System.Collections.Generic;
+using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -10,10 +12,35 @@ public sealed class AlpineMesh
     private readonly List<Color> colors = new List<Color>();
     private readonly List<Vector2> uv = new List<Vector2>();
     private readonly List<int> triangles = new List<int>();
-    private readonly Vector2 uvOffset;
+    private Vector2 uvOffset;
+    private Vector3[] clipA, clipB, clipNormals;
+    private static readonly float[] PineBottomHeights = { .26f, .44f, .62f, .79f };
+    private static readonly float[] PineTopHeights = { .58f, .75f, .89f, 1f };
+    public static readonly object WaitingForCollider = new object();
+    private const MeshColliderCookingOptions ColliderOptions = MeshColliderCookingOptions.CookForFasterSimulation |
+        MeshColliderCookingOptions.EnableMeshCleaning | MeshColliderCookingOptions.WeldColocatedVertices |
+        MeshColliderCookingOptions.UseFastMidphase;
+
+    private struct CookMeshJob : IJob
+    {
+        public EntityId meshId;
+        public void Execute() { Physics.BakeMesh(meshId, false, ColliderOptions); }
+    }
     public int VertexCount => vertices.Count;
 
     public AlpineMesh(Vector2 uvOffset = default) { this.uvOffset = uvOffset; }
+
+    public void Reuse(Vector2 offset)
+    {
+        vertices.Clear(); normals.Clear(); colors.Clear(); uv.Clear(); triangles.Clear();
+        uvOffset = offset;
+    }
+
+    public void Reserve(int capacity)
+    {
+        if (vertices.Capacity >= capacity) return;
+        vertices.Capacity = normals.Capacity = colors.Capacity = uv.Capacity = triangles.Capacity = capacity;
+    }
 
     public void Triangle(Vector3 a, Vector3 b, Vector3 c, Color color)
     {
@@ -53,6 +80,7 @@ public sealed class AlpineMesh
     // inserted terrain intersections, instead of floating over a different plane.
     public void OverlayTriangle(AlpineMesh surface, int begin, int end, Vector3 a, Vector3 b, Vector3 c, Color color)
     {
+        if (clipA == null) { clipA = new Vector3[12]; clipB = new Vector3[12]; clipNormals = new Vector3[12]; }
         float minX = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), maxX = Mathf.Max(a.x, Mathf.Max(b.x, c.x));
         float minZ = Mathf.Min(a.z, Mathf.Min(b.z, c.z)), maxZ = Mathf.Max(a.z, Mathf.Max(b.z, c.z));
         for (int vertex = begin; vertex < end; vertex += 3)
@@ -60,45 +88,45 @@ public sealed class AlpineMesh
             Vector3 sa = surface.vertices[vertex], sb = surface.vertices[vertex + 1], sc = surface.vertices[vertex + 2];
             if (Mathf.Min(sa.x, Mathf.Min(sb.x, sc.x)) > maxX || Mathf.Max(sa.x, Mathf.Max(sb.x, sc.x)) < minX ||
                 Mathf.Min(sa.z, Mathf.Min(sb.z, sc.z)) > maxZ || Mathf.Max(sa.z, Mathf.Max(sb.z, sc.z)) < minZ) continue;
-            var polygon = new List<Vector3> { a, b, c };
-            polygon = ClipEdge(polygon, sa, sb);
-            polygon = ClipEdge(polygon, sb, sc);
-            polygon = ClipEdge(polygon, sc, sa);
-            if (polygon.Count < 3) continue;
+            clipA[0] = a; clipA[1] = b; clipA[2] = c;
+            int count = ClipEdge(clipA, 3, clipB, sa, sb);
+            count = ClipEdge(clipB, count, clipA, sb, sc);
+            count = ClipEdge(clipA, count, clipB, sc, sa);
+            if (count < 3) continue;
             float area = Cross2D(sb - sa, sc - sa);
             if (Mathf.Abs(area) < .0000001f) continue;
-            var ns = new Vector3[polygon.Count];
-            for (int i = 0; i < polygon.Count; i++)
+            for (int i = 0; i < count; i++)
             {
-                Vector3 p = polygon[i];
+                Vector3 p = clipB[i];
                 float v = Cross2D(p - sa, sc - sa) / area, w = Cross2D(sb - sa, p - sa) / area, u = 1 - v - w;
                 p.y = sa.y * u + sb.y * v + sc.y * w + .009f;
-                polygon[i] = p;
-                ns[i] = surface.normals[vertex] * u + surface.normals[vertex + 1] * v + surface.normals[vertex + 2] * w;
+                clipB[i] = p;
+                clipNormals[i] = surface.normals[vertex] * u + surface.normals[vertex + 1] * v + surface.normals[vertex + 2] * w;
             }
-            for (int i = 1; i + 1 < polygon.Count; i++)
+            for (int i = 1; i + 1 < count; i++)
             {
-                if (Mathf.Abs(Cross2D(polygon[i] - polygon[0], polygon[i + 1] - polygon[0])) < .0000001f) continue;
-                SmoothTriangle(polygon[0], polygon[i], polygon[i + 1], ns[0], ns[i], ns[i + 1], color);
+                if (Mathf.Abs(Cross2D(clipB[i] - clipB[0], clipB[i + 1] - clipB[0])) < .0000001f) continue;
+                SmoothTriangle(clipB[0], clipB[i], clipB[i + 1], clipNormals[0], clipNormals[i], clipNormals[i + 1], color);
             }
         }
     }
 
-    private static List<Vector3> ClipEdge(List<Vector3> source, Vector3 a, Vector3 b)
+    private static int ClipEdge(Vector3[] source, int count, Vector3[] result, Vector3 a, Vector3 b)
     {
-        var result = new List<Vector3>();
-        if (source.Count == 0) return result;
-        Vector3 previous = source[source.Count - 1];
+        int written = 0;
+        if (count == 0) return 0;
+        Vector3 previous = source[count - 1];
         float previousDistance = -Cross2D(b - a, previous - a);
-        foreach (var current in source)
+        for (int i = 0; i < count; i++)
         {
+            Vector3 current = source[i];
             float distance = -Cross2D(b - a, current - a);
             if ((distance >= -.000001f) != (previousDistance >= -.000001f))
-                result.Add(Vector3.LerpUnclamped(previous, current, previousDistance / (previousDistance - distance)));
-            if (distance >= -.000001f) result.Add(current);
+                result[written++] = Vector3.LerpUnclamped(previous, current, previousDistance / (previousDistance - distance));
+            if (distance >= -.000001f) result[written++] = current;
             previous = current; previousDistance = distance;
         }
-        return result;
+        return written;
     }
 
     private static float Cross2D(Vector3 a, Vector3 b) => a.x * b.z - a.z * b.x;
@@ -133,14 +161,12 @@ public sealed class AlpineMesh
         float trunk = Mathf.Clamp(height * .033f, .11f, .22f);
         Box(p + Vector3.up * height * .27f, r, f, new Vector3(trunk, height * .54f, trunk), bark);
         ink?.InkLine(p - r * trunk * .51f, p - r * trunk * .51f + Vector3.up * height * .42f, .012f, pen);
-        float[] bottomHeights = { .26f, .44f, .62f, .79f };
-        float[] topHeights = { .58f, .75f, .89f, 1f };
         for (int tier = 0; tier < 4; tier++)
         {
-            float bottom = height * bottomHeights[tier];
+            float bottom = height * PineBottomHeights[tier];
             float radius = width * (1f - tier * .225f);
-            Vector3 lean = r * height * .022f * topHeights[tier];
-            Vector3 tip = p + lean + Vector3.up * (height * topHeights[tier]);
+            Vector3 lean = r * height * .022f * PineTopHeights[tier];
+            Vector3 tip = p + lean + Vector3.up * (height * PineTopHeights[tier]);
             for (int k = 0; k < 6; k++)
             {
                 float a = angle + k * Mathf.PI / 3, b = a + Mathf.PI / 3;
@@ -192,7 +218,7 @@ public sealed class AlpineMesh
         if (vertices.Count == 0) return null;
         var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
         mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetColors(colors);
-        mesh.SetUVs(0, uv); mesh.SetTriangles(triangles, 0); mesh.RecalculateBounds();
+        mesh.SetUVs(0, uv); mesh.SetTriangles(triangles, 0, false); mesh.RecalculateBounds();
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -203,12 +229,71 @@ public sealed class AlpineMesh
         return go;
     }
 
+    // Each MoveNext is a small upload/cooking step. The owning root remains
+    // inactive until all its surfaces and collision meshes are complete.
+    public IEnumerator BakeSteps(string name, Transform parent, Material material, bool collider = false, bool shadows = true,
+        bool backgroundCollider = false)
+    {
+        if (vertices.Count == 0) yield break;
+        var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = go.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+        yield return null;
+        mesh.SetVertices(vertices); mesh.SetNormals(normals);
+        yield return null;
+        mesh.SetColors(colors); mesh.SetUVs(0, uv);
+        yield return null;
+        mesh.SetTriangles(triangles, 0, false); mesh.RecalculateBounds();
+        yield return null;
+        mesh.UploadMeshData(false);
+        yield return null;
+        if (collider)
+        {
+            if (backgroundCollider)
+            {
+                // Bake the SAME collision geometry/options on a worker. Keep the
+                // mesh alive and immutable until the job has completed.
+                JobHandle cook = new CookMeshJob { meshId = mesh.GetEntityId() }.Schedule();
+                JobHandle.ScheduleBatchedJobs();
+                try
+                {
+                    while (!cook.IsCompleted) yield return WaitingForCollider;
+                    cook.Complete();
+                }
+                finally { cook.Complete(); } // Also safe on scene unload/rebuild.
+            }
+            var collision = go.AddComponent<MeshCollider>();
+            collision.cookingOptions = ColliderOptions;
+            collision.sharedMesh = mesh;
+        }
+        yield return null;
+    }
+
     public static void Release(GameObject root)
     {
         if (!root) return;
-        foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
-            Destroy(filter.sharedMesh);
+        foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+            if (filter.sharedMesh) Destroy(filter.sharedMesh);
         Destroy(root);
+    }
+
+    public static IEnumerator ReleaseSteps(GameObject root)
+    {
+        if (!root) yield break;
+        foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (!filter || !filter.sharedMesh) continue;
+            Mesh mesh = filter.sharedMesh;
+            filter.sharedMesh = null;
+            if (filter.TryGetComponent(out MeshCollider collider)) collider.sharedMesh = null;
+            Destroy(mesh);
+            yield return null;
+        }
+        if (root) Destroy(root);
     }
 
     private static void Destroy(Object value)

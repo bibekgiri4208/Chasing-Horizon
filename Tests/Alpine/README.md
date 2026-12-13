@@ -29,6 +29,20 @@ no racing HUD copied from the reference.
 - Road chunks retire behind the car; scenery is a bounded tile window. A floating
   origin preserves local precision. R recovers onto the nearby road, not the
   original spawn after its road has retired.
+- Runtime generation, mesh uploads, collider creation and mesh retirement are
+  spread over frames. The **Streaming Budget Milliseconds** setting defaults to
+  1.5 ms; this is a cooperative CPU budget, not a hard limit on an individual
+  Unity mesh-upload/collider-cooking call. Initial scene construction still warms
+  the complete starting area before driving.
+- Runtime collision meshes are pre-cooked in Unity worker jobs with the same
+  cleaning/welding/midphase options as before; collision quality is not reduced.
+  Pending jobs complete safely before their meshes can be released.
+- Geometry is published only after all of a chunk's collision surfaces are
+  ready. Rebasing and path-index changes wait for in-progress geometry to finish.
+  Streaming follows the physics position rather than an interpolated render pose,
+  so a floating-origin shift cannot temporarily retire the road ahead of the car.
+  The layout, scenery density, road width and terrain stitching are unchanged
+  by streaming.
 
 Select **Alpine Endless - Seeded Drift Course** to adjust seed, width and scenery
 density. Use its component's **Rebuild Alpine Preview** context action after
@@ -63,6 +77,36 @@ initial tire contact under real physics, absence of barriers, and surface contin
 across asphalt/shoulder/grass/terrain joins on both sides. It also checks bounded
 live geometry, garage selection, floating-origin shifts and checkpoint recovery.
 It never drives the open editor.
+
+## Streaming timing check
+
+In the isolated project, use `-executeMethod AlpineStreamingPerformance.Begin`
+with `-batchmode -nographics -noaudio`. This records 1,200 explicit streaming
+updates along the actual road into `StreamingPerformance.txt`, including median,
+p95, p99, maximum CPU duration and Gen0 collection count. The test advances the
+car faster than normal driving to exercise road, tile and cache boundaries.
+It is a streaming CPU comparison, **not** a full-game GPU/frame-rate benchmark.
+The managed allocation-byte counter is unavailable on some Unity configurations;
+zero from that counter is not evidence of zero allocation.
+
+The Unity Profiler marker **Alpine.Streaming** identifies the same runtime work.
+Mesh-builder lists and polygon-clipping scratch buffers are reused rather than
+allocating temporary polygons for every terrain intersection.
+
+Measured before/after on the same 1,200-tick, 3,038 m isolated run:
+
+| Streaming CPU | Before | After |
+| --- | ---: | ---: |
+| Median | 0.155 ms | 1.673 ms |
+| p95 | 63.338 ms | 2.396 ms |
+| p99 | 137.153 ms | 3.763 ms |
+| Maximum | 212.578 ms | 10.807 ms |
+| Gen0 collections | 113 | 2 |
+
+The higher median is intentional: work is distributed instead of concentrating
+into occasional large stalls. Neither run needed to wait for road coverage.
+The 7.6 km collision/seam check also passed with two origin shifts and a maximum
+0.0054 m height difference across 5 cm at the terrain joins.
 
 For an offscreen PNG in the isolated project, run Unity with `-batchmode
 -force-d3d11 -noaudio` (without `-nographics`) and

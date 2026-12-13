@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,6 +12,10 @@ public sealed partial class AlpineEndlessRoad
     private readonly Dictionary<Vector2Int, float> gradingHeights = new Dictionary<Vector2Int, float>();
     private readonly Dictionary<Vector2Int, GroundVertex> gradingVertices = new Dictionary<Vector2Int, GroundVertex>();
     private Vector2Int lastGradingCenter = new Vector2Int(int.MinValue, int.MinValue);
+    private readonly GradePoint[] gradeClipA = new GradePoint[12], gradeClipB = new GradePoint[12];
+    private readonly Vector3[] gradePoints = new Vector3[12], gradeNormals = new Vector3[12];
+    private readonly Color[] gradeColors = new Color[12];
+    private Vector2Int[] gradingSnapshot;
 
     private struct GroundVertex
     {
@@ -124,58 +129,56 @@ public sealed partial class AlpineEndlessRoad
 
         void Emit(Vector3 ga, Vector3 gb, Vector3 gc, GroundVertex va, GroundVertex vb, GroundVertex vc)
         {
-            var polygon = new List<GradePoint> { a, b, c };
-            polygon = Clip(polygon, ga, gb);
-            polygon = Clip(polygon, gb, gc);
-            polygon = Clip(polygon, gc, ga);
-            if (polygon.Count < 3) return;
-            var points = new Vector3[polygon.Count];
-            var normals = new Vector3[polygon.Count];
-            var colors = new Color[polygon.Count];
+            gradeClipA[0] = a; gradeClipA[1] = b; gradeClipA[2] = c;
+            int count = Clip(gradeClipA, 3, gradeClipB, ga, gb);
+            count = Clip(gradeClipB, count, gradeClipA, gb, gc);
+            count = Clip(gradeClipA, count, gradeClipB, gc, ga);
+            if (count < 3) return;
             float area = Cross(gb - ga, gc - ga);
-            for (int i = 0; i < polygon.Count; i++)
+            for (int i = 0; i < count; i++)
             {
-                Vector3 p = polygon[i].position;
+                Vector3 p = gradeClipB[i].position;
                 float v = Cross(p - ga, gc - ga) / area, w = Cross(gb - ga, p - ga) / area;
                 float u = 1 - v - w;
                 float height = ga.y * u + gb.y * v + gc.y * w;
                 Vector3 normal = va.normal * u + vb.normal * v + vc.normal * w;
                 // A millimetre of cover prevents coplanar material flicker on
                 // asphalt/gravel. The grass outer edge meets the field exactly.
-                p.y = Mathf.Max(p.y, height + (grass ? .001f * (1 - polygon[i].blend) : cover));
-                points[i] = p;
-                normals[i] = Vector3.Lerp(roadNormal, normal, polygon[i].blend);
-                colors[i] = grass ? va.color * u + vb.color * v + vc.color * w : color;
+                p.y = Mathf.Max(p.y, height + (grass ? .001f * (1 - gradeClipB[i].blend) : cover));
+                gradePoints[i] = p;
+                gradeNormals[i] = Vector3.Lerp(roadNormal, normal, gradeClipB[i].blend);
+                gradeColors[i] = grass ? va.color * u + vb.color * v + vc.color * w : color;
             }
-            for (int i = 1; i + 1 < polygon.Count; i++)
+            for (int i = 1; i + 1 < count; i++)
             {
-                if (Mathf.Abs(Cross(points[i] - points[0], points[i + 1] - points[0])) < .0000001f) continue;
-                mesh.SmoothTriangle(points[0], points[i], points[i + 1], normals[0], normals[i], normals[i + 1],
-                    colors[0], colors[i], colors[i + 1]);
+                if (Mathf.Abs(Cross(gradePoints[i] - gradePoints[0], gradePoints[i + 1] - gradePoints[0])) < .0000001f) continue;
+                mesh.SmoothTriangle(gradePoints[0], gradePoints[i], gradePoints[i + 1], gradeNormals[0], gradeNormals[i], gradeNormals[i + 1],
+                    gradeColors[0], gradeColors[i], gradeColors[i + 1]);
             }
         }
     }
 
-    private static List<GradePoint> Clip(List<GradePoint> source, Vector3 a, Vector3 b)
+    private static int Clip(GradePoint[] source, int count, GradePoint[] result, Vector3 a, Vector3 b)
     {
-        var result = new List<GradePoint>();
-        if (source.Count == 0) return result;
-        GradePoint previous = source[source.Count - 1];
+        int written = 0;
+        if (count == 0) return 0;
+        GradePoint previous = source[count - 1];
         float previousDistance = -Cross(b - a, previous.position - a);
-        foreach (var current in source)
+        for (int i = 0; i < count; i++)
         {
+            GradePoint current = source[i];
             float distance = -Cross(b - a, current.position - a);
             bool inside = distance >= -.000001f, wasInside = previousDistance >= -.000001f;
             if (inside != wasInside)
             {
                 float t = previousDistance / (previousDistance - distance);
-                result.Add(new GradePoint(Vector3.LerpUnclamped(previous.position, current.position, t),
-                    Mathf.LerpUnclamped(previous.blend, current.blend, t)));
+                result[written++] = new GradePoint(Vector3.LerpUnclamped(previous.position, current.position, t),
+                    Mathf.LerpUnclamped(previous.blend, current.blend, t));
             }
-            if (inside) result.Add(current);
+            if (inside) result[written++] = current;
             previous = current; previousDistance = distance;
         }
-        return result;
+        return written;
     }
 
     private static float Cross(Vector3 a, Vector3 b) => a.x * b.z - a.z * b.x;
@@ -188,14 +191,31 @@ public sealed partial class AlpineEndlessRoad
 
     private void PruneGradingCache(Vector2Int center)
     {
-        if (center == lastGradingCenter) return;
+        Drain(PruneGradingSteps(center));
+    }
+
+    private IEnumerator PruneGradingSteps(Vector2Int center)
+    {
+        if (center == lastGradingCenter) yield break;
         lastGradingCenter = center;
         int radius = Mathf.CeilToInt(((sceneryRadius + 2) * TileSize + 16) / GroundGrid);
         int forward = Mathf.Max(radius, Mathf.CeilToInt(roadAhead / GroundGrid));
         int cx = center.x * (int)(TileSize / GroundGrid), cz = center.y * (int)(TileSize / GroundGrid);
-        var retired = new List<Vector2Int>();
-        foreach (var key in gradingHeights.Keys)
-            if (Mathf.Abs(key.x - cx) > radius || key.y < cz - radius || key.y > cz + forward) retired.Add(key);
-        foreach (var key in retired) { gradingHeights.Remove(key); gradingVertices.Remove(key); }
+        int count = gradingHeights.Count;
+        if (gradingSnapshot == null || gradingSnapshot.Length < count)
+            gradingSnapshot = new Vector2Int[Mathf.NextPowerOfTwo(Mathf.Max(131072, count + 32768))];
+        gradingHeights.Keys.CopyTo(gradingSnapshot, 0);
+        yield return null;
+        // The snapshot stays valid while generation adds more cache entries.
+        // Never keep a live dictionary enumerator across frames.
+        for (int i = 0; i < count; i++)
+        {
+            var key = gradingSnapshot[i];
+            if (Mathf.Abs(key.x - cx) > radius || key.y < cz - radius || key.y > cz + forward)
+            {
+                gradingHeights.Remove(key); gradingVertices.Remove(key);
+            }
+            if ((i & 255) == 255) yield return null;
+        }
     }
 }
