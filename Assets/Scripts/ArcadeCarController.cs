@@ -88,7 +88,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     [Tooltip("Compression/rebound damping multipliers. Rebound should settle the car without holding a wheel off the road.")]
     [SerializeField, Range(0f, 2f)] private float compressionDamping = 0.9f;
     [SerializeField, Range(0f, 2f)] private float reboundDamping = 1.1f;
-    [Tooltip("Maximum upward travel from the authored wheel centres, in metres: FL, FR, RL, RR. Set for the tightest fender clearance across the entire steering sweep, including camber and body lean.")]
+    [Tooltip("Maximum upward travel from the authored wheel centres, in metres: FL, FR, RL, RR. Tune conservatively against the original fenders across the entire steering/camber envelope.")]
     [SerializeField] private Vector4 maximumCompression = new Vector4(.035f, .035f, .035f, .035f);
     [Tooltip("Maximum droop below the authored centres, in metres: FL, FR, RL, RR. Limited to half the spring travel.")]
     [SerializeField] private Vector4 maximumExtension = new Vector4(.09f, .09f, .09f, .09f);

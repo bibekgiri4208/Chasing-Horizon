@@ -11,9 +11,9 @@ independent decorative wheel bounce are added.
   approximately the original loaded ride height are retained.
 - **Maximum Compression / Maximum Extension** are metres above/below each
   authored wheel centre, in **FL, FR, RL, RR** order. Each is bounded to half
-  the spring travel. Compression limits must fit the tire's entire steering
-  and camber envelope, not just a straight wheel. Leave another **12 mm**
-  for the existing visual body lean. Different wheels need not share limits.
+  the spring travel. The defaults are 35 mm compression and 90 mm extension.
+  These are suspension settings, not a guarantee of clearance against every
+  original fender at steering lock. Different wheels need not share limits.
 - **Suspension Spring / Damper** retain N/m and N·s/m units.
   **Compression Damping / Rebound Damping** separate bump absorption from
   recovery. Damping uses relative contact-normal velocity (including moving
@@ -42,6 +42,16 @@ impact can exceed the physical force limit. The mesh remains within its
 travel bounds while the chassis recovers; do not increase smoothing to hide
 an unsuitable course collider or incorrect fender limit.
 
+## Original car visuals
+
+All car prefabs, body-kit parts/definitions and garage scene mesh references
+have been restored to their pre-edit versions. The generated arch variants
+and mesh-authoring tool have been removed from the project. No mesh reshaping
+is part of the suspension implementation.
+
+Full-lock fender clearance is not resolved or claimed by the physics tests.
+It must not be used to justify automatically changing the original car models.
+
 ## Automated integration checks
 
 Copy `UnitySuspensionChecks.cs` into `Assets/Editor` of an **isolated copy** of
@@ -51,13 +61,21 @@ this project. Run Unity 6000.7 with:
 Unity.exe -batchmode -nographics -noaudio -projectPath <copy> -executeMethod UnitySuspensionChecks.Run -logFile <log>
 ```
 
-The script does not save scenes or prefabs or read keyboard/gamepad input.
+The `Run` method does not save scenes or prefabs or read keyboard/gamepad input.
 It writes `SuspensionResult.txt`, then exits nonzero on failure. It exercises
 all six actual vehicle prefabs on flat and banked ground, landings at 50/100 Hz,
 independent travel, progressive bump forces, bounded physical end-stop force,
-30/60/144 fps presentation, reset and floating-origin history.
-It also reports convex full-spin tire-envelope overlap with body meshes
-through the complete Ackermann steering sweep at full bump plus the body-lean budget.
+30/60/144 fps presentation, repeated road bumps under power, reset and
+floating-origin history.
+Panel-ink endpoint/side encoding is checked separately: its UV0 is a position,
+UV1/2 contain face normals, and the original degenerate line quads must not be
+processed as ordinary textured triangles.
+
+For an original chassis-collider/inertia comparison and graphical captures,
+copy an original snapshot of the six car prefabs (without `.meta` files) into
+`Assets/Editor/SuspensionBefore` in the isolated copy.
+`UnitySuspensionChecks.Capture` (omit `-nographics`) writes factory before/after
+and fitted-kit images to `SuspensionPreviews`.
 
 Run `Tests/IdleHold/UnityIdleHoldChecks.cs` as a regression check as well.
 
