@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6ce8093afdb4dfb953067f25f6cb00e, type: 3}
+  m_Name: RoadsterWidebody
+  m_EditorClassIdentifier: Assembly-CSharp::RoadsterBodyKitDefinition
+  kitPrefab: {fileID: 5658603754388688970, guid: 8d92b70afd935da43ab7f23495d6d5b5, type: 3}
+  body: {fileID: 4300000, guid: b04b784651d94824d971d2cbf0baf8e6, type: 2}
+  bodyInk: {fileID: 4300000, guid: edf42c75bbec75d438cd26aa20c64b1c, type: 2}
+  wheelOffsets:
+  - {x: -0.043757915, y: 0, z: 0}
+  - {x: 0.043757915, y: 0, z: 0}
+  - {x: -0.025757909, y: 0, z: 0}
+  - {x: 0.025757909, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.51724005, y: 0.103, z: -1.339}
+  - {x: -0.41688, y: 0.103, z: -1.339}
+  - {x: 0.41688, y: 0.103, z: -1.339}
+  - {x: 0.51724005, y: 0.103, z: -1.339}

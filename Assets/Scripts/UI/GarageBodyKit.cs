@@ -10,8 +10,10 @@ public static class GarageBodyKit
     private const string Resource = "Garage/RedCoupeWidebody";
     private static RedCoupeBodyKitDefinition definition;
     private static SkylineBodyKitDefinition skylineDefinition;
+    private static RoadsterBodyKitDefinition roadsterDefinition;
 
-    public static bool Supports(GarageCar car) => car == GarageCar.RedCoupe || car == GarageCar.Skyline;
+    public static bool Supports(GarageCar car) =>
+        car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Roadster;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, Widebody);
     public static string Name(int option) => Clamp(option) == Widebody ? "RIVETED WIDEBODY" : "FACTORY";
     public static int Get(GarageCar car) => Supports(car) ? Clamp(PlayerPrefs.GetInt(Prefix + car, Factory)) : Factory;
@@ -28,6 +30,7 @@ public static class GarageBodyKit
         if (!car || !Supports(type)) return false;
         option = Clamp(option);
         if (type == GarageCar.Skyline) return ApplySkyline(car, option);
+        if (type == GarageCar.Roadster) return ApplyRoadster(car, option);
         var visual = car.GetComponent<RedCoupeBodyKitVisual>();
         if (!visual && option == Factory) return true;
         if (!visual)
@@ -75,9 +78,39 @@ public static class GarageBodyKit
         return true;
     }
 
+    private static bool ApplyRoadster(Transform car, int option)
+    {
+        var visual = car.GetComponent<RoadsterBodyKitVisual>();
+        if (!visual && option == Factory) return true;
+        if (!visual)
+        {
+            const string resource = "Garage/RoadsterWidebody";
+            if (!roadsterDefinition) roadsterDefinition = Resources.Load<RoadsterBodyKitDefinition>(resource);
+            if (!roadsterDefinition)
+            {
+                Debug.LogError("Roadster body kit definition is missing: Resources/" + resource, car);
+                return false;
+            }
+            visual = car.gameObject.AddComponent<RoadsterBodyKitVisual>();
+            if (!visual.Initialize(roadsterDefinition))
+            {
+                Object.Destroy(visual);
+                return false;
+            }
+        }
+        if (!visual.IsInitialized) return false;
+        visual.SetWidebody(option == Widebody);
+        return true;
+    }
+
     public static IReadOnlyList<MeshRenderer> PaintRenderers(Transform car, GarageCar type)
     {
         if (!car) return null;
+        if (type == GarageCar.Roadster)
+        {
+            var visual = car.GetComponent<RoadsterBodyKitVisual>();
+            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+        }
         if (type == GarageCar.Skyline)
         {
             var visual = car.GetComponent<SkylineBodyKitVisual>();

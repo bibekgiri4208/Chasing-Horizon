@@ -280,7 +280,7 @@ public static class RedCoupeWidebodyAuthoring
         var b = new Bounds(); b.SetMinMax(min, max); return b;
     }
 
-    private static void ValidateMesh(Mesh mesh, StringBuilder report)
+    internal static void ValidateMesh(Mesh mesh, StringBuilder report)
     {
         var p = mesh.vertices; var n = mesh.normals; var uv = mesh.uv; var t = mesh.triangles;
         if (n.Length != p.Length || uv.Length != p.Length || mesh.uv2.Length != p.Length)
@@ -325,9 +325,9 @@ public static class RedCoupeWidebodyAuthoring
         return (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
     }
 
-    internal static void ValidateFit(GameObject car,Transform kit,StringBuilder report)
+    internal static void ValidateFit(GameObject car,Transform kit,StringBuilder report,int expectedParts = 13)
     {
-        if (kit.childCount!=13) throw new InvalidOperationException("Expected exactly 13 kit part prefabs.");
+        if (kit.childCount!=expectedParts) throw new InvalidOperationException("Unexpected kit part count: "+kit.childCount);
         float lowestTyre=float.MaxValue,lowestPart=float.MaxValue,minClearance=float.MaxValue;
         foreach (string wheelName in new[] {"FL","FR","RL","RR"})
         {
@@ -381,7 +381,7 @@ public static class RedCoupeWidebodyAuthoring
         }
         float roadClearance=lowestPart-lowestTyre;
         if (roadClearance<.012f) throw new InvalidOperationException("Body kit has insufficient ground clearance.");
-        report.AppendLine($"\n- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin {minClearance:F5}.");
+        report.AppendLine($"\n- Fit checks: {expectedParts} parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin {minClearance:F5}.");
         report.AppendLine($"- Minimum kit-to-road clearance: {roadClearance:F5} units; tyre contact patches remain the lowest geometry.");
     }
 
