@@ -51,3 +51,19 @@ all six cars, plus chase views using both desktop and mobile pipelines at 65%
 render scale. It checks shader errors, exterior-only ink (pixel comparison with
 no changes to the fill), foreground occlusion, unchanged panel settings, saved
 paint, glow occlusion settings, handbraking and fade timing at 30/60/144 FPS.
+
+## Wide-body spoiler fins
+
+All six wide-body kits have forward-facing endplates. Only the fin profiles are
+mirrored along the car's front/rear axis; the wing blades, support bars (including
+the BMW swan necks), mounting hardware and materials are unchanged.
+
+Copy `WidebodySpoilerChecks.cs` into `Assets/Editor` of an isolated project with
+the current editor authoring scripts and all six body-kit assets. Run
+`-batchmode -executeMethod WidebodySpoilerChecks.Run` (no `-quit`).
+`WidebodySpoilerResult.txt` checks both fins on each car, mesh winding/normals,
+UV channels and reusable-part/kit/inspection prefab references.
+The one-time `WidebodySpoilerChecks.Repair` entry point also verifies that every
+non-fin vertex, normal, tangent and triangle remains unchanged, and refreshes
+the six inspection views. Run it only against an isolated copy of the old meshes;
+it skips fins that are already correctly oriented.

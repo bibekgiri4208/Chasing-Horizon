@@ -420,7 +420,8 @@ public static class RedCoupeWidebodyAuthoring
         {
             var endplate = new[] { new Vector2(-.17f, -.09f), new Vector2(.12f, -.065f),
                 new Vector2(.16f, .105f), new Vector2(.10f, .135f), new Vector2(-.12f, .065f) };
-            endplate=endplate.Select(p=>new Vector2(p.x,p.y*.75f)).ToArray();
+            // +Z is the car's front. Mirror only the fins, not the foil or stays.
+            endplate=endplate.Select(p=>new Vector2(-p.x,p.y*.75f)).ToArray();
             m.Prism(endplate, new Vector3(side * halfSpan, wingY, deckZ),
                 Vector3.forward, Vector3.up, .016f);
             float x = side * halfSpan * .55f, y = deckHeight(x);

@@ -152,8 +152,9 @@ public static class BmwM3WidebodyAuthoring
         }
         foreach (int sign in new[] { -1, 1 })
         {
-            model.Prism(new[] { new Vector2(-.17f,-.065f),new Vector2(.12f,-.045f),
-                new Vector2(.16f,.085f),new Vector2(.10f,.105f),new Vector2(-.12f,.055f) },
+            // Reverse the endplate profile only; keep the swan necks and foil fitted.
+            model.Prism(new[] { new Vector2(.17f,-.065f),new Vector2(-.12f,-.045f),
+                new Vector2(-.16f,.085f),new Vector2(-.10f,.105f),new Vector2(.12f,.055f) },
                 new Vector3(sign*halfSpan,wingY,deckZ), Vector3.forward, Vector3.up, .016f);
             float x = sign*halfSpan*.54f, deckY = surface.TopBelow(x,deckZ+.11f,.70f);
             // Hook wraps above the foil: no conventional underside-mounted strut.

@@ -1,0 +1,13 @@
+PASS
+- GT Racing Spoiler: 552 vertices, 236 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+Red Coupe: both fins face forward; blade/stays/mounts, UVs, colors, materials and prefab references preserved.
+- Skyline GT Wing - Cobalt Endplates: 552 vertices, 236 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+Skyline: both fins face forward; blade/stays/mounts, UVs, colors, materials and prefab references preserved.
+- Tofu86 Black GT Wing: 552 vertices, 236 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+Tofu86: both fins face forward; blade/stays/mounts, UVs, colors, materials and prefab references preserved.
+- Lancer Evo Black GT Wing: 552 vertices, 236 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+Lancer Evo: both fins face forward; blade/stays/mounts, UVs, colors, materials and prefab references preserved.
+- BMW M3 Swan Neck GT Wing: 932 vertices, 388 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+BMW M3: both fins face forward; blade/stays/mounts, UVs, colors, materials and prefab references preserved.
+- Roadster Adjustable GT Wing: 552 vertices, 236 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+Roadster: both fins face forward; blade/stays/mounts, UVs, colors, materials and prefab references preserved.
