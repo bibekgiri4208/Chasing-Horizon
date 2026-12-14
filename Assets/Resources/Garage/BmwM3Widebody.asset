@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 224acd3193cac45459b0b085034c7786, type: 3}
+  m_Name: BmwM3Widebody
+  m_EditorClassIdentifier: Assembly-CSharp::BmwM3BodyKitDefinition
+  kitPrefab: {fileID: 4843153193731966234, guid: b072107c79e8eb54696ed2a4748c894c, type: 3}
+  body: {fileID: 4300000, guid: 9edec99efee29fd499604a7718add811, type: 2}
+  bodyInk: {fileID: 4300000, guid: 6d4341cca3e0f63499f8b18ff44b82f1, type: 2}
+  wheelOffsets:
+  - {x: -0.04626447, y: 0, z: 0}
+  - {x: 0.04626447, y: 0, z: 0}
+  - {x: -0.042264402, y: 0, z: 0}
+  - {x: 0.042264402, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1.09, y: 1, z: 1}
+  - {x: 1.09, y: 1, z: 1}
+  - {x: 1.09, y: 1, z: 1}
+  - {x: 1.09, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.460558, y: 0.1, z: -1.4760001}
+  - {x: -0.371196, y: 0.1, z: -1.4760001}
+  - {x: 0.371196, y: 0.1, z: -1.4760001}
+  - {x: 0.460558, y: 0.1, z: -1.4760001}

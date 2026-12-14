@@ -11,9 +11,10 @@ public static class GarageBodyKit
     private static RedCoupeBodyKitDefinition definition;
     private static SkylineBodyKitDefinition skylineDefinition;
     private static RoadsterBodyKitDefinition roadsterDefinition;
+    private static BmwM3BodyKitDefinition bmwM3Definition;
 
     public static bool Supports(GarageCar car) =>
-        car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Roadster;
+        car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Roadster || car == GarageCar.BmwM3;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, Widebody);
     public static string Name(int option) => Clamp(option) == Widebody ? "RIVETED WIDEBODY" : "FACTORY";
     public static int Get(GarageCar car) => Supports(car) ? Clamp(PlayerPrefs.GetInt(Prefix + car, Factory)) : Factory;
@@ -31,6 +32,7 @@ public static class GarageBodyKit
         option = Clamp(option);
         if (type == GarageCar.Skyline) return ApplySkyline(car, option);
         if (type == GarageCar.Roadster) return ApplyRoadster(car, option);
+        if (type == GarageCar.BmwM3) return ApplyBmwM3(car, option);
         var visual = car.GetComponent<RedCoupeBodyKitVisual>();
         if (!visual && option == Factory) return true;
         if (!visual)
@@ -103,9 +105,39 @@ public static class GarageBodyKit
         return true;
     }
 
+    private static bool ApplyBmwM3(Transform car, int option)
+    {
+        var visual = car.GetComponent<BmwM3BodyKitVisual>();
+        if (!visual && option == Factory) return true;
+        if (!visual)
+        {
+            const string resource = "Garage/BmwM3Widebody";
+            if (!bmwM3Definition) bmwM3Definition = Resources.Load<BmwM3BodyKitDefinition>(resource);
+            if (!bmwM3Definition)
+            {
+                Debug.LogError("BMW M3 body kit definition is missing: Resources/" + resource, car);
+                return false;
+            }
+            visual = car.gameObject.AddComponent<BmwM3BodyKitVisual>();
+            if (!visual.Initialize(bmwM3Definition))
+            {
+                Object.Destroy(visual);
+                return false;
+            }
+        }
+        if (!visual.IsInitialized) return false;
+        visual.SetWidebody(option == Widebody);
+        return true;
+    }
+
     public static IReadOnlyList<MeshRenderer> PaintRenderers(Transform car, GarageCar type)
     {
         if (!car) return null;
+        if (type == GarageCar.BmwM3)
+        {
+            var visual = car.GetComponent<BmwM3BodyKitVisual>();
+            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+        }
         if (type == GarageCar.Roadster)
         {
             var visual = car.GetComponent<RoadsterBodyKitVisual>();
