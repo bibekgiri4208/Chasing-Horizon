@@ -18,7 +18,22 @@ public sealed class AlpineMesh
     private readonly Vector2[] pineFaceProjection = new Vector2[8];
     private readonly int[] pineFaceOrder = new int[8];
     private readonly Vector3[] boxCorners = new Vector3[8];
-    private readonly Vector3[] stoneBase = new Vector3[7], stoneShoulder = new Vector3[7];
+    private static readonly Vector3[] RockVertices =
+    {
+        new Vector3(-1,1.618034f,0).normalized, new Vector3(1,1.618034f,0).normalized,
+        new Vector3(-1,-1.618034f,0).normalized, new Vector3(1,-1.618034f,0).normalized,
+        new Vector3(0,-1,1.618034f).normalized, new Vector3(0,1,1.618034f).normalized,
+        new Vector3(0,-1,-1.618034f).normalized, new Vector3(0,1,-1.618034f).normalized,
+        new Vector3(1.618034f,0,-1).normalized, new Vector3(1.618034f,0,1).normalized,
+        new Vector3(-1.618034f,0,-1).normalized, new Vector3(-1.618034f,0,1).normalized
+    };
+    private static readonly int[] RockFaces =
+    {
+        0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11,
+        1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8,
+        3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9,
+        4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1
+    };
     private Vector2 uvOffset;
     private Vector3[] clipA, clipB, clipNormals;
     private static readonly float[] PineBottomHeights = { .25f, .41f, .57f, .72f, .85f };
@@ -34,6 +49,16 @@ public sealed class AlpineMesh
         public void Execute() { Physics.BakeMesh(meshId, false, ColliderOptions); }
     }
     public int VertexCount => vertices.Count;
+
+    // Clipping can leave micrometre-wide slivers. These may have zero or
+    // unstable normals in PhysX even though a vertical ray still hits them.
+    public static bool IsStableSurfaceTriangle(Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 ab = b - a, ac = c - a, bc = c - b;
+        float longest = Mathf.Max(ab.sqrMagnitude, Mathf.Max(ac.sqrMagnitude, bc.sqrMagnitude));
+        float minimumArea = Mathf.Max(.00001f, longest * .000001f);
+        return Vector3.Cross(ab, ac).y > minimumArea;
+    }
 
     public AlpineMesh(Vector2 uvOffset = default) { this.uvOffset = uvOffset; }
 
@@ -333,28 +358,30 @@ public sealed class AlpineMesh
     {
         EnsureOutlineNormals();
         int begin = vertices.Count;
-        Vector3 top = p + new Vector3(size * .17f, size * .64f, -size * .05f);
-        for (int i = 0; i < 7; i++)
+        Vector3 right = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+        Vector3 forward = Vector3.Cross(right,Vector3.up);
+        float height = .65f+.10f*Mathf.Sin(angle*3.7f);
+        float width = .87f+.10f*Mathf.Sin(angle*2.1f);
+        float grey = Mathf.Clamp(color.grayscale,.54f,.70f);
+        Color stone = new Color(grey,grey*1.01f,grey*1.025f);
+        Vector3 center = p + Vector3.up * size * .20f;
+        // A deformed, once-subdivided icosahedron: rounded faceted boulders,
+        // not a cone, a pitched roof or a stack of rings. Only 80 triangles.
+        for (int i = 0; i < RockFaces.Length; i += 3)
         {
-            float a = angle + i * Mathf.PI * 2 / 7, b = angle + (i + 1) * Mathf.PI * 2 / 7;
-            Vector3 v0 = p + new Vector3(Mathf.Cos(a) * size, 0, Mathf.Sin(a) * size * .7f);
-            Vector3 v1 = p + new Vector3(Mathf.Cos(b) * size, 0, Mathf.Sin(b) * size * .7f);
-            Vector3 shoulder0 = Vector3.Lerp(v0, top, .35f) + Vector3.up * size * .18f;
-            Vector3 shoulder1 = Vector3.Lerp(v1, top, .35f) + Vector3.up * size * .18f;
-            stoneBase[i] = v0; stoneShoulder[i] = shoulder0;
-            Quad(v0, shoulder0, shoulder1, v1, color * .9f);
-            Triangle(shoulder0, top, shoulder1, color);
+            Vector3 a = RockVertices[RockFaces[i]],b = RockVertices[RockFaces[i+1]],c = RockVertices[RockFaces[i+2]];
+            Vector3 ab = (a+b).normalized,bc = (b+c).normalized,ca = (c+a).normalized;
+            Emit(a,ab,ca); Emit(b,bc,ab); Emit(c,ca,bc); Emit(ab,bc,ca);
         }
-        Color pen = new Color(.025f, .032f, .028f);
-        for (int i = 0; i < 7; i++)
-        {
-            int next = (i + 1) % 7;
-            InkEdge(stoneBase[i], stoneBase[next], .0025f + size * .001f, pen);
-            InkEdge(stoneShoulder[i], stoneShoulder[next], .0025f + size * .001f, pen);
-        }
-        Vector3 center = p + Vector3.up * size * .28f;
         for (int i = begin; i < vertices.Count; i++)
             outlineNormals[i] = (vertices[i] - center).normalized;
+
+        Vector3 Point(Vector3 n)
+        {
+            float irregular = .96f+.045f*Mathf.Sin(Vector3.Dot(n,new Vector3(13,17,23))+angle*4);
+            return center+(right*n.x*width+Vector3.up*n.y*height+forward*n.z*.79f)*size*irregular;
+        }
+        void Emit(Vector3 a,Vector3 b,Vector3 c) => Triangle(Point(a),Point(b),Point(c),stone);
     }
 
     private void EnsureOutlineNormals()
@@ -385,7 +412,7 @@ public sealed class AlpineMesh
     // Each MoveNext is a small upload/cooking step. The owning root remains
     // inactive until all its surfaces and collision meshes are complete.
     public IEnumerator BakeSteps(string name, Transform parent, Material material, bool collider = false, bool shadows = true,
-        bool backgroundCollider = false)
+        bool backgroundCollider = false, bool visible = true)
     {
         if (vertices.Count == 0) yield break;
         var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
@@ -394,16 +421,21 @@ public sealed class AlpineMesh
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var renderer = go.AddComponent<MeshRenderer>();
         renderer.sharedMaterial = material;
+        renderer.enabled = visible;
         renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
         yield return null;
-        mesh.SetVertices(vertices); mesh.SetNormals(normals);
+        mesh.SetVertices(vertices);
+        if (visible) mesh.SetNormals(normals);
         yield return null;
-        mesh.SetColors(colors); mesh.SetUVs(0, uv);
-        if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
+        if (visible)
+        {
+            mesh.SetColors(colors); mesh.SetUVs(0, uv);
+            if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
+        }
         yield return null;
         mesh.SetTriangles(triangles, 0, false); mesh.RecalculateBounds();
         yield return null;
-        mesh.UploadMeshData(false);
+        if (visible) mesh.UploadMeshData(false);
         yield return null;
         if (collider)
         {

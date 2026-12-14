@@ -76,6 +76,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         var chase = Camera.main ? Camera.main.GetComponent<RacingChaseCamera>() : null;
         if (chase && chase.Target && chase.Target.isActiveAndEnabled) driver = chase.Target;
         else driver = FindAnyObjectByType<ArcadeCarController>();
+        EnableSurfaceContacts();
         Rebuild();
         if (driver && path != null)
         {
@@ -244,11 +245,13 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         OriginShifts++;
     }
 
-    private void OnDisable() { started = false; Clear(); }
+    private void OnDisable() { started = false; DisableSurfaceContacts(); Clear(); }
 
     private void Clear()
     {
         CancelStreaming();
+        surfaceContactNormals.Clear();
+        System.Threading.Interlocked.Exchange(ref correctedSurfaceEdges, 0);
         if (generated) AlpineMesh.Release(generated.gameObject);
         generated = null; path = null;
         roads.Clear(); tiles.Clear(); ridges.Clear(); roadIndex.Clear();

@@ -83,6 +83,9 @@ public sealed partial class AlpineEndlessRoad
         var pineInk = RentMesh();
         var rocks = RentMesh();
         var grass = RentMesh();
+        var roadCuts = TerrainRoadCuts(key);
+        var collision = roadCuts.Count > 0 ? RentMesh() : null;
+        var collisionFragments = collision != null ? new List<List<Vector3>>(8) : null;
         const int resolution = TerrainResolution;
         const float spacing = GroundGrid;
         var heights = tileHeights;
@@ -112,6 +115,12 @@ public sealed partial class AlpineEndlessRoad
                         colors[x, z], colors[x, z + 1], colors[x + 1, z + 1]);
                     ground.SmoothTriangle(a, c, d, normals[x, z], normals[x + 1, z + 1], normals[x + 1, z],
                         colors[x, z], colors[x + 1, z + 1], colors[x + 1, z]);
+                    if (collision != null)
+                    {
+                        TerrainCollisionTriangle(collision, a, b, c, roadCuts, collisionFragments);
+                        TerrainCollisionTriangle(collision, a, c, d, roadCuts, collisionFragments);
+                        if ((z & 7) == 7) yield return null;
+                    }
                 }
                 yield return null;
             }
@@ -147,16 +156,21 @@ public sealed partial class AlpineEndlessRoad
                     grass.GrassClump(p, h, Next() * 6.28f, blade);
                 }
             }
-            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background))) yield return step;
+            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, collision == null, false, background))) yield return step;
+            if (collision != null)
+                foreach (var step in Steps(collision.BakeSteps("Meadow Ground Collision", root.transform, MeadowMaterial,
+                    true, false, background, false))) yield return step;
             foreach (var step in Steps(pines.BakeSteps("Angular Alpine Pines", root.transform, FoliageMaterial))) yield return step;
             foreach (var step in Steps(pineInk.BakeSteps("Drawn Branch Edges", root.transform, InkMaterial, false, false))) yield return step;
             foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, PropMaterial))) yield return step;
             foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, GrassMaterial, false, false))) yield return step;
+            RegisterSurfaceContacts(root);
             root.SetActive(true);
             complete(root);
         }
         finally
         {
+            if (collision != null) ReturnMesh(collision);
             ReturnMesh(grass); ReturnMesh(rocks); ReturnMesh(pineInk); ReturnMesh(pines); ReturnMesh(ground);
         }
 

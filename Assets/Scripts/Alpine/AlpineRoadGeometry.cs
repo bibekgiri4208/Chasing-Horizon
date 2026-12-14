@@ -119,6 +119,7 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(pineInk.BakeSteps("Pine Branch Ink", root.transform, InkMaterial, false, false))) yield return step;
             foreach (var step in Steps(verge.BakeSteps("Tufted Roadside Verge", root.transform, GrassMaterial, false, false))) yield return step;
             foreach (var step in Steps(vergeRocks.BakeSteps("Outlined Verge Stones", root.transform, PropMaterial))) yield return step;
+            RegisterSurfaceContacts(root);
             root.SetActive(true);
             complete(root);
         }

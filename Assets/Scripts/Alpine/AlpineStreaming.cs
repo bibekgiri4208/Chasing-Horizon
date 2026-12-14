@@ -100,6 +100,7 @@ public sealed partial class AlpineEndlessRoad
     {
         if (!root) return;
         root.SetActive(false);
+        UnregisterSurfaceContacts(root);
         retiredGeometry.Enqueue(root);
     }
 

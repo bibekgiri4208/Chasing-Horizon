@@ -142,7 +142,9 @@ Shader "Chasing Horizon/Alpine Surface"
                 half ndl=saturate(dot(normal,sun.direction));
                 half band=.24+.36*smoothstep(.23,.28,ndl)+.40*smoothstep(.62,.68,ndl);
                 half diffuse=lerp(ndl,band,_ToonStrength);
-                half shadow=sun.shadowAttenuation;
+                // Match URP's distance fade instead of exposing the end of the
+                // shadow cascades as a dark band across distant mountain faces.
+                half shadow=lerp(sun.shadowAttenuation,1,GetMainLightShadowFade(i.ws));
                 half3 fill=lerp(half3(.30,.35,.41),half3(.46,.51,.55),saturate(normal.y));
                 half3 light=fill+sun.color*diffuse*shadow*.90;
                 light*=lerp(_ShadowTint.rgb,half3(1,1,1),saturate(ndl*shadow+.24));
@@ -189,8 +191,9 @@ Shader "Chasing Horizon/Alpine Surface"
                     float grassDetail=(broad-.5)*.28+(patch-.5)*.24+(turf-.5)*.19+(fibres-.5)*.11;
                     float mineral=rockNoise(p*.14,normal);
                     float chips=rockNoise(p*1.8,normal);
-                    float strata=filteredNoise(float2(p.y*.21+mineral*2,(p.x+p.z)*.026));
-                    float rockDetail=(mineral-.5)*.32+(chips-.5)*.19+(strata-.5)*.16;
+                    // Broad mineral patches and chips, without the directional
+                    // height-stripe term that drew contour-like mountain lines.
+                    float rockDetail=(mineral-.5)*.32+(chips-.5)*.19;
                     float slope=1-saturate(normal.y);
                     float exposed=smoothstep(.16,.48,slope+patch*.12);
                     float rockMask=exposed*.65;

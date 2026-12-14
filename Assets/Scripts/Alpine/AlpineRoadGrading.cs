@@ -156,7 +156,7 @@ public sealed partial class AlpineEndlessRoad
             }
             for (int i = 1; i + 1 < count; i++)
             {
-                if (Mathf.Abs(Cross(gradePoints[i] - gradePoints[0], gradePoints[i + 1] - gradePoints[0])) < .0000001f) continue;
+                if (!AlpineMesh.IsStableSurfaceTriangle(gradePoints[0], gradePoints[i], gradePoints[i + 1])) continue;
                 mesh.SmoothTriangle(gradePoints[0], gradePoints[i], gradePoints[i + 1], gradeNormals[0], gradeNormals[i], gradeNormals[i + 1],
                     gradeColors[0], gradeColors[i], gradeColors[i + 1]);
             }
@@ -173,10 +173,13 @@ public sealed partial class AlpineEndlessRoad
         {
             GradePoint current = source[i];
             float distance = -Cross(b - a, current.position - a);
-            bool inside = distance >= -.000001f, wasInside = previousDistance >= -.000001f;
+            // Classify and intersect against the same plane. The old negative
+            // epsilon could classify two outside points differently, then
+            // extrapolate an intersection beyond the edge into a thin spike.
+            bool inside = distance >= 0, wasInside = previousDistance >= 0;
             if (inside != wasInside)
             {
-                float t = previousDistance / (previousDistance - distance);
+                float t = Mathf.Clamp01(previousDistance / (previousDistance - distance));
                 result[written++] = new GradePoint(Vector3.LerpUnclamped(previous.position, current.position, t),
                     Mathf.LerpUnclamped(previous.blend, current.blend, t));
             }
