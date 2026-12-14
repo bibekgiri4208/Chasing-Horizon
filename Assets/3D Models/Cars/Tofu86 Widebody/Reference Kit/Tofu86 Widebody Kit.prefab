@@ -1,0 +1,852 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &259688312415254780
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1683719937397560581}
+  m_Layer: 0
+  m_Name: Tofu86 Widebody Kit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1683719937397560581
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 259688312415254780}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 143464859789013519}
+  - {fileID: 1289194681579637285}
+  - {fileID: 1571579142695555936}
+  - {fileID: 8917905777399450490}
+  - {fileID: 376018727467967513}
+  - {fileID: 1119732139716174752}
+  - {fileID: 4369218089518047238}
+  - {fileID: 8972726879002107750}
+  - {fileID: 7152641245683722107}
+  - {fileID: 2945768424229151099}
+  - {fileID: 2170177505360819020}
+  - {fileID: 1583176863802038105}
+  - {fileID: 4787732112166866405}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &61125119619284759
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7195406722916370713, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+      propertyPath: m_Name
+      value: Rear Left Tofu86 Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+--- !u!4 &1289194681579637285 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1242161456496129330, guid: de41ced4d372b3341b492fa6c3e5402a, type: 3}
+  m_PrefabInstance: {fileID: 61125119619284759}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &488901286767853955
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1820630627960025866, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+      propertyPath: m_Name
+      value: Tofu86 Black GT Wing
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+--- !u!4 &1583176863802038105 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1382745657727391450, guid: 06288e25b34b42e4fa1da4d4b034a0ac, type: 3}
+  m_PrefabInstance: {fileID: 488901286767853955}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1285722931021601562
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7167092356529721689, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+      propertyPath: m_Name
+      value: Right Tofu86 Extended Side Skirt
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+--- !u!4 &1119732139716174752 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2188142777727137978, guid: 7bfd7ad1c125deb428fd442bfaf39594, type: 3}
+  m_PrefabInstance: {fileID: 1285722931021601562}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1884312001296684200
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 5234959146993808510, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_Name
+      value: Tofu86 Twin Louver Vented Hood
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 557178f272175574180b3857f03444f0, type: 3}
+--- !u!4 &7152641245683722107 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8747435892123268051, guid: 557178f272175574180b3857f03444f0, type: 3}
+  m_PrefabInstance: {fileID: 1884312001296684200}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2088527673973727635
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7674687228205147192, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+      propertyPath: m_Name
+      value: Front Left Tofu86 Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+--- !u!4 &143464859789013519 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2091429846138704796, guid: c033aa90ad1a7e143bfb9a29ae80033b, type: 3}
+  m_PrefabInstance: {fileID: 2088527673973727635}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2675434657942498443
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 329030124165938381, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_Name
+      value: Tofu86 Quad Hollow Exhaust
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+--- !u!4 &4787732112166866405 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7444588001608442222, guid: 7b7ca579c795f2c449afaf27745f10cf, type: 3}
+  m_PrefabInstance: {fileID: 2675434657942498443}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3294398969074413923
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 2404621058916694861, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_Name
+      value: Tofu86 Five Fin Rear Diffuser
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+--- !u!4 &2170177505360819020 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3721673794423931439, guid: a0a09e02360236b4c81f5caf0fd8b256, type: 3}
+  m_PrefabInstance: {fileID: 3294398969074413923}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3674089388249143648
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3274145973612694913, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+      propertyPath: m_Name
+      value: Left Tofu86 Extended Side Skirt
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+--- !u!4 &1571579142695555936 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2824779728053291520, guid: 4b79f43305ea41d48aa994833dc51e5e, type: 3}
+  m_PrefabInstance: {fileID: 3674089388249143648}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &4536677317445673188
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 632737548513488926, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+      propertyPath: m_Name
+      value: Tofu86 Box Front Bumper and Splitter Stays
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+--- !u!4 &4369218089518047238 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 168629142693396706, guid: f3ac4ab7744478943876f6e59134e386, type: 3}
+  m_PrefabInstance: {fileID: 4536677317445673188}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5965066098756160330
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6042659041707869598, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+      propertyPath: m_Name
+      value: Front Right Tofu86 Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+--- !u!4 &8917905777399450490 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2957431247927394352, guid: 094b5e9e184043049891743a922b18c2, type: 3}
+  m_PrefabInstance: {fileID: 5965066098756160330}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7158826790812402267
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 4482950938302477143, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_Name
+      value: Rear Right Tofu86 Riveted Fender
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+--- !u!4 &376018727467967513 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7381012777633261122, guid: bbebaa733deefd7438b958e7e8354d4f, type: 3}
+  m_PrefabInstance: {fileID: 7158826790812402267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8206151492984298339
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 828388565601078362, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_Name
+      value: Tofu86 Front Splitter
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+--- !u!4 &8972726879002107750 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 965912996123231237, guid: 6dff7ec8011f5b449ae5b3d32b8bfb17, type: 3}
+  m_PrefabInstance: {fileID: 8206151492984298339}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8796098401728548102
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1683719937397560581}
+    m_Modifications:
+    - target: {fileID: 1077279554492483714, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_Name
+      value: Tofu86 Rear Bumper and Quad Exhaust Surround
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+--- !u!4 &2945768424229151099 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5977257619156692093, guid: eeebc6bf719e3714e97b908390d13259, type: 3}
+  m_PrefabInstance: {fileID: 8796098401728548102}
+  m_PrefabAsset: {fileID: 0}

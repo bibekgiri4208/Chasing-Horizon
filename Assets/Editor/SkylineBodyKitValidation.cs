@@ -104,7 +104,7 @@ public static class SkylineBodyKitValidation
             GarageBodyKit.Save(GarageCar.RedCoupe,0);
             Require(GarageBodyKit.Get(GarageCar.Skyline)==1 && GarageBodyKit.Get(GarageCar.RedCoupe)==0,
                 "Skyline and Red Coupe body kit choices are independent.");
-            Require(!GarageBodyKit.Supports(GarageCar.Tofu86),"Unrelated cars remain unsupported.");
+            Require(!GarageBodyKit.Supports(GarageCar.LancerEvo),"Unrelated cars remain unsupported.");
         }
         finally { Object.DestroyImmediate(car); }
     }
@@ -161,7 +161,7 @@ public static class SkylineBodyKitValidation
                 menu.CloseCustomize();
                 Require(GarageBodyKit.Get(GarageCar.RedCoupe)==0 && GarageBodyKit.Get(GarageCar.Skyline)==1,
                     "Red Coupe preview never changes Skyline's saved choice.");
-                menu.PreviewGarageIndex(1);
+                menu.PreviewGarageIndex(4);
                 menu.OpenCustomize();
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
                 Require(!menu.customizeApply.interactable && menu.customizeOption.text.Contains("NO KIT FOR THIS CAR"),

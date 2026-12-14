@@ -77,7 +77,7 @@ public static class RedCoupeBodyKitValidation
             GarageBodyKit.Save(GarageCar.RedCoupe, 1);
             Require(GarageLivery.Get(GarageCar.RedCoupe) == 4 && GarageBodyKit.Get(GarageCar.RedCoupe) == 1,
                 "Paint and body kit are saved independently");
-            Require(!GarageBodyKit.Supports(GarageCar.Tofu86) && GarageBodyKit.Get(GarageCar.Tofu86) == 0,
+            Require(!GarageBodyKit.Supports(GarageCar.LancerEvo) && GarageBodyKit.Get(GarageCar.LancerEvo) == 0,
                 "Other cars never inherit the coupe kit");
         }
         finally { Object.DestroyImmediate(car); }
@@ -126,7 +126,7 @@ public static class RedCoupeBodyKitValidation
                     "Keyboard/gamepad arrows preview Factory without saving");
                 menu.CloseCustomize();
                 Require(menu.displayCar.GetComponent<RedCoupeBodyKitVisual>().IsWidebody, "Saved widebody is restored after cancel");
-                menu.PreviewGarageIndex(1);
+                menu.PreviewGarageIndex(4);
                 menu.OpenCustomize();
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
                 Require(!menu.customizeApply.interactable && menu.customizeOption.text.Contains("NO KIT FOR THIS CAR"),
