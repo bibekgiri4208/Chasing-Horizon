@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e796fe3329d7f7248a6071db0370eee4, type: 3}
+  m_Name: SkylineWidebody
+  m_EditorClassIdentifier: Assembly-CSharp::SkylineBodyKitDefinition
+  kitPrefab: {fileID: 3471199313852264928, guid: ce9b8985500316d4abcd34a0cb801fd4, type: 3}
+  body: {fileID: 4300000, guid: 4afea64ad9f230b4cb9a77f39efa3826, type: 2}
+  brakeLenses: {fileID: 4300000, guid: 9244ce115b9595b48ade12f6d1076a91, type: 2}
+  bodyInk: {fileID: 4300000, guid: f1d636cfcaf3e504a8151497b081c28b, type: 2}
+  brakeInk: {fileID: 4300000, guid: 5986256bdb28e304e95c1c47287e5e04, type: 2}
+  wheelOffsets:
+  - {x: -0.04565811, y: 0, z: 0}
+  - {x: 0.04565811, y: 0, z: 0}
+  - {x: -0.048658133, y: 0, z: 0}
+  - {x: 0.048658133, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1.08, y: 1, z: 1}
+  - {x: 1.08, y: 1, z: 1}
+  - {x: 1.08, y: 1, z: 1}
+  - {x: 1.08, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.41460943, y: 0.09700001, z: -1.4399999}
+  - {x: -0.33416283, y: 0.09700001, z: -1.4399999}
+  - {x: 0.33416283, y: 0.09700001, z: -1.4399999}
+  - {x: 0.41460943, y: 0.09700001, z: -1.4399999}

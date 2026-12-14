@@ -56,7 +56,7 @@ public static class RedCoupeWidebodyAuthoring
         finally { PrefabUtility.UnloadPrefabContents(car); }
     }
 
-    private static void RenderViews(GameObject source, string prefix)
+    internal static void RenderViews(GameObject source, string prefix, float centerY = .27f)
     {
         var preview = new PreviewRenderUtility();
         try
@@ -82,8 +82,8 @@ public static class RedCoupeWidebodyAuthoring
             string[] names = { "FrontQuarter", "RearQuarter", "Side", "Front", "Rear", "Top" };
             for (int i = 0; i < positions.Length; i++)
             {
-                preview.camera.transform.position = positions[i];
-                preview.camera.transform.LookAt(new Vector3(0, .27f, 0));
+                preview.camera.transform.position = positions[i] + Vector3.up * (centerY - .27f);
+                preview.camera.transform.LookAt(new Vector3(0, centerY, 0));
                 preview.camera.orthographic=i>=2;
                 preview.camera.orthographicSize=i==2?1.14f:i==5?1.5f:.64f;
                 preview.BeginStaticPreview(new Rect(0, 0, 1280, 960));
@@ -109,7 +109,7 @@ public static class RedCoupeWidebodyAuthoring
 
     // Exact triangle/volume clipping is used only on the NEW shell. It preserves
     // source normals/UVs on the cabin, lamps, glazing, doors and quarter panels.
-    private static Mesh CutShell(Mesh original, List<Bounds> removals)
+    internal static Mesh CutShell(Mesh original, List<Bounds> removals)
     {
         var p = original.vertices; var n = original.normals; var uv = original.uv;
         var colors=original.colors;
@@ -222,7 +222,7 @@ public static class RedCoupeWidebodyAuthoring
         return mesh;
     }
 
-    private static void RetainOriginalInk(GameObject car, List<Bounds> removals, string folder, StringBuilder report)
+    internal static void RetainOriginalInk(GameObject car, List<Bounds> removals, string folder, StringBuilder report)
     {
         int index=0;
         foreach (var f in car.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name == "Toon Panel Lines"))
@@ -275,7 +275,7 @@ public static class RedCoupeWidebodyAuthoring
     private static T Load<T>(string path) where T : Object =>
         AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new InvalidOperationException("Missing widebody dependency: " + path);
 
-    private static Bounds Limits(Vector3 min, Vector3 max)
+    internal static Bounds Limits(Vector3 min, Vector3 max)
     {
         var b = new Bounds(); b.SetMinMax(min, max); return b;
     }
@@ -303,14 +303,14 @@ public static class RedCoupeWidebodyAuthoring
         report.AppendLine($"- {mesh.name}: {p.Length:N0} vertices, {t.Length / 3:N0} triangles; normals, winding, UV0/UV1 and finite-data checks passed.");
     }
 
-    private static void SaveMesh(Mesh mesh, string folder, StringBuilder report)
+    internal static void SaveMesh(Mesh mesh, string folder, StringBuilder report)
     {
         ValidateMesh(mesh, report);
         if (mesh.name == "Front Bumper - Recessed Grille and Fog Lamps") ValidateFrontGrilleMesh(mesh);
         AssetDatabase.CreateAsset(mesh, folder + "/Meshes/" + mesh.name + ".asset");
     }
 
-    private static GameObject SavePart(Model model, string name, string folder, Transform parent,
+    internal static GameObject SavePart(Model model, string name, string folder, Transform parent,
         Material[] materials, StringBuilder report)
     {
         var mesh = model.Mesh(name);
@@ -325,7 +325,7 @@ public static class RedCoupeWidebodyAuthoring
         return (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
     }
 
-    private static void ValidateFit(GameObject car,Transform kit,StringBuilder report)
+    internal static void ValidateFit(GameObject car,Transform kit,StringBuilder report)
     {
         if (kit.childCount!=13) throw new InvalidOperationException("Expected exactly 13 kit part prefabs.");
         float lowestTyre=float.MaxValue,lowestPart=float.MaxValue,minClearance=float.MaxValue;
@@ -385,7 +385,7 @@ public static class RedCoupeWidebodyAuthoring
         report.AppendLine($"- Minimum kit-to-road clearance: {roadClearance:F5} units; tyre contact patches remain the lowest geometry.");
     }
 
-    private static Model RacingWing(float halfSpan, float deckZ, Func<float, float> deckHeight, float wingY)
+    internal static Model RacingWing(float halfSpan, float deckZ, Func<float, float> deckHeight, float wingY)
     {
         var m = new Model();
         // Six-sided, cambered airfoil rather than a rectangular slab.
@@ -431,7 +431,7 @@ public static class RedCoupeWidebodyAuthoring
         return m;
     }
 
-    private static Model Diffuser(float rearZ, float sillY, float halfWidth)
+    internal static Model Diffuser(float rearZ, float sillY, float halfWidth)
     {
         var m = new Model();
         var section = new[] { new Vector2(rearZ+.40f,sillY+.005f), new Vector2(rearZ-.015f,sillY+.072f),
@@ -452,20 +452,21 @@ public static class RedCoupeWidebodyAuthoring
         return m;
     }
 
-    private sealed class CoupeSurface
+    internal sealed class CoupeSurface
     {
         public readonly Vector3[] points;
         public readonly int[] triangles;
         public readonly Bounds bounds;
         public readonly float halfWidth;
-        public CoupeSurface(Mesh mesh)
+        public CoupeSurface(Mesh mesh, float measuredHalfWidth = 0)
         {
             points = mesh.vertices; triangles = mesh.triangles;
             bounds = new Bounds(points[0], Vector3.zero);
             foreach (var p in points) bounds.Encapsulate(p);
             // The mirrors define the overall mesh AABB; low door panels taper
             // inward. Measure actual fender sheet metal, excluding both.
-            halfWidth=points.Where(p=>p.y>-.11f && p.y<.29f && Mathf.Abs(p.z)<1.2f).Max(p=>Mathf.Abs(p.x));
+            halfWidth=measuredHalfWidth > 0 ? measuredHalfWidth :
+                points.Where(p=>p.y>-.11f && p.y<.29f && Mathf.Abs(p.z)<1.2f).Max(p=>Mathf.Abs(p.x));
         }
 
         public bool Ray(Vector3 origin, Vector3 direction, out Vector3 point)
@@ -512,7 +513,7 @@ public static class RedCoupeWidebodyAuthoring
         }
     }
 
-    private static Model Fender(CoupeSurface body, Vector3 wheel, float tyreRadius, int sign, bool rear)
+    internal static Model Fender(CoupeSurface body, Vector3 wheel, float tyreRadius, int sign, bool rear)
     {
         var model = new Model();
         const int segments = 20;
@@ -762,7 +763,7 @@ public static class RedCoupeWidebodyAuthoring
         finally { PrefabUtility.UnloadPrefabContents(car); }
     }
 
-    private static Model SideSkirt(CoupeSurface body, int sign, float frontEnd, float rearEnd, float sillY)
+    internal static Model SideSkirt(CoupeSurface body, int sign, float frontEnd, float rearEnd, float sillY)
     {
         var m = new Model();
         float[] stations = { rearEnd,Mathf.Lerp(rearEnd,frontEnd,.08f),Mathf.Lerp(rearEnd,frontEnd,.88f),frontEnd };
@@ -792,7 +793,8 @@ public static class RedCoupeWidebodyAuthoring
         return m;
     }
 
-    private static Model VentedHood(CoupeSurface body, Mesh source, float halfWidth, float rearZ, float frontZ)
+    internal static Model VentedHood(CoupeSurface body, Mesh source, float halfWidth, float rearZ, float frontZ,
+        float skinMinY = .16f, float skinMaxY = .55f)
     {
         var m = new Model();
         float ventA = Mathf.Lerp(rearZ,frontZ,.42f), ventB = Mathf.Lerp(rearZ,frontZ,.72f);
@@ -801,15 +803,16 @@ public static class RedCoupeWidebodyAuthoring
         var cuts=new List<Bounds> {
             Limits(new Vector3(-10,-10,-10),new Vector3(-halfWidth,10,10)),
             Limits(new Vector3(halfWidth,-10,-10),new Vector3(10,10,10)),
-            Limits(new Vector3(-10,-10,-10),new Vector3(10,.16f,10)),
-            Limits(new Vector3(-10,.55f,-10),new Vector3(10,10,10)),
+            Limits(new Vector3(-10,-10,-10),new Vector3(10,skinMinY,10)),
+            Limits(new Vector3(-10,skinMaxY,-10),new Vector3(10,10,10)),
             Limits(new Vector3(-10,-10,-10),new Vector3(10,10,rearZ)),
             Limits(new Vector3(-10,-10,frontZ),new Vector3(10,10,10))
         };
         foreach (int sign in new[] {-1,1})
         {
             float x0=sign*halfWidth*.34f,x1=sign*halfWidth*.73f;
-            cuts.Add(Limits(new Vector3(Mathf.Min(x0,x1),.15f,ventA),new Vector3(Mathf.Max(x0,x1),.56f,ventB)));
+            cuts.Add(Limits(new Vector3(Mathf.Min(x0,x1),skinMinY-.01f,ventA),
+                new Vector3(Mathf.Max(x0,x1),skinMaxY+.01f,ventB)));
         }
         var skin=CutShell(source,cuts);
         var borders=m.AppendThinSkin(skin,.008f);
@@ -854,7 +857,7 @@ public static class RedCoupeWidebodyAuthoring
         return m;
     }
 
-    private static Model FrontSplitter(float width,float frontZ,float bottom)
+    internal static Model FrontSplitter(float width,float frontZ,float bottom)
     {
         var m = new Model();
         var outline = new[] {new Vector2(-width+.055f,frontZ-.26f),new Vector2(-width,frontZ-.075f),
@@ -909,7 +912,7 @@ public static class RedCoupeWidebodyAuthoring
         return m;
     }
 
-    private static Model QuadExhaust(float width,float y,float rearZ)
+    internal static Model QuadExhaust(float width,float y,float rearZ)
     {
         var m = new Model();
         foreach (int sign in new[] {-1,1})
@@ -1057,12 +1060,23 @@ public static class RedCoupeWidebodyAuthoring
 
     // Face splits are deliberate: broad, crisp planar facets, never smoothed-over
     // hard edges. UV0 occupies the existing paint/trim swatches; UV1 is an atlas.
-    private sealed class Model
+    internal sealed class Model
     {
         public readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Vector3> normals = new List<Vector3>();
         private readonly List<Vector2> uv = new List<Vector2>();
         private readonly List<int>[] indices = { new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>() };
+
+        // Preserve authored palette coordinates when extending another model's
+        // existing detailed fascia rather than replacing it with generic panels.
+        public void AppendMesh(Mesh source, int material = 0)
+        {
+            int offset = vertices.Count;
+            vertices.AddRange(source.vertices);
+            normals.AddRange(source.normals);
+            uv.AddRange(source.uv);
+            indices[material].AddRange(source.triangles.Select(i => i + offset));
+        }
 
         public List<(Vector3 a,Vector3 b)> AppendThinSkin(Mesh skin,float thickness)
         {

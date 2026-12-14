@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public static class GarageBodyKit
@@ -8,8 +9,9 @@ public static class GarageBodyKit
     private const string Prefix = "Garage.BodyKit.";
     private const string Resource = "Garage/RedCoupeWidebody";
     private static RedCoupeBodyKitDefinition definition;
+    private static SkylineBodyKitDefinition skylineDefinition;
 
-    public static bool Supports(GarageCar car) => car == GarageCar.RedCoupe;
+    public static bool Supports(GarageCar car) => car == GarageCar.RedCoupe || car == GarageCar.Skyline;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, Widebody);
     public static string Name(int option) => Clamp(option) == Widebody ? "RIVETED WIDEBODY" : "FACTORY";
     public static int Get(GarageCar car) => Supports(car) ? Clamp(PlayerPrefs.GetInt(Prefix + car, Factory)) : Factory;
@@ -25,6 +27,7 @@ public static class GarageBodyKit
     {
         if (!car || !Supports(type)) return false;
         option = Clamp(option);
+        if (type == GarageCar.Skyline) return ApplySkyline(car, option);
         var visual = car.GetComponent<RedCoupeBodyKitVisual>();
         if (!visual && option == Factory) return true;
         if (!visual)
@@ -45,5 +48,46 @@ public static class GarageBodyKit
         if (!visual.IsInitialized) return false;
         visual.SetWidebody(option == Widebody);
         return true;
+    }
+
+    private static bool ApplySkyline(Transform car, int option)
+    {
+        var visual = car.GetComponent<SkylineBodyKitVisual>();
+        if (!visual && option == Factory) return true;
+        if (!visual)
+        {
+            const string resource = "Garage/SkylineWidebody";
+            if (!skylineDefinition) skylineDefinition = Resources.Load<SkylineBodyKitDefinition>(resource);
+            if (!skylineDefinition)
+            {
+                Debug.LogError("Skyline body kit definition is missing: Resources/" + resource, car);
+                return false;
+            }
+            visual = car.gameObject.AddComponent<SkylineBodyKitVisual>();
+            if (!visual.Initialize(skylineDefinition))
+            {
+                Object.Destroy(visual);
+                return false;
+            }
+        }
+        if (!visual.IsInitialized) return false;
+        visual.SetWidebody(option == Widebody);
+        return true;
+    }
+
+    public static IReadOnlyList<MeshRenderer> PaintRenderers(Transform car, GarageCar type)
+    {
+        if (!car) return null;
+        if (type == GarageCar.Skyline)
+        {
+            var visual = car.GetComponent<SkylineBodyKitVisual>();
+            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+        }
+        if (type == GarageCar.RedCoupe)
+        {
+            var visual = car.GetComponent<RedCoupeBodyKitVisual>();
+            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+        }
+        return null;
     }
 }

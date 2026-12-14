@@ -129,7 +129,7 @@ public static class RedCoupeBodyKitValidation
                 menu.PreviewGarageIndex(1);
                 menu.OpenCustomize();
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
-                Require(!menu.customizeApply.interactable && menu.customizeOption.text.Contains("RED COUPE ONLY"),
+                Require(!menu.customizeApply.interactable && menu.customizeOption.text.Contains("NO KIT FOR THIS CAR"),
                     "Other cars clearly show the kit as unavailable");
                 menu.CloseCustomize();
                 menu.PreviewGarageIndex(0);

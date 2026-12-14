@@ -913,7 +913,7 @@ public sealed class MainMenuController : MonoBehaviour
         {
             customizeOption.text = shown < 0 ? "CHOOSE A CATEGORY ABOVE" :
                 livery ? GarageLivery.Name(draftLivery) :
-                shown == BodyKitCategory ? bodyKit ? GarageBodyKit.Name(draftBodyKit) : "RED COUPE ONLY\nNO KIT FOR THIS CAR" :
+                shown == BodyKitCategory ? bodyKit ? GarageBodyKit.Name(draftBodyKit) : "NO KIT FOR THIS CAR" :
                 "FACTORY FITTED\nNO ALTERNATE PARTS";
             customizeOption.color = RallyMenuTheme.Paper;
         }

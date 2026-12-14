@@ -73,9 +73,9 @@ public static class GarageLivery
             properties.SetMatrix(Projection, projection);
             renderer.SetPropertyBlock(properties, i);
         }
-        var bodyKit = type == GarageCar.RedCoupe ? car.GetComponent<RedCoupeBodyKitVisual>() : null;
-        if (!bodyKit || !bodyKit.IsWidebody || bodyKit.PaintRenderers == null) return;
-        foreach (var part in bodyKit.PaintRenderers)
+        var paintRenderers = GarageBodyKit.PaintRenderers(car, type);
+        if (paintRenderers == null) return;
+        foreach (var part in paintRenderers)
         {
             if (!part) continue;
             // Only slot zero is coachwork. Leave rubber, metal and the black
