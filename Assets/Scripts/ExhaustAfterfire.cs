@@ -38,6 +38,15 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         public bool flash;
     }
 
+    public Vector3[] GetOutletPositions() => outlets == null ? System.Array.Empty<Vector3>() : (Vector3[])outlets.Clone();
+
+    public void SetOutletPositions(Vector3[] positions)
+    {
+        Clear();
+        ReleaseEffects();
+        outlets = positions == null ? System.Array.Empty<Vector3>() : (Vector3[])positions.Clone();
+    }
+
     private void Awake()
     {
         // A display-only prefab instance must never gain a driver through a visual effect.
@@ -313,7 +322,9 @@ public sealed class ExhaustAfterfire : MonoBehaviour
 
     private void OnDisable() => Clear();
 
-    private void OnDestroy()
+    private void OnDestroy() => ReleaseEffects();
+
+    private void ReleaseEffects()
     {
         if (flames != null)
             foreach (var flame in flames)
@@ -321,5 +332,10 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         if (flameMesh) Destroy(flameMesh);
         if (sparks) Destroy(sparks.gameObject);
         if (spill) Destroy(spill.gameObject);
+        flames = null;
+        flameMesh = null;
+        sparks = null;
+        spill = null;
+        nextPacket = 0;
     }
 }

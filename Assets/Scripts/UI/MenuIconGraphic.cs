@@ -5,7 +5,7 @@ using UnityEngine.UI;
 [ExecuteAlways, RequireComponent(typeof(CanvasRenderer))]
 public sealed class MenuIconGraphic : MaskableGraphic
 {
-    public enum Symbol { Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Wheel, Pause }
+    public enum Symbol { Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Wheel, Pause, BodyKit }
     public Symbol symbol;
     private float meshScale;
 
@@ -111,6 +111,13 @@ public sealed class MenuIconGraphic : MaskableGraphic
                     Polygon(vh, inner - perp, outer - perp * .7f, outer + perp * .7f, inner + perp);
                 }
                 Disc(vh, new Vector2(50, 50), 10, color);
+                break;
+            case Symbol.BodyKit:
+                Polygon(vh, new(5, 20), new(5, 48), new(20, 58), new(30, 80),
+                    new(70, 80), new(80, 58), new(95, 48), new(95, 20),
+                    new(79, 20), new(79, 35), new(21, 35), new(21, 20));
+                Quad(vh, 0, 15, 100, 6);
+                Line(vh, new(25, 53), new(75, 53), 6);
                 break;
             case Symbol.Pause:
                 Quad(vh, 27, 16, 17, 68);

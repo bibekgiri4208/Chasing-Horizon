@@ -73,5 +73,20 @@ public static class GarageLivery
             properties.SetMatrix(Projection, projection);
             renderer.SetPropertyBlock(properties, i);
         }
+        var bodyKit = type == GarageCar.RedCoupe ? car.GetComponent<RedCoupeBodyKitVisual>() : null;
+        if (!bodyKit || !bodyKit.IsWidebody || bodyKit.PaintRenderers == null) return;
+        foreach (var part in bodyKit.PaintRenderers)
+        {
+            if (!part) continue;
+            // Only slot zero is coachwork. Leave rubber, metal and the black
+            // intake/exhaust swatch alone, even where they share the paint material.
+            part.GetPropertyBlock(properties, 0);
+            properties.SetFloat(Enabled, option == Factory ? 0f : 1f);
+            properties.SetVector(Region, region);
+            properties.SetFloat(LowerPanels, 0f);
+            properties.SetColor(PaintColor, ColorFor(type, option));
+            properties.SetMatrix(Projection, car.worldToLocalMatrix * part.transform.localToWorldMatrix);
+            part.SetPropertyBlock(properties, 0);
+        }
     }
 }

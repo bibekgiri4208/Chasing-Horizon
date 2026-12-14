@@ -31,10 +31,12 @@ public sealed class TrackCarSelection : MonoBehaviour
         if (skyline && skyline != chosen) skyline.SetActive(false);
         if (chosen)
         {
-            chosen.SetActive(true);
             var car = chosen == skyline ? GarageCar.Skyline : chosen == lancerEvo ? GarageCar.LancerEvo :
                 chosen == roadster ? GarageCar.Roadster : chosen == bmwM3 ? GarageCar.BmwM3 :
                 chosen == tofu86 ? GarageCar.Tofu86 : GarageCar.RedCoupe;
+            // Fit the saved stance before a newly activated controller caches its wheels.
+            GarageBodyKit.Apply(chosen.transform, car, GarageBodyKit.Get(car));
+            chosen.SetActive(true);
             GarageLivery.Apply(chosen.transform, car, GarageLivery.Get(car));
         }
     }

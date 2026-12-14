@@ -42,7 +42,11 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform showcaseRider;
     private GarageCar preview;
     private readonly List<GarageCar> garageCars = new();
-    private static readonly string[] Categories = { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS", "WHEELS" };
+    private static readonly string[] Categories = { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS", "WHEELS", "BODY KIT" };
+    public const int BodyKitCategory = 6;
+    private int draftBodyKit;
+    private GameObject bodyKitOptionsRoot;
+    private Button[] bodyKitOptions = System.Array.Empty<Button>();
     private int category = -1, draftLivery;
     private bool HasCategory => category >= 0 && category < Categories.Length;
     public Camera menuCamera;
@@ -220,6 +224,11 @@ public sealed class MainMenuController : MonoBehaviour
             SelectLivery(draftLivery + (right ? 1 : -1));
             return;
         }
+        if (customizePanel && customizePanel.activeSelf && category == BodyKitCategory)
+        {
+            SelectBodyKit(draftBodyKit + (right ? 1 : -1));
+            return;
+        }
         if (!settingsPanel.activeSelf) return;
         Selectable current = CurrentSelection();
         if (current == volume)
@@ -279,7 +288,11 @@ public sealed class MainMenuController : MonoBehaviour
         if (options.Count == 0)
             return IsCustomizeFooter(current) ? null : next;
         if (IsSubmenuOption(current, options))
-            return NearestVerticalOption(current, options, down);
+        {
+            var option = NearestVerticalOption(current, options, down);
+            return option || category != BodyKitCategory ? option :
+                down ? (Selectable)customizeApply : customizeCategories[BodyKitCategory];
+        }
         if (IsCustomizeFooter(current))
             return down ? options[0] : options[options.Count - 1];
         return next;
@@ -313,6 +326,13 @@ public sealed class MainMenuController : MonoBehaviour
     private List<Selectable> ActiveSubmenuOptions()
     {
         var options = new List<Selectable>();
+        if (category == BodyKitCategory)
+        {
+            foreach (var option in bodyKitOptions)
+                if (option && option.gameObject.activeInHierarchy && option.enabled && option.interactable)
+                    options.Add(option);
+            return options;
+        }
         if (category != 0) return options;
         foreach (Button swatch in liveryOptions)
             if (swatch && swatch.gameObject.activeInHierarchy && swatch.enabled && swatch.interactable)
@@ -327,6 +347,11 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void PreviewFocusedLivery(Selectable target)
     {
+        if (customizePanel && customizePanel.activeSelf && category == BodyKitCategory && target)
+        {
+            for (int i = 0; i < bodyKitOptions.Length; i++)
+                if (bodyKitOptions[i] == target) { PreviewBodyKit(i); return; }
+        }
         if (!customizePanel || !customizePanel.activeSelf || category != 0 || !target) return;
         for (int i = 0; i < liveryOptions.Length; i++)
             if (liveryOptions[i] && liveryOptions[i] == target)
@@ -485,6 +510,7 @@ public sealed class MainMenuController : MonoBehaviour
         garageInfo.text = $"{index + 1:00} / {garageCars.Count:00}     /     RWD     /     " +
             (preview == GarageChoice.Selected ? "EQUIPPED" : "AVAILABLE");
         if (garageSlider) garageSlider.SetValueWithoutNotify(index);
+        GarageBodyKit.Apply(displayCar, preview, GarageBodyKit.Get(preview));
         int style = GarageLivery.Get(preview);
         GarageLivery.Apply(displayCar, preview, style);
     }
@@ -493,7 +519,9 @@ public sealed class MainMenuController : MonoBehaviour
     {
         if (!customizePanel || !garagePanel.activeSelf || !displayCar) return;
         EnsureCategoryButtons();
+        EnsureBodyKitOptions();
         draftLivery = GarageLivery.Get(preview);
+        draftBodyKit = GarageBodyKit.Get(preview);
         customizeCarName.text = garageName.text;
         Selectable remembered = RememberSelection(garagePanel);
         if (remembered) garageReturn = remembered;
@@ -582,6 +610,38 @@ public sealed class MainMenuController : MonoBehaviour
         }
     }
 
+    private void EnsureBodyKitOptions()
+    {
+        if (bodyKitOptionsRoot) return;
+        var root = SettingsAt((RectTransform)customizePanel.transform, "Body Kit Options", 0, 0, 1672, 941);
+        bodyKitOptionsRoot = root.gameObject;
+        var group = root.gameObject.AddComponent<CanvasGroup>();
+        var groups = new List<CanvasGroup>(customizeSubmenuGroups ?? System.Array.Empty<CanvasGroup>());
+        groups.Add(group);
+        customizeSubmenuGroups = groups.ToArray();
+        bodyKitOptions = new Button[GarageBodyKit.Count];
+        for (int i = 0; i < bodyKitOptions.Length; i++)
+        {
+            int option = i;
+            var rect = SettingsAt(root, GarageBodyKit.Name(i), 425, 486 + 64 * i, 245, 49);
+            var button = RallyMenuTheme.AddCardButton(rect, i == 0);
+            ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
+            button.onClick.AddListener(() => ChooseBodyKit(option));
+            var label = SettingsLabel(rect, "Label", GarageBodyKit.Name(i), 0, 0, 245, 49, 23,
+                i == 0 ? Color.white : RallyMenuTheme.Ink, customizeOption.font);
+            label.alignment = TextAlignmentOptions.Center;
+            bodyKitOptions[i] = button;
+        }
+        for (int i = 0; i < bodyKitOptions.Length; i++)
+            bodyKitOptions[i].navigation = new Navigation {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = i == 0 ? customizeCategories[BodyKitCategory] : bodyKitOptions[i - 1],
+                selectOnDown = i == bodyKitOptions.Length - 1 ? customizeApply : bodyKitOptions[i + 1],
+                selectOnLeft = customizePrevious, selectOnRight = customizeNext
+            };
+        bodyKitOptionsRoot.SetActive(false);
+    }
+
     private RectTransform EnsureCategoryList(RectTransform firstRect)
     {
         Transform parent = firstRect.parent;
@@ -654,6 +714,7 @@ public sealed class MainMenuController : MonoBehaviour
         "FENDERS" => MenuIconGraphic.Symbol.Fender,
         "SPOILERS" => MenuIconGraphic.Symbol.Spoiler,
         "WHEELS" => MenuIconGraphic.Symbol.Wheel,
+        "BODY KIT" => MenuIconGraphic.Symbol.BodyKit,
         _ => MenuIconGraphic.Symbol.Wrench,
     };
 
@@ -665,8 +726,9 @@ public sealed class MainMenuController : MonoBehaviour
         previewCategory = category;
         appliedUntil = 0f;
         RefreshCustomizeView();
-        Select(FirstSubmenuSelection());
+        Select(customizeCategories[category]);
         KeepCategoryInView();
+        Select(FirstSubmenuSelection());
     }
 
     private void RefreshCategoryHighlights()
@@ -709,7 +771,8 @@ public sealed class MainMenuController : MonoBehaviour
         customizeHeading.text = shown < 0 ? "SELECT CATEGORY" : Categories[shown];
         RefreshCategoryHighlights();
         RefreshLiveries();
-        SetSubmenuEnabled(HasCategory && (previewCategory < 0 || previewCategory == category));
+        SetSubmenuEnabled(HasCategory && (previewCategory < 0 || previewCategory == category) &&
+            (shown != BodyKitCategory || GarageBodyKit.Supports(preview)));
     }
 
     public void PreviewCategory(int index)
@@ -739,6 +802,8 @@ public sealed class MainMenuController : MonoBehaviour
     {
         if (category == 0 && liveryOptions.Length > 0)
             return liveryOptions[Mathf.Clamp(draftLivery, 0, liveryOptions.Length - 1)];
+        if (category == BodyKitCategory && GarageBodyKit.Supports(preview) && bodyKitOptions.Length > 0)
+            return bodyKitOptions[draftBodyKit];
         return customizeCategories[Mathf.Clamp(category, 0, customizeCategories.Length - 1)];
     }
 
@@ -775,7 +840,40 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void PreviousLivery() => StepLivery(-1);
     public void NextLivery() => StepLivery(1);
-    private void StepLivery(int direction) => SelectLivery(draftLivery + direction);
+    private void StepLivery(int direction)
+    {
+        if (category == BodyKitCategory) SelectBodyKit(draftBodyKit + direction);
+        else SelectLivery(draftLivery + direction);
+    }
+
+    public void PreviewBodyKit(int option)
+    {
+        if (!HasCategory || category != BodyKitCategory || !GarageBodyKit.Supports(preview)) return;
+        option = GarageBodyKit.Clamp(option);
+        if (!GarageBodyKit.Apply(displayCar, preview, option)) return;
+        draftBodyKit = option;
+        GarageLivery.Apply(displayCar, preview, draftLivery);
+        appliedUntil = 0f;
+        RefreshLiveries();
+    }
+
+    public void ChooseBodyKit(int option)
+    {
+        if (!customizePanel || !customizePanel.activeSelf || category != BodyKitCategory ||
+            !GarageBodyKit.Supports(preview)) return;
+        PreviewBodyKit(option);
+        if (draftBodyKit != GarageBodyKit.Clamp(option)) return;
+        GarageBodyKit.Save(preview, draftBodyKit);
+        ShowApplied(GarageBodyKit.Name(draftBodyKit) + " APPLIED");
+    }
+
+    private void SelectBodyKit(int option)
+    {
+        if (!GarageBodyKit.Supports(preview)) return;
+        int next = ((option % GarageBodyKit.Count) + GarageBodyKit.Count) % GarageBodyKit.Count;
+        PreviewBodyKit(next);
+        if (next < bodyKitOptions.Length) Select(bodyKitOptions[next]);
+    }
 
     private void SelectLivery(int index)
     {
@@ -789,8 +887,20 @@ public sealed class MainMenuController : MonoBehaviour
     {
         int shown = DisplayCategory;
         bool livery = shown == 0;
-        customizePrevious.gameObject.SetActive(livery);
-        customizeNext.gameObject.SetActive(livery);
+        bool bodyKit = shown == BodyKitCategory && GarageBodyKit.Supports(preview);
+        customizePrevious.gameObject.SetActive(livery || bodyKit);
+        customizeNext.gameObject.SetActive(livery || bodyKit);
+        if (bodyKitOptionsRoot) bodyKitOptionsRoot.SetActive(bodyKit);
+        for (int i = 0; i < bodyKitOptions.Length; i++)
+        {
+            var button = bodyKitOptions[i];
+            var card = (MenuCardGraphic)button.targetGraphic;
+            card.primary = i == draftBodyKit;
+            card.SetVerticesDirty();
+            var motion = button.GetComponent<MenuButtonMotion>();
+            if (motion) motion.SyncBaseGraphicColor(Color.white);
+            button.GetComponentInChildren<TMP_Text>().color = i == draftBodyKit ? Color.white : RallyMenuTheme.Ink;
+        }
         for (int i = 0; i < liveryOptions.Length; i++)
         {
             var option = liveryOptions[i];
@@ -802,10 +912,12 @@ public sealed class MainMenuController : MonoBehaviour
         if (appliedUntil <= 0f)
         {
             customizeOption.text = shown < 0 ? "CHOOSE A CATEGORY ABOVE" :
-                livery ? GarageLivery.Name(draftLivery) : "FACTORY FITTED\nNO ALTERNATE PARTS";
+                livery ? GarageLivery.Name(draftLivery) :
+                shown == BodyKitCategory ? bodyKit ? GarageBodyKit.Name(draftBodyKit) : "RED COUPE ONLY\nNO KIT FOR THIS CAR" :
+                "FACTORY FITTED\nNO ALTERNATE PARTS";
             customizeOption.color = RallyMenuTheme.Paper;
         }
-        customizeOption.rectTransform.anchoredPosition = new Vector2(390, livery ? -623 : -526);
+        customizeOption.rectTransform.anchoredPosition = new Vector2(390, livery || bodyKit ? -623 : -526);
     }
 
     private void ShowApplied(string message)
@@ -819,6 +931,14 @@ public sealed class MainMenuController : MonoBehaviour
     public void ApplyCustomize()
     {
         if (!customizePanel || !customizePanel.activeSelf || !HasCategory) return;
+        if (category == BodyKitCategory)
+        {
+            if (!GarageBodyKit.Supports(preview) || !GarageBodyKit.Apply(displayCar, preview, draftBodyKit)) return;
+            GarageBodyKit.Save(preview, draftBodyKit);
+            GarageLivery.Apply(displayCar, preview, draftLivery);
+            ShowApplied(GarageBodyKit.Name(draftBodyKit) + " APPLIED");
+            return;
+        }
         GarageLivery.Save(preview, draftLivery);
         ShowApplied(Categories[category] + " APPLIED");
     }
