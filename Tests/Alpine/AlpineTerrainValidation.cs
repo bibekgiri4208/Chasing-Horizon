@@ -64,6 +64,11 @@ public static class AlpineTerrainValidation
                 var shell = new List<Vector3>();
                 filter.sharedMesh.GetUVs(1, shell);
                 if (shell.Count != filter.sharedMesh.vertexCount) throw new Exception("Missing prop silhouette normals: " + name);
+                var properties = new MaterialPropertyBlock();
+                filter.GetComponent<MeshRenderer>().GetPropertyBlock(properties);
+                float width = properties.GetFloat("_OutlinePixels");
+                if (name == "Bend Chevrons and Reflectors" ? width != 0 : !Mathf.Approximately(width, 1.25f))
+                    throw new Exception("Only rocks and stones should receive the slightly bolder outline: " + name);
             }
             if (course.propMaterial.GetFloat("_SurfaceType") != 5 || course.propMaterial.GetFloat("_OutlinePixels") <= 0)
                 throw new Exception("Props are not using the toon-outline treatment.");

@@ -163,6 +163,7 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(pines.BakeSteps("Angular Alpine Pines", root.transform, FoliageMaterial))) yield return step;
             foreach (var step in Steps(pineInk.BakeSteps("Drawn Branch Edges", root.transform, InkMaterial, false, false))) yield return step;
             foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, PropMaterial))) yield return step;
+            SetStoneOutline(root.transform.Find("Scattered Limestone"));
             foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, GrassMaterial, false, false))) yield return step;
             RegisterSurfaceContacts(root);
             root.SetActive(true);
@@ -183,6 +184,17 @@ public sealed partial class AlpineEndlessRoad
                 ? heights[ix, iz] * (1 - v) + heights[ix, iz + 1] * (v - u) + heights[ix + 1, iz + 1] * u
                 : heights[ix, iz] * (1 - u) + heights[ix + 1, iz + 1] * v + heights[ix + 1, iz] * (u - v);
         }
+    }
+
+    private static void SetStoneOutline(Transform stones)
+    {
+        if (!stones || !stones.TryGetComponent<MeshRenderer>(out var renderer)) return;
+        // Stones share the prop material with signs and reflectors. Override
+        // only their silhouette width, leaving those other props unchanged.
+        var properties = new MaterialPropertyBlock();
+        renderer.GetPropertyBlock(properties);
+        properties.SetFloat("_OutlinePixels", 1.25f);
+        renderer.SetPropertyBlock(properties);
     }
 
     private GameObject BuildRidge(int band)

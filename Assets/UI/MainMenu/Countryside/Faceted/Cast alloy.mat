@@ -29,6 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CarSilhouetteMask: 1
     - _Cull: 2
     - _OutlineWidth: 0.005
     - _VertexTint: 0

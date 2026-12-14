@@ -11,7 +11,12 @@ existing matte lighting.
 - Glass uses a flat painted tint independent of triangle normals and baked
   reflection ramps. The coupe and Tofu's embedded glass atlas regions receive
   the same treatment without repainting their body panels.
-- Display-pixel silhouette widths complement the existing baked panel ink.
+- Heavy near-black 4-display-pixel **outer silhouettes** are drawn from one
+  combined car mask (body, glass, wheels and trim). Ink is drawn outside that
+  mask only, not on body faces, submesh boundaries or window interiors.
+  `CarOuterOutlineFeature` on both renderer assets controls width/color;
+  a width of 0 disables the effect. The original 1.4-pixel panel ink is unchanged.
+  See `OuterOutlinePreview.png` and `OuterOutlineTofuPreview.png`.
 - Original paint atlases, glass, trim, lamps and saved garage colors are retained.
 - Rear lamps use warm HDR emission and the shared two-layer, occlusion-aware
   Unity source glow. Braking and handbraking retain the 0.14 s activation and
@@ -42,5 +47,7 @@ Run Unity with a graphics device:
 
 Do not pass `-quit`; the check exits when finished. It writes
 `CarLookUpdated/Result.txt` and front/rear/chase PNGs with the brakes off/on for
-all six cars. It checks shader errors, car-only material settings, saved paint,
-glow occlusion settings, handbraking and fade timing at 30/60/144 FPS.
+all six cars, plus chase views using both desktop and mobile pipelines at 65%
+render scale. It checks shader errors, exterior-only ink (pixel comparison with
+no changes to the fill), foreground occlusion, unchanged panel settings, saved
+paint, glow occlusion settings, handbraking and fade timing at 30/60/144 FPS.

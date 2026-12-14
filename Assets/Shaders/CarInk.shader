@@ -10,6 +10,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
         _OutlineWidth ("Outline width (world metres)", Range(0,.02)) = .007
         [Toggle] _CarToon ("Bright rally-car toon shading", Float) = 0
         _OutlinePixels ("Car outline (display pixels)", Range(.5,3)) = 1.25
+        [Toggle] _CarSilhouetteMask ("Include car wheels/trim in outer silhouette", Float) = 0
         _PaintBrightness ("Car pigment brightness", Range(.5,1.5)) = 1.22
         _PaintSaturation ("Car pigment saturation", Range(0,1.5)) = 1.12
         [Toggle] _ToonGlass ("Flat painted toon glass", Float) = 0
@@ -37,6 +38,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             float4 _GlassAtlasRegion;
             float _GlassMinimumHeight;
             float _OutlinePixels;
+            half _CarSilhouetteMask;
             half _GaragePaintEnabled, _GaragePaintLowerPanels;
             half4 _GaragePaintColor;
             float4 _GaragePaintRegion;
@@ -185,8 +187,39 @@ Shader "Chasing Horizon/Matte Facets Ink"
             }
             half4 OutlineFrag(InkVaryings i) : SV_Target
             {
+                // Car exteriors are outlined from one combined screen-space
+                // silhouette, not expanded individual panels/submeshes.
+                clip(.5h - max(_CarToon, _CarSilhouetteMask));
                 clip(_OutlineWidth - .00001);
                 return half4(MixFog(_OutlineColor.rgb, i.fog), 1);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Combined car silhouette"
+            Tags { "LightMode"="CarOuterSilhouette" }
+            Cull [_Cull]
+            ZWrite Off
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex SilhouetteVert
+            #pragma fragment SilhouetteFrag
+            struct MaskVaryings { float4 pos:SV_POSITION; float eyeDepth:TEXCOORD0; };
+            MaskVaryings SilhouetteVert(float3 positionOS:POSITION)
+            {
+                MaskVaryings o;
+                float3 ws=TransformObjectToWorld(positionOS);
+                o.pos=TransformWorldToHClip(ws);
+                o.eyeDepth=-TransformWorldToView(ws).z;
+                return o;
+            }
+            half2 SilhouetteFrag(MaskVaryings i):SV_Target
+            {
+                clip(max(_CarToon,_CarSilhouetteMask)-.5h);
+                return half2(1,rcp(1+max(0,i.eyeDepth)));
             }
             ENDHLSL
         }
