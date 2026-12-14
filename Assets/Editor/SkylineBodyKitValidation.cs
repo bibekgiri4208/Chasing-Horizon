@@ -104,7 +104,9 @@ public static class SkylineBodyKitValidation
             GarageBodyKit.Save(GarageCar.RedCoupe,0);
             Require(GarageBodyKit.Get(GarageCar.Skyline)==1 && GarageBodyKit.Get(GarageCar.RedCoupe)==0,
                 "Skyline and Red Coupe body kit choices are independent.");
-            Require(!GarageBodyKit.Supports(GarageCar.LancerEvo),"Unrelated cars remain unsupported.");
+            GarageBodyKit.Save(GarageCar.LancerEvo,0);
+            Require(GarageBodyKit.Supports(GarageCar.LancerEvo) && GarageBodyKit.Get(GarageCar.LancerEvo)==0 &&
+                GarageBodyKit.Get(GarageCar.Skyline)==1,"Evo and Skyline kit saves are independent.");
         }
         finally { Object.DestroyImmediate(car); }
     }
@@ -164,8 +166,9 @@ public static class SkylineBodyKitValidation
                 menu.PreviewGarageIndex(4);
                 menu.OpenCustomize();
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
-                Require(!menu.customizeApply.interactable && menu.customizeOption.text.Contains("NO KIT FOR THIS CAR"),
-                    "Unsupported cars show the updated unavailable message.");
+                menu.PreviewBodyKit(1);
+                Require(menu.customizeApply.interactable && menu.displayCar.GetComponent<LancerEvoBodyKitVisual>().IsWidebody &&
+                    !menu.displayCar.GetComponent<SkylineBodyKitVisual>(),"Evo exposes its own kit, not Skyline art.");
                 menu.CloseCustomize();
                 menu.PreviewGarageIndex(5);
                 menu.OpenCustomize();

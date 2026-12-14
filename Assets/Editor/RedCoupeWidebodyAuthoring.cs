@@ -360,18 +360,21 @@ public static class RedCoupeWidebodyAuthoring
                     if (polygon.Count<3) continue;
                     var q=polygon.Select(v=>new Vector2(v.z-bounds.center.z,v.y-bounds.center.y)).ToArray();
                     float nearest=float.MaxValue;bool positive=false,negative=false;
+                    double area=0;
                     for (int k=0;k<q.Length;k++)
                     {
                         var a=q[k];var b=q[(k+1)%q.Length];var edge=b-a;
-                        float cross=a.x*b.y-a.y*b.x;
-                        positive|=cross>1e-9f;negative|=cross< -1e-9f;
+                        // Double precision avoids treating nearly edge-on flare
+                        // faces as polygons enclosing the axle (notably on Evo).
+                        double cross=(double)a.x*b.y-(double)a.y*b.x;
+                        area+=cross;
+                        positive|=cross>1e-12;negative|=cross< -1e-12;
                         float u=edge.sqrMagnitude>1e-15f?Mathf.Clamp01(-Vector2.Dot(a,edge)/edge.sqrMagnitude):0;
                         nearest=Mathf.Min(nearest,(a+edge*u).magnitude);
                     }
                     // Convex clipped triangles: consistent edge signs mean the
                     // tyre axis lies within the projected polygon.
-                    if (positive!=negative && Mathf.Abs(q.Select((a,k)=>
-                        a.x*q[(k+1)%q.Length].y-a.y*q[(k+1)%q.Length].x).Sum())>1e-10f) nearest=0;
+                    if (positive!=negative && Math.Abs(area)>1e-12) nearest=0;
                     minClearance=Mathf.Min(minClearance,nearest-radius);
                     if (nearest<radius-.002f)
                         throw new InvalidOperationException(f.name+" intrudes into "+wheelName+" tyre clearance cylinder by "+

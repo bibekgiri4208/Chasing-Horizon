@@ -44,8 +44,8 @@ The 2026-12-14 bake passed mesh/UV/winding checks, four conservative cambered
 tyre-clearance checks, road clearance, and the complete Tofu86 garage/Track/Alpine
 Endless validator in an isolated Unity 6000.7.0f1 copy. All 13 reusable parts and
 six inspection views are included. Skyline, Red Coupe, Roadster and BMW M3
-body-kit regression validators also passed. The older unsupported-car tests now
-use Lancer Evo, since Tofu86 has its own kit.
+body-kit regression validators also passed. All six cars now have their own kit;
+the older unsupported-car tests instead check Evo-specific art and independent saves.
 
 After copying into the working project, all 461 GUID references across the 32
 new native assets resolved, with no duplicate asset GUIDs.

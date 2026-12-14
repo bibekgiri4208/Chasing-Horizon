@@ -1,0 +1,852 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2404489717310013606
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1931823846795926756}
+  m_Layer: 0
+  m_Name: Lancer Evo Widebody Kit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1931823846795926756
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2404489717310013606}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2188238140995466930}
+  - {fileID: 6563196014307871572}
+  - {fileID: 726192950918514046}
+  - {fileID: 8371381783159535869}
+  - {fileID: 3739600321477283741}
+  - {fileID: 531528557473657386}
+  - {fileID: 522720331751202506}
+  - {fileID: 9130089162761270047}
+  - {fileID: 2540800956956162281}
+  - {fileID: 8049175843884515446}
+  - {fileID: 1623642553816250670}
+  - {fileID: 6964657141737091212}
+  - {fileID: 5235091331218873225}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &20478838952076277
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3042194074120008655, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+      propertyPath: m_Name
+      value: Lancer Evo Front Bumper and Twin Canards
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+--- !u!4 &522720331751202506 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 507167579803041087, guid: 5fb7c43076b9486439194196ac3368b2, type: 3}
+  m_PrefabInstance: {fileID: 20478838952076277}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1427479104335281512
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 2918234322386123168, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_Name
+      value: Lancer Evo Yellow Edge Front Splitter
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+--- !u!4 &9130089162761270047 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7889175247536328311, guid: d0814076cc8ae6c43a2c17488becf922, type: 3}
+  m_PrefabInstance: {fileID: 1427479104335281512}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1952807964738327804
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 518345946464470455, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_Name
+      value: Left Lancer Evo Extended Side Skirt
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+--- !u!4 &726192950918514046 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1227847567466566018, guid: ac142d481570efb45bbfe2f365231ccc, type: 3}
+  m_PrefabInstance: {fileID: 1952807964738327804}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1957055375877562748
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5298813618254841092, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+      propertyPath: m_Name
+      value: Lancer Evo Five Fin Rear Diffuser
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+--- !u!4 &1623642553816250670 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 981939964832880722, guid: 4b4ba757b8527cf47b177d4cbc297f07, type: 3}
+  m_PrefabInstance: {fileID: 1957055375877562748}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3129333262061366693
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 1255177088768189810, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_Name
+      value: Front Left Lancer Evo Riveted Fender
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+--- !u!4 &2188238140995466930 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3833564917735463703, guid: 4eb6d72d2043d7943b51eed5109cd5f5, type: 3}
+  m_PrefabInstance: {fileID: 3129333262061366693}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3251568710531352440
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4335535583417410491, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+      propertyPath: m_Name
+      value: Right Lancer Evo Extended Side Skirt
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+--- !u!4 &531528557473657386 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3062371794037929298, guid: 5ebc5fe741aef264ebca330fb2828f92, type: 3}
+  m_PrefabInstance: {fileID: 3251568710531352440}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3986101869614601616
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 2764692505051669927, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_Name
+      value: Lancer Evo Quad Hollow Exhaust
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+--- !u!4 &5235091331218873225 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9221046929547398681, guid: b03b263c3e7d86d4181b05672d413f88, type: 3}
+  m_PrefabInstance: {fileID: 3986101869614601616}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6633064409519503940
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5097008071783847264, guid: eff967a685e7bd9418697092f0127693, type: 3}
+      propertyPath: m_Name
+      value: Rear Left Lancer Evo Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: eff967a685e7bd9418697092f0127693, type: 3}
+--- !u!4 &6563196014307871572 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 511238751954317584, guid: eff967a685e7bd9418697092f0127693, type: 3}
+  m_PrefabInstance: {fileID: 6633064409519503940}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7366465079518150541
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 650388668863673579, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+      propertyPath: m_Name
+      value: Lancer Evo Black GT Wing
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+--- !u!4 &6964657141737091212 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 476711067945258753, guid: 1fbacb2f4bf4b3d418bf32a0936254c7, type: 3}
+  m_PrefabInstance: {fileID: 7366465079518150541}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7779138852737350322
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4327917616754023375, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+      propertyPath: m_Name
+      value: Front Right Lancer Evo Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+--- !u!4 &8371381783159535869 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2294604845027361359, guid: 022308f0fb3aade4391b35c2ce6cb58a, type: 3}
+  m_PrefabInstance: {fileID: 7779138852737350322}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7833944078293859786
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8246199771430936851, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+      propertyPath: m_Name
+      value: Lancer Evo Twin Louver Vented Hood
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+--- !u!4 &2540800956956162281 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5761651624210777379, guid: 80a97873b4d8345489ab32c3fade5328, type: 3}
+  m_PrefabInstance: {fileID: 7833944078293859786}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8122321538559554085
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 1737296498198818954, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_Name
+      value: Lancer Evo Rear Bumper and Quad Surround
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+--- !u!4 &8049175843884515446 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2237201251324195411, guid: 6b962f8d428884d4cad7fdea56d3d1e6, type: 3}
+  m_PrefabInstance: {fileID: 8122321538559554085}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8229897357408730436
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1931823846795926756}
+    m_Modifications:
+    - target: {fileID: 1735420213818246837, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_Name
+      value: Rear Right Lancer Evo Riveted Fender
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+--- !u!4 &3739600321477283741 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4743348855969608409, guid: d5d63616e6ba40b478283cf9bf0af2fa, type: 3}
+  m_PrefabInstance: {fileID: 8229897357408730436}
+  m_PrefabAsset: {fileID: 0}

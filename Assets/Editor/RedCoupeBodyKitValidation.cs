@@ -77,8 +77,9 @@ public static class RedCoupeBodyKitValidation
             GarageBodyKit.Save(GarageCar.RedCoupe, 1);
             Require(GarageLivery.Get(GarageCar.RedCoupe) == 4 && GarageBodyKit.Get(GarageCar.RedCoupe) == 1,
                 "Paint and body kit are saved independently");
-            Require(!GarageBodyKit.Supports(GarageCar.LancerEvo) && GarageBodyKit.Get(GarageCar.LancerEvo) == 0,
-                "Other cars never inherit the coupe kit");
+            GarageBodyKit.Save(GarageCar.LancerEvo, 0);
+            Require(GarageBodyKit.Supports(GarageCar.LancerEvo) && GarageBodyKit.Get(GarageCar.LancerEvo) == 0 &&
+                GarageBodyKit.Get(GarageCar.RedCoupe) == 1, "Evo and coupe kit saves are independent");
         }
         finally { Object.DestroyImmediate(car); }
     }
@@ -129,8 +130,9 @@ public static class RedCoupeBodyKitValidation
                 menu.PreviewGarageIndex(4);
                 menu.OpenCustomize();
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
-                Require(!menu.customizeApply.interactable && menu.customizeOption.text.Contains("NO KIT FOR THIS CAR"),
-                    "Other cars clearly show the kit as unavailable");
+                menu.PreviewBodyKit(1);
+                Require(menu.customizeApply.interactable && menu.displayCar.GetComponent<LancerEvoBodyKitVisual>().IsWidebody &&
+                    !menu.displayCar.GetComponent<RedCoupeBodyKitVisual>(), "Evo exposes its own kit, not the coupe kit");
                 menu.CloseCustomize();
                 menu.PreviewGarageIndex(0);
                 menu.OpenCustomize();
