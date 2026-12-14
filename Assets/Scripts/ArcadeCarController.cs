@@ -81,12 +81,34 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField, Range(0.4f, 0.95f)] private float bodySpringDamping = 0.82f;
 
     [Header("Suspension")]
+    [Tooltip("Full spring travel in metres. The authored wheel centre is halfway along this travel.")]
     [SerializeField, Min(0.01f)] private float suspensionTravel = 0.18f;
     [SerializeField, Min(1f)] private float suspensionSpring = 32000f;
     [SerializeField, Min(0f)] private float suspensionDamper = 4000f;
+    [Tooltip("Compression/rebound damping multipliers. Rebound should settle the car without holding a wheel off the road.")]
+    [SerializeField, Range(0f, 2f)] private float compressionDamping = 0.9f;
+    [SerializeField, Range(0f, 2f)] private float reboundDamping = 1.1f;
+    [Tooltip("Maximum upward travel from the authored wheel centres, in metres: FL, FR, RL, RR. Set for the tightest fender clearance across the entire steering sweep, including camber and body lean.")]
+    [SerializeField] private Vector4 maximumCompression = new Vector4(.035f, .035f, .035f, .035f);
+    [Tooltip("Maximum droop below the authored centres, in metres: FL, FR, RL, RR. Limited to half the spring travel.")]
+    [SerializeField] private Vector4 maximumExtension = new Vector4(.09f, .09f, .09f, .09f);
+    [Tooltip("Distance before the compression limit where the quadratic progressive bump spring begins.")]
+    [SerializeField, Min(0.001f)] private float bumpStopRange = .025f;
+    [Tooltip("Additional spring rate at the end of the progressive bump stop (N/m). Zero disables the progressive spring, not the travel limit.")]
+    [SerializeField, Min(0f)] private float bumpStopSpring = 180000f;
+    [Tooltip("Maximum upward force per wheel, as a multiple of the entire vehicle weight. Includes the physical end stop.")]
+    [SerializeField, Range(1f, 4f)] private float maximumSuspensionLoad = 2f;
     [SerializeField, Min(0f)] private float antiRollForce = 3800f;
     [SerializeField, Min(0f)] private float downforce = 2.2f;
     [SerializeField] private LayerMask groundLayers = ~0;
+
+    [Header("Suspension presentation")]
+    [Tooltip("Exponential smoothing time in seconds, after physics interpolation. Zero uses interpolation only.")]
+    [SerializeField, Range(0f, .1f)] private float suspensionSmoothingTime = .025f;
+    [Tooltip("Maximum visual error from the physical contact/travel target (metres). Keeps smoothing from making tires float or sink into the road.")]
+    [SerializeField, Range(0f, .02f)] private float maximumVisualSuspensionError = .006f;
+    [Tooltip("Draw physical travel, compression/bump limits and actual raycast contacts when this car is selected.")]
+    [SerializeField] private bool suspensionGizmos;
 
     [Header("Wheel-coupled drivetrain")]
     [SerializeField] private ArcadePowertrain.Settings drivetrain = new ArcadePowertrain.Settings();
@@ -102,9 +124,13 @@ public sealed class ArcadeCarController : MonoBehaviour
         public Vector3 localSpinAxis;
         public Vector3 centerOffset;
         public Vector3 localMount;
+        public Vector3 localRestCenter;
         public float radius;
         public float width;
         public float suspensionLength;
+        public float previousLength, visualLength;
+        public float minimumLength, maximumLength;
+        public float previousSteer, steer;
         public float suspensionForce;
         public float spinAngle;
         public float lastSpinStep;
@@ -281,10 +307,10 @@ public sealed class ArcadeCarController : MonoBehaviour
         chassisCollider.size = Vector3.Scale(chassis.size, new Vector3(0.92f, 0.85f, 0.94f));
 
         // Suspension geometry is in car-root space, independent of mirrored mesh rotations.
-        wheels[0] = CreateWheel(frontLeft);
-        wheels[1] = CreateWheel(frontRight);
-        wheels[2] = CreateWheel(rearLeft);
-        wheels[3] = CreateWheel(rearRight);
+        wheels[0] = CreateWheel(frontLeft, 0);
+        wheels[1] = CreateWheel(frontRight, 1);
+        wheels[2] = CreateWheel(rearLeft, 2);
+        wheels[3] = CreateWheel(rearRight, 3);
         wheelbase = Mathf.Abs(wheels[0].localMount.z - wheels[2].localMount.z) * transform.lossyScale.z;
         trackWidth = Mathf.Abs(wheels[0].localMount.x - wheels[1].localMount.x) * transform.lossyScale.x;
         drivenWheelRadius = (wheels[2].radius + wheels[3].radius) * 0.5f;
@@ -310,7 +336,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         chase.SetTarget(this);
     }
 
-    private Wheel CreateWheel(Transform visual)
+    private Wheel CreateWheel(Transform visual, int index)
     {
         Bounds bounds = GetMeshBounds(visual);
         Bounds modelBounds = GetMeshBounds(visual, visual);
@@ -322,17 +348,25 @@ public sealed class ArcadeCarController : MonoBehaviour
             : size.y <= size.z ? Vector3.up : Vector3.forward;
         if (Vector3.Dot(visual.TransformDirection(localSpinAxis), transform.right) < 0f)
             localSpinAxis = -localSpinAxis;
+        float restLength = suspensionTravel * .5f;
+        float minLength = restLength - Mathf.Clamp(maximumCompression[index], 0f, restLength);
+        float maxLength = restLength + Mathf.Clamp(maximumExtension[index], 0f, restLength);
         return new Wheel
         {
             visual = visual,
             modelRotation = Quaternion.Inverse(transform.rotation) * visual.rotation,
             localSpinAxis = localSpinAxis,
             centerOffset = Quaternion.Inverse(visual.rotation) * (transform.TransformPoint(bounds.center) - visual.position),
-            localMount = bounds.center + Vector3.up * suspensionTravel * 0.5f,
+            localMount = bounds.center + Vector3.up * (restLength / transform.lossyScale.y),
+            localRestCenter = bounds.center,
             radius = Mathf.Max(0.05f, Mathf.Max(bounds.extents.y, bounds.extents.z)) * transform.lossyScale.y,
             width = Mathf.Max(0.04f, Mathf.Min(size.x, Mathf.Min(size.y, size.z))
                 * visual.TransformVector(localSpinAxis).magnitude),
-            suspensionLength = suspensionTravel
+            minimumLength = minLength,
+            maximumLength = maxLength,
+            suspensionLength = restLength,
+            previousLength = restLength,
+            visualLength = restLength
         };
     }
 
@@ -478,39 +512,73 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void UpdateSuspension(Wheel wheel)
     {
-        Vector3 up = transform.up;
-        Vector3 mount = transform.TransformPoint(wheel.localMount);
+        Vector3 up = body.rotation * Vector3.up;
+        // Physics must use the non-interpolated Rigidbody pose. LateUpdate uses
+        // the rendered transform instead, so both histories share the same clock.
+        Vector3 mount = PhysicsMount(wheel);
+        wheel.previousLength = wheel.suspensionLength;
         int count = Physics.RaycastNonAlloc(mount, -up, groundHits,
-            suspensionTravel + wheel.radius, groundLayers, QueryTriggerInteraction.Ignore);
+            wheel.maximumLength + wheel.radius / .25f, groundLayers, QueryTriggerInteraction.Ignore);
         wheel.grounded = false;
-        wheel.suspensionLength = suspensionTravel;
+        wheel.hit = default;
+        wheel.suspensionLength = wheel.maximumLength;
         wheel.suspensionForce = 0f;
         float nearest = float.PositiveInfinity;
+        float contactLength = wheel.maximumLength;
         for (int i = 0; i < count; i++)
         {
             RaycastHit hit = groundHits[i];
-            if (hit.collider.transform.IsChildOf(transform) || hit.distance >= nearest || Vector3.Dot(hit.normal, up) < 0.25f)
+            float alignment = Vector3.Dot(hit.normal, up);
+            if (hit.collider.attachedRigidbody == body || hit.collider.transform.IsChildOf(transform) ||
+                hit.distance >= nearest || alignment < .25f)
+                continue;
+            // Plane/sphere support, rather than subtracting radius along the
+            // strut: on a bank the old calculation buried the tire in the road.
+            float length = hit.distance - wheel.radius / alignment;
+            if (length > wheel.maximumLength)
                 continue;
             nearest = hit.distance;
+            contactLength = length;
             wheel.hit = hit;
             wheel.grounded = true;
         }
         if (!wheel.grounded)
             return;
 
-        wheel.suspensionLength = Mathf.Clamp(nearest - wheel.radius, 0f, suspensionTravel);
+        wheel.suspensionLength = Mathf.Clamp(contactLength, wheel.minimumLength, wheel.maximumLength);
         Vector3 contactVelocity = wheel.hit.rigidbody == null ? Vector3.zero
             : wheel.hit.rigidbody.GetPointVelocity(wheel.hit.point);
-        float suspensionSpeed = Vector3.Dot(body.GetPointVelocity(mount) - contactVelocity, up);
-        float compression = suspensionTravel - wheel.suspensionLength;
-        // Velocity damping does not spike when a ray first finds the road on landing.
-        wheel.suspensionForce = Mathf.Clamp(compression * suspensionSpring - suspensionSpeed * suspensionDamper,
-            0f, body.mass * Physics.gravity.magnitude * 1.5f);
+        // The normal projection measures strut velocity relative to a slope or
+        // moving platform, without differentiating noisy ray lengths on landing.
+        float alignmentAtContact = Mathf.Max(.25f, Vector3.Dot(wheel.hit.normal, up));
+        float suspensionSpeed = Vector3.Dot(body.GetPointVelocity(mount) - contactVelocity,
+            wheel.hit.normal) / alignmentAtContact;
+        float compression = suspensionTravel - contactLength;
+        float sprungMass = body.mass * .25f;
+        float dt = Time.fixedDeltaTime;
+        float damper = suspensionDamper * (suspensionSpeed < 0f ? compressionDamping : reboundDamping);
+        // Exponential velocity damping cannot reverse a corner's velocity in a
+        // single tick. Retain the authored spring/ride height and force units.
+        float stableDamper = sprungMass * (1f - Mathf.Exp(-damper * dt / sprungMass)) / dt;
+        float bumpRange = Mathf.Min(bumpStopRange, wheel.maximumLength - wheel.minimumLength);
+        float bump = Mathf.Max(0f, wheel.minimumLength + bumpRange - contactLength);
+        float bumpForce = bumpStopSpring * bump * Mathf.Clamp01(bump / Mathf.Max(.001f, bumpRange));
+        float springForce = Mathf.Max(0f, compression * suspensionSpring + bumpForce - suspensionSpeed * stableDamper);
+        // A predictive unilateral end stop acts on the BODY, not just the mesh.
+        // It arrests compression before the next step crosses the fender limit;
+        // penetration recovery is bounded, so a curb cannot launch the chassis.
+        float allowedSpeed = (contactLength - wheel.minimumLength) / dt;
+        float stopForce = sprungMass * Mathf.Max(0f, -Mathf.Max(-2f, allowedSpeed) - suspensionSpeed) / dt;
+        wheel.suspensionForce = Mathf.Clamp(Mathf.Max(springForce, stopForce),
+            0f, body.mass * Physics.gravity.magnitude * maximumSuspensionLoad);
         Vector3 force = up * wheel.suspensionForce;
         body.AddForceAtPosition(force, mount);
         if (wheel.hit.rigidbody != null && !wheel.hit.rigidbody.isKinematic)
             wheel.hit.rigidbody.AddForceAtPosition(-force, wheel.hit.point);
     }
+
+    private Vector3 PhysicsMount(Wheel wheel) =>
+        body.position + body.rotation * Vector3.Scale(wheel.localMount, transform.lossyScale);
 
     private void UpdateArcadeDrift(int grounded, Vector3 normal, Vector3 surfaceVelocity, float dt)
     {
@@ -727,6 +795,8 @@ public sealed class ArcadeCarController : MonoBehaviour
             else wheel.spinRate *= Mathf.Exp(-.4f * dt);
             wheel.lastSpinStep = wheel.spinRate * dt;
             wheel.spinAngle = Mathf.Repeat(wheel.spinAngle + wheel.lastSpinStep, 360f);
+            wheel.previousSteer = wheel.steer;
+            wheel.steer = i < 2 ? GetRenderedFrontAngle(i == 0) : 0f;
         }
         RearScrub = scrub;
     }
@@ -806,25 +876,104 @@ public sealed class ArcadeCarController : MonoBehaviour
             return;
         float force = (left.suspensionLength - right.suspensionLength) / suspensionTravel * antiRollForce;
         force = Mathf.Clamp(force, -right.suspensionForce * 0.5f, left.suspensionForce * 0.5f);
-        body.AddForceAtPosition(-transform.up * force, transform.TransformPoint(left.localMount));
-        body.AddForceAtPosition(transform.up * force, transform.TransformPoint(right.localMount));
+        Vector3 up = body.rotation * Vector3.up;
+        body.AddForceAtPosition(-up * force, PhysicsMount(left));
+        body.AddForceAtPosition(up * force, PhysicsMount(right));
     }
 
     private void LateUpdate()
     {
         UpdateBodyMotion(Time.deltaTime);
         float renderFraction = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
+        UpdateWheelVisuals(Time.deltaTime, renderFraction);
+    }
+
+    private void UpdateWheelVisuals(float dt, float renderFraction)
+    {
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
-            Vector3 position = transform.TransformPoint(wheel.localMount) - transform.up * wheel.suspensionLength;
-            float angle = i < 2 ? GetRenderedFrontAngle(i == 0) : 0f;
+            Vector3 mount = transform.TransformPoint(wheel.localMount);
+            float target = Mathf.Lerp(wheel.previousLength, wheel.suspensionLength, renderFraction);
+            float lower = wheel.minimumLength, upper = wheel.maximumLength;
+            if (wheel.grounded && wheel.hit.collider != null)
+            {
+                // Reproject the last physical contact plane onto the interpolated
+                // chassis. No independent visual raycast or invented wheel bounce.
+                Vector3 point = wheel.hit.point;
+                if (wheel.hit.rigidbody != null)
+                    point += wheel.hit.rigidbody.GetPointVelocity(point) * (renderFraction * Time.fixedDeltaTime);
+                float alignment = Mathf.Max(.25f, Vector3.Dot(transform.up, wheel.hit.normal));
+                float planeLength = (Vector3.Dot(mount - point, wheel.hit.normal) - wheel.radius) / alignment;
+                float contactTarget = Mathf.Clamp(planeLength, lower, upper);
+                lower = Mathf.Max(lower, contactTarget - maximumVisualSuspensionError);
+                upper = Mathf.Min(upper, contactTarget + maximumVisualSuspensionError);
+            }
+            target = Mathf.Clamp(target, lower, upper);
+            float blend = suspensionSmoothingTime <= 0f ? 1f : 1f - Mathf.Exp(-dt / suspensionSmoothingTime);
+            wheel.visualLength = Mathf.Clamp(Mathf.Lerp(wheel.visualLength, target, blend),
+                Mathf.Max(lower, target - maximumVisualSuspensionError),
+                Mathf.Min(upper, target + maximumVisualSuspensionError));
+            Vector3 position = mount - transform.up * wheel.visualLength;
+            float angle = Mathf.LerpAngle(wheel.previousSteer, wheel.steer, renderFraction);
             // Steer the complete authored wheel pose, then roll around its own
             // axle. Spinning around car-root X before the model rotation would
             // rotate camber through the rolling cycle and make tilted wheels wobble.
             Quaternion rotation = transform.rotation * Quaternion.Euler(0f, angle, 0f)
                 * wheel.modelRotation * Quaternion.AngleAxis(wheel.spinAngle - wheel.lastSpinStep * (1f - renderFraction), wheel.localSpinAxis);
             wheel.visual.SetPositionAndRotation(position - rotation * wheel.centerOffset, rotation);
+        }
+    }
+
+    private void OnValidate()
+    {
+        suspensionTravel = Mathf.Max(.01f, suspensionTravel);
+        suspensionSpring = Mathf.Max(1f, suspensionSpring);
+        suspensionDamper = Mathf.Max(0f, suspensionDamper);
+        bumpStopRange = Mathf.Max(.001f, bumpStopRange);
+        bumpStopSpring = Mathf.Max(0f, bumpStopSpring);
+        for (int i = 0; i < 4; i++)
+        {
+            maximumCompression[i] = Mathf.Clamp(maximumCompression[i], 0f, suspensionTravel * .5f);
+            maximumExtension[i] = Mathf.Clamp(maximumExtension[i], 0f, suspensionTravel * .5f);
+            if (wheels[i] == null) continue;
+            wheels[i].localMount = wheels[i].localRestCenter
+                + Vector3.up * (suspensionTravel * .5f / transform.lossyScale.y);
+            wheels[i].minimumLength = suspensionTravel * .5f - maximumCompression[i];
+            wheels[i].maximumLength = suspensionTravel * .5f + maximumExtension[i];
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        if (!suspensionGizmos) return;
+        Transform[] visuals = { frontLeft, frontRight, rearLeft, rearRight };
+        for (int i = 0; i < 4; i++)
+        {
+            if (visuals[i] == null) continue;
+            Wheel wheel = wheels[i];
+            float rest = suspensionTravel * .5f;
+            Vector3 mount = wheel != null ? transform.TransformPoint(wheel.localMount)
+                : transform.TransformPoint(GetMeshBounds(visuals[i]).center) + transform.up * rest;
+            float min = wheel != null ? wheel.minimumLength : rest - Mathf.Clamp(maximumCompression[i], 0f, rest);
+            float max = wheel != null ? wheel.maximumLength : rest + Mathf.Clamp(maximumExtension[i], 0f, rest);
+            Vector3 compressed = mount - transform.up * min;
+            Vector3 extended = mount - transform.up * max;
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawLine(compressed, extended);
+            Gizmos.DrawWireSphere(extended, .015f);
+            Gizmos.color = Color.red;
+            Gizmos.DrawLine(compressed - transform.right * .12f, compressed + transform.right * .12f);
+            Gizmos.color = Color.yellow;
+            Vector3 bump = mount - transform.up * (min + Mathf.Min(bumpStopRange, max - min));
+            Gizmos.DrawLine(bump - transform.right * .09f, bump + transform.right * .09f);
+            if (wheel == null) continue;
+            Gizmos.color = Color.white;
+            Gizmos.DrawWireSphere(mount - transform.up * wheel.visualLength, wheel.radius);
+            if (!wheel.grounded) continue;
+            Gizmos.color = Color.green;
+            Gizmos.DrawSphere(wheel.hit.point, .018f);
+            Gizmos.DrawLine(wheel.hit.point, wheel.hit.point + wheel.hit.normal * .2f);
         }
     }
 
@@ -900,6 +1049,12 @@ public sealed class ArcadeCarController : MonoBehaviour
         ResetDriftTransfer();
         powertrain?.Reset();
         ResetBodyMotion();
+        foreach (Wheel wheel in wheels)
+        {
+            if (wheel == null) continue;
+            wheel.previousLength = wheel.visualLength = wheel.suspensionLength;
+            wheel.previousSteer = wheel.steer;
+        }
     }
 
     // Endless courses move the recovery point forward before old chunks retire.
@@ -953,7 +1108,8 @@ public sealed class ArcadeCarController : MonoBehaviour
         {
             wheel.grounded = false;
             wheel.hit = default;
-            wheel.suspensionLength = suspensionTravel;
+            wheel.suspensionLength = wheel.previousLength = wheel.visualLength = wheel.maximumLength;
+            wheel.previousSteer = wheel.steer = 0f;
             wheel.suspensionForce = wheel.spinAngle = wheel.spinRate = wheel.lastSpinStep = 0f;
         }
         body.WakeUp();
