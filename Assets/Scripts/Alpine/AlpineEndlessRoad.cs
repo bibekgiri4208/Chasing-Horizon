@@ -23,7 +23,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     public Material grassMaterial;
     [Header("Scenery")]
     [Range(2, 5)] public int sceneryRadius = 4;
-    [Range(8, 64)] public int pinesPerTile = 42;
+    [Range(8, 128)] public int pinesPerTile = 84;
     [Range(40, 1200)] public int grassPerTile = 900;
     [Range(8, 64)] public int stonesPerTile = 26;
     [SerializeField, HideInInspector] private int layoutRevision;

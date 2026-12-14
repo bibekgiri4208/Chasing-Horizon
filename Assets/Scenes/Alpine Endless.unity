@@ -423,7 +423,7 @@ MonoBehaviour:
   propMaterial: {fileID: 2100000, guid: d384f7fc24814d20bf184ad564112104, type: 2}
   grassMaterial: {fileID: 2100000, guid: d384f7fc24814d20bf184ad564112105, type: 2}
   sceneryRadius: 4
-  pinesPerTile: 42
+  pinesPerTile: 84
   grassPerTile: 900
   stonesPerTile: 26
   layoutRevision: 4

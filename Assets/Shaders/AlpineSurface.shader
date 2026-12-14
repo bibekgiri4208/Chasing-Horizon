@@ -83,14 +83,45 @@ Shader "Chasing Horizon/Alpine Surface"
                 }
                 return next-nearest;
             }
-            half3 paintedTerrain(float2 uv, half coverage)
+            half4 terrainSample(TEXTURE2D_PARAM(map,samplerMap), float2 uv)
             {
-                half4 turf=SAMPLE_TEXTURE2D(_MeadowMap,sampler_MeadowMap,uv*_TerrainTiling);
-                half3 largeTurf=SAMPLE_TEXTURE2D(_MeadowMap,sampler_MeadowMap,
-                    float2(-uv.y,uv.x)*(_TerrainTiling*.473)+float2(.31,.67)).rgb;
-                half3 grass=lerp(turf.rgb,largeTurf,.24);
-                grass*=.93+noise(uv*.027)*.14;
-                half3 dirt=SAMPLE_TEXTURE2D(_DirtMap,sampler_DirtMap,uv*(_TerrainTiling*1.37)).rgb;
+                // Blend randomly offset copies over a triangular lattice, not
+                // repeated square tiles. Logical-world UVs keep this continuous
+                // across meadow/verge seams and floating-origin shifts.
+                float2 skew=float2(uv.x-uv.y*.57735027,uv.y*1.15470054);
+                float2 cell=floor(skew), f=frac(skew);
+                float2 a=cell, b=cell+float2(1,0), c=cell+float2(0,1);
+                float3 weights=float3(1-f.x-f.y,f.x,f.y);
+                if (f.x+f.y>1)
+                {
+                    a=cell+1;
+                    weights=float3(f.x+f.y-1,1-f.y,1-f.x);
+                }
+                // Sharpen the blend to retain the painted fibres up close.
+                weights*=weights;
+                weights/=dot(weights,float3(1,1,1));
+                float2 offsetA=float2(hash(a),hash(a+47.3));
+                float2 offsetB=float2(hash(b),hash(b+47.3));
+                float2 offsetC=float2(hash(c),hash(c+47.3));
+                // Offsets jump at cell boundaries. Use the unmodified gradients
+                // so mip selection never turns those boundaries into a grid.
+                float2 dx=ddx(uv), dy=ddy(uv);
+                return SAMPLE_TEXTURE2D_GRAD(map,samplerMap,uv+offsetA,dx,dy)*weights.x
+                    +SAMPLE_TEXTURE2D_GRAD(map,samplerMap,uv+offsetB,dx,dy)*weights.y
+                    +SAMPLE_TEXTURE2D_GRAD(map,samplerMap,uv+offsetC,dx,dy)*weights.z;
+            }
+            half3 paintedTerrain(float2 uv, half coverage, float viewDistance)
+            {
+                half4 turf=terrainSample(TEXTURE2D_ARGS(_MeadowMap,sampler_MeadowMap),uv*_TerrainTiling);
+                // Reduce small-scale albedo contrast in the distance, keeping
+                // the texture's own average color rather than a new flat tint.
+                half3 meanTurf=SAMPLE_TEXTURE2D_LOD(_MeadowMap,sampler_MeadowMap,float2(.5,.5),10).rgb;
+                half3 grass=lerp(turf.rgb,meanTurf,smoothstep(40,180,viewDistance)*.65);
+                float2 warp=float2(filteredNoise(uv*.009+13),filteredNoise(uv*.009+71))-.5;
+                float broad=filteredNoise(uv*.014+warp*1.7);
+                float patches=filteredNoise(uv*.043+warp*2.3+29);
+                grass*=1+(broad-.5)*.28+(patches-.5)*.14;
+                half3 dirt=terrainSample(TEXTURE2D_ARGS(_DirtMap,sampler_DirtMap),uv*(_TerrainTiling*1.37)+17.3).rgb;
                 // Coverage is carried through the SAME conformed road/verge
                 // vertices. Noise feathers only the interior: 0 stays pure dirt
                 // and 1 stays the exact same grass as the neighboring meadow.
@@ -144,7 +175,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 {
                     if (_SurfaceType < 1.5 && _TerrainTextureStrength > .001)
                     {
-                        pigment=lerp(pigment,paintedTerrain(i.uv,saturate(i.color.a)),_TerrainTextureStrength);
+                        pigment=lerp(pigment,paintedTerrain(i.uv,saturate(i.color.a),distance(i.ws,_WorldSpaceCameraPos)),_TerrainTextureStrength);
                     }
                     else
                     {
