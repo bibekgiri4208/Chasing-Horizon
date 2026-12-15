@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ab789b7a796d3d4483e8782688c29be, type: 3}
+  m_Name: PeugeotWidebody
+  m_EditorClassIdentifier: Assembly-CSharp::PeugeotBodyKitDefinition
+  kitPrefab: {fileID: 648963875636904626, guid: 798c8ab0343172543a4d716d393caa4b, type: 3}
+  body: {fileID: 4300000, guid: bdea8fea9c6719e4180813ae64c3d961, type: 2}
+  bodyInk: {fileID: 4300000, guid: dcd9a2c7fdd5db54b88509cae1e24e6d, type: 2}
+  wheelOffsets:
+  - {x: -0.0448907, y: 0, z: 0}
+  - {x: 0.0448907, y: 0, z: 0}
+  - {x: -0.063890696, y: 0, z: 0}
+  - {x: 0.063890696, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.405, y: 0.136, z: -1.4180002}

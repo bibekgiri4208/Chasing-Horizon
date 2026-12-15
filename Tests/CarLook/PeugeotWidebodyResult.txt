@@ -1,0 +1,18 @@
+PASS: 14 persistent parts; mesh channels; materials; tyre/road fit; garage definition; six previews.
+- Left Peugeot Front Riveted Fender: 4,864 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Peugeot Rear Riveted Fender: 4,866 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Peugeot Extended Side Skirt: 78 vertices, 36 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Peugeot Front Riveted Fender: 4,867 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Peugeot Rear Riveted Fender: 4,900 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Peugeot Extended Side Skirt: 78 vertices, 36 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Peugeot Smiling Intake Front Bumper: 1,751 vertices, 784 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Peugeot Front Splitter: 154 vertices, 64 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Peugeot Alloy Splitter Rods: 368 vertices, 152 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Peugeot Twin Louver Vented Hood: 21,415 vertices, 9,672 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Peugeot Rear Bumper and Diffuser Surround: 3,004 vertices, 1,272 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Peugeot Five Fin Rear Diffuser: 224 vertices, 96 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Peugeot Single Hollow Exhaust: 1,012 vertices, 480 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Peugeot Rally Style Hatch Wing: 268 vertices, 116 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.02237.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.

@@ -1,0 +1,915 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &648963875636904626
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2058653487521840735}
+  m_Layer: 0
+  m_Name: Peugeot Widebody Kit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2058653487521840735
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 648963875636904626}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1544869039482490469}
+  - {fileID: 2166578402846485337}
+  - {fileID: 1304542706053009691}
+  - {fileID: 2836611922382323555}
+  - {fileID: 2241589550006484277}
+  - {fileID: 8277883209042743733}
+  - {fileID: 1192178265175217214}
+  - {fileID: 3932430077126343611}
+  - {fileID: 7958086649735765742}
+  - {fileID: 7007402264506791601}
+  - {fileID: 8200475936419519365}
+  - {fileID: 6474646485587965922}
+  - {fileID: 5443381500005022489}
+  - {fileID: 706848410572346175}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &531975315461946919
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6023256529538868490, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+      propertyPath: m_Name
+      value: Peugeot Smiling Intake Front Bumper
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+--- !u!4 &1192178265175217214 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1723334306494376473, guid: 6fd677f5ceacd8241adc0095a6da79fb, type: 3}
+  m_PrefabInstance: {fileID: 531975315461946919}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &908766494160525457
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6990762544669690651, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+      propertyPath: m_Name
+      value: Left Peugeot Rear Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+--- !u!4 &2166578402846485337 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1336915823922885576, guid: 9face41509617ab45b5da68fb9207e7c, type: 3}
+  m_PrefabInstance: {fileID: 908766494160525457}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &911352226384394355
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 417258428930972509, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_Name
+      value: Left Peugeot Extended Side Skirt
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: bab387a13962ab94582da263c9736353, type: 3}
+--- !u!4 &1304542706053009691 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2215609013091625320, guid: bab387a13962ab94582da263c9736353, type: 3}
+  m_PrefabInstance: {fileID: 911352226384394355}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1353176019001280213
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8564383137604370689, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+      propertyPath: m_Name
+      value: Peugeot Front Splitter
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+--- !u!4 &3932430077126343611 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2618207916851428718, guid: b924e258eae7a53438ca8378fa97dbe0, type: 3}
+  m_PrefabInstance: {fileID: 1353176019001280213}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2207315834025449179
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 2525575221382292515, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_Name
+      value: Right Peugeot Front Riveted Fender
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+--- !u!4 &2836611922382323555 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4178317417905318328, guid: b5a9caba657a82b44a860bc77e699207, type: 3}
+  m_PrefabInstance: {fileID: 2207315834025449179}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2230121580581367432
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8089620923180699337, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+      propertyPath: m_Name
+      value: Right Peugeot Extended Side Skirt
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+--- !u!4 &8277883209042743733 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7787296776021999421, guid: 0f0ab49f81d3338439cd8031f92f84df, type: 3}
+  m_PrefabInstance: {fileID: 2230121580581367432}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &4293776468962739152
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 3280645806950580260, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_Name
+      value: Peugeot Rear Bumper and Diffuser Surround
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+--- !u!4 &8200475936419519365 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5358016474413275221, guid: 6d49a8ddd9001184aa97d8dfc8007c15, type: 3}
+  m_PrefabInstance: {fileID: 4293776468962739152}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &4557339969542287141
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5132350958680313487, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+      propertyPath: m_Name
+      value: Left Peugeot Front Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+--- !u!4 &1544869039482490469 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3048539726196482368, guid: a497861c47b683b4e80cde6527dc2ba6, type: 3}
+  m_PrefabInstance: {fileID: 4557339969542287141}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &4654999582759087541
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 6746566311506264744, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_Name
+      value: Right Peugeot Rear Riveted Fender
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+--- !u!4 &2241589550006484277 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6882160644988031104, guid: 0750a0b6d2311174eaa7945dfa7ff4c2, type: 3}
+  m_PrefabInstance: {fileID: 4654999582759087541}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6055805571789045743
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7732311588481688436, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+      propertyPath: m_Name
+      value: Peugeot Twin Louver Vented Hood
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+--- !u!4 &7007402264506791601 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3834181963881695582, guid: a359d1508d3bd4c46ae0352297e7fc48, type: 3}
+  m_PrefabInstance: {fileID: 6055805571789045743}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6985339531419946118
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5380956446113325851, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+      propertyPath: m_Name
+      value: Peugeot Single Hollow Exhaust
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+--- !u!4 &5443381500005022489 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3132869170467501983, guid: 731428d86dd67b5409101411ef56034d, type: 3}
+  m_PrefabInstance: {fileID: 6985339531419946118}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8305040526782664524
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8871406713272866916, guid: c9877de77620f134b82225644047fae9, type: 3}
+      propertyPath: m_Name
+      value: Peugeot Rally Style Hatch Wing
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c9877de77620f134b82225644047fae9, type: 3}
+--- !u!4 &706848410572346175 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8831089073036483699, guid: c9877de77620f134b82225644047fae9, type: 3}
+  m_PrefabInstance: {fileID: 8305040526782664524}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8316707219478932202
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8847138395259461046, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+      propertyPath: m_Name
+      value: Peugeot Alloy Splitter Rods
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+--- !u!4 &7958086649735765742 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2097037513698882564, guid: 3690fa4972e52ab44a180796d99989dc, type: 3}
+  m_PrefabInstance: {fileID: 8316707219478932202}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8729926372817771332
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2058653487521840735}
+    m_Modifications:
+    - target: {fileID: 92723641821767545, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_Name
+      value: Peugeot Five Fin Rear Diffuser
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+--- !u!4 &6474646485587965922 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2376912575094697126, guid: 1a24c331042301d4d89d4ca9ecc9da64, type: 3}
+  m_PrefabInstance: {fileID: 8729926372817771332}
+  m_PrefabAsset: {fileID: 0}
