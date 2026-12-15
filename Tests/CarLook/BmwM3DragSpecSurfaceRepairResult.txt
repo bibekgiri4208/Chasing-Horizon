@@ -1,0 +1,4 @@
+PASS: eight hood vents have separate 8 mm painted returns, 11 mm-deep liner starts and solid inset blades. Complete original glass retained; hood starts ahead of the windshield/cowl and contains opaque source faces only. Only hood, fitted inspection shell and runtime body meshes updated; GUIDs preserved.
+- Removed seven disconnected stock spoiler/exhaust/fog-insert islands from the derived shell only.
+- BMW M3 Drag Spec Fitted Shell: 6,968 vertices, 3,646 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Central Scoop and Eight Louver Hood: 3,112 vertices, 1,356 triangles; normals, winding, UV0/UV1 and finite-data checks passed.

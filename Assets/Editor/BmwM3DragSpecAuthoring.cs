@@ -21,8 +21,25 @@ public static class BmwM3DragSpecAuthoring
     private static List<Bounds> Cuts() => new List<Bounds> {
         Limits(new Vector3(-3, -3, 1.15f), new Vector3(3, .270f, 3)),
         Limits(new Vector3(-3, -3, -3), new Vector3(3, .315f, -1.12f)),
-        Limits(new Vector3(-.40f, .39f, .50f), new Vector3(.40f, .56f, 1.20f))
+        Limits(new Vector3(-.40f, .39f, .620f), new Vector3(.40f, .56f, 1.20f))
     };
+
+    internal static Mesh FittedShell(Mesh source)
+    {
+        var cut = CutShell(source,Cuts());
+        // Hood replacement affects coachwork only. Keep the complete original
+        // glazing submesh, including the windshield's curved lower edge.
+        var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        var parts = Enumerable.Range(0,source.subMeshCount).Select(s=>new CombineInstance {
+            mesh = s==0 ? cut : source, subMeshIndex = s, transform = Matrix4x4.identity
+        }).ToArray();
+        mesh.CombineMeshes(parts,false,false);
+        Object.DestroyImmediate(cut);
+        mesh.name = "BMW M3 Drag Spec Fitted Shell";
+        mesh.RecalculateBounds(); mesh.RecalculateTangents();
+        Unwrapping.GenerateSecondaryUVSet(mesh);
+        return mesh;
+    }
 
     private static Model Fender(CoupeSurface surface, Vector3 wheel, float radius, int sign)
     {
@@ -216,7 +233,7 @@ public static class BmwM3DragSpecAuthoring
         return m;
     }
 
-    private static Model Hood(CoupeSurface surface, Mesh source)
+    internal static Model Hood(CoupeSurface surface, Mesh source)
     {
         var m = new Model();
         var cuts = new List<Bounds> {
@@ -224,7 +241,7 @@ public static class BmwM3DragSpecAuthoring
             Limits(new Vector3(-3, .56f, -3), new Vector3(3, 3, 3)),
             Limits(new Vector3(-3, -3, -3), new Vector3(-.40f, 3, 3)),
             Limits(new Vector3(.40f, -3, -3), new Vector3(3, 3, 3)),
-            Limits(new Vector3(-3, -3, -3), new Vector3(3, 3, .50f)),
+            Limits(new Vector3(-3, -3, -3), new Vector3(3, 3, .620f)),
             Limits(new Vector3(-3, -3, 1.20f), new Vector3(3, 3, 3)),
             Limits(new Vector3(-.153f, .39f, .675f), new Vector3(.153f, .56f, 1.055f))
         };
@@ -236,17 +253,37 @@ public static class BmwM3DragSpecAuthoring
                 Vector3 P(float px, float pz, float offset = 0) => new Vector3(px, surface.Top(px, pz) + offset, pz);
                 var a = P(x - .055f, z); var b = P(x + .055f, z);
                 var c = P(x + .055f, z + .043f); var d = P(x - .055f, z + .043f);
-                m.Quad(a - Vector3.up * .025f, b - Vector3.up * .025f,
-                    c - Vector3.up * .025f, d - Vector3.up * .025f, Vector3.up, 1);
-                m.Quad(a, b, b - Vector3.up * .025f, a - Vector3.up * .025f, Vector3.forward, 1);
-                m.Quad(d, c, c - Vector3.up * .025f, d - Vector3.up * .025f, Vector3.back, 1);
-                m.Quad(a, d, d - Vector3.up * .025f, a - Vector3.up * .025f, Vector3.right, 1);
-                m.Quad(b, c, c - Vector3.up * .025f, b - Vector3.up * .025f, Vector3.left, 1);
-                // Recessed tilted louver, leaving a real dark slot at its leading edge.
-                m.Quad(P(x - .054f, z + .014f, -.017f), P(x + .054f, z + .014f, -.017f),
-                    P(x + .054f, z + .042f, -.002f), P(x - .054f, z + .042f, -.002f), Vector3.up);
+                const float liningTop = .011f, depth = .040f;
+                // AppendThinSkin already provides the first 8 mm of the cut
+                // edge. The black liner starts below it, never on the same plane.
+                m.Quad(a - Vector3.up * depth, b - Vector3.up * depth,
+                    c - Vector3.up * depth, d - Vector3.up * depth, Vector3.up, 1);
+                m.Quad(a-Vector3.up*liningTop, b-Vector3.up*liningTop,
+                    b-Vector3.up*depth, a-Vector3.up*depth, Vector3.forward, 1);
+                m.Quad(d-Vector3.up*liningTop, c-Vector3.up*liningTop,
+                    c-Vector3.up*depth, d-Vector3.up*depth, Vector3.back, 1);
+                m.Quad(a-Vector3.up*liningTop, d-Vector3.up*liningTop,
+                    d-Vector3.up*depth, a-Vector3.up*depth, Vector3.right, 1);
+                m.Quad(b-Vector3.up*liningTop, c-Vector3.up*liningTop,
+                    c-Vector3.up*depth, b-Vector3.up*depth, Vector3.left, 1);
+                // Solid, inset blade: clear of both the lining and hood underside.
+                var blade = new[] { P(x-.051f,z+.014f,-.023f), P(x+.051f,z+.014f,-.023f),
+                    P(x+.051f,z+.038f,-.012f), P(x-.051f,z+.038f,-.012f) };
+                var under = blade.Select(p=>p-Vector3.up*.004f).ToArray();
+                m.Quad(blade[0],blade[1],blade[2],blade[3],Vector3.up);
+                m.Quad(under[0],under[3],under[2],under[1],Vector3.down,1);
+                for (int edge=0;edge<4;edge++)
+                {
+                    int next = (edge+1)%4;
+                    m.Quad(blade[edge],under[edge],under[next],blade[next],
+                        new Vector3((blade[edge].x+blade[next].x)*.5f-x,0,
+                            (blade[edge].z+blade[next].z)*.5f-(z+.026f)));
+                }
             }
-        var skin = CutShell(source, cuts);
+        var opaque = Object.Instantiate(source);
+        for (int s=1;s<opaque.subMeshCount;s++) opaque.SetTriangles(Array.Empty<int>(),s);
+        var skin = CutShell(opaque, cuts);
+        Object.DestroyImmediate(opaque);
         m.AppendThinSkin(skin, .008f); Object.DestroyImmediate(skin);
         // Low, broad central hood scoop, with a genuinely hollow forward mouth and closed inner chamber.
         float[] stations = { .675f, .72f, .86f, 1.055f };
@@ -427,7 +464,7 @@ public static class BmwM3DragSpecAuthoring
             var front = car.transform.Find("FR").localPosition;
             var rear = car.transform.Find("RR").localPosition;
             float radius = car.transform.Find("FR").GetComponent<Renderer>().bounds.extents.y;
-            var shell = CutShell(fit,Cuts()); shell.name = "BMW M3 Drag Spec Fitted Shell";
+            var shell = FittedShell(fit);
             SaveMesh(shell,KitFolder,report);
             var inkCuts = Cuts();
             inkCuts.Add(Limits(new Vector3(-.44f,.55f,-1.42f),new Vector3(.44f,.66f,-1.29f)));

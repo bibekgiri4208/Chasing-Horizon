@@ -1,4 +1,4 @@
-PASS: 14 native reusable parts; UV0/UV1, finite data, winding and normals; closed deep-return fenders; four tire/road clearances; twin centered exhausts; low ducktail and rear louvers; original wheels; eight paints; Factory/Widebody/Drag round trips; unchanged handling, lamps, transforms and collision.
+PASS: 14 native reusable parts; UV0/UV1, finite data, winding and normals; closed deep-return fenders; four tire/road clearances; twin centered exhausts; low ducktail and rear louvers; hood liners separated from painted returns; complete original windshield/glass and no glazing in the hood; original wheels; eight paints; Factory/Widebody/Drag round trips; unchanged handling, lamps, transforms and collision.
 - Left Smooth Front Drag Fender: 1,456 vertices, 716 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
 - Left Smooth Rear Drag Fender: 1,324 vertices, 656 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
 - Left Recessed Drag Side Skirt: 140 vertices, 60 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
@@ -7,7 +7,7 @@ PASS: 14 native reusable parts; UV0/UV1, finite data, winding and normals; close
 - Right Recessed Drag Side Skirt: 140 vertices, 60 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
 - Angular Drag Front Bumper and LED Ducts: 1,007 vertices, 418 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
 - Stepped Drag Front Splitter: 930 vertices, 392 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
-- Central Scoop and Eight Louver Hood: 3,630 vertices, 1,552 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Central Scoop and Eight Louver Hood: 3,112 vertices, 1,356 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
 - Stepped Drag Rear Bumper: 644 vertices, 266 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
 - Six Fin Center Exit Diffuser: 192 vertices, 84 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
 - Centered Twin Hollow Exhaust: 2,700 vertices, 1,280 triangles; normals, winding, UV0/UV1 and finite-data checks passed.

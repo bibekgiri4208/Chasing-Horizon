@@ -45,6 +45,19 @@ These source-project checks pass in Unity **6000.7.0f1**, including solid
 spoiler geometry and feet fitted to the actual trunk surface.
 The recorded report is `Tests/CarLook/BmwM3DragSpecArtResult.txt`.
 
+### Hood surface repair
+
+`Repair Hood Vents and Windshield Edge` updates only the hood, fitted inspection
+shell and runtime body mesh, preserving their asset GUIDs and all other kit parts.
+The 8 mm painted vent returns no longer share faces with the black liners
+(which start 11 mm below the hood). The inset blades have closed undersides
+and remain clear of the hood skin. The hood stops ahead of the windshield/cowl,
+uses opaque source faces only, and the body keeps the complete original glass
+submesh with its original UVs and glass material.
+
+Additional `HoodGlancingLeft`, `HoodGlancingRight`, `HoodGlancingFront` and
+`WindshieldEdge` previews cover the shallow viewing angles.
+
 `BmwM3DragSpecValidation.Run` additionally tests Garage interaction,
 independent saves and Track/Alpine Endless spawns. Run it only in a disposable
 batch-mode project containing a `BmwDragSpecValidation.disposable` marker,

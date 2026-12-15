@@ -84,6 +84,9 @@ public static class BmwM3DragSpecValidation
             try
             {
                 var surface = new RedCoupeWidebodyAuthoring.CoupeSurface(source,.5754f);
+                BmwM3DragSpecSurfaceRepair.ValidateSurfaces(source,
+                    car.transform.Find("Car body/Body").GetComponent<MeshFilter>().sharedMesh,
+                    kit.Find("Central Scoop and Eight Louver Hood").GetComponent<MeshFilter>().sharedMesh);
                 foreach (int sign in new[] { -1,1 })
                     foreach (float z in new[] { -1.13f,-1.184f })
                     {
@@ -107,7 +110,7 @@ public static class BmwM3DragSpecValidation
         finally { PrefabUtility.UnloadPrefabContents(car); }
         RoundTrip();
         File.WriteAllText("Library/BmwM3DragSpecArtValidation.result",
-            "PASS: 14 native reusable parts; UV0/UV1, finite data, winding and normals; closed deep-return fenders; four tire/road clearances; twin centered exhausts; low ducktail and rear louvers; original wheels; eight paints; Factory/Widebody/Drag round trips; unchanged handling, lamps, transforms and collision.\n"+report);
+            "PASS: 14 native reusable parts; UV0/UV1, finite data, winding and normals; closed deep-return fenders; four tire/road clearances; twin centered exhausts; low ducktail and rear louvers; hood liners separated from painted returns; complete original windshield/glass and no glazing in the hood; original wheels; eight paints; Factory/Widebody/Drag round trips; unchanged handling, lamps, transforms and collision.\n"+report);
     }
 
     private static void RoundTrip()
