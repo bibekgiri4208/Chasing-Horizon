@@ -556,7 +556,7 @@ public static class RedCoupeWidebodyAuthoring
                 float lip=baseline+extension;
                 float x=j == 0 ? stockX+.003f : j == 1 ? stockX+.008f : j == 2 ? Mathf.Lerp(stockX,lip,.78f) : j == 3 ? lip : lip-.012f;
                 grid[i,j] = new Vector3(sign*x,wheel.y+sy*r-drop*blend,wheel.z+sz*r);
-                underside[i,j] = grid[i,j] - Vector3.right*sign*.006f;
+                underside[i,j] = BodyKitFenderLinerAuthoring.InsidePoint(grid[i,j], wheel, tyreRadius, sign, j/(float)(rows-1));
             }
         }
         for (int i = 0; i < segments; i++)
@@ -583,7 +583,7 @@ public static class RedCoupeWidebodyAuthoring
         foreach (int i in new[] { 0,segments })
             for (int j = 0; j < rows-1; j++)
                 model.Quad(grid[i,j],grid[i,j+1],underside[i,j+1],underside[i,j],
-                    Vector3.forward*(i == 0 ? 1 : -1));
+                    BodyKitFenderLinerAuthoring.EndNormal(i == 0 ? -24 : 204, i == 0));
         for (int i = 0; i <= segments; i += 2)
         {
             var p = Vector3.Lerp(grid[i,0],grid[i,1],.55f)+Vector3.right*sign*.002f;

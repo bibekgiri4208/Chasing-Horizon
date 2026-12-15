@@ -1,0 +1,159 @@
+PASS: 10 kits, 40 fenders; 36 repaired, 4 already deep. Materials, visible panels, original wheel stance, non-fender art and GUIDs preserved.
+# All body-kit wheel-well liners
+
+
+## BmwM3Widebody
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Front Left BMW M3 Riveted Fender: 4,876 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Front Right BMW M3 Riveted Fender: 4,910 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Rear Left BMW M3 Riveted Fender: 4,868 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Rear Right BMW M3 Riveted Fender: 4,870 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00219.
+- Minimum kit-to-road clearance: 0.05463 units; tyre contact patches remain the lowest geometry.
+
+## LancerEvoWidebody
+- Corrected 20 inward cap/return triangles without altering their geometry/material slots.
+- Front Left Lancer Evo Riveted Fender: 3,248 vertices, 1,468 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 198 inner-shell positions.
+- Corrected 20 inward cap/return triangles without altering their geometry/material slots.
+- Front Right Lancer Evo Riveted Fender: 3,254 vertices, 1,468 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 198 inner-shell positions.
+- Corrected 20 inward cap/return triangles without altering their geometry/material slots.
+- Rear Left Lancer Evo Riveted Fender: 3,262 vertices, 1,468 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 198 inner-shell positions.
+- Corrected 20 inward cap/return triangles without altering their geometry/material slots.
+- Rear Right Lancer Evo Riveted Fender: 3,279 vertices, 1,468 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 198 inner-shell positions.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01858.
+- Minimum kit-to-road clearance: 0.01963 units; tyre contact patches remain the lowest geometry.
+
+## PeugeotDragSpec
+- Left Smooth Front Drag Fender: existing deep liner retained.
+- Left Smooth Rear Drag Fender: existing deep liner retained.
+- Right Smooth Front Drag Fender: existing deep liner retained.
+- Right Smooth Rear Drag Fender: existing deep liner retained.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01175.
+- Minimum kit-to-road clearance: 0.04896 units; tyre contact patches remain the lowest geometry.
+
+## PeugeotWidebody
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Left Peugeot Front Riveted Fender: 4,864 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Left Peugeot Rear Riveted Fender: 4,866 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Right Peugeot Front Riveted Fender: 4,867 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Right Peugeot Rear Riveted Fender: 4,900 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01482.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+
+## RedCoupeWidebody
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Front Left Riveted Fender: 2,460 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Front Right Riveted Fender: 2,458 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Rear Left Riveted Fender: 2,464 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Rear Right Riveted Fender: 2,460 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00163.
+- Minimum kit-to-road clearance: 0.02362 units; tyre contact patches remain the lowest geometry.
+
+## RoadsterWidebody
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Front Left Riveted Fender: 4,882 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Front Right Riveted Fender: 4,888 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Rear Left Riveted Fender: 4,874 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+- Corrected 28 inward cap/return triangles without altering their geometry/material slots.
+- Rear Right Riveted Fender: 4,884 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 392 inner-shell positions.
+
+- Fit checks: 15 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01479.
+- Minimum kit-to-road clearance: 0.06743 units; tyre contact patches remain the lowest geometry.
+
+## SkylineWidebody
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Front Left Riveted Fender: 2,468 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Front Right Riveted Fender: 2,466 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Rear Left Riveted Fender: 2,460 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Rear Right Riveted Fender: 2,456 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00838.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+
+## SycloneDragSpec
+- Left Smooth Front Drag Fender: 1,158 vertices, 576 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 145 inner-shell positions.
+- Left Smooth Rear Drag Fender: 1,162 vertices, 576 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 145 inner-shell positions.
+- Right Smooth Front Drag Fender: 1,152 vertices, 576 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 145 inner-shell positions.
+- Right Smooth Rear Drag Fender: 1,156 vertices, 576 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 145 inner-shell positions.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01847.
+- Minimum kit-to-road clearance: 0.04696 units; tyre contact patches remain the lowest geometry.
+
+## SycloneWidebody
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Left Syclone Front Riveted Fender: 2,458 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Left Syclone Rear Riveted Fender: 2,466 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Right Syclone Front Riveted Fender: 2,460 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Right Syclone Rear Riveted Fender: 2,454 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00998.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+
+## Tofu86Widebody
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Front Left Tofu86 Riveted Fender: 2,464 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Front Right Tofu86 Riveted Fender: 2,466 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Rear Left Tofu86 Riveted Fender: 2,464 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Corrected 16 inward cap/return triangles without altering their geometry/material slots.
+- Rear Right Tofu86 Riveted Fender: 2,462 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Preserved all exterior points, rivets, gasket geometry, UV0/UV1, triangle topology and material slots; deepened 105 inner-shell positions.
+- Four conservative cambered tyre cylinders clear; radial margin 0.00408; road clearance 0.02655.

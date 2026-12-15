@@ -28,7 +28,7 @@ public static class SycloneDragSpecAuthoring
 
     private static Model StockWidthFender(CoupeSurface surface, Vector3 wheel, float radius, int sign)
     {
-        // Stock-width arch trim, not a widebody overfender. Keep the closed 6 mm shell.
+        // Stock-width arch trim with deep closed inboard returns, not a widebody overfender.
         var m = new Model();
         const int segments = 28, rows = 5;
         var grid = new Vector3[segments + 1, rows];
@@ -51,7 +51,7 @@ public static class SycloneDragSpecAuthoring
                 grid[i, j] = new Vector3(sign * x[j],
                     wheel.y + sy * (opening + offsets[j]) - drop * (j < 2 ? 1 : j == 2 ? .5f : 0),
                     wheel.z + sz * (opening + offsets[j]));
-                inside[i, j] = grid[i, j] - Vector3.right * sign * .006f;
+                inside[i, j] = BodyKitFenderLinerAuthoring.InsidePoint(grid[i, j], wheel, radius, sign, j / (float)(rows - 1));
             }
         }
         for (int i = 0; i < segments; i++)

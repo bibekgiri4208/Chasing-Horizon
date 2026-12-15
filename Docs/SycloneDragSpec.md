@@ -16,7 +16,7 @@ The Garage definition is `Assets/Resources/Garage/SycloneDragSpec.asset`.
   an inner chamber, sealed rear and floor, and a flange fitted to the actual hood.
 - Close-fitting graphite front/rear wheel-arch fenders, not widebody extensions.
   Maximum half-width is 0.588 units on both axles, with a slim arch band,
-  6 mm inner/outer shells, rolled lips and closed end caps. Visible from behind
+  substantial closed inner shells, 180 mm inboard wheel-well returns, rolled lips and closed end caps. Visible from behind
   and underneath.
 - Square-lamp front bumper, splitter and two alloy support rods.
 - Extended skirts and three hollow side-exit pipes on each side.

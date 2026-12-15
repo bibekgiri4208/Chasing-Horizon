@@ -385,7 +385,7 @@ public static class LancerEvoWidebodyAuthoring
                 if (surface.Ray(new Vector3(sign*3, y, z), Vector3.left*sign, out var skin) && Mathf.Abs(skin.x) > .46f)
                     x = Mathf.Max(x, Mathf.Abs(skin.x)+.008f);
                 grid[i,j] = new Vector3(sign*x, y, z);
-                inside[i,j] = grid[i,j]-Vector3.right*sign*.004f;
+                inside[i,j] = BodyKitFenderLinerAuthoring.InsidePoint(grid[i,j], wheel, radius, sign, t);
             }
         }
         for (int i = 0; i < segments; i++)
@@ -408,7 +408,8 @@ public static class LancerEvoWidebodyAuthoring
         }
         foreach (int i in new[] { 0, segments })
             for (int j = 0; j < rows-1; j++)
-                model.Quad(grid[i,j], grid[i,j+1], inside[i,j+1], inside[i,j], Vector3.forward*(i == 0 ? 1 : -1));
+                model.Quad(grid[i,j], grid[i,j+1], inside[i,j+1], inside[i,j],
+                    BodyKitFenderLinerAuthoring.EndNormal(i == 0 ? -24 : 204, i == 0));
         for (int bolt = 0; bolt <= 10; bolt++)
         {
             int i = Mathf.RoundToInt(segments*bolt/10f);

@@ -44,7 +44,7 @@ public static class Tofu86WidebodyAuthoring
         return bounds;
     }
 
-    private static void ValidateTofuFit(GameObject car, Transform kit, StringBuilder report)
+    internal static void ValidateTofuFit(GameObject car, Transform kit, StringBuilder report)
     {
         if (kit.childCount != 13) throw new InvalidOperationException("Expected thirteen Tofu86 kit parts.");
         float lowestTyre = float.MaxValue, lowestPart = float.MaxValue, clearance = float.MaxValue;

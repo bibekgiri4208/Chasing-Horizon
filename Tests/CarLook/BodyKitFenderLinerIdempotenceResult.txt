@@ -1,0 +1,91 @@
+PASS: 10 kits, 40 fenders; 0 repaired, 40 already deep. Materials, visible panels, original wheel stance, non-fender art and GUIDs preserved.
+# All body-kit wheel-well liners
+
+
+## BmwM3Widebody
+- Front Left BMW M3 Riveted Fender: existing deep liner retained.
+- Front Right BMW M3 Riveted Fender: existing deep liner retained.
+- Rear Left BMW M3 Riveted Fender: existing deep liner retained.
+- Rear Right BMW M3 Riveted Fender: existing deep liner retained.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00219.
+- Minimum kit-to-road clearance: 0.05463 units; tyre contact patches remain the lowest geometry.
+
+## LancerEvoWidebody
+- Front Left Lancer Evo Riveted Fender: existing deep liner retained.
+- Front Right Lancer Evo Riveted Fender: existing deep liner retained.
+- Rear Left Lancer Evo Riveted Fender: existing deep liner retained.
+- Rear Right Lancer Evo Riveted Fender: existing deep liner retained.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01858.
+- Minimum kit-to-road clearance: 0.01963 units; tyre contact patches remain the lowest geometry.
+
+## PeugeotDragSpec
+- Left Smooth Front Drag Fender: existing deep liner retained.
+- Left Smooth Rear Drag Fender: existing deep liner retained.
+- Right Smooth Front Drag Fender: existing deep liner retained.
+- Right Smooth Rear Drag Fender: existing deep liner retained.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01175.
+- Minimum kit-to-road clearance: 0.04896 units; tyre contact patches remain the lowest geometry.
+
+## PeugeotWidebody
+- Left Peugeot Front Riveted Fender: existing deep liner retained.
+- Left Peugeot Rear Riveted Fender: existing deep liner retained.
+- Right Peugeot Front Riveted Fender: existing deep liner retained.
+- Right Peugeot Rear Riveted Fender: existing deep liner retained.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01482.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+
+## RedCoupeWidebody
+- Front Left Riveted Fender: existing deep liner retained.
+- Front Right Riveted Fender: existing deep liner retained.
+- Rear Left Riveted Fender: existing deep liner retained.
+- Rear Right Riveted Fender: existing deep liner retained.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00163.
+- Minimum kit-to-road clearance: 0.02362 units; tyre contact patches remain the lowest geometry.
+
+## RoadsterWidebody
+- Front Left Riveted Fender: existing deep liner retained.
+- Front Right Riveted Fender: existing deep liner retained.
+- Rear Left Riveted Fender: existing deep liner retained.
+- Rear Right Riveted Fender: existing deep liner retained.
+
+- Fit checks: 15 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01479.
+- Minimum kit-to-road clearance: 0.06743 units; tyre contact patches remain the lowest geometry.
+
+## SkylineWidebody
+- Front Left Riveted Fender: existing deep liner retained.
+- Front Right Riveted Fender: existing deep liner retained.
+- Rear Left Riveted Fender: existing deep liner retained.
+- Rear Right Riveted Fender: existing deep liner retained.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00838.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+
+## SycloneDragSpec
+- Left Smooth Front Drag Fender: existing deep liner retained.
+- Left Smooth Rear Drag Fender: existing deep liner retained.
+- Right Smooth Front Drag Fender: existing deep liner retained.
+- Right Smooth Rear Drag Fender: existing deep liner retained.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01847.
+- Minimum kit-to-road clearance: 0.04696 units; tyre contact patches remain the lowest geometry.
+
+## SycloneWidebody
+- Left Syclone Front Riveted Fender: existing deep liner retained.
+- Left Syclone Rear Riveted Fender: existing deep liner retained.
+- Right Syclone Front Riveted Fender: existing deep liner retained.
+- Right Syclone Rear Riveted Fender: existing deep liner retained.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00998.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+
+## Tofu86Widebody
+- Front Left Tofu86 Riveted Fender: existing deep liner retained.
+- Front Right Tofu86 Riveted Fender: existing deep liner retained.
+- Rear Left Tofu86 Riveted Fender: existing deep liner retained.
+- Rear Right Tofu86 Riveted Fender: existing deep liner retained.
+- Four conservative cambered tyre cylinders clear; radial margin 0.00408; road clearance 0.02655.

@@ -122,8 +122,8 @@ public static class SycloneDragSpecValidation
             var sample = new Vector3(0, bounds.center.y + bounds.extents.y + .065f, bounds.center.z);
             Require(surface.Ray(sample + Vector3.right * sign * 2, Vector3.left * sign, out var outside) &&
                 surface.Ray(sample, Vector3.right * sign, out var inside) &&
-                Mathf.Abs(Mathf.Abs(outside.x - inside.x) - .006f) < .0002f,
-                f.name + " has real 6 mm inner/outer faces visible with backface culling.");
+                Mathf.Abs(outside.x - inside.x) >= BodyKitFenderLinerAuthoring.MountThickness - .001f,
+                f.name + " has substantial closed inner/outer returns visible with backface culling.");
         }
         var scoop = kit.Find("High Rise Hood Scoop and Hood Pins").GetComponent<MeshFilter>().sharedMesh;
         ValidateClosedSolid(scoop);

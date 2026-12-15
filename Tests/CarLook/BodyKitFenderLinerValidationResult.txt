@@ -1,0 +1,79 @@
+PASS: all 10 kits / 40 fenders; deep continuous wheel-well returns; normals/UVs/winding; four tyre cylinders and road clearance per kit; preserved exterior/hardware/materials/GUIDs; all paints; Factory restoration on all eight cars.
+- Front Left BMW M3 Riveted Fender: 4,876 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Front Right BMW M3 Riveted Fender: 4,910 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Left BMW M3 Riveted Fender: 4,868 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Right BMW M3 Riveted Fender: 4,870 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00219.
+- Minimum kit-to-road clearance: 0.05463 units; tyre contact patches remain the lowest geometry.
+- BmwM3Widebody: garage/eight paints/Factory round trip passed.
+- Front Left Lancer Evo Riveted Fender: 3,248 vertices, 1,468 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Front Right Lancer Evo Riveted Fender: 3,254 vertices, 1,468 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Left Lancer Evo Riveted Fender: 3,262 vertices, 1,468 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Right Lancer Evo Riveted Fender: 3,279 vertices, 1,468 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01858.
+- Minimum kit-to-road clearance: 0.01963 units; tyre contact patches remain the lowest geometry.
+- LancerEvoWidebody: garage/eight paints/Factory round trip passed.
+- Left Smooth Front Drag Fender: 1,642 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Smooth Rear Drag Fender: 1,650 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Front Drag Fender: 1,654 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Rear Drag Fender: 1,638 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01175.
+- Minimum kit-to-road clearance: 0.04896 units; tyre contact patches remain the lowest geometry.
+- PeugeotDragSpec: garage/eight paints/Factory round trip passed.
+- Left Peugeot Front Riveted Fender: 4,864 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Peugeot Rear Riveted Fender: 4,866 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Peugeot Front Riveted Fender: 4,867 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Peugeot Rear Riveted Fender: 4,900 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01482.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+- PeugeotWidebody: garage/eight paints/Factory round trip passed.
+- Front Left Riveted Fender: 2,460 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Front Right Riveted Fender: 2,458 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Left Riveted Fender: 2,464 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Right Riveted Fender: 2,460 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00163.
+- Minimum kit-to-road clearance: 0.02362 units; tyre contact patches remain the lowest geometry.
+- RedCoupeWidebody: garage/eight paints/Factory round trip passed.
+- Front Left Riveted Fender: 4,882 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Front Right Riveted Fender: 4,888 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Left Riveted Fender: 4,874 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Right Riveted Fender: 4,884 vertices, 2,276 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 15 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01479.
+- Minimum kit-to-road clearance: 0.06743 units; tyre contact patches remain the lowest geometry.
+- RoadsterWidebody: garage/eight paints/Factory round trip passed.
+- Front Left Riveted Fender: 2,468 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Front Right Riveted Fender: 2,466 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Left Riveted Fender: 2,460 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Right Riveted Fender: 2,456 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00838.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+- SkylineWidebody: garage/eight paints/Factory round trip passed.
+- Left Smooth Front Drag Fender: 1,158 vertices, 576 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Smooth Rear Drag Fender: 1,162 vertices, 576 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Front Drag Fender: 1,152 vertices, 576 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Rear Drag Fender: 1,156 vertices, 576 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 13 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01847.
+- Minimum kit-to-road clearance: 0.04696 units; tyre contact patches remain the lowest geometry.
+- SycloneDragSpec: garage/eight paints/Factory round trip passed.
+- Left Syclone Front Riveted Fender: 2,458 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Syclone Rear Riveted Fender: 2,466 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Syclone Front Riveted Fender: 2,460 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Syclone Rear Riveted Fender: 2,454 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.00998.
+- Minimum kit-to-road clearance: 0.02896 units; tyre contact patches remain the lowest geometry.
+- SycloneWidebody: garage/eight paints/Factory round trip passed.
+- Front Left Tofu86 Riveted Fender: 2,464 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Front Right Tofu86 Riveted Fender: 2,466 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Left Tofu86 Riveted Fender: 2,464 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Rear Right Tofu86 Riveted Fender: 2,462 vertices, 1,072 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Four conservative cambered tyre cylinders clear; radial margin 0.00408; road clearance 0.02655.
+- Tofu86Widebody: garage/eight paints/Factory round trip passed.

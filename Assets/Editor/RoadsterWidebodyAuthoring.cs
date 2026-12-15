@@ -266,7 +266,7 @@ public static class RoadsterWidebodyAuthoring
                     Mathf.Abs(skin.x)>body.halfWidth*.8f)
                     x=Mathf.Max(x,Mathf.Abs(skin.x)+.006f);
                 grid[i,j]=new Vector3(sign*x,y,z);
-                inside[i,j]=grid[i,j]-Vector3.right*sign*.004f;
+                inside[i,j]=BodyKitFenderLinerAuthoring.InsidePoint(grid[i,j],wheel,tyreRadius,sign,t);
             }
         }
         for(int i=0;i<segments;i++)
@@ -292,7 +292,7 @@ public static class RoadsterWidebodyAuthoring
         foreach(int i in new[] {0,segments})
             for(int j=0;j<rows-1;j++)
                 model.Quad(grid[i,j],grid[i,j+1],inside[i,j+1],inside[i,j],
-                    Vector3.forward*(i==0 ? 1 : -1));
+                    BodyKitFenderLinerAuthoring.EndNormal(i==0 ? -24 : 204,i==0));
         for(int bolt=0;bolt<=10;bolt++)
         {
             int i=Mathf.RoundToInt(segments*bolt/10f);
