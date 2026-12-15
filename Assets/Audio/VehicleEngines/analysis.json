@@ -1,0 +1,618 @@
+{
+  "BmwM3-idle": {
+    "seconds": 2.2,
+    "rms": 0.2,
+    "peak": 0.49367,
+    "wrap": 0.0,
+    "sha256": "2fb10a8cea77e936e1a52bd4f4721830caef2cf0d5acc68e74a1987cef2ad610"
+  },
+  "BmwM3-low": {
+    "seconds": 1.6417,
+    "rms": 0.2,
+    "peak": 0.47449,
+    "wrap": 0.0,
+    "sha256": "bcc5b7af45c20bf86351189a490047c32711f9628b487744cacd9a7b14d6ecb5"
+  },
+  "BmwM3-coast-low": {
+    "seconds": 1.6417,
+    "rms": 0.2,
+    "peak": 0.5172,
+    "wrap": 0.0,
+    "sha256": "6727b6ea94b4f4269c3585c9bcbf705d3cebf6a953eac68b7cff03826f250dcd"
+  },
+  "BmwM3-mid": {
+    "seconds": 0.975,
+    "rms": 0.2,
+    "peak": 0.45703,
+    "wrap": 0.0,
+    "sha256": "1b604999f3bdfe74673e8b283af34a348c1258fb16a67489841a51893cf84417"
+  },
+  "BmwM3-coast-mid": {
+    "seconds": 0.975,
+    "rms": 0.2,
+    "peak": 0.48326,
+    "wrap": 0.0,
+    "sha256": "a5fb96b9f581ca639dec88f97f2a4201211fa0755fcef284d5d10b370bb73ed9"
+  },
+  "BmwM3-high": {
+    "seconds": 0.7,
+    "rms": 0.2,
+    "peak": 0.38933,
+    "wrap": 0.0,
+    "sha256": "70a09faf57fad498448f27ccba5c8fa6f4d9d10ed69700dcebefb3567f26a197"
+  },
+  "BmwM3-coast-high": {
+    "seconds": 0.7,
+    "rms": 0.2,
+    "peak": 0.42403,
+    "wrap": 0.0,
+    "sha256": "612fcc0241f43f44748c144b06a39ca41f76c7f135c8e719f6b30c53cf664eb7"
+  },
+  "BmwM3-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.13985,
+    "peak": 0.80607,
+    "wrap": null,
+    "sha256": "2d618f597ac78fa7ed3c9dfce24c34fa361a53a362621b7f9e32b02ddb2578dd"
+  },
+  "BmwM3-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.1503,
+    "peak": 0.82853,
+    "wrap": null,
+    "sha256": "80c0b4ad8848d785c14d057c41409b4d63caaca2b574a174577a016687cebf4f"
+  },
+  "BmwM3-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15065,
+    "peak": 0.81957,
+    "wrap": null,
+    "sha256": "0d2b776ee69779c532ab9b3f52fee5c10726f8104a3061ede29cea096a48005f"
+  },
+  "Skyline-idle": {
+    "seconds": 1.7444,
+    "rms": 0.2,
+    "peak": 0.526,
+    "wrap": 0.0,
+    "sha256": "e8012884175800bbc65d8683a14a58881ce69259b8405c9d28844c9f89d86a88"
+  },
+  "Skyline-low": {
+    "seconds": 1.3083,
+    "rms": 0.2,
+    "peak": 0.50446,
+    "wrap": 0.0,
+    "sha256": "51976f52482df182132e3c613f28bc40f38eb83f117712ea348121d0a0b91a07"
+  },
+  "Skyline-coast-low": {
+    "seconds": 1.3083,
+    "rms": 0.2,
+    "peak": 0.52227,
+    "wrap": 0.0,
+    "sha256": "577dc657f97083161dfe12db15b35ca9f434122cc38f68e9c8752c5e9b1dcfb1"
+  },
+  "Skyline-mid": {
+    "seconds": 0.775,
+    "rms": 0.2,
+    "peak": 0.47653,
+    "wrap": 0.0,
+    "sha256": "d2b6e42756afeb216023065b07aa926a78d4054860918ec4d52a61275d6af272"
+  },
+  "Skyline-coast-mid": {
+    "seconds": 0.775,
+    "rms": 0.2,
+    "peak": 0.49197,
+    "wrap": 0.0,
+    "sha256": "ab2ccd6d854775162e753281d6fbb41ac2f71e9f2a3aefabe6aa1a8b5213d019"
+  },
+  "Skyline-high": {
+    "seconds": 0.8767,
+    "rms": 0.2,
+    "peak": 0.49063,
+    "wrap": 0.0,
+    "sha256": "87d92f97401744d67932e33e67af25a16a5745d6027bd0767890b3a513f7b2b4"
+  },
+  "Skyline-coast-high": {
+    "seconds": 0.8767,
+    "rms": 0.2,
+    "peak": 0.50282,
+    "wrap": 0.0,
+    "sha256": "9712ecece3438a78cd61af23f1981d8797789104ddca6f7277e47a922b2098e4"
+  },
+  "Skyline-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.13931,
+    "peak": 0.80701,
+    "wrap": null,
+    "sha256": "43da96e9956fd8c4e658d4d9e8e9b03eb8cd4df3093ee4fed74fa4c770dcb4a6"
+  },
+  "Skyline-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.15157,
+    "peak": 0.82542,
+    "wrap": null,
+    "sha256": "1fd8e55394355d68ec55bb2bd63b57148032682393b7c22cdd5547a644d5c28a"
+  },
+  "Skyline-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15113,
+    "peak": 0.8235,
+    "wrap": null,
+    "sha256": "0f7f720d331ac88a0d7dbd6e6799a532443a1a528a1d0b93a689713cf9b645ad"
+  },
+  "Skyline-spool": {
+    "seconds": 1.7821,
+    "rms": 0.18551,
+    "peak": 0.76893,
+    "wrap": 0.0,
+    "sha256": "da4ee78881395e5ba9d6081e87bc96451efe0190509bb775a4ea01d60084cf32"
+  },
+  "Skyline-release": {
+    "seconds": 0.7793,
+    "rms": 0.16507,
+    "peak": 0.82896,
+    "wrap": null,
+    "sha256": "48617ceadfdea61ec9f1d978cc3c36f750f32bdfa208727d2aad2642fb4d3f65"
+  },
+  "LancerEvo-idle": {
+    "seconds": 2.6333,
+    "rms": 0.2,
+    "peak": 0.59266,
+    "wrap": 0.0,
+    "sha256": "4c668e56c1e8729367d19c3f0fd8831a61a0bc59ca9d5b944e8eb349b0ee901f"
+  },
+  "LancerEvo-low": {
+    "seconds": 1.975,
+    "rms": 0.2,
+    "peak": 0.60894,
+    "wrap": 0.0,
+    "sha256": "bb15ea04f5f1e7aae2f4cd2af17acf794922d746a7129b144b4d80f649f44d19"
+  },
+  "LancerEvo-coast-low": {
+    "seconds": 1.975,
+    "rms": 0.2,
+    "peak": 0.67012,
+    "wrap": 0.0,
+    "sha256": "39ed8f87b17bfc3bb767d4f54f27c341b8b85eec5a39b8a29afe84a0fb3bf21a"
+  },
+  "LancerEvo-mid": {
+    "seconds": 1.17,
+    "rms": 0.2,
+    "peak": 0.5818,
+    "wrap": 0.0,
+    "sha256": "b0abad620ab3a2d34b20f40910bc4c4091006d959316c88315e2b691485d4601"
+  },
+  "LancerEvo-coast-mid": {
+    "seconds": 1.17,
+    "rms": 0.2,
+    "peak": 0.5676,
+    "wrap": 0.0,
+    "sha256": "034b7ae7f60e44fc242385844048ba771b2b0010198b8fc9fc49b3426638659a"
+  },
+  "LancerEvo-high": {
+    "seconds": 1.325,
+    "rms": 0.2,
+    "peak": 0.59807,
+    "wrap": 0.0,
+    "sha256": "3888bf23f067b493fbb088672b664efe08d87c69e89bd755a12e8f87dc46d341"
+  },
+  "LancerEvo-coast-high": {
+    "seconds": 1.325,
+    "rms": 0.2,
+    "peak": 0.56567,
+    "wrap": 0.0,
+    "sha256": "a94e9d6db3b1c547cd32b8ff2e0c5f058a469f1660bd4fa966bdbec47a0ad782"
+  },
+  "LancerEvo-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.13971,
+    "peak": 0.80505,
+    "wrap": null,
+    "sha256": "382085a65be435b7c12c5b29d8e9cc6e611e7b98fe34f9a73e9d52291c817fc9"
+  },
+  "LancerEvo-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.15058,
+    "peak": 0.82835,
+    "wrap": null,
+    "sha256": "3c01bdc97fcd80770243a60943b3c113acc0b9c88ed158707c04b9ffcf29788b"
+  },
+  "LancerEvo-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15078,
+    "peak": 0.8209,
+    "wrap": null,
+    "sha256": "432881155383661e518a28cb061a605710be3cab143b11c8c413e6e445ee09af"
+  },
+  "LancerEvo-spool": {
+    "seconds": 1.7821,
+    "rms": 0.18599,
+    "peak": 0.76462,
+    "wrap": 0.0,
+    "sha256": "7b5ada80fab043cbfa37ddf8332096e1e213e939d69e75528256b00b066c5c50"
+  },
+  "LancerEvo-release": {
+    "seconds": 0.85,
+    "rms": 0.17572,
+    "peak": 0.80238,
+    "wrap": null,
+    "sha256": "b61b9a951e88c6d7ee3b8ae6d606ee09f7a4b8dbd94c876150f911d4bc8d2ff7"
+  },
+  "Peugeot-idle": {
+    "seconds": 3.3167,
+    "rms": 0.2,
+    "peak": 0.47558,
+    "wrap": 0.0,
+    "sha256": "18ee927e115e5cf8fb5bad1540aa768c44fe23664c1b898a92f26972ac1fd5a7"
+  },
+  "Peugeot-low": {
+    "seconds": 2.475,
+    "rms": 0.2,
+    "peak": 0.51103,
+    "wrap": 0.0,
+    "sha256": "d5d5bdcb65f87ff000293377e5ecc9ee675e9dc87b6092a2405a264057a8fd07"
+  },
+  "Peugeot-coast-low": {
+    "seconds": 2.475,
+    "rms": 0.2,
+    "peak": 0.53692,
+    "wrap": 0.0,
+    "sha256": "abf6a57ea21742d13496edfa7e8649acc35a7d531d5937faa691b604e2dd726a"
+  },
+  "Peugeot-mid": {
+    "seconds": 1.4775,
+    "rms": 0.2,
+    "peak": 0.56358,
+    "wrap": 0.0,
+    "sha256": "71650f340317683ed8e2b4a14ac6658ee09b65eabb6f1cf97bf4b82f7cfefd7b"
+  },
+  "Peugeot-coast-mid": {
+    "seconds": 1.4775,
+    "rms": 0.2,
+    "peak": 0.52543,
+    "wrap": 0.0,
+    "sha256": "fe497071bc51d3e60047ccb14c62d82dadcc68d8f838eaec19bf129d01533229"
+  },
+  "Peugeot-high": {
+    "seconds": 1.065,
+    "rms": 0.2,
+    "peak": 0.4943,
+    "wrap": 0.0,
+    "sha256": "88748906bc32d2130a73a710ed55cdc625b1bbe7c447b1785f9480d109162886"
+  },
+  "Peugeot-coast-high": {
+    "seconds": 1.065,
+    "rms": 0.2,
+    "peak": 0.50277,
+    "wrap": 0.0,
+    "sha256": "4715b2c2030b1723a05edbe99e384f5461ca3b4f79a5ff891444f5fcadf405b3"
+  },
+  "Peugeot-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.1405,
+    "peak": 0.80886,
+    "wrap": null,
+    "sha256": "62d11608aff5dbd51fc69d074cc92e4f80441f46e67db7d8d33d97d28b5d54b9"
+  },
+  "Peugeot-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.14957,
+    "peak": 0.83073,
+    "wrap": null,
+    "sha256": "49b3a95f69c4147f3178cb33bd3be6718e1200f0cc6dd1e3d5c09e4d819e8d44"
+  },
+  "Peugeot-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15099,
+    "peak": 0.81391,
+    "wrap": null,
+    "sha256": "d0640d15b6266d94fd6d488eb2a021f4229162bb970d3f6ca2ee662a4d4f7c12"
+  },
+  "Syclone-idle": {
+    "seconds": 1.7444,
+    "rms": 0.2,
+    "peak": 0.42239,
+    "wrap": 0.0,
+    "sha256": "422ddf6f7e5ded1e6687c6a09931cdd553674aab4a3f94ffb50f2adae49b932a"
+  },
+  "Syclone-low": {
+    "seconds": 1.3083,
+    "rms": 0.2,
+    "peak": 0.40325,
+    "wrap": 0.0,
+    "sha256": "f86b16db411374262504b8c2226b38812142f88db3d442cc6631dea11e5b13d3"
+  },
+  "Syclone-coast-low": {
+    "seconds": 1.3083,
+    "rms": 0.2,
+    "peak": 0.42069,
+    "wrap": 0.0,
+    "sha256": "12aa4b6f93ec0670400679f157ba6a8e36200f0ef8ff173fc7e6cbab043d800d"
+  },
+  "Syclone-mid": {
+    "seconds": 0.775,
+    "rms": 0.2,
+    "peak": 0.37963,
+    "wrap": 0.0,
+    "sha256": "e88ba33c07646ac0f3ab45e968bc2cccd7b07664631cfec42e1d62a2f129dc49"
+  },
+  "Syclone-coast-mid": {
+    "seconds": 0.775,
+    "rms": 0.2,
+    "peak": 0.40701,
+    "wrap": 0.0,
+    "sha256": "ce3f27dbbd7940255e56ce106d40addc6f33be04d626fa40148fd19a92e7b9d0"
+  },
+  "Syclone-high": {
+    "seconds": 0.8767,
+    "rms": 0.2,
+    "peak": 0.43414,
+    "wrap": 0.0,
+    "sha256": "86b30c231a64dd77bbf4cf7340df6a24572121482dc93c7b2cdb0232a0bfdcb8"
+  },
+  "Syclone-coast-high": {
+    "seconds": 0.8767,
+    "rms": 0.2,
+    "peak": 0.46451,
+    "wrap": 0.0,
+    "sha256": "6fc809b5123e49e77432f524b5f1e1365d1560859120541c48af0869e8bc14e7"
+  },
+  "Syclone-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.14156,
+    "peak": 0.80573,
+    "wrap": null,
+    "sha256": "310a97658baece702881fbfaf492c221243c1707bcb72bd160181a57e83d1692"
+  },
+  "Syclone-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.15437,
+    "peak": 0.81145,
+    "wrap": null,
+    "sha256": "af400669ebfa0a2e291fc91ee52088ee70ddade5d634e2c07e41b8bf3489f477"
+  },
+  "Syclone-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15389,
+    "peak": 0.81894,
+    "wrap": null,
+    "sha256": "ce019f2cfca97f7d9f26c8de3f7c752a2cf10d92f99389517c0b84806c8d6a27"
+  },
+  "Syclone-spool": {
+    "seconds": 1.7821,
+    "rms": 0.18725,
+    "peak": 0.72011,
+    "wrap": 0.0,
+    "sha256": "a4b9160bbccbcb6f69ce1372728f140fe8dc4b4233f4ba108ea40c4d63473a9b"
+  },
+  "Syclone-release": {
+    "seconds": 0.7793,
+    "rms": 0.16523,
+    "peak": 0.83725,
+    "wrap": null,
+    "sha256": "99564e3bc52c30157bc502e9d04a4dabe8aa6c40981a849da286c64db8b4fbe8"
+  },
+  "Tofu86-idle": {
+    "seconds": 3.3167,
+    "rms": 0.2,
+    "peak": 0.56961,
+    "wrap": 0.0,
+    "sha256": "514c4bef401d3c7ce3b2890e48a4aa36cad47cd9adaf06da4b2634caf6a8a7a1"
+  },
+  "Tofu86-low": {
+    "seconds": 2.475,
+    "rms": 0.2,
+    "peak": 0.55818,
+    "wrap": 0.0,
+    "sha256": "21c0c8f1e510ec0b6758c3e5c0e06188e32b9115a08d7c06e1e2e111b24d9816"
+  },
+  "Tofu86-coast-low": {
+    "seconds": 2.475,
+    "rms": 0.2,
+    "peak": 0.58175,
+    "wrap": 0.0,
+    "sha256": "0e54ccf84c43e685bba82074c1f622e185788afd3dbef0fd85d72d37c5ce6417"
+  },
+  "Tofu86-mid": {
+    "seconds": 1.4775,
+    "rms": 0.2,
+    "peak": 0.5399,
+    "wrap": 0.0,
+    "sha256": "d3529f15312407bd24fa3ab2a0c319aa648d6cd048fe78596cda64c316dfa374"
+  },
+  "Tofu86-coast-mid": {
+    "seconds": 1.4775,
+    "rms": 0.2,
+    "peak": 0.56597,
+    "wrap": 0.0,
+    "sha256": "f9a28d52822ab656f3b3137839a2380424e45d7b8364fbddf2c880e97b9ad3eb"
+  },
+  "Tofu86-high": {
+    "seconds": 1.065,
+    "rms": 0.2,
+    "peak": 0.55759,
+    "wrap": 0.0,
+    "sha256": "04e1628dd53b4d55d6ded330d8d8805d44611c000bb596f14be14ae2a81e5186"
+  },
+  "Tofu86-coast-high": {
+    "seconds": 1.065,
+    "rms": 0.2,
+    "peak": 0.60863,
+    "wrap": 0.0,
+    "sha256": "b7858e9e70a176c3dcd1c681ac28059aa209047f026227960b537b506c489ee7"
+  },
+  "Tofu86-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.14105,
+    "peak": 0.80951,
+    "wrap": null,
+    "sha256": "ac01785b342173cb34078af0875b74476fa0a18e050798eada057c4cf5d5bd97"
+  },
+  "Tofu86-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.14899,
+    "peak": 0.83266,
+    "wrap": null,
+    "sha256": "863d10806d67ac42016b87053d24736935715193fbaf4b9158e7bd3d8deec28a"
+  },
+  "Tofu86-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15137,
+    "peak": 0.80892,
+    "wrap": null,
+    "sha256": "8b4cbaef3888b5bdde9eb4c804e5564b159c8c7afe4848688a7230fbab26218f"
+  },
+  "RedCoupe-idle": {
+    "seconds": 2.6333,
+    "rms": 0.2,
+    "peak": 0.47686,
+    "wrap": 0.0,
+    "sha256": "8fe56a6fac62a9a41161f9804cdab0e32e94a1d393542557951ec0fc54eec84b"
+  },
+  "RedCoupe-low": {
+    "seconds": 1.975,
+    "rms": 0.2,
+    "peak": 0.45089,
+    "wrap": 0.0,
+    "sha256": "9cfc5033cfe33dd415e026d9db82724e620815ded95337c1c1fb600591936b9f"
+  },
+  "RedCoupe-coast-low": {
+    "seconds": 1.975,
+    "rms": 0.2,
+    "peak": 0.46928,
+    "wrap": 0.0,
+    "sha256": "05b1d431b3dbd92e3fe63f9f29300ea984966892d19d0472f8fc74c3ca0311e0"
+  },
+  "RedCoupe-mid": {
+    "seconds": 1.17,
+    "rms": 0.2,
+    "peak": 0.4055,
+    "wrap": 0.0,
+    "sha256": "29332709a1efbd80c3fe872422a599ce1919b8f2a4473fb4887fbc1719b458bd"
+  },
+  "RedCoupe-coast-mid": {
+    "seconds": 1.17,
+    "rms": 0.2,
+    "peak": 0.43103,
+    "wrap": 0.0,
+    "sha256": "1e7fed6706e26be2b5cc9b33b9cb49a9660131bff71b1a74409f0a91c8cf436b"
+  },
+  "RedCoupe-high": {
+    "seconds": 1.325,
+    "rms": 0.2,
+    "peak": 0.3807,
+    "wrap": 0.0,
+    "sha256": "33332cbda14cd2fdca350720eaa4c4edcc4ff10e3bb0f124b102bdee2ef8b158"
+  },
+  "RedCoupe-coast-high": {
+    "seconds": 1.325,
+    "rms": 0.2,
+    "peak": 0.40086,
+    "wrap": 0.0,
+    "sha256": "d205a436e965a53b9115c53f72f9b2585f0d98649e406aedc961a83a7de3f724"
+  },
+  "RedCoupe-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.13914,
+    "peak": 0.8105,
+    "wrap": null,
+    "sha256": "0513b0e442561f84be3cb736f0e755e55500a6370cb33baf4eaccbb62fe217c4"
+  },
+  "RedCoupe-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.15183,
+    "peak": 0.82308,
+    "wrap": null,
+    "sha256": "84ec900950b34539fb6fd0329134225cccb86669ccec8478a97c4aed8b90c426"
+  },
+  "RedCoupe-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15107,
+    "peak": 0.82363,
+    "wrap": null,
+    "sha256": "e6e373ba8794c2bea03be0e154402cf7b3ddc2291fab9715423294143c18f5fe"
+  },
+  "RedCoupe-spool": {
+    "seconds": 1.7821,
+    "rms": 0.18653,
+    "peak": 0.7473,
+    "wrap": 0.0,
+    "sha256": "23b27f125e8414d300ef203bb7724ec37466afa5d2fccb8a98c3af1686401384"
+  },
+  "RedCoupe-release": {
+    "seconds": 0.7793,
+    "rms": 0.16349,
+    "peak": 0.83244,
+    "wrap": null,
+    "sha256": "c8dcd87994b3e3011a44fcf95b9318e4fa164689e9317c30bdd69b162ea9d39c"
+  },
+  "Roadster-idle": {
+    "seconds": 3.3167,
+    "rms": 0.2,
+    "peak": 0.60311,
+    "wrap": 0.0,
+    "sha256": "e50a4683e957b04e648fcb76cf75589f5c5a8a3382acadfdf56e19defcd8ac86"
+  },
+  "Roadster-low": {
+    "seconds": 2.475,
+    "rms": 0.2,
+    "peak": 0.58609,
+    "wrap": 0.0,
+    "sha256": "6f000c646ad8e768a9179aca43867e7d591cfa15a342105f05df965131ee0f71"
+  },
+  "Roadster-coast-low": {
+    "seconds": 2.475,
+    "rms": 0.2,
+    "peak": 0.62411,
+    "wrap": 0.0,
+    "sha256": "8113f296f61bcf1c33bb6d32662c58a508b70f8ac79b0d0d23d3cf9d1baf299e"
+  },
+  "Roadster-mid": {
+    "seconds": 1.4775,
+    "rms": 0.2,
+    "peak": 0.58308,
+    "wrap": 0.0,
+    "sha256": "b3a203bf81440f0be0a7b7ad96305405b63a13f060bf724858be7ce70379e663"
+  },
+  "Roadster-coast-mid": {
+    "seconds": 1.4775,
+    "rms": 0.2,
+    "peak": 0.55989,
+    "wrap": 0.0,
+    "sha256": "e759d3d4e029bcd6da329543f49f99d228048f6e952192d9b5a0cf38f1e4afe8"
+  },
+  "Roadster-high": {
+    "seconds": 1.065,
+    "rms": 0.2,
+    "peak": 0.50775,
+    "wrap": 0.0,
+    "sha256": "c1755239c6caed7c7db23e54ba6ff1c6ea0b36c9a6607501162521962cd5a5c6"
+  },
+  "Roadster-coast-high": {
+    "seconds": 1.065,
+    "rms": 0.2,
+    "peak": 0.54933,
+    "wrap": 0.0,
+    "sha256": "56d9ea44ba6ca04395e2bd4ee1a07ef71859aeb2af2d36743a734e92e35c3dc2"
+  },
+  "Roadster-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.14021,
+    "peak": 0.80745,
+    "wrap": null,
+    "sha256": "0556f48fdd95e46a01c81a357c123bf80b8681ce9d867a9e4e34efc039aedb61"
+  },
+  "Roadster-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.15017,
+    "peak": 0.83074,
+    "wrap": null,
+    "sha256": "38f33b070d717276c52ac4ff8e2fe4daea9f6807de4f088c72d7aaf654e993a2"
+  },
+  "Roadster-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15123,
+    "peak": 0.81783,
+    "wrap": null,
+    "sha256": "5fc3d0761cf2ee505b6678cf6e544d3f7993300ad461158989647380e9b21330"
+  }
+}

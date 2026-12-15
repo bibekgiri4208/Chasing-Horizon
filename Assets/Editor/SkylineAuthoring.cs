@@ -91,7 +91,7 @@ public static class SkylineAuthoring
             for (int i = 0; i < WheelNames.Length; i++)
                 controller.FindProperty(bindings[i]).objectReferenceValue = car.transform.Find(WheelNames[i]);
             controller.ApplyModifiedPropertiesWithoutUndo();
-            Copy<CarEngineAudio>(red, car);
+            EngineAudioAuthoring.Assign(Copy<CarEngineAudio>(red, car), "Skyline");
             Copy<TireSkidMarks>(red, car);
             Copy<TireSmoke>(red, car);
             Copy<FrontTireSparks>(red, car);

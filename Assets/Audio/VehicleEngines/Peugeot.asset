@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62e0d57a4fe94820b3ed4fb3a981c561, type: 3}
+  m_Name: Peugeot
+  m_EditorClassIdentifier: Assembly-CSharp::EngineAudioProfile
+  character: 'High-rev rally four: thin-wall exhaust rasp and bright induction bite'
+  low: {fileID: 8300000, guid: a291546deced5ba5a5c2419196d09247, type: 3}
+  mid: {fileID: 8300000, guid: cf8939fbc99c537e85c14dce7c663cbb, type: 3}
+  high: {fileID: 8300000, guid: e84187bd0503538b9146045aafabf64c, type: 3}
+  coastLow: {fileID: 8300000, guid: 2dbb46055a2352c7be18dbca4a60092c, type: 3}
+  coastMid: {fileID: 8300000, guid: 61c8dacf96c15469ab8f3166cc46edfc, type: 3}
+  coastHigh: {fileID: 8300000, guid: 470b69840a1b52c78ff90fe10bf6eb84, type: 3}
+  recordingRpm: {x: 2400, y: 4000, z: 6000}
+  bandGain: {x: 0.72, y: 0.72, z: 0.72}
+  lowToMid: {x: 2400, y: 3900}
+  midToHigh: {x: 4300, y: 6000}
+  idle: {fileID: 8300000, guid: 17827536014b58018a7b3c3cf51e3eed, type: 3}
+  idleRpm: 1800
+  idleGain: 0.75
+  idleCrossover: {x: 1900, y: 2850}
+  coastGain: 0.8
+  rpmSmoothingSeconds: 0.035
+  closedThrottleCutoff: {x: 1500, y: 4800}
+  openThrottleCutoff: {x: 4800, y: 11000}
+  turbocharged: 0
+  turboSpool: {fileID: 0}
+  boostRelease: {fileID: 0}
+  boostRpm: {x: 2500, y: 5400}
+  spoolSeconds: 0.36
+  bleedSeconds: 0.15
+  spoolVolume: 0.075
+  releaseVolume: 0.32
+  exhaustPops:
+  - {fileID: 8300000, guid: 9bc8a7be956b5ed9a5c14483aa6cc89d, type: 3}
+  - {fileID: 8300000, guid: 9cebc6ebdbc25e32bdd045616c6e842b, type: 3}
+  - {fileID: 8300000, guid: c6e4fd7bad2a5658b17882b908603dda, type: 3}
+  popVolume: 0.19
+  antiLag: 0
+  liftPopCount: 1

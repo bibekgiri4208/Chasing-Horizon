@@ -190,6 +190,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f03f327a5d7547d7b15c1e77b408fa82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarEngineAudio
+  engineProfile: {fileID: 11400000, guid: 6182ce8fe36e51aeaabb03148e833815, type: 2}
   frontLow: {fileID: 8300000, guid: a2739f82479e7f14092a710ff90bf7eb, type: 3}
   frontMid: {fileID: 8300000, guid: 239245ff45763e84685461bf6d9bef62, type: 3}
   frontHigh: {fileID: 8300000, guid: d6a522e491c796d48959c016c870317e, type: 3}

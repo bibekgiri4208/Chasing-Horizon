@@ -77,7 +77,7 @@ public static class RoadsterAuthoring
                     if (child.transform != wheel) child.sharedMaterial = Load<Material>(SharedArt + "Cast alloy.mat");
             }
             config.ApplyModifiedPropertiesWithoutUndo();
-            Copy<CarEngineAudio>(red, car);
+            EngineAudioAuthoring.Assign(Copy<CarEngineAudio>(red, car), "Roadster");
             Copy<TireSkidMarks>(red, car);
             Copy<TireSmoke>(red, car);
             Copy<FrontTireSparks>(red, car);

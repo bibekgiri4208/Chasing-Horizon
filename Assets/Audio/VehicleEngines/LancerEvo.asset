@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62e0d57a4fe94820b3ed4fb3a981c561, type: 3}
+  m_Name: LancerEvo
+  m_EditorClassIdentifier: Assembly-CSharp::EngineAudioProfile
+  character: 'Rally turbo four: hard exhaust bark, compressor flutter and lift anti-lag'
+  low: {fileID: 8300000, guid: b89979c229275faa8fff1da4e941f247, type: 3}
+  mid: {fileID: 8300000, guid: fa410bae539c5b61af318a978b4b66ad, type: 3}
+  high: {fileID: 8300000, guid: fdaeb13effd653629c329ea191e793cb, type: 3}
+  coastLow: {fileID: 8300000, guid: 91e0c74f71ba53b287e16fa45e040428, type: 3}
+  coastMid: {fileID: 8300000, guid: 990e256dee8258a09a8a2cc9ce9787a4, type: 3}
+  coastHigh: {fileID: 8300000, guid: 54f4beded5fa52f0b4758bc812066ead, type: 3}
+  recordingRpm: {x: 2400, y: 4000, z: 6000}
+  bandGain: {x: 0.72, y: 0.72, z: 0.72}
+  lowToMid: {x: 2400, y: 3900}
+  midToHigh: {x: 4300, y: 6000}
+  idle: {fileID: 8300000, guid: fe60949869305d6a9a17939c8f6cd579, type: 3}
+  idleRpm: 1800
+  idleGain: 0.75
+  idleCrossover: {x: 1900, y: 2850}
+  coastGain: 0.8
+  rpmSmoothingSeconds: 0.035
+  closedThrottleCutoff: {x: 1500, y: 3200}
+  openThrottleCutoff: {x: 4800, y: 11000}
+  turbocharged: 1
+  turboSpool: {fileID: 8300000, guid: 23cb46214a035f2989f36a05b44482d2, type: 3}
+  boostRelease: {fileID: 8300000, guid: 30887257cf075bc8afd5e95cd42c86a3, type: 3}
+  boostRpm: {x: 2500, y: 5400}
+  spoolSeconds: 0.36
+  bleedSeconds: 0.15
+  spoolVolume: 0.075
+  releaseVolume: 0.32
+  exhaustPops:
+  - {fileID: 8300000, guid: 91e635f1cd5257d1bdf194cc425904d8, type: 3}
+  - {fileID: 8300000, guid: 24fc5dc4b6f8583bac79b314b366748b, type: 3}
+  - {fileID: 8300000, guid: 205280e11ba158748b6efd92f9dabf59, type: 3}
+  popVolume: 0.32
+  antiLag: 1
+  liftPopCount: 3

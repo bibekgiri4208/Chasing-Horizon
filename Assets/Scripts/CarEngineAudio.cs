@@ -7,6 +7,9 @@ using UnityEngine;
 [RequireComponent(typeof(ArcadeCarController))]
 public sealed class CarEngineAudio : MonoBehaviour
 {
+    [Header("Vehicle identity (optional; legacy banks remain intact)")]
+    [SerializeField] private EngineAudioProfile engineProfile;
+
     [Header("Continuous engine loops")]
     [SerializeField] private AudioClip frontLow;
     [SerializeField] private AudioClip frontMid;
@@ -78,6 +81,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     private readonly List<AudioSource> sources = new List<AudioSource>();
     private readonly Dictionary<AudioClip, AudioClip> loopClips = new Dictionary<AudioClip, AudioClip>();
     private readonly AudioSource[] engine = new AudioSource[3];
+    private readonly AudioSource[] coast = new AudioSource[3];
     private readonly float[] bandWeights = new float[3];
     private ArcadeCarController car;
     private AudioSource whineSource;
@@ -96,6 +100,16 @@ public sealed class CarEngineAudio : MonoBehaviour
     private AudioHighPassFilter idleFilter;
     private float idleBlend;
     private float audioLoad;
+    private AudioSource spoolSource;
+    private AudioSource popSource;
+    private bool profiled;
+    private float audibleRpm;
+    private float coastBlend;
+    private float popDelay;
+    private float popCooldown;
+    private int pendingPops;
+    private int popSequence;
+    private int previousGear;
     private float lastDemand;
     private float chatterCooldown;
     private int resetRevision;
@@ -117,18 +131,28 @@ public sealed class CarEngineAudio : MonoBehaviour
     private void Awake()
     {
         car = GetComponent<ArcadeCarController>();
+        ApplyProfile();
         AudioClip[] clips = useRearBank
             ? new[] { rearLow, rearMid, rearHigh }
             : new[] { frontLow, frontMid, frontHigh };
         for (int i = 0; i < engine.Length; i++)
         {
-            engine[i] = CreateSource("Engine " + i, clips[i], true);
-            if (tailpipeLoop != null)
+            engine[i] = CreateSource("Engine " + i, clips[i], true, !profiled);
+            if (tailpipeLoop != null || profiled)
             {
                 exhaustFilters[i] = engine[i].gameObject.AddComponent<AudioLowPassFilter>();
                 exhaustFilters[i].lowpassResonanceQ = 0.707f;
                 exhaustFilters[i].cutoffFrequency = 2400f;
             }
+        }
+        if (profiled)
+        {
+            AudioClip[] coastClips = { engineProfile.coastLow, engineProfile.coastMid, engineProfile.coastHigh };
+            for (int i = 0; i < coast.Length; i++)
+                coast[i] = CreateSource("Engine coast " + i, coastClips[i], true, false);
+            if (engineProfile.turbocharged)
+                spoolSource = CreateSource("Turbo compressor", engineProfile.turboSpool, true, false);
+            popSource = CreateSource("Exhaust overrun", null, false);
         }
         if (tailpipeLoop != null)
             // This loop is authored with an integral number of firing cycles.
@@ -136,7 +160,7 @@ public sealed class CarEngineAudio : MonoBehaviour
             tailpipeSource = CreateSource("Tailpipe pulse", tailpipeLoop, true, false);
         if (handbrakeDetonation != null)
             handbrakeDetonationSource = CreateSource("Drift handbrake detonation", handbrakeDetonation, false);
-        idleSource = CreateSource("Race idle", idleLoop, true);
+        idleSource = CreateSource("Race idle", idleLoop, true, !profiled);
         idleFilter = idleSource.gameObject.AddComponent<AudioHighPassFilter>();
         idleFilter.cutoffFrequency = idleHighPassHz;
         idleFilter.highpassResonanceQ = 0.707f;
@@ -150,9 +174,39 @@ public sealed class CarEngineAudio : MonoBehaviour
         ApplySpatialMix();
     }
 
+    private void ApplyProfile()
+    {
+        if (engineProfile == null) return;
+        // Incomplete profiles fall back as a whole, never to a half-silent bank.
+        if (engineProfile.low == null || engineProfile.mid == null || engineProfile.high == null
+            || engineProfile.idle == null || engineProfile.coastLow == null
+            || engineProfile.coastMid == null || engineProfile.coastHigh == null)
+        {
+            Debug.LogWarning("Incomplete engine audio profile; using the original recordings.", this);
+            return;
+        }
+        profiled = true;
+        frontLow = engineProfile.low;
+        frontMid = engineProfile.mid;
+        frontHigh = engineProfile.high;
+        frontSampleRpm = engineProfile.recordingRpm;
+        useRearBank = false;
+        idleLoop = engineProfile.idle;
+        idleSampleRpm = engineProfile.idleRpm;
+        idleGain = engineProfile.idleGain;
+        idleHighPassHz = 28f;
+        idleToDrivingRpm = engineProfile.idleCrossover;
+        lowToMidRpm = engineProfile.lowToMid;
+        midToHighRpm = engineProfile.midToHigh;
+        // The old four-cylinder pulse must not run beneath a six-cylinder bank.
+        tailpipeLoop = null;
+        chatter = engineProfile.turbocharged ? engineProfile.boostRelease : null;
+        chatterVolume = engineProfile.releaseVolume;
+    }
+
     private AudioSource CreateSource(string label, AudioClip clip, bool loop, bool prepareSeam = true)
     {
-        GameObject emitter = new GameObject("Lancer Audio - " + label);
+        GameObject emitter = new GameObject("Vehicle Audio - " + label);
         emitter.transform.SetParent(transform, false);
         AudioSource source = emitter.AddComponent<AudioSource>();
         source.playOnAwake = false;
@@ -188,6 +242,10 @@ public sealed class CarEngineAudio : MonoBehaviour
         }
         foreach (AudioSource source in engine)
             source.transform.localPosition = engineEmitterOffset;
+        foreach (AudioSource source in coast)
+            if (source != null) source.transform.localPosition = engineEmitterOffset;
+        if (spoolSource != null) spoolSource.transform.localPosition = engineEmitterOffset;
+        if (popSource != null) popSource.transform.localPosition = new Vector3(.35f, .15f, -1.1f);
         idleSource.transform.localPosition = engineEmitterOffset;
         chatterSource.transform.localPosition = engineEmitterOffset;
         whineSource.transform.localPosition = new Vector3(0f, 0.15f, 0f);
@@ -216,7 +274,7 @@ public sealed class CarEngineAudio : MonoBehaviour
         float[] input = new float[original.samples * original.channels];
         if (!original.GetData(input, 0))
         {
-            Debug.LogWarning("Cannot prepare Lancer loop: " + original.name + ". Use Decompress On Load.", this);
+            Debug.LogWarning("Cannot prepare engine loop: " + original.name + ". Use Decompress On Load.", this);
             return original;
         }
         int frames = original.samples - overlap;
@@ -260,11 +318,17 @@ public sealed class CarEngineAudio : MonoBehaviour
         audioLoad = EnginePresence = 0f;
         exhaustOpening = poweredSlide = shiftCut = 0f;
         releaseArmed = false;
+        audibleRpm = Rpm;
+        coastBlend = 1f;
+        popDelay = popCooldown = 0f;
+        pendingPops = popSequence = 0;
+        previousGear = Gear;
         idleBlend = idleSource.clip == null ? 0f : 1f;
         resetRevision = car.ResetRevision;
         foreach (AudioSource source in sources)
             source.volume = 0f;
         chatterSource.Stop();
+        if (popSource != null) popSource.Stop();
         if (handbrakeDetonationSource != null) handbrakeDetonationSource.Stop();
         handbrakeDetonationPlayed = false;
         HandbrakeDetonationRemaining = 0f;
@@ -306,35 +370,51 @@ public sealed class CarEngineAudio : MonoBehaviour
         bool reverse = car.ForwardSpeedKmh < -0.5f;
         float limit = reverse ? car.ReverseSpeedKmh : car.TopSpeedKmh;
         float speedFraction = Mathf.Clamp01(speed / Mathf.Max(1f, limit));
+        // Interpolate the controller's fixed-step RPM, not a second rev model.
+        // Every pitched combustion layer uses this one value.
+        audibleRpm = profiled
+            ? Follow(audibleRpm, Rpm, 1f / Mathf.Max(.01f, engineProfile.rpmSmoothingSeconds), dt)
+            : Rpm;
+        float voiceRpm = audibleRpm;
 
         // Release once, and only after the moving car has built boost. No random,
         // periodic, idle, or fictitious gear-shift flutter.
         chatterCooldown = Mathf.Max(0f, chatterCooldown - dt);
         bool driftExhaust = tailpipeSource != null;
-        // Hysteresis also recognises a gradual trigger release. Use the stored
-        // pressure from the loaded run, before the closed throttle bleeds it off.
-        if (driftExhaust && demand > .55f && Boost > .28f && !car.IsEngineUnloaded)
-            releaseArmed = true;
-        bool released = driftExhaust ? releaseArmed : lastDemand > .4f;
-        if (!car.IsEngineUnloaded && !car.IsShifting && released && demand < 0.1f && Boost > 0.2f && speed > 5f && chatterCooldown <= 0f && chatter != null)
+        if (profiled)
+            UpdateProfileEffects(demand, load, speed, dt);
+        else
         {
-            chatterSource.volume = masterVolume * chatterVolume;
-            chatterSource.PlayOneShot(chatter, Boost);
-            chatterCooldown = Mathf.Max(0.7f, chatter.length * 0.5f);
+            // Hysteresis also recognises a gradual trigger release. Use the stored
+            // pressure from the loaded run, before the closed throttle bleeds it off.
+            if (driftExhaust && demand > .55f && Boost > .28f && !car.IsEngineUnloaded)
+                releaseArmed = true;
+            bool released = driftExhaust ? releaseArmed : lastDemand > .4f;
+            if (!car.IsEngineUnloaded && !car.IsShifting && released && demand < 0.1f && Boost > 0.2f && speed > 5f && chatterCooldown <= 0f && chatter != null)
+            {
+                chatterSource.volume = masterVolume * chatterVolume;
+                chatterSource.PlayOneShot(chatter, Boost);
+                chatterCooldown = Mathf.Max(0.7f, chatter.length * 0.5f);
+            }
+            if (demand < .1f || car.IsEngineUnloaded) releaseArmed = false;
+            float boostDrive = driftExhaust ? Mathf.Max(load, demand * .88f) : load;
+            float targetBoost = boostDrive * Mathf.InverseLerp(2600f, 5500f, Rpm)
+                * Mathf.InverseLerp(3f, 12f, speed) * car.GroundedFraction * (car.IsEngineUnloaded ? 0f : 1f);
+            Boost = Mathf.MoveTowards(Boost, targetBoost, dt * (targetBoost > Boost ? 2.5f : 5f));
         }
-        if (demand < .1f || car.IsEngineUnloaded) releaseArmed = false;
-        float boostDrive = driftExhaust ? Mathf.Max(load, demand * .88f) : load;
-        float targetBoost = boostDrive * Mathf.InverseLerp(2600f, 5500f, Rpm)
-            * Mathf.InverseLerp(3f, 12f, speed) * car.GroundedFraction * (car.IsEngineUnloaded ? 0f : 1f);
-        Boost = Mathf.MoveTowards(Boost, targetBoost, dt * (targetBoost > Boost ? 2.5f : 5f));
         lastDemand = demand;
         if (car.IsEngineUnloaded || (speed < 1f && load < 0.1f))
             chatterSource.Stop();
 
         // Timbre selection is independent from pitch calibration. Adjacent clips
         // must represent the SAME RPM during a crossfade, not an octave apart.
-        float lowToMid = Mathf.InverseLerp(lowToMidRpm.x, lowToMidRpm.y, Rpm);
-        float midToHigh = Mathf.InverseLerp(midToHighRpm.x, midToHighRpm.y, Rpm);
+        float lowToMid = Mathf.InverseLerp(lowToMidRpm.x, lowToMidRpm.y, voiceRpm);
+        float midToHigh = Mathf.InverseLerp(midToHighRpm.x, midToHighRpm.y, voiceRpm);
+        if (profiled)
+        {
+            lowToMid = Mathf.SmoothStep(0f, 1f, lowToMid);
+            midToHigh = Mathf.SmoothStep(0f, 1f, midToHigh);
+        }
         bandWeights[0] = Mathf.Sqrt(1f - lowToMid);
         bandWeights[1] = Mathf.Sqrt(lowToMid * (1f - midToHigh));
         bandWeights[2] = Mathf.Sqrt(midToHigh);
@@ -358,11 +438,29 @@ public sealed class CarEngineAudio : MonoBehaviour
         // Equal-power, RPM-led blending carries the exhaust tone through launch;
         // neither raw pedal input nor crawling speed can abruptly mute idle.
         float targetIdleBlend = idleSource.clip == null ? 0f
-            : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(idleToDrivingRpm.x, idleToDrivingRpm.y, Rpm));
+            : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(idleToDrivingRpm.x, idleToDrivingRpm.y, voiceRpm));
         idleBlend = idleSource.clip == null ? 0f
             : Mathf.Lerp(idleBlend, targetIdleBlend, 1f - Mathf.Exp(-dt / 0.18f));
         float drivingWeight = Mathf.Sqrt(1f - idleBlend);
         float bankGain = 1f;
+        if (profiled)
+        {
+            // Coast is RPM-matched, with its own exhaust colour. Throttle/load
+            // controls timbre, never a playback-rate jump or a recording switch.
+            float opening = Mathf.Clamp01(Mathf.Max(audioLoad, demand * .9f));
+            exhaustOpening = Follow(exhaustOpening, opening, opening > exhaustOpening ? 12f : 8f, dt);
+            // Opening is already smoothed after the load envelope. Do not add
+            // a third slow response that would leave the loaded roar on a lift.
+            coastBlend = 1f - exhaustOpening;
+            float cutTarget = car.IsRevLimiterActive ? .48f : car.IsShifting ? .24f : 0f;
+            shiftCut = Follow(shiftCut, cutTarget, cutTarget > shiftCut ? 40f : 18f, dt);
+            float revs = Mathf.InverseLerp(ArcadeCarController.IdleEngineRpm, ArcadeCarController.MaxEngineRpm, voiceRpm);
+            float closed = Mathf.Lerp(engineProfile.closedThrottleCutoff.x, engineProfile.closedThrottleCutoff.y, revs);
+            float open = Mathf.Lerp(engineProfile.openThrottleCutoff.x, engineProfile.openThrottleCutoff.y, revs);
+            for (int i = 0; i < engine.Length; i++)
+                exhaustFilters[i].cutoffFrequency = Mathf.Lerp(closed, open, exhaustOpening);
+            bankGain = 1f - shiftCut;
+        }
         if (driftExhaust)
         {
             float slideTarget = car.IsArcadeDrifting && !car.IsBraking
@@ -388,8 +486,17 @@ public sealed class CarEngineAudio : MonoBehaviour
                 Rpm / Mathf.Max(500f, tailpipeSampleRpm), dt);
         }
         for (int i = 0; i < engine.Length; i++)
-            SetVoice(engine[i], amplitude * bankGain * bandWeights[i] * gain[i] * drivingWeight, Rpm / Mathf.Max(500f, sampleRpm[i]), dt);
-        SetVoice(idleSource, amplitude * idleGain * Mathf.Sqrt(idleBlend), Rpm / Mathf.Max(500f, idleSampleRpm), dt);
+        {
+            float bandGain = profiled ? engineProfile.bandGain[i] : gain[i];
+            float volume = amplitude * bankGain * bandWeights[i] * bandGain * drivingWeight;
+            float pitch = voiceRpm / Mathf.Max(500f, sampleRpm[i]);
+            // The on/off recordings are correlated derivatives. A linear
+            // crossfade avoids the +3 dB bump of equal-power correlated layers.
+            SetVoice(engine[i], volume * (profiled ? 1f - coastBlend : 1f), pitch, dt);
+            if (profiled)
+                SetVoice(coast[i], volume * coastBlend * engineProfile.coastGain, pitch, dt);
+        }
+        SetVoice(idleSource, amplitude * idleGain * Mathf.Sqrt(idleBlend), voiceRpm / Mathf.Max(500f, idleSampleRpm), dt);
         if (idleFilter.cutoffFrequency != idleHighPassHz)
             idleFilter.cutoffFrequency = idleHighPassHz;
 
@@ -403,6 +510,67 @@ public sealed class CarEngineAudio : MonoBehaviour
             SetVoice(scrubSource, tireScrubVolume * slip * (1f - .45f * bite), .86f + .18f * speedFraction, dt);
         if (squealSource != null)
             SetVoice(squealSource, tireScrubVolume * slip * bite, .84f + .19f * slip + .10f * speedFraction, dt);
+    }
+
+    private void UpdateProfileEffects(float demand, float load, float speed, float dt)
+    {
+        bool loaded = !car.IsEngineUnloaded && car.GroundedFraction > .5f && speed > 5f;
+        popCooldown = Mathf.Max(0f, popCooldown - dt);
+        bool hasPressure = engineProfile.turbocharged && Boost > .24f;
+        if (loaded && demand > .65f && audioLoad > .4f && Rpm > 3300f)
+            releaseArmed = true;
+        bool lift = releaseArmed && demand < .12f;
+        bool upshift = car.IsShifting && Gear > previousGear && previousGear > 0;
+        if (loaded && (lift || upshift) && hasPressure && chatter != null && chatterCooldown <= 0f)
+        {
+            chatterSource.volume = masterVolume * chatterVolume;
+            chatterSource.pitch = 1f;
+            chatterSource.PlayOneShot(chatter, Boost * (upshift ? .55f : 1f));
+            chatterCooldown = Mathf.Max(.35f, chatter.length * .65f);
+        }
+        if (loaded && lift && !car.IsShifting && speed > 12f && Rpm > 3800f && popCooldown <= 0f)
+        {
+            bool canPop = !engineProfile.antiLag || hasPressure;
+            if (canPop)
+            {
+                pendingPops = engineProfile.antiLag ? Mathf.Clamp(engineProfile.liftPopCount, 1, 4) : 1;
+                popDelay = .035f;
+                popCooldown = engineProfile.antiLag ? .85f : 1.8f;
+            }
+        }
+        // Hysteresis: a gradual trigger lift also releases, exactly once.
+        if (demand < .12f || !loaded) releaseArmed = false;
+        if (!loaded || demand > .3f || car.IsShifting)
+            pendingPops = 0;
+        popDelay -= dt;
+        if (pendingPops > 0 && popDelay <= 0f)
+        {
+            AudioClip[] clips = engineProfile.exhaustPops;
+            if (clips != null && clips.Length > 0)
+            {
+                AudioClip clip = clips[popSequence % clips.Length];
+                if (clip != null)
+                {
+                    popSource.volume = masterVolume * engineProfile.popVolume;
+                    popSource.pitch = 1f;
+                    popSource.PlayOneShot(clip, engineProfile.antiLag ? .9f : .65f);
+                }
+            }
+            popSequence++;
+            pendingPops--;
+            // Bounded, non-uniform ignition packets, never an idle timer.
+            popDelay = popSequence % 2 == 0 ? .105f : .075f;
+        }
+        float boostDrive = Mathf.Max(load, demand * .88f);
+        float target = engineProfile.turbocharged && loaded
+            ? boostDrive * Mathf.InverseLerp(engineProfile.boostRpm.x, engineProfile.boostRpm.y, Rpm)
+                * Mathf.InverseLerp(3f, 12f, speed) : 0f;
+        Boost = Follow(Boost, target, 1f / Mathf.Max(.05f,
+            target > Boost ? engineProfile.spoolSeconds : engineProfile.bleedSeconds), dt);
+        if (spoolSource != null)
+            SetVoice(spoolSource, engineProfile.spoolVolume * Boost * Mathf.Sqrt(Mathf.Max(0f, demand)),
+                Mathf.Lerp(.74f, 1.4f, Boost), dt);
+        previousGear = Gear;
     }
 
     private void UpdateHandbrakeDetonation()
@@ -445,6 +613,9 @@ public sealed class CarEngineAudio : MonoBehaviour
     {
         foreach (AudioSource source in sources)
             source.Stop();
+        pendingPops = 0;
+        releaseArmed = false;
+        Boost = 0f;
         HandbrakeDetonationRemaining = 0f;
         started = paused = false;
     }

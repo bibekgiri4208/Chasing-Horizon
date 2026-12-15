@@ -118,7 +118,7 @@ public static class SyclonePeugeotAuthoring
             for (int i = 0; i < Wheels.Length; i++)
                 controller.FindProperty(Bindings[i]).objectReferenceValue = car.transform.Find(Wheels[i]);
             controller.ApplyModifiedPropertiesWithoutUndo();
-            Copy<CarEngineAudio>(template, car);
+            EngineAudioAuthoring.Assign(Copy<CarEngineAudio>(template, car), name);
             Copy<TireSkidMarks>(template, car);
             Copy<TireSmoke>(template, car);
             Copy<FrontTireSparks>(template, car);

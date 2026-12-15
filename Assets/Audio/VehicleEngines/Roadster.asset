@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62e0d57a4fe94820b3ed4fb3a981c561, type: 3}
+  m_Name: Roadster
+  m_EditorClassIdentifier: Assembly-CSharp::EngineAudioProfile
+  character: 'Lightweight NA four: nimble intake bark and a cleaner, lighter redline'
+  low: {fileID: 8300000, guid: 38d5128407755f5cb2d3e7bc74672538, type: 3}
+  mid: {fileID: 8300000, guid: cf359dc8009a5bf08c782340fadf86a0, type: 3}
+  high: {fileID: 8300000, guid: 1998115fe647572a907df733bdc973f6, type: 3}
+  coastLow: {fileID: 8300000, guid: 22a27f4ac22b54749d00ee2e09be6304, type: 3}
+  coastMid: {fileID: 8300000, guid: 702089e7a9815ab994dd467b51fbc07c, type: 3}
+  coastHigh: {fileID: 8300000, guid: 53c464a656315b7daa76886fe944421b, type: 3}
+  recordingRpm: {x: 2400, y: 4000, z: 6000}
+  bandGain: {x: 0.72, y: 0.72, z: 0.72}
+  lowToMid: {x: 2400, y: 3900}
+  midToHigh: {x: 4300, y: 6000}
+  idle: {fileID: 8300000, guid: 942d9ce83a025b4584a19649d9ee18de, type: 3}
+  idleRpm: 1800
+  idleGain: 0.75
+  idleCrossover: {x: 1900, y: 2850}
+  coastGain: 0.8
+  rpmSmoothingSeconds: 0.035
+  closedThrottleCutoff: {x: 1500, y: 4800}
+  openThrottleCutoff: {x: 4800, y: 11000}
+  turbocharged: 0
+  turboSpool: {fileID: 0}
+  boostRelease: {fileID: 0}
+  boostRpm: {x: 2500, y: 5400}
+  spoolSeconds: 0.36
+  bleedSeconds: 0.15
+  spoolVolume: 0.075
+  releaseVolume: 0.32
+  exhaustPops:
+  - {fileID: 8300000, guid: 73ee5593e23b5f58bc6ae9ffb1e68775, type: 3}
+  - {fileID: 8300000, guid: adc37a977dd75e369fdc1a82c7700577, type: 3}
+  - {fileID: 8300000, guid: 8cf94cd163045d73b7ec551f9d32be54, type: 3}
+  popVolume: 0.19
+  antiLag: 0
+  liftPopCount: 1

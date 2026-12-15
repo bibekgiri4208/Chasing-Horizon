@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62e0d57a4fe94820b3ed4fb3a981c561, type: 3}
+  m_Name: Syclone
+  m_EditorClassIdentifier: Assembly-CSharp::EngineAudioProfile
+  character: 'Turbo V6: bass-heavy exhaust, half-order growl and subdued upper harmonics'
+  low: {fileID: 8300000, guid: bf9e0cf739145d2bb0e1764f46716db1, type: 3}
+  mid: {fileID: 8300000, guid: 36e202d9b6c85b3b87bff6c346aa056b, type: 3}
+  high: {fileID: 8300000, guid: 33fb9bd5d8265f02ab5b4a40a3817cf0, type: 3}
+  coastLow: {fileID: 8300000, guid: 6dff5f1922055cc9bc7c11e829f639fa, type: 3}
+  coastMid: {fileID: 8300000, guid: 81024fc47011567ea86537abc193b298, type: 3}
+  coastHigh: {fileID: 8300000, guid: 3a50f47fc55d500094860380a9ae2d95, type: 3}
+  recordingRpm: {x: 2400, y: 4000, z: 6000}
+  bandGain: {x: 0.72, y: 0.72, z: 0.72}
+  lowToMid: {x: 2400, y: 3900}
+  midToHigh: {x: 4300, y: 6000}
+  idle: {fileID: 8300000, guid: 33c45a7bce505f4594c0be9dfa3b6c73, type: 3}
+  idleRpm: 1800
+  idleGain: 0.75
+  idleCrossover: {x: 1900, y: 2850}
+  coastGain: 0.8
+  rpmSmoothingSeconds: 0.035
+  closedThrottleCutoff: {x: 1500, y: 3200}
+  openThrottleCutoff: {x: 4800, y: 7800}
+  turbocharged: 1
+  turboSpool: {fileID: 8300000, guid: acdff62d34ab5b40b80fa275301b28c8, type: 3}
+  boostRelease: {fileID: 8300000, guid: b4e086cbf7e25727aec0654418e072b9, type: 3}
+  boostRpm: {x: 2100, y: 5400}
+  spoolSeconds: 0.36
+  bleedSeconds: 0.15
+  spoolVolume: 0.075
+  releaseVolume: 0.32
+  exhaustPops:
+  - {fileID: 8300000, guid: 85557f0a73a8569ab021f0b009a79ac0, type: 3}
+  - {fileID: 8300000, guid: 43dbf4192f565d36885e486c57dac69e, type: 3}
+  - {fileID: 8300000, guid: 3f534c3039be5b84a581ced8d7dad609, type: 3}
+  popVolume: 0.19
+  antiLag: 0
+  liftPopCount: 1
