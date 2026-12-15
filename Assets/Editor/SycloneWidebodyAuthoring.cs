@@ -22,7 +22,7 @@ public static class SycloneWidebodyAuthoring
     private const string WingName = "Syclone Cross Braced Swan Neck GT Wing";
     private static readonly string[] Wheels = { "FL", "FR", "RL", "RR" };
 
-    private static Mesh VehicleMesh(GameObject car)
+    internal static Mesh VehicleMesh(GameObject car)
     {
         var filter = car.transform.Find("Car body/Body").GetComponent<MeshFilter>();
         var mesh = Object.Instantiate(filter.sharedMesh);
@@ -33,7 +33,7 @@ public static class SycloneWidebodyAuthoring
         return mesh;
     }
 
-    private static void VisualOnly(GameObject car)
+    internal static void VisualOnly(GameObject car)
     {
         foreach (var c in car.GetComponentsInChildren<MonoBehaviour>(true).Where(c => !(c is ArcadeCarController)))
             Object.DestroyImmediate(c);
@@ -43,7 +43,7 @@ public static class SycloneWidebodyAuthoring
         foreach (var c in car.GetComponentsInChildren<Light>(true)) Object.DestroyImmediate(c);
     }
 
-    private static void Views(GameObject car, string prefix, bool supportAngles = false)
+    internal static void Views(GameObject car, string prefix, bool supportAngles = false)
     {
         var preview = new PreviewRenderUtility();
         try
@@ -116,7 +116,7 @@ public static class SycloneWidebodyAuthoring
         return (roots, bounds);
     }
 
-    private static Mesh StripExhaust(Mesh source)
+    internal static Mesh StripExhaust(Mesh source)
     {
         var islands = Islands(source);
         var removed = new HashSet<int>(islands.bounds.Where(p => p.Value.max.y < .28f &&
@@ -140,7 +140,7 @@ public static class SycloneWidebodyAuthoring
         Limits(new Vector3(-.34f, .55f, .74f), new Vector3(.34f, .66f, 1.20f))
     };
 
-    private static Model Bumper(Mesh source, bool rear)
+    internal static Model Bumper(Mesh source, bool rear)
     {
         float cut = rear ? RearCut : FrontCut;
         var skin = CutShell(source, new List<Bounds> {
@@ -186,7 +186,7 @@ public static class SycloneWidebodyAuthoring
         return model;
     }
 
-    private static Model SplitterRods()
+    internal static Model SplitterRods()
     {
         var model = new Model();
         foreach (int sign in new[] { -1, 1 })

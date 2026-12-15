@@ -139,6 +139,8 @@ public static class SycloneBodyKitValidation
                 cards[1].onClick.Invoke();
                 Require(menu.displayCar.GetComponent<SycloneBodyKitVisual>().IsWidebody && GarageBodyKit.Get(GarageCar.Syclone) == 1, "Widebody card.");
                 menu.NavigateHorizontal(true);
+                Require(menu.displayCar.GetComponent<SycloneBodyKitVisual>().IsDragSpec, "Keyboard previews Drag Spec.");
+                menu.NavigateHorizontal(true);
                 Require(!menu.displayCar.GetComponent<SycloneBodyKitVisual>().IsWidebody, "Keyboard previews Factory.");
                 menu.CloseCustomize();
                 Require(menu.displayCar.GetComponent<SycloneBodyKitVisual>().IsWidebody, "Cancel restores saved kit.");

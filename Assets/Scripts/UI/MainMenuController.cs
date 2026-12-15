@@ -629,11 +629,11 @@ public sealed class MainMenuController : MonoBehaviour
         for (int i = 0; i < bodyKitOptions.Length; i++)
         {
             int option = i;
-            var rect = SettingsAt(root, GarageBodyKit.Name(i), 425, 486 + 64 * i, 245, 49);
+            var rect = SettingsAt(root, GarageBodyKit.Name(i), 425, 476 + 52 * i, 245, 43);
             var button = RallyMenuTheme.AddCardButton(rect, i == 0);
             ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
             button.onClick.AddListener(() => ChooseBodyKit(option));
-            var label = SettingsLabel(rect, "Label", GarageBodyKit.Name(i), 0, 0, 245, 49, 23,
+            var label = SettingsLabel(rect, "Label", GarageBodyKit.Name(i), 0, 0, 245, 43, 23,
                 i == 0 ? Color.white : RallyMenuTheme.Ink, customizeOption.font);
             label.alignment = TextAlignmentOptions.Center;
             bodyKitOptions[i] = button;
@@ -855,7 +855,7 @@ public sealed class MainMenuController : MonoBehaviour
     public void PreviewBodyKit(int option)
     {
         if (!HasCategory || category != BodyKitCategory || !GarageBodyKit.Supports(preview)) return;
-        option = GarageBodyKit.Clamp(option);
+        option = GarageBodyKit.Clamp(preview, option);
         if (!GarageBodyKit.Apply(displayCar, preview, option)) return;
         draftBodyKit = option;
         GarageLivery.Apply(displayCar, preview, draftLivery);
@@ -868,7 +868,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (!customizePanel || !customizePanel.activeSelf || category != BodyKitCategory ||
             !GarageBodyKit.Supports(preview)) return;
         PreviewBodyKit(option);
-        if (draftBodyKit != GarageBodyKit.Clamp(option)) return;
+        if (draftBodyKit != GarageBodyKit.Clamp(preview, option)) return;
         GarageBodyKit.Save(preview, draftBodyKit);
         ShowApplied(GarageBodyKit.Name(draftBodyKit) + " APPLIED");
     }
@@ -876,7 +876,8 @@ public sealed class MainMenuController : MonoBehaviour
     private void SelectBodyKit(int option)
     {
         if (!GarageBodyKit.Supports(preview)) return;
-        int next = ((option % GarageBodyKit.Count) + GarageBodyKit.Count) % GarageBodyKit.Count;
+        int count = GarageBodyKit.CountFor(preview);
+        int next = ((option % count) + count) % count;
         PreviewBodyKit(next);
         if (next < bodyKitOptions.Length) Select(bodyKitOptions[next]);
     }
@@ -900,6 +901,12 @@ public sealed class MainMenuController : MonoBehaviour
         for (int i = 0; i < bodyKitOptions.Length; i++)
         {
             var button = bodyKitOptions[i];
+            bool available = i < GarageBodyKit.CountFor(preview);
+            button.gameObject.SetActive(available);
+            if (!available) continue;
+            var navigation = button.navigation;
+            navigation.selectOnDown = i == GarageBodyKit.CountFor(preview) - 1 ? customizeApply : bodyKitOptions[i + 1];
+            button.navigation = navigation;
             var card = (MenuCardGraphic)button.targetGraphic;
             card.primary = i == draftBodyKit;
             card.SetVerticesDirty();
@@ -923,7 +930,7 @@ public sealed class MainMenuController : MonoBehaviour
                 "FACTORY FITTED\nNO ALTERNATE PARTS";
             customizeOption.color = RallyMenuTheme.Paper;
         }
-        customizeOption.rectTransform.anchoredPosition = new Vector2(390, livery || bodyKit ? -623 : -526);
+        customizeOption.rectTransform.anchoredPosition = new Vector2(390, bodyKit ? -634 : livery ? -623 : -526);
     }
 
     private void ShowApplied(string message)
