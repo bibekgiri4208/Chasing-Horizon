@@ -18,12 +18,14 @@ public static class GarageBodyKit
     private static SycloneBodyKitDefinition sycloneDefinition;
     private static SycloneBodyKitDefinition sycloneDragDefinition;
     private static PeugeotBodyKitDefinition peugeotDefinition;
+    private static PeugeotBodyKitDefinition peugeotDragDefinition;
 
     public static bool Supports(GarageCar car) =>
         car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Roadster ||
         car == GarageCar.BmwM3 || car == GarageCar.Tofu86 || car == GarageCar.LancerEvo ||
         car == GarageCar.Syclone || car == GarageCar.Peugeot;
-    public static int CountFor(GarageCar car) => car == GarageCar.Syclone ? Count : Supports(car) ? 2 : 1;
+    public static int CountFor(GarageCar car) =>
+        car == GarageCar.Syclone || car == GarageCar.Peugeot ? Count : Supports(car) ? 2 : 1;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, DragSpec);
     public static int Clamp(GarageCar car, int option) => Mathf.Clamp(option, Factory, CountFor(car) - 1);
     public static string Name(int option) => Clamp(option) == DragSpec ? "DRAG SPEC" :
@@ -247,7 +249,13 @@ public static class GarageBodyKit
             }
         }
         if (!visual.IsInitialized) return false;
-        visual.SetWidebody(option == Widebody);
+        if (option == DragSpec)
+        {
+            if (!peugeotDragDefinition)
+                peugeotDragDefinition = Resources.Load<PeugeotBodyKitDefinition>("Garage/PeugeotDragSpec");
+            if (!visual.InitializeDragSpec(peugeotDragDefinition)) return false;
+        }
+        visual.SetOption(option);
         return true;
     }
 
@@ -257,7 +265,7 @@ public static class GarageBodyKit
         if (type == GarageCar.Peugeot)
         {
             var visual = car.GetComponent<PeugeotBodyKitVisual>();
-            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+            return visual && visual.Option != Factory ? visual.PaintRenderers : null;
         }
         if (type == GarageCar.Syclone)
         {

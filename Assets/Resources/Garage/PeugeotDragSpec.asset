@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ab789b7a796d3d4483e8782688c29be, type: 3}
+  m_Name: PeugeotDragSpec
+  m_EditorClassIdentifier: Assembly-CSharp::PeugeotBodyKitDefinition
+  kitPrefab: {fileID: 6606140355357035513, guid: 25b80049568a0dd4fadb4cadb0d93ea4, type: 3}
+  body: {fileID: 4300000, guid: f4b75e2fb1ebd834aa49e56f12c04432, type: 2}
+  bodyInk: {fileID: 4300000, guid: dba2cf2707838b043884bb322369645c, type: 2}
+  wheelOffsets:
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.65888953, y: 0.114999995, z: -0.3109335}
+  - {x: -0.65888953, y: 0.114999995, z: -0.4009335}
+  - {x: -0.65888953, y: 0.114999995, z: -0.4909335}
+  - {x: 0.65888953, y: 0.114999995, z: -0.3109335}
+  - {x: 0.65888953, y: 0.114999995, z: -0.4009335}
+  - {x: 0.65888953, y: 0.114999995, z: -0.4909335}
+  exhaustDirections:
+  - {x: -0.97238725, y: 0, z: -0.23337293}
+  - {x: -0.97238725, y: 0, z: -0.23337293}
+  - {x: -0.97238725, y: 0, z: -0.23337293}
+  - {x: 0.97238725, y: 0, z: -0.23337293}
+  - {x: 0.97238725, y: 0, z: -0.23337293}
+  - {x: 0.97238725, y: 0, z: -0.23337293}

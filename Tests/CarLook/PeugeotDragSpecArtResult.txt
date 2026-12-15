@@ -1,0 +1,18 @@
+PASS: 14 persistent parts; fenders share bumper graphite; 18 mm mounting shells and 180 mm closed wheel-well returns; inboard coverage rays; swept bumper/splitter; mesh channels/winding/materials; original wheels; tyre/road clearances; six side outlets; ten inspection views.
+- Left Smooth Front Drag Fender: 1,642 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Smooth Rear Drag Fender: 1,650 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Drag Side Skirt: 80 vertices, 36 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Triple Side Exit Exhaust: 3,036 vertices, 1,440 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Front Drag Fender: 1,654 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Rear Drag Fender: 1,638 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Drag Side Skirt: 80 vertices, 36 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Triple Side Exit Exhaust: 3,036 vertices, 1,440 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Angular Drag Front Bumper and Recessed Intake: 3,096 vertices, 1,490 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Graphite Drag Front Splitter: 646 vertices, 260 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Twin Louver Drag Hood: 21,415 vertices, 9,672 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Painted Drag Rear Bumper: 138 vertices, 68 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Stepped Rear Diffuser and Triangle Reflector: 290 vertices, 124 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Compact Paintable Hatch Spoiler: 344 vertices, 168 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 14 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01175.
+- Minimum kit-to-road clearance: 0.04896 units; tyre contact patches remain the lowest geometry.

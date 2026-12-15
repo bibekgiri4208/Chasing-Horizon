@@ -274,7 +274,9 @@ public static class SycloneDragSpecValidation
             foreach (GarageCar other in Enum.GetValues(typeof(GarageCar)))
             {
                 if (other == GarageCar.Syclone) continue;
-                Require(GarageBodyKit.CountFor(other) == 2 && GarageBodyKit.Clamp(other, 2) == 1, "No Drag Spec on other cars.");
+                int count = other == GarageCar.Peugeot ? 3 : 2;
+                Require(GarageBodyKit.CountFor(other) == count && GarageBodyKit.Clamp(other, 2) == count - 1,
+                    "Only Syclone and Peugeot offer Drag Spec.");
                 GarageBodyKit.Save(other, 0);
                 Require(GarageBodyKit.Get(other) == 0 && GarageBodyKit.Get(GarageCar.Syclone) == 2, "Independent saves.");
             }

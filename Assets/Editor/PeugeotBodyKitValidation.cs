@@ -133,7 +133,7 @@ public static class PeugeotBodyKitValidation
                 Require(menu.displayCar.GetComponent<PeugeotBodyKitVisual>().IsWidebody &&
                     GarageBodyKit.Get(GarageCar.Peugeot) == 1, "Widebody card.");
                 menu.NavigateHorizontal(true);
-                Require(!menu.displayCar.GetComponent<PeugeotBodyKitVisual>().IsWidebody, "Keyboard previews Factory.");
+                Require(menu.displayCar.GetComponent<PeugeotBodyKitVisual>().IsDragSpec, "Keyboard previews Drag Spec.");
                 menu.CloseCustomize();
                 Require(menu.displayCar.GetComponent<PeugeotBodyKitVisual>().IsWidebody, "Cancel restores saved kit.");
                 menu.OpenCustomize(); menu.customizeCategories[0].onClick.Invoke(); menu.ChooseLivery(3);

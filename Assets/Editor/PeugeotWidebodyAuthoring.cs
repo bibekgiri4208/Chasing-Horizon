@@ -20,7 +20,7 @@ public static class PeugeotWidebodyAuthoring
     private const float FrontZ = 1.295f, RearZ = -1.345f;
     private static readonly string[] Wheels = { "FL", "FR", "RL", "RR" };
 
-    private static Mesh VehicleMesh(GameObject car)
+    internal static Mesh VehicleMesh(GameObject car)
     {
         var body = car.transform.Find("Car body/Body").GetComponent<MeshFilter>();
         var mesh = Object.Instantiate(body.sharedMesh);
@@ -61,7 +61,7 @@ public static class PeugeotWidebodyAuthoring
         return (roots, bounds);
     }
 
-    private static void VisualOnly(GameObject car)
+    internal static void VisualOnly(GameObject car)
     {
         foreach (var c in car.GetComponentsInChildren<MonoBehaviour>(true).Where(c => !(c is ArcadeCarController)))
             Object.DestroyImmediate(c);
@@ -461,7 +461,7 @@ public static class PeugeotWidebodyAuthoring
         }
     }
 
-    private static Mesh StripStockAero(Mesh source, StringBuilder report)
+    internal static Mesh StripStockAero(Mesh source, StringBuilder report)
     {
         var islands = Islands(source);
         var removed = new HashSet<int>(islands.bounds.Where(p =>
@@ -481,7 +481,7 @@ public static class PeugeotWidebodyAuthoring
         return mesh;
     }
 
-    private static Model PeugeotHood(CoupeSurface original)
+    internal static Model PeugeotHood(CoupeSurface original)
     {
         // Rebuild only the rectangular replaced skin, fairing out the old central
         // scoop so the new hood has the reference's TWO vents, not three.

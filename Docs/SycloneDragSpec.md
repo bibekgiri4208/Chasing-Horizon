@@ -3,7 +3,7 @@
 Select **Garage > Syclone > Customize > Body Kit > Drag Spec**. Preview with
 the arrows or keyboard, apply with the Drag Spec card or Apply, and cancel
 with Back to restore the saved kit. Factory and Riveted Widebody remain available.
-Other cars retain their existing two choices.
+Peugeot also offers its own Drag Spec; the remaining cars retain two choices.
 
 ## Art
 
