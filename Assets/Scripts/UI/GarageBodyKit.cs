@@ -14,10 +14,12 @@ public static class GarageBodyKit
     private static BmwM3BodyKitDefinition bmwM3Definition;
     private static Tofu86BodyKitDefinition tofu86Definition;
     private static LancerEvoBodyKitDefinition lancerEvoDefinition;
+    private static SycloneBodyKitDefinition sycloneDefinition;
 
     public static bool Supports(GarageCar car) =>
         car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Roadster ||
-        car == GarageCar.BmwM3 || car == GarageCar.Tofu86 || car == GarageCar.LancerEvo;
+        car == GarageCar.BmwM3 || car == GarageCar.Tofu86 || car == GarageCar.LancerEvo ||
+        car == GarageCar.Syclone;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, Widebody);
     public static string Name(int option) => Clamp(option) == Widebody ? "RIVETED WIDEBODY" : "FACTORY";
     public static int Get(GarageCar car) => Supports(car) ? Clamp(PlayerPrefs.GetInt(Prefix + car, Factory)) : Factory;
@@ -38,6 +40,7 @@ public static class GarageBodyKit
         if (type == GarageCar.BmwM3) return ApplyBmwM3(car, option);
         if (type == GarageCar.Tofu86) return ApplyTofu86(car, option);
         if (type == GarageCar.LancerEvo) return ApplyLancerEvo(car, option);
+        if (type == GarageCar.Syclone) return ApplySyclone(car, option);
         var visual = car.GetComponent<RedCoupeBodyKitVisual>();
         if (!visual && option == Factory) return true;
         if (!visual)
@@ -185,9 +188,39 @@ public static class GarageBodyKit
         return true;
     }
 
+    private static bool ApplySyclone(Transform car, int option)
+    {
+        var visual = car.GetComponent<SycloneBodyKitVisual>();
+        if (!visual && option == Factory) return true;
+        if (!visual)
+        {
+            const string resource = "Garage/SycloneWidebody";
+            if (!sycloneDefinition) sycloneDefinition = Resources.Load<SycloneBodyKitDefinition>(resource);
+            if (!sycloneDefinition)
+            {
+                Debug.LogError("Syclone body kit definition is missing: Resources/" + resource, car);
+                return false;
+            }
+            visual = car.gameObject.AddComponent<SycloneBodyKitVisual>();
+            if (!visual.Initialize(sycloneDefinition))
+            {
+                Object.Destroy(visual);
+                return false;
+            }
+        }
+        if (!visual.IsInitialized) return false;
+        visual.SetWidebody(option == Widebody);
+        return true;
+    }
+
     public static IReadOnlyList<MeshRenderer> PaintRenderers(Transform car, GarageCar type)
     {
         if (!car) return null;
+        if (type == GarageCar.Syclone)
+        {
+            var visual = car.GetComponent<SycloneBodyKitVisual>();
+            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+        }
         if (type == GarageCar.LancerEvo)
         {
             var visual = car.GetComponent<LancerEvoBodyKitVisual>();

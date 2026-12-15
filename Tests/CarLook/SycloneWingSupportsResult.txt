@@ -1,0 +1,2 @@
+PASS: 60 mm closed-section swan-neck uprights; 28 mm solid cross-braces; closed/wound surfaces; original mesh GUID and prefab references retained.
+- Syclone Cross Braced Swan Neck GT Wing: 1,188 vertices, 484 triangles; normals, winding, UV0/UV1 and finite-data checks passed.

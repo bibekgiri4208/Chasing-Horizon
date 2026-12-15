@@ -798,10 +798,10 @@ public static class RedCoupeWidebodyAuthoring
     }
 
     internal static Model VentedHood(CoupeSurface body, Mesh source, float halfWidth, float rearZ, float frontZ,
-        float skinMinY = .16f, float skinMaxY = .55f)
+        float skinMinY = .16f, float skinMaxY = .55f, float ventStart = .42f, float ventEnd = .72f)
     {
         var m = new Model();
-        float ventA = Mathf.Lerp(rearZ,frontZ,.42f), ventB = Mathf.Lerp(rearZ,frontZ,.72f);
+        float ventA = Mathf.Lerp(rearZ,frontZ,ventStart), ventB = Mathf.Lerp(rearZ,frontZ,ventEnd);
         Vector3 P(float x,float z) => new Vector3(x,body.Top(x,z),z);
         // Exact source skin keeps all original hood creases and seam intersections.
         var cuts=new List<Bounds> {

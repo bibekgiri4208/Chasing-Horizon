@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b4ee4b9ea1f67049966250eb0ff9122, type: 3}
+  m_Name: SycloneWidebody
+  m_EditorClassIdentifier: Assembly-CSharp::SycloneBodyKitDefinition
+  kitPrefab: {fileID: 4338587411635838222, guid: aac8576cbb653f0429048e30b0e35ffb, type: 3}
+  body: {fileID: 4300000, guid: 2e9ded2cf905fec4cb3acdc1931e0798, type: 2}
+  bodyInk: {fileID: 4300000, guid: 391b33ab9af31104982857e12cfa781b, type: 2}
+  wheelOffsets:
+  - {x: -0.04783812, y: 0, z: 0}
+  - {x: 0.04783812, y: 0, z: 0}
+  - {x: -0.06783816, y: 0, z: 0}
+  - {x: 0.06783816, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1.08, y: 1, z: 1}
+  - {x: 1.08, y: 1, z: 1}
+  - {x: 1.08, y: 1, z: 1}
+  - {x: 1.08, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.39, y: 0.137, z: -1.4829999}
+  - {x: -0.3, y: 0.137, z: -1.4829999}
