@@ -1,6 +1,6 @@
 # Rally car look
 
-All six body materials opt into the car-only mode in
+All eight body materials opt into the car-only mode in
 `Assets/Shaders/CarInk.shader`. Other materials using this shader retain their
 existing matte lighting.
 
@@ -18,6 +18,9 @@ existing matte lighting.
   a width of 0 disables the effect. The original 1.4-pixel panel ink is unchanged.
   See `OuterOutlinePreview.png` and `OuterOutlineTofuPreview.png`.
 - Original paint atlases, glass, trim, lamps and saved garage colors are retained.
+- Syclone and Peugeot use regraded green/blue paint atlases, separate toon glass,
+  shared rubber/alloy, panel ink, brake lamps and the same driving/effects setup.
+  Both support saved paint colors and selection on Track and Alpine.
 - Rear lamps use warm HDR emission and the shared two-layer, occlusion-aware
   Unity source glow. Braking and handbraking retain the 0.14 s activation and
   0.28 s release fades. Released lenses remain bright red through their base
@@ -47,7 +50,7 @@ Run Unity with a graphics device:
 
 Do not pass `-quit`; the check exits when finished. It writes
 `CarLookUpdated/Result.txt` and front/rear/chase PNGs with the brakes off/on for
-all six cars, plus chase views using both desktop and mobile pipelines at 65%
+all eight cars, plus chase views using both desktop and mobile pipelines at 65%
 render scale. It checks shader errors, exterior-only ink (pixel comparison with
 no changes to the fill), foreground occlusion, unchanged panel settings, saved
 paint, glow occlusion settings, handbraking and fade timing at 30/60/144 FPS.

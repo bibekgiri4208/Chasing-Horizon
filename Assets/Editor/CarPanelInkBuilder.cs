@@ -13,7 +13,7 @@ public static class CarPanelInkBuilder
 {
     private const string Folder = "Assets/Effects/Car Panel Ink";
     private const string ChildName = "Toon Panel Lines";
-    private static readonly string[] Cars = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline" };
+    private static readonly string[] Cars = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot" };
 
     private sealed class Edge
     {
@@ -31,6 +31,11 @@ public static class CarPanelInkBuilder
     [MenuItem("Tools/Chasing Horizon/Bake Car Panel Ink")]
     public static void Bake()
     {
+        BakeCars(Cars);
+    }
+
+    internal static void BakeCars(params string[] cars)
+    {
         Directory.CreateDirectory(Folder);
         AssetDatabase.Refresh();
         var material = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Panel Ink.mat");
@@ -40,7 +45,7 @@ public static class CarPanelInkBuilder
             AssetDatabase.CreateAsset(material, Folder + "/Panel Ink.mat");
         }
         int total = 0;
-        foreach (string name in Cars)
+        foreach (string name in cars)
         {
             string path = "Assets/Prefab/Cars/" + name + ".prefab";
             var car = PrefabUtility.LoadPrefabContents(path);
@@ -94,7 +99,7 @@ public static class CarPanelInkBuilder
             finally { PrefabUtility.UnloadPrefabContents(car); }
         }
         AssetDatabase.SaveAssets();
-        Debug.Log("CAR PANEL INK PASSED: six cars, " + total + " meaningful edges; no runtime mesh generation.");
+        Debug.Log("CAR PANEL INK PASSED: " + cars.Length + " cars, " + total + " meaningful edges; no runtime mesh generation.");
     }
 
     private static bool IsWheel(Transform part, Transform root)

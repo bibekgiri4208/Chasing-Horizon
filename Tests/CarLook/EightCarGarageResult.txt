@@ -1,0 +1,1 @@
+PASS: Eight-car Garage carousel with in-selector car names, solid paint swatches, locked Customize submenu until a category is clicked, selected-swatch instant apply, preview/cancel/apply, Skyline paint on Alpine, gamepad/keyboard/mouse focus, buttery UI motion, showcase sway, settings, and 4:3/16:9/21:9 framing.

@@ -28,6 +28,8 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform roadsterShowcase;
     public Transform lancerShowcase;
     public Transform skylineShowcase;
+    public Transform sycloneShowcase;
+    public Transform peugeotShowcase;
     public TMP_Text garageName;
     public TMP_Text garageInfo;
     public Slider garageSlider;
@@ -482,6 +484,8 @@ public sealed class MainMenuController : MonoBehaviour
         GarageCar.Roadster => roadsterShowcase,
         GarageCar.LancerEvo => lancerShowcase,
         GarageCar.Skyline => skylineShowcase,
+        GarageCar.Syclone => sycloneShowcase,
+        GarageCar.Peugeot => peugeotShowcase,
         _ => null
     };
 
@@ -505,6 +509,8 @@ public sealed class MainMenuController : MonoBehaviour
             GarageCar.Roadster => "ROADSTER",
             GarageCar.LancerEvo => "LANCER EVO",
             GarageCar.Skyline => "SKYLINE",
+            GarageCar.Syclone => "SYCLONE",
+            GarageCar.Peugeot => "PEUGEOT",
             _ => "RED COUPE"
         };
         garageInfo.text = $"{index + 1:00} / {garageCars.Count:00}     /     RWD     /     " +

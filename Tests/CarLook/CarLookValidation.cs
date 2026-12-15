@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 public static class CarLookValidation
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
-    private static readonly string[] Cars = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline" };
+    private static readonly string[] Cars = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot" };
     public static void Baseline() => Capture("CarLookBaseline", false);
     public static void Run() => Capture("CarLookUpdated", true);
 
@@ -195,8 +195,8 @@ public static class CarLookValidation
                 if (scenery) Require(scenery.GetFloat("_CarToon") == 0, "Scenery keeps its original matte shading");
             }
             File.WriteAllText(output + "/Result.txt", validate
-                ? "PASS: Six cars captured front/rear/chase plus desktop/mobile at 65% render scale; combined exterior-only ink changes no fill pixels and respects foreground occlusion; original 1.4-pixel panel strokes, flat glass, idle/braking lamps, shader compilation, brake fades and saved garage paint checked."
-                : "PASS: Original six-car front/rear/chase baseline captured, with brakes off/on.");
+                ? "PASS: Eight cars captured front/rear/chase plus desktop/mobile at 65% render scale; combined exterior-only ink changes no fill pixels and respects foreground occlusion; original 1.4-pixel panel strokes, flat glass, idle/braking lamps, shader compilation, brake fades and saved garage paint checked."
+                : "PASS: Eight-car front/rear/chase baseline captured, with brakes off/on.");
             EditorApplication.Exit(0);
         }
         catch (Exception error)

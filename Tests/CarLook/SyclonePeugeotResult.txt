@@ -1,0 +1,55 @@
+PASS: Syclone selection persists with a stable ID
+PASS: Peugeot selection persists with a stable ID
+PASS: Garage has eight selection stops
+PASS: Syclone - showcase is visual-only
+PASS: Peugeot - showcase is visual-only
+PASS: Syclone is the only playable selection in Track
+PASS: Peugeot is the only playable selection in Track
+PASS: Syclone is the only playable selection in Alpine Endless
+PASS: Peugeot is the only playable selection in Alpine Endless
+PASS: Syclone has driving physics
+PASS: Syclone binds carBody
+PASS: Syclone binds frontLeft
+PASS: Syclone binds frontRight
+PASS: Syclone binds rearLeft
+PASS: Syclone binds rearRight
+PASS: Syclone has the shared sound and driving effects
+PASS: Syclone uses the existing car toon shader
+PASS: Syclone has separate flat toon cabin glass
+PASS: Syclone headlamp faces are not cabin glass
+PASS: Syclone has baked panel ink
+PASS: Syclone supports Garage paint
+PASS: Syclone brake emission excludes the tow loop and lower trim
+PASS: Syclone exhaust aligns with its modeled twin tips
+PASS: Syclone brake lights start off
+PASS: Syclone brake lamps activate
+PASS: Syclone rests on all four tires
+PASS: Syclone accelerates forward
+PASS: Syclone responds to steering
+PASS: Syclone service brake reduces speed
+PASS: Syclone reset clears velocity
+PASS: Peugeot has driving physics
+PASS: Peugeot binds carBody
+PASS: Peugeot binds frontLeft
+PASS: Peugeot binds frontRight
+PASS: Peugeot binds rearLeft
+PASS: Peugeot binds rearRight
+PASS: Peugeot has the shared sound and driving effects
+PASS: Peugeot uses the existing car toon shader
+PASS: Peugeot has separate flat toon cabin glass
+PASS: Peugeot headlamp faces are not cabin glass
+PASS: Peugeot has baked panel ink
+PASS: Peugeot supports Garage paint
+PASS: Peugeot brake emission excludes the tow loop and lower trim
+PASS: Peugeot exhaust aligns with its modeled twin tips
+PASS: Peugeot brake lights start off
+PASS: Peugeot brake lamps activate
+PASS: Peugeot rests on all four tires
+PASS: Peugeot accelerates forward
+PASS: Peugeot responds to steering
+PASS: Peugeot service brake reduces speed
+PASS: Peugeot reset clears velocity
+PASS: Assets/Shaders/CarInk.shader has no shader errors
+PASS: Assets/Shaders/CarPanelInk.shader has no shader errors
+PASS: Assets/Shaders/CarOuterOutline.shader has no shader errors
+PASS: both cars drive, steer, brake and reset; toon/paint/glass/ink/lamps validated.

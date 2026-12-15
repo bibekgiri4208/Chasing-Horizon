@@ -1,6 +1,7 @@
 param(
     [string]$Destination = "$env:LOCALAPPDATA/Temp/opencode/chasing-horizon-alpine-validation",
     [switch]$IncludeMainMenu,
+    [switch]$IncludeTrackScene,
     [switch]$IncludeAlpineScene
 )
 $ErrorActionPreference = 'Stop'
@@ -34,6 +35,7 @@ foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
 }
 $queue = [Collections.Generic.Queue[string]]::new()
 if ($IncludeMainMenu) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Main menu.unity')) }
+if ($IncludeTrackScene) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Track.unity')) }
 if ($IncludeAlpineScene) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Alpine Endless.unity')) }
 foreach ($file in Get-ChildItem "$root/Assets/Prefab/Cars" -Filter *.prefab) { $queue.Enqueue($file.FullName) }
 foreach ($file in Get-ChildItem "$root/Assets/Shaders" -Filter *.shader) { $queue.Enqueue($file.FullName) }

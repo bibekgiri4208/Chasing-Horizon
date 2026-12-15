@@ -1,0 +1,1 @@
+PASS: Eight cars captured front/rear/chase plus desktop/mobile at 65% render scale; combined exterior-only ink changes no fill pixels and respects foreground occlusion; original 1.4-pixel panel strokes, flat glass, idle/braking lamps, shader compilation, brake fades and saved garage paint checked.

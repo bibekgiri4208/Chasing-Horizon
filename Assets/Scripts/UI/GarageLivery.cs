@@ -33,6 +33,8 @@ public static class GarageLivery
         GarageCar.Roadster => new Color32(60, 100, 149, 255),
         GarageCar.LancerEvo => new Color32(44, 104, 219, 255),
         GarageCar.Skyline => new Color32(44, 104, 219, 255),
+        GarageCar.Syclone => new Color32(62, 126, 68, 255),
+        GarageCar.Peugeot => new Color32(44, 126, 161, 255),
         _ => new Color32(195, 52, 48, 255)
     };
 
@@ -57,6 +59,8 @@ public static class GarageLivery
             GarageCar.Roadster => new Vector4(.112f, .113f, .996f, .996f),
             GarageCar.LancerEvo => new Vector4(.004f, .132f, .996f, .996f),
             GarageCar.Skyline => new Vector4(.004f, .132f, .996f, .996f),
+            GarageCar.Syclone => new Vector4(.004f, .132f, .996f, .996f),
+            GarageCar.Peugeot => new Vector4(.004f, .132f, .996f, .996f),
             _ => new Vector4(.004f, .254f, .746f, .996f)
         };
         option = Clamp(option);

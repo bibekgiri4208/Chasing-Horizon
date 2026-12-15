@@ -23,7 +23,12 @@ public static class MainMenuValidation
     private static GarageCar previousCar;
     private static int previousSkylineLivery;
 
-    public static void Run()
+    public static void Run() => Begin(true);
+
+    // Car/garage regressions can be checked without requiring optional scenery.
+    public static void RunGarage() => Begin(false);
+
+    private static void Begin(bool validateScenery)
     {
         if (!Application.isBatchMode)
             throw new InvalidOperationException("Run this smoke test in a background batch-mode editor.");
@@ -31,7 +36,7 @@ public static class MainMenuValidation
         PlayerSettings.companyName = "Chasing Horizon UI Validation";
         ValidateSkylineExhaust();
         EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
-        ValidateGateStyle();
+        if (validateScenery) ValidateGateStyle();
         ValidateCustomizeChrome();
         ValidateNavigationSetup();
         SessionState.SetBool(RunningKey, true);
@@ -85,7 +90,9 @@ public static class MainMenuValidation
                     selection.tofu86 && !selection.tofu86.activeInHierarchy &&
                     selection.bmwM3 && !selection.bmwM3.activeInHierarchy &&
                     selection.roadster && !selection.roadster.activeInHierarchy &&
-                    selection.lancerEvo && !selection.lancerEvo.activeInHierarchy,
+                    selection.lancerEvo && !selection.lancerEvo.activeInHierarchy &&
+                    selection.syclone && !selection.syclone.activeInHierarchy &&
+                    selection.peugeot && !selection.peugeot.activeInHierarchy,
                     "Only the equipped Skyline is active on Alpine");
                 var driver = selection.skyline.GetComponent<ArcadeCarController>();
                 var course = UnityEngine.Object.FindAnyObjectByType<AlpineEndlessRoad>();
@@ -98,9 +105,9 @@ public static class MainMenuValidation
                 Require(block.GetFloat(GarageLivery.Enabled) == 1f &&
                     SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(GarageCar.Skyline, 3)),
                     "Alpine applies the saved Skyline red paint");
-                Finish(true, "PASS: Six-car Garage carousel with in-selector car names, solid paint swatches, " +
+                Finish(true, "PASS: Eight-car Garage carousel with in-selector car names, solid paint swatches, " +
                     "locked Customize submenu until a category is clicked, selected-swatch instant apply, " +
-                    "preview/cancel/apply, Skyline paint on Alpine, inked shrine and temple gates, gamepad/keyboard/mouse " +
+                    "preview/cancel/apply, Skyline paint on Alpine, gamepad/keyboard/mouse " +
                     "focus, buttery UI motion, showcase sway, settings, and 4:3/16:9/21:9 framing.");
                 return;
             }
@@ -136,7 +143,9 @@ public static class MainMenuValidation
                 menu.lancerShowcase && menu.lancerShowcase.GetComponent<ArcadeCarController>() == null &&
                 menu.lancerShowcase.GetComponent<FrontTireSparks>() == null &&
                 menu.skylineShowcase && menu.skylineShowcase.GetComponent<ArcadeCarController>() == null &&
-                menu.skylineShowcase.GetComponent<FrontTireSparks>() == null,
+                menu.skylineShowcase.GetComponent<FrontTireSparks>() == null &&
+                menu.sycloneShowcase && menu.sycloneShowcase.GetComponentsInChildren<MonoBehaviour>(true).Length == 0 &&
+                menu.peugeotShowcase && menu.peugeotShowcase.GetComponentsInChildren<MonoBehaviour>(true).Length == 0,
                 "Showcase cars do not inherit driving controllers or tire sparks");
             Require(menu.menuCamera.GetComponent<RacingChaseCamera>() == null, "No chase camera is spawned");
             RequireFrontShowcaseView(menu);
@@ -180,7 +189,7 @@ public static class MainMenuValidation
                 "Garage focus walks up to Customize");
             float focusedIndex = slider.value;
             menu.NavigateHorizontal(true);
-            Require(slider.value == (focusedIndex + 1f) % 6f &&
+            Require(slider.value == (focusedIndex + 1f) % 8f &&
                 EventSystem.current.currentSelectedGameObject == menu.garageCustomize.gameObject,
                 "Horizontal input browses cars without moving focus");
             menu.NavigateHorizontal(false);
@@ -188,12 +197,12 @@ public static class MainMenuValidation
             menu.MoveSelection(false);
             Require(EventSystem.current.currentSelectedGameObject == menu.garageUse.gameObject,
                 "Garage focus returns to Use Car");
-            Require(slider && slider.wholeNumbers && slider.minValue == 0f && slider.maxValue == 5f,
+            Require(slider && slider.wholeNumbers && slider.minValue == 0f && slider.maxValue == 7f,
                 "Garage slider has one stop per available car");
             float equippedIndex = slider.value;
             menu.garageNext.onClick.Invoke();
             Require(menu.displayCar != equippedCar && GarageChoice.Selected == equipped, "Browsing previews without equipping");
-            Require(slider.value == (equippedIndex + 1f) % 6f, "Next arrow also moves the slider");
+            Require(slider.value == (equippedIndex + 1f) % 8f, "Next arrow also moves the slider");
             RequireFrontShowcaseView(menu);
             Canvas.ForceUpdateCanvases();
             var handleArea = (RectTransform)slider.handleRect.parent;
@@ -203,15 +212,15 @@ public static class MainMenuValidation
             var drag = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left,
                 position = SliderPoint(slider.normalizedValue) };
             slider.OnPointerDown(drag);
-            drag.position = SliderPoint(2f / 5f);
+            drag.position = SliderPoint(2f / 7f);
             slider.OnDrag(drag);
             slider.OnPointerUp(drag);
-            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 06") &&
+            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 08") &&
                 menu.garageName.text == "BMW M3", "Dragging to the third slider stop previews the BMW");
             RequireFrontShowcaseView(menu);
             menu.garageNext.onClick.Invoke();
             Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase &&
-                menu.garageInfo.text.StartsWith("04 / 06") && menu.garageName.text == "ROADSTER",
+                menu.garageInfo.text.StartsWith("04 / 08") && menu.garageName.text == "ROADSTER",
                 "Garage cycles from BMW to Roadster");
             RequireFrontShowcaseView(menu);
             MainMenuBuilder.CapturePreview();
@@ -225,7 +234,9 @@ public static class MainMenuValidation
                 (GarageCar.BmwM3, 2, 5, "orange-bmw"),
                 (GarageCar.Roadster, 3, 4, "blue-roadster"),
                 (GarageCar.LancerEvo, 4, 5, "orange-lancer"),
-                (GarageCar.Skyline, 5, 4, "skyline-blue")
+                (GarageCar.Skyline, 5, 4, "skyline-blue"),
+                (GarageCar.Syclone, 6, 7, "syclone-green"),
+                (GarageCar.Peugeot, 7, 4, "peugeot-blue")
             })
             {
                 var (car, index, captureOption, capture) = entry;
@@ -369,17 +380,25 @@ public static class MainMenuValidation
             GarageLivery.Save(GarageCar.LancerEvo, saved);
             menu.garageNext.onClick.Invoke();
             Require(slider.value == 5f && menu.displayCar == menu.skylineShowcase &&
-                menu.garageInfo.text.StartsWith("06 / 06") && menu.garageName.text == "SKYLINE",
+                menu.garageInfo.text.StartsWith("06 / 08") && menu.garageName.text == "SKYLINE",
                 "Garage cycles from Lancer Evo to Skyline");
             menu.garageNext.onClick.Invoke();
-            Require(slider.value == 0f && menu.displayCar == menu.redShowcase, "Next wraps from Skyline to Red Coupe");
+            Require(slider.value == 6f && menu.displayCar == menu.sycloneShowcase && menu.garageName.text == "SYCLONE",
+                "Garage cycles from Skyline to Syclone");
+            RequireFrontShowcaseView(menu);
+            menu.garageNext.onClick.Invoke();
+            Require(slider.value == 7f && menu.displayCar == menu.peugeotShowcase && menu.garageName.text == "PEUGEOT",
+                "Garage cycles from Syclone to Peugeot");
+            RequireFrontShowcaseView(menu);
+            menu.garageNext.onClick.Invoke();
+            Require(slider.value == 0f && menu.displayCar == menu.redShowcase, "Next wraps from Peugeot to Red Coupe");
             menu.garagePrevious.onClick.Invoke();
-            Require(slider.value == 5f && menu.displayCar == menu.skylineShowcase, "Previous wraps from Red Coupe to Skyline");
+            Require(slider.value == 7f && menu.displayCar == menu.peugeotShowcase, "Previous wraps from Red Coupe to Peugeot");
             menu.garageBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf, "Garage Back returns");
             Require(menu.displayCar == equippedCar && slider.value == equippedIndex, "Back restores the equipped showcase car and slider");
             menu.OpenGarage();
-            slider.value = (equippedIndex + 2f) % 6f;
+            slider.value = (equippedIndex + 2f) % 8f;
             var chosenPreview = menu.displayCar;
             menu.garageUse.onClick.Invoke();
             Require(GarageChoice.Selected != equipped && menu.displayCar == chosenPreview && menu.navigation.activeSelf,

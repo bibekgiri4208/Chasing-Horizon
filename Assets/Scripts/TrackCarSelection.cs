@@ -10,6 +10,8 @@ public sealed class TrackCarSelection : MonoBehaviour
     public GameObject roadster;
     public GameObject lancerEvo;
     public GameObject skyline;
+    public GameObject syclone;
+    public GameObject peugeot;
 
     private void Awake()
     {
@@ -20,6 +22,8 @@ public sealed class TrackCarSelection : MonoBehaviour
             GarageCar.Roadster => roadster,
             GarageCar.LancerEvo => lancerEvo,
             GarageCar.Skyline => skyline,
+            GarageCar.Syclone => syclone,
+            GarageCar.Peugeot => peugeot,
             _ => redCoupe
         };
         if (!chosen) chosen = redCoupe;
@@ -29,9 +33,12 @@ public sealed class TrackCarSelection : MonoBehaviour
         if (roadster && roadster != chosen) roadster.SetActive(false);
         if (lancerEvo && lancerEvo != chosen) lancerEvo.SetActive(false);
         if (skyline && skyline != chosen) skyline.SetActive(false);
+        if (syclone && syclone != chosen) syclone.SetActive(false);
+        if (peugeot && peugeot != chosen) peugeot.SetActive(false);
         if (chosen)
         {
-            var car = chosen == skyline ? GarageCar.Skyline : chosen == lancerEvo ? GarageCar.LancerEvo :
+            var car = chosen == peugeot ? GarageCar.Peugeot : chosen == syclone ? GarageCar.Syclone :
+                chosen == skyline ? GarageCar.Skyline : chosen == lancerEvo ? GarageCar.LancerEvo :
                 chosen == roadster ? GarageCar.Roadster : chosen == bmwM3 ? GarageCar.BmwM3 :
                 chosen == tofu86 ? GarageCar.Tofu86 : GarageCar.RedCoupe;
             // Fit the saved stance before a newly activated controller caches its wheels.

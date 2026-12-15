@@ -1,0 +1,19 @@
+PASS: Syclone alone is active in Track
+PASS: Syclone owns the chase camera in Track
+PASS: Syclone has ground contact in Track
+PASS: Syclone accelerates using W in Track (speed=39.7, input=1.0, grounded=1.00)
+PASS: Peugeot alone is active in Track
+PASS: Peugeot owns the chase camera in Track
+PASS: Peugeot has ground contact in Track
+PASS: Peugeot accelerates using W in Track (speed=41.8, input=1.0, grounded=1.00)
+PASS: Syclone alone is active in Alpine Endless
+PASS: Syclone owns the chase camera in Alpine Endless
+PASS: Syclone owns Alpine streaming
+PASS: Syclone has ground contact in Alpine Endless
+PASS: Syclone accelerates using W in Alpine Endless (speed=32.8, input=1.0, grounded=1.00)
+PASS: Peugeot alone is active in Alpine Endless
+PASS: Peugeot owns the chase camera in Alpine Endless
+PASS: Peugeot owns Alpine streaming
+PASS: Peugeot has ground contact in Alpine Endless
+PASS: Peugeot accelerates using W in Alpine Endless (speed=35.3, input=1.0, grounded=1.00)
+PASS: Both cars passed Track and Alpine Play Mode checks.
