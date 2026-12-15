@@ -13,6 +13,7 @@ public static class GarageBodyKit
     private static SkylineBodyKitDefinition skylineDefinition;
     private static RoadsterBodyKitDefinition roadsterDefinition;
     private static BmwM3BodyKitDefinition bmwM3Definition;
+    private static BmwM3BodyKitDefinition bmwM3DragDefinition;
     private static Tofu86BodyKitDefinition tofu86Definition;
     private static LancerEvoBodyKitDefinition lancerEvoDefinition;
     private static SycloneBodyKitDefinition sycloneDefinition;
@@ -25,7 +26,7 @@ public static class GarageBodyKit
         car == GarageCar.BmwM3 || car == GarageCar.Tofu86 || car == GarageCar.LancerEvo ||
         car == GarageCar.Syclone || car == GarageCar.Peugeot;
     public static int CountFor(GarageCar car) =>
-        car == GarageCar.Syclone || car == GarageCar.Peugeot ? Count : Supports(car) ? 2 : 1;
+        car == GarageCar.Syclone || car == GarageCar.Peugeot || car == GarageCar.BmwM3 ? Count : Supports(car) ? 2 : 1;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, DragSpec);
     public static int Clamp(GarageCar car, int option) => Mathf.Clamp(option, Factory, CountFor(car) - 1);
     public static string Name(int option) => Clamp(option) == DragSpec ? "DRAG SPEC" :
@@ -143,7 +144,13 @@ public static class GarageBodyKit
             }
         }
         if (!visual.IsInitialized) return false;
-        visual.SetWidebody(option == Widebody);
+        if (option == DragSpec)
+        {
+            if (!bmwM3DragDefinition)
+                bmwM3DragDefinition = Resources.Load<BmwM3BodyKitDefinition>("Garage/BmwM3DragSpec");
+            if (!visual.InitializeDragSpec(bmwM3DragDefinition)) return false;
+        }
+        visual.SetOption(option);
         return true;
     }
 
@@ -285,7 +292,7 @@ public static class GarageBodyKit
         if (type == GarageCar.BmwM3)
         {
             var visual = car.GetComponent<BmwM3BodyKitVisual>();
-            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+            return visual && visual.Option != Factory ? visual.PaintRenderers : null;
         }
         if (type == GarageCar.Roadster)
         {

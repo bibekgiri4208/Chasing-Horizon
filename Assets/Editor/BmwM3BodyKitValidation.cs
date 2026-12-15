@@ -145,7 +145,10 @@ public static class BmwM3BodyKitValidation
                 Require(menu.displayCar.GetComponent<BmwM3BodyKitVisual>().IsWidebody &&
                     GarageBodyKit.Get(GarageCar.BmwM3) == 1, "Widebody card equips.");
                 menu.NavigateHorizontal(true);
-                Require(!menu.displayCar.GetComponent<BmwM3BodyKitVisual>().IsWidebody, "Keyboard previews Factory.");
+                Require(menu.displayCar.GetComponent<BmwM3BodyKitVisual>().IsDragSpec, "Keyboard previews Drag Spec.");
+                menu.NavigateHorizontal(true);
+                Require(menu.displayCar.GetComponent<BmwM3BodyKitVisual>().Option == GarageBodyKit.Factory,
+                    "Keyboard wraps to Factory.");
                 menu.CloseCustomize();
                 Require(menu.displayCar.GetComponent<BmwM3BodyKitVisual>().IsWidebody, "Cancel restores saved kit.");
                 menu.OpenCustomize();

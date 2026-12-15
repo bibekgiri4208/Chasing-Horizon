@@ -16,7 +16,7 @@ public static class BmwM3WidebodyAuthoring
     public const string KitFolder = Output + "/Reference Kit";
     public const string ResourcePath = "Assets/Resources/Garage/BmwM3Widebody.asset";
 
-    private static Mesh VehicleMesh(GameObject car)
+    internal static Mesh VehicleMesh(GameObject car)
     {
         var filter = car.transform.Find("Car body/Body").GetComponent<MeshFilter>();
         var mesh = Object.Instantiate(filter.sharedMesh);
@@ -174,7 +174,7 @@ public static class BmwM3WidebodyAuthoring
         return model;
     }
 
-    private static Mesh StripStockAero(Mesh source, StringBuilder report)
+    internal static Mesh StripStockAero(Mesh source, StringBuilder report)
     {
         var points = source.vertices;
         var weld = new Dictionary<Vector3Int, int>();
@@ -457,7 +457,7 @@ public static class BmwM3WidebodyAuthoring
         AssetDatabase.SaveAssets();
     }
 
-    private static void MakeVisualOnly(GameObject car)
+    internal static void MakeVisualOnly(GameObject car)
     {
         // Destroy dependents before their required controller/rigidbody.
         foreach (var c in car.GetComponentsInChildren<MonoBehaviour>(true).Where(c => !(c is ArcadeCarController))) Object.DestroyImmediate(c);
