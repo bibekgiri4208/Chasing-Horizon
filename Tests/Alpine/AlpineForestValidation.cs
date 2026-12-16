@@ -67,7 +67,13 @@ public static class AlpineForestValidation
                 }
             if(maximumRelief>105.001f)throw new Exception("Distant ridge is too tall: "+maximumRelief);
             var pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            if(!pipeline||pipeline.renderScale>1.001f)throw new Exception("Alpine native-resolution budget was not applied.");
+            var authoredPipeline=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
+            if(!pipeline||pipeline!=authoredPipeline||Mathf.Abs(pipeline.renderScale-1.5f)>.0001f||pipeline.msaaSampleCount!=4)
+                throw new Exception("Authored PC rendering was overridden; expected the original asset, 1.5x render scale and 4x MSAA.");
+            var cameraAA=Camera.main.GetUniversalAdditionalCameraData();
+            if(!Camera.main.allowMSAA||cameraAA.antialiasing!=AntialiasingMode.SubpixelMorphologicalAntiAliasing||
+                cameraAA.antialiasingQuality!=AntialiasingQuality.High)
+                throw new Exception("Original camera AA was changed; expected MSAA allowed and High SMAA.");
             var air=course.GetComponent<AlpineAtmosphere>();
             if(!air||!air.lightweightMist||RenderSettings.fog)throw new Exception("Expected lightweight custom valley air.");
             double adjacent=0,separate=0;
@@ -143,17 +149,20 @@ public static class AlpineForestValidation
                 if(!shader||!shader.isSupported||errors.Length>0)
                     throw new Exception(name+": "+string.Join("; ",errors.Select(m=>m.message)));
             }
-            // A disabled/unloaded Alpine budget must restore the exact prior override.
-            var budget=course.GetComponent<AlpineRenderBudget>();
+            // Even a legacy serialized component must leave authored quality intact.
+            var budget=course.gameObject.AddComponent<AlpineRenderBudget>();
             budget.enabled=false;
-            if(GraphicsSettings.currentRenderPipeline==pipeline)throw new Exception("Scene-local pipeline did not restore.");
             budget.enabled=true;
+            if(GraphicsSettings.currentRenderPipeline!=pipeline||Mathf.Abs(pipeline.renderScale-1.5f)>.0001f)
+                throw new Exception("Legacy AlpineRenderBudget changed the authored render pipeline.");
+            UnityEngine.Object.DestroyImmediate(budget);
             File.WriteAllText("ForestResult.txt","PASS: "+patches.Length+" bounded forest patches; "+trees+
                 " original-tree impostors; <=1536 candidates/patch, <=500 per draw; original roadside meshes/material restored; "+
                 "organic deterministic mask (adjacent difference "+adjacent.ToString("F3")+" vs separated "+separate.ToString("F3")+
                 "); canonical point-process minimum separation "+minimumSeparation.ToString("F3")+" m; "+
                 grounded+" roots checked against actual rendered terrain triangles, "+shiftedGrounded+" again after origin shift; "+
-                "native-resolution pipeline and restoration; lightweight fog; baked-style terrain occlusion; no real distant shadow casters; "+
+                "authored PC pipeline retained: 1.5x render scale, 4x MSAA, High SMAA; legacy budget cannot override quality; "+
+                "lightweight fog; baked-style terrain occlusion; no real distant shadow casters; "+
                 "rejected raised canopy/depth-hill meshes absent; "+
                 "one low ridge layer (sampled maximum relief "+maximumRelief.ToString("F2")+" m); sparse original roadside budget; "+
                 "frustum submissions "+wide+" at 90 degrees vs "+narrow+" at 10 degrees; "+

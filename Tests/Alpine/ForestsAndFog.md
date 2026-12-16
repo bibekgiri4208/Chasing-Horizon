@@ -1,5 +1,28 @@
 # Clustered alpine forests, valley air and 120 FPS target
 
+## Render-quality restoration — original scale/AA, no Alpine override
+
+At the user's request, Alpine no longer auto-adds a runtime render-budget
+component. The legacy component is passive and cannot change the pipeline,
+render scale or AA. The authored PC asset remains at **1.5x render scale and
+4x MSAA**, with the existing camera's **High SMAA** unchanged. At 1920x1080
+output, 1.5x corresponds to a nominal 2880x1620 internal render target.
+
+Stop and restart Play Mode so any previous temporary native-resolution clone
+is discarded. No road, terrain, tree, water or bridge geometry is changed by
+this restoration. It is not proof that every source of temporal shimmer is fixed.
+
+**All native-scale (1.0x) captures and FPS figures below are historical.**
+They must not be presented as performance at the restored original quality.
+Validation now asserts the actual authored asset, scale, MSAA and camera SMAA,
+and checks that enabling a legacy budget component cannot override them.
+
+The restored-quality forest and chase-motion checks passed; reports are
+`AuthoredQualityForestResult.txt` and `AuthoredQualityMotionResult.txt`.
+The newer turquoise water / evolving white bank foam implementation and
+rendered evidence are documented separately in [DynamicWater.md](DynamicWater.md).
+This does not constitute a fix for every road-line or tree aliasing case.
+
 ## Current direction — original open roadside and one low distant ridge
 
 The latest user request supersedes the dense-forest redesign below:

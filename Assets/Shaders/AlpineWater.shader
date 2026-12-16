@@ -3,13 +3,17 @@ Shader "Chasing Horizon/Alpine Toon Water"
     Properties
     {
         _ShallowColor ("Turquoise shallows", Color) = (.19,.72,.67,1)
-        _DeepColor ("Blue depths", Color) = (.035,.29,.46,1)
-        _FoamColor ("Shoreline foam", Color) = (.90,.98,.95,1)
+        _DeepColor ("Blue depths", Color) = (.045,.43,.51,1)
+        _FoamColor ("Shoreline foam", Color) = (.96,1,.98,1)
         _DepthRange ("Depth colour range (metres)", Float) = 4.5
         _FoamWidth ("Foam intersection depth", Float) = .65
+        _FoamBankWidth ("Shore foam reach (metres)", Range(.1,4)) = 1.6
+        _FoamSpeed ("Shore foam movement", Range(0,3)) = 1
+        _FoamBreakup ("Shore foam gaps", Range(0,1)) = .55
         _RippleSpeed ("Animation multiplier", Float) = 1
         _FlowSpeed ("Downstream metres per second", Float) = 1.8
         _WaveHeight ("River wave height", Range(0,.15)) = .07
+        [HideInInspector] _WaterTimeOverride ("Diagnostic time (-1 uses game time)", Float) = -1
         [HideInInspector] _DistantWater ("Distant river continuation", Float) = 0
     }
     SubShader
@@ -32,25 +36,29 @@ Shader "Chasing Horizon/Alpine Toon Water"
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor, _DeepColor, _FoamColor;
                 float _DepthRange, _FoamWidth, _RippleSpeed, _FlowSpeed, _WaveHeight, _DistantWater;
+                float _FoamBankWidth, _FoamSpeed, _FoamBreakup;
+                float _WaterTimeOverride;
             CBUFFER_END
             float4 _AlpineWaterBounds;
             struct A { float3 position:POSITION; float2 uv:TEXCOORD0; float2 stream:TEXCOORD1; half4 color:COLOR; };
             struct V { float4 position:SV_POSITION; float3 ws:TEXCOORD0; float2 uv:TEXCOORD1; half depth:TEXCOORD2; float3 flow:TEXCOORD3; float2 stream:TEXCOORD4; };
+            float WaterTime() { return _WaterTimeOverride>=0 ? _WaterTimeOverride : _Time.y; }
             V Vert(A i)
             {
                 V o;
                 o.ws=TransformObjectToWorld(i.position);
                 float river=i.color.a;
                 float2 flow=normalize(i.color.gb*2-1+float2(.0001,0));
-                float travel=_Time.y*_RippleSpeed*_FlowSpeed*lerp(.08,1,river);
+                float animationTime=WaterTime()*_RippleSpeed;
+                float travel=animationTime*_FlowSpeed*lerp(.08,1,river);
                 float along=i.stream.x-travel;
                 float wave=sin(along*1.1+sin(i.stream.y*.65)*.7)*.58+
                     sin(along*.63+i.stream.y*.91)*.27+
-                    sin(i.stream.y*.48-_Time.y*.8)*.15;
+                    sin(i.stream.y*.48-animationTime*.8)*.15;
                 // Shared logical UVs and baked depth make displacement identical
                 // at tile joins and zero at the true terrain/water intersection.
                 o.ws.y+=wave*_WaveHeight*lerp(.35,1,river)*saturate(i.color.r*8/.8);
-                o.ws.y+=sin(_Time.y*.23+i.stream.x*.06)*.025*saturate(i.color.r*8/.5);
+                o.ws.y+=sin(animationTime*.23+i.stream.x*.06)*_WaveHeight*.35*saturate(i.color.r*8/.5);
                 o.position=TransformWorldToHClip(o.ws);
                 o.uv=i.uv; o.depth=i.color.r*8;
                 o.flow=float3(flow,river);
@@ -63,19 +71,6 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 float2 c=floor(p), f=frac(p); f=f*f*(3-2*f);
                 return lerp(lerp(hash(c),hash(c+float2(1,0)),f.x),
                     lerp(hash(c+float2(0,1)),hash(c+1),f.x),f.y);
-            }
-            float caustic(float2 p)
-            {
-                float2 cell=floor(p);
-                float first=10,second=10;
-                [unroll] for(int y=-1;y<=1;y++) [unroll] for(int x=-1;x<=1;x++)
-                {
-                    float2 k=cell+float2(x,y);
-                    float2 site=k+float2(hash(k),hash(k+17.3));
-                    float d=length(site-p);
-                    if(d<first){second=first;first=d;}else second=min(second,d);
-                }
-                return 1-smoothstep(.025,.075+length(fwidth(p))*.6,second-first);
             }
             half4 Frag(V i):SV_Target
             {
@@ -100,7 +95,7 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 if(unity_OrthoParams.w>.5) depth=i.depth;
                 depth=min(depth,20);
                 float river=i.flow.z;
-                float time=_Time.y*_RippleSpeed*lerp(.08,1,river);
+                float time=WaterTime()*_RippleSpeed*lerp(.08,1,river);
                 float2 flow=normalize(i.flow.xy);
                 float2 across=float2(-flow.y,flow.x);
                 // Every surface pattern uses the same downstream world-space
@@ -113,13 +108,13 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 float ripple=sin(stream.x*1.65+stream.y*2.1+drift*3);
                 float depthBlend=smoothstep(0,max(.1,_DepthRange),depth);
                 half3 color=lerp(_ShallowColor.rgb,_DeepColor.rgb,depthBlend);
-                // Keep the user's approved first palette, transparency and
-                // submerged light web. Advect/deform it rather than restyling it.
+                // Broad turquoise shapes rather than a fine, high-contrast
+                // caustic web that aliases when viewed from the moving car.
                 color*=.95+drift*.08+ripple*.016;
-                float2 causticUV=stream*.57+ripple*.035;
-                causticUV+=float2(noise(stream*.23+time*.12),noise(stream*.23-time*.1))*.20;
-                float web=caustic(causticUV);
-                color+=half3(.26,.53,.39)*web*.23*exp(-depth*.38)*smoothstep(.05,.8,depth);
+                float washField=noise(stream*float2(.22,.48)+drift*.6);
+                float washAA=max(fwidth(washField),.035);
+                float lightWash=smoothstep(.57-washAA,.70+washAA,washField);
+                color+=half3(.13,.24,.18)*lightWash*.22*exp(-depth*.24);
                 // Two coherent travelling ripple slopes add restrained glints
                 // and Fresnel colour, without a reflection/render-texture pass.
                 float u=stream.x*1.4+sin(stream.y*.8)*.9;
@@ -132,48 +127,61 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 float fresnel=pow(1-saturate(dot(n,view)),4);
                 color=lerp(color,half3(.24,.63,.71),fresnel*.16);
                 Light sun=GetMainLight();
-                float glint=smoothstep(.987,.998,dot(reflect(-view,n),sun.direction));
-                color+=half3(.65,.85,.79)*glint*.18;
-                // Reference treatment: a narrow contact lip opening into broad,
-                // rounded scallops around actual banks, rocks and bridge piles.
-                float patch=noise(stream*1.1+float2(17,3))*.72+
-                    noise(stream*2.3+float2(4,29))*.28;
-                float wash=.5+.5*sin(time*2.1+stream.x*.8+drift*6);
-                float reach=_FoamWidth*(.50+patch*.45+wash*.35);
-                // Depth alone makes enormous foam aprons on gently sloping
-                // banks. Bound its world-space reach using the local bed slope.
+                float highlight=dot(reflect(-view,n),sun.direction);
+                float highlightAA=max(fwidth(highlight),.001);
+                float glint=smoothstep(.987-highlightAA,.998+highlightAA,highlight);
+                color+=half3(.65,.85,.79)*glint*.10;
+                // Advect ALONG the bank, but evolve the domain separately too.
+                // Translation alone gives a moving texture with frozen shapes.
+                // Lake foam has its own visible, slower drift, not river speed.
+                float foamTime=WaterTime()*_RippleSpeed*_FoamSpeed;
+                float2 foamUV=i.stream-float2(foamTime*_FlowSpeed*lerp(.28,1,river),0);
+                float2 curl=float2(
+                    noise(foamUV*.31+float2(foamTime*.17,13)),
+                    noise(foamUV*.37+float2(29,-foamTime*.13)))-.5;
+                float2 foamDomain=foamUV*float2(.75,1.1)+curl*.85;
+                float lobes=noise(foamDomain+float2(17,3));
+                float breakup=noise(foamDomain*1.85+float2(-foamTime*.24,foamTime*.19)+41);
+                float surge=.5+.5*sin(foamTime*1.7+foamUV.x*.85+lobes*4);
+                // Convert the requested metre reach to local depth. This keeps
+                // a shallow beach from becoming a huge, stationary white apron.
                 float bankSlope=length(float2(ddx(depth),ddy(depth)))/
                     max(length(float2(length(ddx(i.ws)),length(ddy(i.ws)))),.0001);
-                reach*=min(1,max(.10,bankSlope)*3.0);
-                float contact=1-smoothstep(.002,max(.004,min(.04,bankSlope*.07)),depth);
-                float depthAA=max(fwidth(depth)*1.25,.018);
-                float shallow=1-smoothstep(reach*.4-depthAA,reach+depthAA,depth);
-                float patternAA=max(fwidth(patch),.012);
-                float scallops=smoothstep(.49-patternAA,.49+patternAA,patch);
-                float froth=.5+.5*sin(depth*19-time*4+patch*7);
-                float foam=max(contact,shallow*(.66+.24*scallops+.10*froth));
-                // Sparse, uneven organic surface patches. These translate
-                // downstream, rather than just pulsing in place like old ripples.
-                float2 q=stream/float2(3.1,2.7);
+                float reach=min(max(.01,_FoamWidth),max(.025,bankSlope*_FoamBankWidth));
+                reach*=.48+lobes*.85+surge*.32;
+                float depthAA=max(fwidth(depth),.008);
+                float shoreMask=1-smoothstep(reach-depthAA,reach+depthAA,depth);
+                float offshore=saturate(depth/max(reach,.01));
+                // Moving holes open toward the water, leaving an irregular
+                // bright bank contact rather than a rigid white contour line.
+                float holesField=breakup+offshore*.34;
+                float holesAA=max(fwidth(holesField),.025);
+                float holes=smoothstep(.80-_FoamBreakup*.35-holesAA,
+                    .80-_FoamBreakup*.35+holesAA,holesField);
+                float foam=shoreMask*(1-holes*smoothstep(.12,.65,offshore));
+                // Loose foam rafts drift, stretch, shrink and disappear. Their
+                // silhouettes change continuously, not just their brightness.
+                float2 q=foamUV/float2(3.1,2.7)+curl*.12;
                 float2 cell=floor(q), f=frac(q)-.5;
                 float2 jitter=float2(hash(cell),hash(cell+17))-.5;
                 float2 shape=f-jitter*.50;
-                shape.x+=sin(shape.y*12+hash(cell+7)*6.28)*.018;
-                float size=lerp(.065,.15,hash(cell+41));
-                float d=length(shape*float2(1,lerp(1.6,3.2,hash(cell+31))));
+                float life=.5+.5*sin(foamTime*.9+hash(cell+7)*6.28);
+                shape.x+=sin(shape.y*12+foamTime*1.1+hash(cell+7)*6.28)*.025;
+                float size=lerp(.065,.16,hash(cell+41))*smoothstep(.08,.65,life);
+                float stretch=lerp(1.5,2.8,.5+.5*sin(foamTime*.7+hash(cell+31)*6.28));
+                float d=length(shape*float2(1,stretch));
                 float aa=max(length(fwidth(q)),.005);
                 float fleck=1-smoothstep(size-aa,size+aa,d);
-                fleck*=step(.82,hash(cell+39))*lerp(.55,.85,river);
-                float warpedAcross=stream.y+noise(stream*float2(.35,.70)+53)*1.8;
-                float ribbonField=abs(sin(warpedAcross*2.2+sin(stream.x*.65)*1.4));
-                float ribbon=1-smoothstep(.025,.065+fwidth(ribbonField),ribbonField);
-                float breaks=smoothstep(.61,.72,noise(stream*float2(.8,.5)+float2(31,71)));
-                float floatingFoam=max(fleck,ribbon*breaks*lerp(.42,.72,river));
-                color=lerp(color,_FoamColor.rgb,saturate(foam+floatingFoam));
+                fleck*=step(.79,hash(cell+39))*smoothstep(.04,.25,life);
+                // Fade subpixel flecks instead of making a distant sparkle field.
+                fleck*=1-smoothstep(.10,.30,length(fwidth(q)));
+                float floatingFoam=fleck*lerp(.65,.95,river);
+                float totalFoam=saturate(foam+floatingFoam);
+                color=lerp(color,_FoamColor.rgb,totalFoam);
                 // Transparent, matte water: visible submerged geometry, no
                 // reflection probe, SSR, refraction copy or realistic highlights.
                 half alpha=lerp(.60,.96,depthBlend);
-                alpha=lerp(alpha,1,foam);
+                alpha=lerp(alpha,1,totalFoam);
                 // The opaque atmosphere renders before transparents. Apply the
                 // same gentle blue aerial perspective here, without fogging the
                 // shoreline at the depth of the riverbed behind it.

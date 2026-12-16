@@ -1,0 +1,19 @@
+CORRECTION: this historical baseline used a global-time callback that URP subsequently overwrote. Its water phase was not guaranteed to be 20 seconds. Do not treat it as a phase-matched before/after measurement. The later TemporalAfter.txt explicitly freezes the material clock.
+Authored render scale 1.5; 4x MSAA; High SMAA; 1920x1080 output.
+Diagnostic only: shader time fixed at 20 s; post dithering disabled; no scene geometry/palette/quality changes.
+Same pose aligned reference offset 0,0
+  Road edge: 153000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  White paint pixels: 4503 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  Lake surface: 47500 pixels; mean 0.0000/255; RMS 0.0037; max 0.72; >8/255 0
+  Far hill trees: 110000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+Subpixel -0.25 aligned reference offset -0.25,-0.25
+  Road edge: 153000 pixels; mean 0.6118/255; RMS 0.9779; max 22.73; >8/255 291
+  White paint pixels: 4503 pixels; mean 0.8797/255; RMS 2.4582; max 19.29; >8/255 123
+  Lake surface: 47500 pixels; mean 1.5566/255; RMS 3.3439; max 39.27; >8/255 1368
+  Far hill trees: 110000 pixels; mean 0.6781/255; RMS 1.3471; max 49.23; >8/255 339
+Subpixel 0.25 aligned reference offset 0.25,0.25
+  Road edge: 153000 pixels; mean 0.5784/255; RMS 0.9545; max 27.44; >8/255 278
+  White paint pixels: 4503 pixels; mean 0.8728/255; RMS 2.4252; max 18.54; >8/255 125
+  Lake surface: 47500 pixels; mean 1.6846/255; RMS 3.8130; max 42.58; >8/255 1785
+  Far hill trees: 110000 pixels; mean 0.6890/255; RMS 1.5574; max 76.12; >8/255 372
+Residual includes nonlinear edge reconstruction; it is not itself a visual acceptance threshold.

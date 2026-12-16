@@ -25,15 +25,22 @@ public sealed class AlpineForestPlayerBenchmark : MonoBehaviour
     private MeshRenderer[] crowns;
     private int warmup=120,phase,phaseFrames,waits;
     private string reportPath;
+    private bool completed;
+    private double deadline;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Install()
     {
         string[] args=Environment.GetCommandLineArgs();
+        Debug.Log("Alpine benchmark bootstrap: "+string.Join(" | ",args));
         if(!args.Contains("--alpine-benchmark"))return;
         var runner=new GameObject("Isolated Alpine player benchmark").AddComponent<AlpineForestPlayerBenchmark>();
         int index=Array.IndexOf(args,"--alpine-report");
         runner.reportPath=index>=0&&index+1<args.Length?args[index+1]:Application.persistentDataPath+"/AlpinePlayerPerformance.txt";
+        runner.deadline=Time.realtimeSinceStartupAsDouble+240;
+        File.WriteAllText(runner.reportPath,"RUNNING: benchmark installed; "+DateTime.UtcNow.ToString("O")+
+            "\nArguments: "+string.Join(" | ",args));
+        Debug.Log("Alpine benchmark report: "+runner.reportPath);
         QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;Application.runInBackground=true;
     }
 
@@ -41,6 +48,8 @@ public sealed class AlpineForestPlayerBenchmark : MonoBehaviour
     {
         try
         {
+            if(Time.realtimeSinceStartupAsDouble>deadline)throw new Exception("Benchmark exceeded 240 seconds; phase "+phase+
+                "; measured frames "+frames.Count+"; course "+(course?course.StreamingTimingReport():"not ready"));
             if(!course)
             {
                 course=FindAnyObjectByType<AlpineEndlessRoad>();
@@ -90,10 +99,13 @@ public sealed class AlpineForestPlayerBenchmark : MonoBehaviour
             forestOn.Add(Time.unscaledDeltaTime*1000);
             if(++phaseFrames<600)return;
             var pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            var cameraAA=Camera.main?Camera.main.GetUniversalAdditionalCameraData():null;
             bool consistent120=frames.All(t=>t<1000.0/120)&&forestOn.All(t=>t<1000.0/120);
             string report="Standalone Windows player; "+Screen.width+"x"+Screen.height+
                 "; "+SystemInfo.graphicsDeviceName+"; "+SystemInfo.processorType+
-                "; native render scale "+(pipeline?pipeline.renderScale:0)+"; MSAA "+(pipeline?pipeline.msaaSampleCount:0)+
+                "; render scale "+(pipeline?pipeline.renderScale:0)+"; MSAA "+(pipeline?pipeline.msaaSampleCount:0)+
+                "; camera AA "+(cameraAA?cameraAA.antialiasing.ToString():"unavailable")+
+                " / "+(cameraAA?cameraAA.antialiasingQuality.ToString():"unavailable")+
                 "; vsync off/uncapped in benchmark only; audio muted by launch argument.\n"+
                 "Drive + complete background drain: "+Stats(frames)+"\nSettled complete scene: "+Stats(settled)+
                 "\nGPU timings: "+(gpu.Count>0?Stats(gpu):"unavailable")+
@@ -107,12 +119,22 @@ public sealed class AlpineForestPlayerBenchmark : MonoBehaviour
                 "; last forest cull/submit CPU "+AlpineForestPatch.LastCameraCpuMilliseconds.ToString("F3")+" ms"+
                 "\nCold mesh builders: "+course.StreamingMeshPoolMisses+"\n"+course.StreamingTimingReport();
             File.WriteAllText(reportPath,report);
+            completed=true;
+            Debug.Log("Alpine benchmark complete: "+reportPath);
             Application.Quit(waits==0&&course.StreamingMeshPoolMisses==0?0:1);enabled=false;
         }
         catch(Exception error)
         {
+            completed=true;
             File.WriteAllText(reportPath,"FAIL: "+error);Debug.LogException(error);Application.Quit(1);enabled=false;
         }
+    }
+    private void OnApplicationQuit()
+    {
+        if(completed||string.IsNullOrEmpty(reportPath))return;
+        File.AppendAllText(reportPath,"\nFAIL: application quit before timing report; phase "+phase+
+            "; drive frames "+frames.Count+"; forest-on frames "+forestOn.Count);
+        Debug.LogError("Alpine benchmark interrupted before report completion.");
     }
     private void ToggleForests(bool visible)
     {

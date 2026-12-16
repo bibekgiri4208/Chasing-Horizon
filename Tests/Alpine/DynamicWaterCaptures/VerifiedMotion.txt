@@ -1,0 +1,261 @@
+Authored render scale 1.5; 4x MSAA; High SMAA; 1920x1080 output.
+Diagnostic only: shader time fixed at 20 s; post dithering disabled; no scene geometry/palette/quality changes.
+Same pose aligned reference offset 0,0
+  Road edge: 153000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  White paint pixels: 4503 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  Lake surface: 47500 pixels; mean 0.0001/255; RMS 0.0068; max 0.72; >8/255 0
+  Far hill trees: 110000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+Subpixel -0.25 aligned reference offset -0.25,-0.25
+  Road edge: 153000 pixels; mean 0.6118/255; RMS 0.9779; max 22.73; >8/255 291
+  White paint pixels: 4503 pixels; mean 0.8797/255; RMS 2.4582; max 19.29; >8/255 123
+  Lake surface: 47500 pixels; mean 0.8153/255; RMS 1.2369; max 13.81; >8/255 46
+  Far hill trees: 110000 pixels; mean 0.6780/255; RMS 1.3471; max 49.23; >8/255 339
+Subpixel 0.25 aligned reference offset 0.25,0.25
+  Road edge: 153000 pixels; mean 0.5784/255; RMS 0.9545; max 27.44; >8/255 278
+  White paint pixels: 4503 pixels; mean 0.8728/255; RMS 2.4252; max 18.54; >8/255 125
+  Lake surface: 47500 pixels; mean 0.8167/255; RMS 1.2459; max 22.43; >8/255 43
+  Far hill trees: 110000 pixels; mean 0.6892/255; RMS 1.5576; max 76.12; >8/255 373
+Motion frame 0 aligned reference offset 0,0
+  Road edge: 153000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  White paint pixels: 4503 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  Lake surface: 47500 pixels; mean 0.0001/255; RMS 0.0077; max 0.72; >8/255 0
+  Far hill trees: 110000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+Motion frame 1 aligned reference offset 0.2870126,0.3535534
+  Road edge: 153000 pixels; mean 0.6444/255; RMS 1.0730; max 26.42; >8/255 359
+  White paint pixels: 4503 pixels; mean 0.9625/255; RMS 2.6877; max 21.51; >8/255 154
+  Lake surface: 47500 pixels; mean 0.9390/255; RMS 1.4199; max 21.00; >8/255 58
+  Far hill trees: 110000 pixels; mean 0.7733/255; RMS 1.6826; max 72.44; >8/255 403
+Motion frame 2 aligned reference offset 0.5303301,0.5
+  Road edge: 153000 pixels; mean 0.6558/255; RMS 1.1286; max 24.97; >8/255 478
+  White paint pixels: 4503 pixels; mean 1.0868/255; RMS 2.9642; max 24.97; >8/255 215
+  Lake surface: 47500 pixels; mean 0.9996/255; RMS 1.5331; max 21.34; >8/255 99
+  Far hill trees: 110000 pixels; mean 0.9257/255; RMS 1.9087; max 47.84; >8/255 494
+Motion frame 3 aligned reference offset 0.6929096,0.3535534
+  Road edge: 153000 pixels; mean 0.6476/255; RMS 1.0894; max 23.79; >8/255 422
+  White paint pixels: 4503 pixels; mean 1.0057/255; RMS 2.7632; max 23.79; >8/255 189
+  Lake surface: 47500 pixels; mean 0.9453/255; RMS 1.4345; max 17.81; >8/255 80
+  Far hill trees: 110000 pixels; mean 0.9429/255; RMS 1.7886; max 52.72; >8/255 433
+Motion frame 4 aligned reference offset 0.75,-4.371139E-08
+  Road edge: 153000 pixels; mean 0.3801/255; RMS 0.6921; max 21.66; >8/255 145
+  White paint pixels: 4503 pixels; mean 0.5854/255; RMS 1.9244; max 21.66; >8/255 67
+  Lake surface: 47500 pixels; mean 0.2593/255; RMS 0.6780; max 16.31; >8/255 44
+  Far hill trees: 110000 pixels; mean 0.7958/255; RMS 1.4128; max 47.20; >8/255 197
+Motion frame 5 aligned reference offset 0.6929096,-0.3535534
+  Road edge: 153000 pixels; mean 0.6700/255; RMS 1.0985; max 21.78; >8/255 408
+  White paint pixels: 4503 pixels; mean 0.9859/255; RMS 2.7544; max 21.78; >8/255 174
+  Lake surface: 47500 pixels; mean 0.9405/255; RMS 1.4236; max 17.04; >8/255 65
+  Far hill trees: 110000 pixels; mean 0.9920/255; RMS 1.7361; max 53.15; >8/255 420
+Motion frame 6 aligned reference offset 0.5303301,-0.5
+  Road edge: 153000 pixels; mean 0.6746/255; RMS 1.1319; max 24.90; >8/255 471
+  White paint pixels: 4503 pixels; mean 1.0711/255; RMS 2.8880; max 24.90; >8/255 205
+  Lake surface: 47500 pixels; mean 0.9988/255; RMS 1.5383; max 21.62; >8/255 122
+  Far hill trees: 110000 pixels; mean 0.9856/255; RMS 1.7977; max 47.89; >8/255 495
+Motion frame 7 aligned reference offset 0.2870125,-0.3535533
+  Road edge: 153000 pixels; mean 0.6680/255; RMS 1.0817; max 25.16; >8/255 373
+  White paint pixels: 4503 pixels; mean 0.9863/255; RMS 2.7682; max 25.16; >8/255 166
+  Lake surface: 47500 pixels; mean 0.9371/255; RMS 1.4162; max 24.61; >8/255 62
+  Far hill trees: 110000 pixels; mean 0.8012/255; RMS 1.6286; max 72.55; >8/255 402
+Motion frame 8 aligned reference offset -6.556708E-08,8.742278E-08
+  Road edge: 153000 pixels; mean 0.2878/255; RMS 0.4960; max 16.71; >8/255 7
+  White paint pixels: 4503 pixels; mean 0.0334/255; RMS 0.3714; max 9.07; >8/255 1
+  Lake surface: 47500 pixels; mean 0.0001/255; RMS 0.0078; max 0.72; >8/255 0
+  Far hill trees: 110000 pixels; mean 0.0001/255; RMS 0.0074; max 0.72; >8/255 0
+Motion frame 9 aligned reference offset -0.2870126,0.3535534
+  Road edge: 153000 pixels; mean 0.6435/255; RMS 1.0641; max 22.18; >8/255 375
+  White paint pixels: 4503 pixels; mean 0.9800/255; RMS 2.6412; max 22.18; >8/255 170
+  Lake surface: 47500 pixels; mean 0.9400/255; RMS 1.4135; max 15.45; >8/255 59
+  Far hill trees: 110000 pixels; mean 0.8111/255; RMS 1.6399; max 38.65; >8/255 442
+Motion frame 10 aligned reference offset -0.5303302,0.5
+  Road edge: 153000 pixels; mean 0.6549/255; RMS 1.1158; max 24.05; >8/255 484
+  White paint pixels: 4503 pixels; mean 1.1081/255; RMS 2.9369; max 24.05; >8/255 216
+  Lake surface: 47500 pixels; mean 1.0009/255; RMS 1.5257; max 17.74; >8/255 87
+  Far hill trees: 110000 pixels; mean 0.9944/255; RMS 1.9616; max 56.51; >8/255 502
+Motion frame 11 aligned reference offset -0.6929098,0.3535531
+  Road edge: 153000 pixels; mean 0.6460/255; RMS 1.0802; max 19.47; >8/255 416
+  White paint pixels: 4503 pixels; mean 1.0518/255; RMS 2.8442; max 19.46; >8/255 198
+  Lake surface: 47500 pixels; mean 0.9452/255; RMS 1.4348; max 22.77; >8/255 75
+  Far hill trees: 110000 pixels; mean 1.0045/255; RMS 1.8285; max 41.47; >8/255 447
+Motion frame 12 aligned reference offset -0.75,-1.192488E-08
+  Road edge: 153000 pixels; mean 0.3778/255; RMS 0.6875; max 27.53; >8/255 140
+  White paint pixels: 4503 pixels; mean 0.5996/255; RMS 1.9665; max 27.53; >8/255 60
+  Lake surface: 47500 pixels; mean 0.2580/255; RMS 0.7105; max 26.28; >8/255 62
+  Far hill trees: 110000 pixels; mean 0.7976/255; RMS 1.3945; max 27.75; >8/255 207
+Motion frame 13 aligned reference offset -0.6929096,-0.3535535
+  Road edge: 153000 pixels; mean 0.6669/255; RMS 1.0855; max 20.87; >8/255 404
+  White paint pixels: 4503 pixels; mean 1.0265/255; RMS 2.7851; max 18.16; >8/255 184
+  Lake surface: 47500 pixels; mean 0.9406/255; RMS 1.4231; max 17.69; >8/255 66
+  Far hill trees: 110000 pixels; mean 0.9383/255; RMS 1.6725; max 50.23; >8/255 422
+Motion frame 14 aligned reference offset -0.5303299,-0.5
+  Road edge: 153000 pixels; mean 0.6751/255; RMS 1.1442; max 24.22; >8/255 473
+  White paint pixels: 4503 pixels; mean 1.1169/255; RMS 3.0004; max 22.06; >8/255 218
+  Lake surface: 47500 pixels; mean 0.9911/255; RMS 1.5087; max 19.67; >8/255 76
+  Far hill trees: 110000 pixels; mean 0.9199/255; RMS 1.7388; max 39.45; >8/255 487
+Motion frame 15 aligned reference offset -0.2870126,-0.3535534
+  Road edge: 153000 pixels; mean 0.6672/255; RMS 1.0751; max 25.68; >8/255 370
+  White paint pixels: 4503 pixels; mean 0.9809/255; RMS 2.6663; max 25.24; >8/255 166
+  Lake surface: 47500 pixels; mean 0.9341/255; RMS 1.4028; max 14.83; >8/255 56
+  Far hill trees: 110000 pixels; mean 0.7720/255; RMS 1.5259; max 46.63; >8/255 406
+Motion frame 16 aligned reference offset 0,0
+  Road edge: 153000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  White paint pixels: 4503 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  Lake surface: 47500 pixels; mean 0.0001/255; RMS 0.0078; max 0.72; >8/255 0
+  Far hill trees: 110000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+Motion frame 17 aligned reference offset 0.2870126,0.3535534
+  Road edge: 153000 pixels; mean 0.6444/255; RMS 1.0730; max 26.42; >8/255 359
+  White paint pixels: 4503 pixels; mean 0.9625/255; RMS 2.6877; max 21.51; >8/255 154
+  Lake surface: 47500 pixels; mean 0.9390/255; RMS 1.4199; max 21.00; >8/255 58
+  Far hill trees: 110000 pixels; mean 0.7733/255; RMS 1.6826; max 72.44; >8/255 403
+Motion frame 18 aligned reference offset 0.5303301,0.5
+  Road edge: 153000 pixels; mean 0.6558/255; RMS 1.1286; max 24.97; >8/255 478
+  White paint pixels: 4503 pixels; mean 1.0868/255; RMS 2.9642; max 24.97; >8/255 215
+  Lake surface: 47500 pixels; mean 0.9997/255; RMS 1.5331; max 21.34; >8/255 99
+  Far hill trees: 110000 pixels; mean 0.9257/255; RMS 1.9087; max 47.84; >8/255 494
+Motion frame 19 aligned reference offset 0.6929096,0.3535534
+  Road edge: 153000 pixels; mean 0.6476/255; RMS 1.0894; max 23.79; >8/255 422
+  White paint pixels: 4503 pixels; mean 1.0057/255; RMS 2.7632; max 23.79; >8/255 189
+  Lake surface: 47500 pixels; mean 0.9453/255; RMS 1.4346; max 17.81; >8/255 80
+  Far hill trees: 110000 pixels; mean 0.9429/255; RMS 1.7886; max 52.72; >8/255 433
+Motion frame 20 aligned reference offset 0.75,-4.371139E-08
+  Road edge: 153000 pixels; mean 0.3801/255; RMS 0.6921; max 21.66; >8/255 145
+  White paint pixels: 4503 pixels; mean 0.5854/255; RMS 1.9244; max 21.66; >8/255 67
+  Lake surface: 47500 pixels; mean 0.2592/255; RMS 0.6780; max 16.31; >8/255 44
+  Far hill trees: 110000 pixels; mean 0.7958/255; RMS 1.4128; max 47.20; >8/255 197
+Motion frame 21 aligned reference offset 0.6929096,-0.3535534
+  Road edge: 153000 pixels; mean 0.6700/255; RMS 1.0985; max 21.78; >8/255 408
+  White paint pixels: 4503 pixels; mean 0.9859/255; RMS 2.7544; max 21.78; >8/255 174
+  Lake surface: 47500 pixels; mean 0.9405/255; RMS 1.4236; max 17.04; >8/255 65
+  Far hill trees: 110000 pixels; mean 0.9920/255; RMS 1.7361; max 53.15; >8/255 420
+Motion frame 22 aligned reference offset 0.5303301,-0.5
+  Road edge: 153000 pixels; mean 0.6746/255; RMS 1.1319; max 24.90; >8/255 471
+  White paint pixels: 4503 pixels; mean 1.0711/255; RMS 2.8880; max 24.90; >8/255 205
+  Lake surface: 47500 pixels; mean 0.9988/255; RMS 1.5383; max 21.62; >8/255 122
+  Far hill trees: 110000 pixels; mean 0.9856/255; RMS 1.7977; max 47.89; >8/255 495
+Motion frame 23 aligned reference offset 0.2870125,-0.3535533
+  Road edge: 153000 pixels; mean 0.6680/255; RMS 1.0817; max 25.16; >8/255 373
+  White paint pixels: 4503 pixels; mean 0.9863/255; RMS 2.7682; max 25.16; >8/255 166
+  Lake surface: 47500 pixels; mean 0.9370/255; RMS 1.4162; max 24.61; >8/255 62
+  Far hill trees: 110000 pixels; mean 0.8012/255; RMS 1.6286; max 72.55; >8/255 402
+Motion frame 24 aligned reference offset -6.556708E-08,8.742278E-08
+  Road edge: 153000 pixels; mean 0.2878/255; RMS 0.4960; max 16.71; >8/255 7
+  White paint pixels: 4503 pixels; mean 0.0334/255; RMS 0.3714; max 9.07; >8/255 1
+  Lake surface: 47500 pixels; mean 0.0001/255; RMS 0.0068; max 0.72; >8/255 0
+  Far hill trees: 110000 pixels; mean 0.0001/255; RMS 0.0074; max 0.72; >8/255 0
+Motion frame 25 aligned reference offset -0.2870126,0.3535534
+  Road edge: 153000 pixels; mean 0.6435/255; RMS 1.0641; max 22.18; >8/255 375
+  White paint pixels: 4503 pixels; mean 0.9800/255; RMS 2.6412; max 22.18; >8/255 170
+  Lake surface: 47500 pixels; mean 0.9400/255; RMS 1.4135; max 15.45; >8/255 59
+  Far hill trees: 110000 pixels; mean 0.8111/255; RMS 1.6399; max 38.65; >8/255 442
+Motion frame 26 aligned reference offset -0.5303302,0.5
+  Road edge: 153000 pixels; mean 0.6549/255; RMS 1.1158; max 24.05; >8/255 484
+  White paint pixels: 4503 pixels; mean 1.1081/255; RMS 2.9369; max 24.05; >8/255 216
+  Lake surface: 47500 pixels; mean 1.0009/255; RMS 1.5257; max 17.74; >8/255 87
+  Far hill trees: 110000 pixels; mean 0.9944/255; RMS 1.9616; max 56.51; >8/255 502
+Motion frame 27 aligned reference offset -0.6929098,0.3535531
+  Road edge: 153000 pixels; mean 0.6460/255; RMS 1.0802; max 19.47; >8/255 416
+  White paint pixels: 4503 pixels; mean 1.0518/255; RMS 2.8442; max 19.46; >8/255 198
+  Lake surface: 47500 pixels; mean 0.9451/255; RMS 1.4348; max 22.77; >8/255 75
+  Far hill trees: 110000 pixels; mean 1.0045/255; RMS 1.8285; max 41.47; >8/255 447
+Motion frame 28 aligned reference offset -0.75,-1.192488E-08
+  Road edge: 153000 pixels; mean 0.3778/255; RMS 0.6875; max 27.53; >8/255 140
+  White paint pixels: 4503 pixels; mean 0.5996/255; RMS 1.9665; max 27.53; >8/255 60
+  Lake surface: 47500 pixels; mean 0.2580/255; RMS 0.7105; max 26.28; >8/255 62
+  Far hill trees: 110000 pixels; mean 0.7976/255; RMS 1.3945; max 27.75; >8/255 207
+Motion frame 29 aligned reference offset -0.6929096,-0.3535535
+  Road edge: 153000 pixels; mean 0.6669/255; RMS 1.0855; max 20.87; >8/255 404
+  White paint pixels: 4503 pixels; mean 1.0265/255; RMS 2.7851; max 18.16; >8/255 184
+  Lake surface: 47500 pixels; mean 0.9406/255; RMS 1.4231; max 17.69; >8/255 66
+  Far hill trees: 110000 pixels; mean 0.9383/255; RMS 1.6725; max 50.23; >8/255 422
+Motion frame 30 aligned reference offset -0.5303299,-0.5
+  Road edge: 153000 pixels; mean 0.6751/255; RMS 1.1442; max 24.22; >8/255 473
+  White paint pixels: 4503 pixels; mean 1.1169/255; RMS 3.0004; max 22.06; >8/255 218
+  Lake surface: 47500 pixels; mean 0.9911/255; RMS 1.5087; max 19.67; >8/255 76
+  Far hill trees: 110000 pixels; mean 0.9199/255; RMS 1.7388; max 39.45; >8/255 487
+Motion frame 31 aligned reference offset -0.2870126,-0.3535534
+  Road edge: 153000 pixels; mean 0.6672/255; RMS 1.0751; max 25.68; >8/255 370
+  White paint pixels: 4503 pixels; mean 0.9809/255; RMS 2.6663; max 25.24; >8/255 166
+  Lake surface: 47500 pixels; mean 0.9341/255; RMS 1.4028; max 14.83; >8/255 56
+  Far hill trees: 110000 pixels; mean 0.7720/255; RMS 1.5259; max 46.63; >8/255 406
+Motion frame 32 aligned reference offset 0,0
+  Road edge: 153000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  White paint pixels: 4503 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+  Lake surface: 47500 pixels; mean 0.0001/255; RMS 0.0068; max 0.72; >8/255 0
+  Far hill trees: 110000 pixels; mean 0.0000/255; RMS 0.0000; max 0.00; >8/255 0
+Motion frame 33 aligned reference offset 0.2870126,0.3535534
+  Road edge: 153000 pixels; mean 0.6444/255; RMS 1.0730; max 26.42; >8/255 359
+  White paint pixels: 4503 pixels; mean 0.9625/255; RMS 2.6877; max 21.51; >8/255 154
+  Lake surface: 47500 pixels; mean 0.9389/255; RMS 1.4199; max 21.00; >8/255 58
+  Far hill trees: 110000 pixels; mean 0.7733/255; RMS 1.6826; max 72.44; >8/255 403
+Motion frame 34 aligned reference offset 0.5303301,0.5
+  Road edge: 153000 pixels; mean 0.6558/255; RMS 1.1286; max 24.97; >8/255 478
+  White paint pixels: 4503 pixels; mean 1.0868/255; RMS 2.9642; max 24.97; >8/255 215
+  Lake surface: 47500 pixels; mean 0.9996/255; RMS 1.5331; max 21.34; >8/255 99
+  Far hill trees: 110000 pixels; mean 0.9257/255; RMS 1.9087; max 47.84; >8/255 494
+Motion frame 35 aligned reference offset 0.6929096,0.3535534
+  Road edge: 153000 pixels; mean 0.6476/255; RMS 1.0894; max 23.79; >8/255 422
+  White paint pixels: 4503 pixels; mean 1.0057/255; RMS 2.7632; max 23.79; >8/255 189
+  Lake surface: 47500 pixels; mean 0.9453/255; RMS 1.4346; max 17.81; >8/255 80
+  Far hill trees: 110000 pixels; mean 0.9429/255; RMS 1.7886; max 52.72; >8/255 433
+Motion frame 36 aligned reference offset 0.75,-4.371139E-08
+  Road edge: 153000 pixels; mean 0.3801/255; RMS 0.6921; max 21.66; >8/255 145
+  White paint pixels: 4503 pixels; mean 0.5854/255; RMS 1.9244; max 21.66; >8/255 67
+  Lake surface: 47500 pixels; mean 0.2592/255; RMS 0.6780; max 16.31; >8/255 44
+  Far hill trees: 110000 pixels; mean 0.7958/255; RMS 1.4128; max 47.20; >8/255 197
+Motion frame 37 aligned reference offset 0.6929096,-0.3535534
+  Road edge: 153000 pixels; mean 0.6700/255; RMS 1.0985; max 21.78; >8/255 408
+  White paint pixels: 4503 pixels; mean 0.9859/255; RMS 2.7544; max 21.78; >8/255 174
+  Lake surface: 47500 pixels; mean 0.9405/255; RMS 1.4236; max 17.04; >8/255 65
+  Far hill trees: 110000 pixels; mean 0.9920/255; RMS 1.7361; max 53.15; >8/255 420
+Motion frame 38 aligned reference offset 0.5303301,-0.5
+  Road edge: 153000 pixels; mean 0.6746/255; RMS 1.1319; max 24.90; >8/255 471
+  White paint pixels: 4503 pixels; mean 1.0711/255; RMS 2.8880; max 24.90; >8/255 205
+  Lake surface: 47500 pixels; mean 0.9988/255; RMS 1.5383; max 21.62; >8/255 122
+  Far hill trees: 110000 pixels; mean 0.9856/255; RMS 1.7977; max 47.89; >8/255 495
+Motion frame 39 aligned reference offset 0.2870125,-0.3535533
+  Road edge: 153000 pixels; mean 0.6680/255; RMS 1.0817; max 25.16; >8/255 373
+  White paint pixels: 4503 pixels; mean 0.9863/255; RMS 2.7682; max 25.16; >8/255 166
+  Lake surface: 47500 pixels; mean 0.9371/255; RMS 1.4162; max 24.61; >8/255 62
+  Far hill trees: 110000 pixels; mean 0.8012/255; RMS 1.6286; max 72.55; >8/255 402
+Motion frame 40 aligned reference offset -6.556708E-08,8.742278E-08
+  Road edge: 153000 pixels; mean 0.2878/255; RMS 0.4960; max 16.71; >8/255 7
+  White paint pixels: 4503 pixels; mean 0.0334/255; RMS 0.3714; max 9.07; >8/255 1
+  Lake surface: 47500 pixels; mean 0.0001/255; RMS 0.0099; max 0.93; >8/255 0
+  Far hill trees: 110000 pixels; mean 0.0001/255; RMS 0.0074; max 0.72; >8/255 0
+Motion frame 41 aligned reference offset -0.2870126,0.3535534
+  Road edge: 153000 pixels; mean 0.6435/255; RMS 1.0641; max 22.18; >8/255 375
+  White paint pixels: 4503 pixels; mean 0.9800/255; RMS 2.6412; max 22.18; >8/255 170
+  Lake surface: 47500 pixels; mean 0.9400/255; RMS 1.4135; max 15.45; >8/255 59
+  Far hill trees: 110000 pixels; mean 0.8111/255; RMS 1.6399; max 38.65; >8/255 442
+Motion frame 42 aligned reference offset -0.5303302,0.5
+  Road edge: 153000 pixels; mean 0.6549/255; RMS 1.1158; max 24.05; >8/255 484
+  White paint pixels: 4503 pixels; mean 1.1081/255; RMS 2.9369; max 24.05; >8/255 216
+  Lake surface: 47500 pixels; mean 1.0009/255; RMS 1.5257; max 17.74; >8/255 87
+  Far hill trees: 110000 pixels; mean 0.9944/255; RMS 1.9616; max 56.51; >8/255 502
+Motion frame 43 aligned reference offset -0.6929098,0.3535531
+  Road edge: 153000 pixels; mean 0.6460/255; RMS 1.0802; max 19.47; >8/255 416
+  White paint pixels: 4503 pixels; mean 1.0518/255; RMS 2.8442; max 19.46; >8/255 198
+  Lake surface: 47500 pixels; mean 0.9451/255; RMS 1.4348; max 22.77; >8/255 75
+  Far hill trees: 110000 pixels; mean 1.0045/255; RMS 1.8285; max 41.47; >8/255 447
+Motion frame 44 aligned reference offset -0.75,-1.192488E-08
+  Road edge: 153000 pixels; mean 0.3778/255; RMS 0.6875; max 27.53; >8/255 140
+  White paint pixels: 4503 pixels; mean 0.5996/255; RMS 1.9665; max 27.53; >8/255 60
+  Lake surface: 47500 pixels; mean 0.2580/255; RMS 0.7105; max 26.28; >8/255 62
+  Far hill trees: 110000 pixels; mean 0.7976/255; RMS 1.3945; max 27.75; >8/255 207
+Motion frame 45 aligned reference offset -0.6929096,-0.3535535
+  Road edge: 153000 pixels; mean 0.6669/255; RMS 1.0855; max 20.87; >8/255 404
+  White paint pixels: 4503 pixels; mean 1.0265/255; RMS 2.7851; max 18.16; >8/255 184
+  Lake surface: 47500 pixels; mean 0.9406/255; RMS 1.4231; max 17.69; >8/255 66
+  Far hill trees: 110000 pixels; mean 0.9383/255; RMS 1.6725; max 50.23; >8/255 422
+Motion frame 46 aligned reference offset -0.5303299,-0.5
+  Road edge: 153000 pixels; mean 0.6751/255; RMS 1.1442; max 24.22; >8/255 473
+  White paint pixels: 4503 pixels; mean 1.1169/255; RMS 3.0004; max 22.06; >8/255 218
+  Lake surface: 47500 pixels; mean 0.9911/255; RMS 1.5087; max 19.67; >8/255 76
+  Far hill trees: 110000 pixels; mean 0.9199/255; RMS 1.7388; max 39.45; >8/255 487
+Motion frame 47 aligned reference offset -0.2870126,-0.3535534
+  Road edge: 153000 pixels; mean 0.6672/255; RMS 1.0751; max 25.68; >8/255 370
+  White paint pixels: 4503 pixels; mean 0.9809/255; RMS 2.6663; max 25.24; >8/255 166
+  Lake surface: 47500 pixels; mean 0.9341/255; RMS 1.4029; max 14.83; >8/255 56
+  Far hill trees: 110000 pixels; mean 0.7720/255; RMS 1.5259; max 46.63; >8/255 406
+48 rendered subpixel-motion frames, three identical 16-phase camera cycles; water time frozen.
+Returned-pose repeat RMS 0.008642/255; maximum 4.995/255.
+Nonzero aligned residuals measure camera-motion reconstruction error, including spatial aliasing. A repeated pose can be perfectly stable while moving edges still shimmer; do not equate repeat stability with shimmer elimination.
+Residual includes nonlinear edge reconstruction; it is not itself a visual acceptance threshold.

@@ -1,0 +1,39 @@
+Standalone Windows player; 1920x1080; NVIDIA GeForce RTX 3060 Laptop GPU; 12th Gen Intel(R) Core(TM) i7-12700H; render scale 1.5; MSAA 4; camera AA SubpixelMorphologicalAntiAliasing / High; vsync off/uncapped in benchmark only; audio muted by launch argument.
+Drive + complete background drain: 7841 frames; median 6.107 ms; p95 7.052 ms; p99 8.517 ms; max 49.564 ms
+Settled complete scene: 240 frames; median 6.328 ms; p95 6.989 ms; p99 7.227 ms; max 7.349 ms
+GPU timings: 7514 frames; median 6.043 ms; p95 6.816 ms; p99 7.624 ms; max 17.766 ms
+Same-pose additional forest OFF (original roadside retained): 600 frames; median 6.009 ms; p95 6.397 ms; p99 6.525 ms; max 9.354 ms
+Same-pose additional forest ON: 600 frames; median 6.016 ms; p95 6.680 ms; p99 7.999 ms; max 14.766 ms
+Frames below 8.333 ms in drive/drain: 7752/7841
+Frames below 8.333 ms with settled forests: 595/600
+Strict every-measured-frame >120 FPS target: NOT MET
+Road coverage waits: 0; forest patches 288; instances 278490; last camera instanced forest draws 23; last forest cull/submit CPU 1.508 ms
+Cold mesh builders: 0
+Road geometry: 93501 steps, total 1254.530ms, max 1.119ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh object creation: 1188 steps, total 64.523ms, max 0.344ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh vertices/normals: 1188 steps, total 76.727ms, max 1.302ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh colours/UVs: 1188 steps, total 183.439ms, max 3.001ms, 1 steps over 3ms (0 crossed a GC collection).
+Mesh triangles/bounds: 1188 steps, total 37.636ms, max 0.491ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh upload: 2094 steps, total 16.220ms, max 0.172ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider bake scheduling: 168 steps, total 2.062ms, max 0.362ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider attachment: 168 steps, total 4.017ms, max 0.136ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact mesh readback: 168 steps, total 15.691ms, max 0.813ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact face normals: 2171 steps, total 55.516ms, max 0.404ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain height/normal field: 21648 steps, total 1778.758ms, max 1.236ms, 0 steps over 3ms (0 crossed a GC collection).
+Water geometry: 20992 steps, total 868.044ms, max 4.707ms, 1 steps over 3ms (1 crossed a GC collection).
+Scenery geometry: 112059 steps, total 816.927ms, max 0.459ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain vegetation: 24026 steps, total 1119.079ms, max 0.665ms, 0 steps over 3ms (0 crossed a GC collection).
+Grading cache: 12554 steps, total 127.708ms, max 1.054ms, 0 steps over 3ms (0 crossed a GC collection).
+Retirement: 1024 steps, total 1.875ms, max 0.441ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain road cuts: 286 steps, total 58.156ms, max 0.563ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain cut spatial index: 18 steps, total 2.102ms, max 0.197ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain clipping: 1665 steps, total 959.665ms, max 2.058ms, 0 steps over 3ms (0 crossed a GC collection).
+Mountain ridge cells: 120 steps, total 31.142ms, max 0.569ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop height field: 10170 steps, total 273.907ms, max 2.159ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop ground/water cell: 26688 steps, total 187.643ms, max 0.345ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop water triangle: 26688 steps, total 78.473ms, max 0.172ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop stitched triangle: 41424 steps, total 1441.728ms, max 3.360ms, 1 steps over 3ms (0 crossed a GC collection).
+Clustered forest placement: 61440 steps, total 196.250ms, max 1.909ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop activation: 3 steps, total 1.741ms, max 0.747ms, 0 steps over 3ms (0 crossed a GC collection).
+Largest step: 4.707ms / Water geometry / GC collection
+Pending: road=none, scenery=none, coverage=4977/4920, progress=3120

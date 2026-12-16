@@ -1,0 +1,6 @@
+Authored quality: 1.5x render scale; 4x MSAA; High SMAA. Muted isolated editor.
+Fixed camera; controlled shader time; foam mask = white-foam minus black-foam colour render (>160/255).
+Post dithering disabled for diagnostic only. No terrain, road, bridge or water geometry edits.
+Lake: bank (-24.00, 7.62, 36.00); 17724 bright foam pixels; same-time XOR 0; moving-time XOR 13446; zero-advection/zero-displacement shape-change XOR 7987.
+River: bank (22.00, 6.10, 136.00); 23065 bright foam pixels; same-time XOR 0; moving-time XOR 18823; zero-advection/zero-displacement shape-change XOR 10971.
+PASS: shader compiled; actual bank foam moves AND deforms at both lake and river. Six colour PNGs and two silent 3-second clips require visual review. Not an FPS benchmark or universal shimmer guarantee.

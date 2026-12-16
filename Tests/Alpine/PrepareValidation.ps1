@@ -28,6 +28,8 @@ Copy-Item "$PSScriptRoot/AlpineStreamingPerformance.cs" "$Destination/Assets/Edi
 Copy-Item "$PSScriptRoot/AlpineForestValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestCoverageValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestMotionValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineTemporalStabilityValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineWaterFoamValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestPlayerBuild.cs" "$Destination/Assets/Editor/"
 New-Item -ItemType Directory -Path "$Destination/Assets/AlpineValidation" -Force | Out-Null
 Copy-Item "$PSScriptRoot/AlpineForestPlayerBenchmark.cs" "$Destination/Assets/AlpineValidation/"

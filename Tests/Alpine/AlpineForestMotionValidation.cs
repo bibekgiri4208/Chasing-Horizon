@@ -9,6 +9,8 @@ using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 [InitializeOnLoad]
 public static class AlpineForestMotionValidation
@@ -89,8 +91,12 @@ public static class AlpineForestMotionValidation
             if(File.ReadAllText("Assets/Shaders/AlpineForest.shader").Contains("floor(input.positionCS.xy)"))
                 throw new Exception("Screen-space forest stipple was reintroduced.");
             WriteAvi("RestoredForestMotion/DriverMotion.avi",Frames,1200,800,30);
+            var pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            var aa=camera.GetUniversalAdditionalCameraData();
             File.WriteAllText("ForestMotionResult.txt","PASS: 48 rendered alternating-jitter frames; zero whole-tree LOD ownership reversals; "+
                 "192 actual chase-camera moving frames recorded at 30 fps over 172 m; eight azimuths smoothly interpolated from original-art impostors; "+
+                "render scale "+(pipeline?pipeline.renderScale:0)+"; MSAA "+(pipeline?pipeline.msaaSampleCount:0)+
+                "; camera AA "+aa.antialiasing+" / "+aa.antialiasingQuality+"; "+
                 "DriverMotion.avi and twelve full-colour PNGs require visual review. Far tree mesh is two triangles; no real distant shadow casters.");
             SessionState.SetBool(Running,false);EditorApplication.Exit(0);
         }
