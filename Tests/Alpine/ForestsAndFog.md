@@ -1,6 +1,160 @@
 # Clustered alpine forests, valley air and 120 FPS target
 
-## Dense-reference revision — implemented and validated; strict FPS goal not met
+## Current direction — original open roadside and one low distant ridge
+
+The latest user request supersedes the dense-forest redesign below:
+
+- Preserve the **current** road layout, bends, width, elevations and bridge
+  alignment. Do not restore an old road scene or old spline implementation.
+- Keep the lake, river, animated water, bridge and road improvements.
+- Restore the original small rolling meadow formula rather than enclosed valley
+  walls/spurs. Water-carving/floodplain integration remains in place.
+- Generate one original-profile distant ridge, not three overlapping layers.
+  Its relief is softly limited to 105 m above the local route-height reference;
+  it is not a several-hundred-metre mountain wall.
+- Restore the original 42 pine attempts/tile and small pine proportions.
+  Road-edge placement returns to one tree per 13 m slot, without companion pairs.
+- Additional billboard trees are confined to the actual distant ridge; no added
+  forest patches are generated on roadside meadow tiles. Far tree sizes are
+  reduced to suit the lower hills. World-aligned baked lighting is retained.
+- No raised green canopy/depth shell is generated.
+- Far-tree atlas baking omits both branch-ink geometry and outline shells, using
+  a temporary foliage-material clone with `_OutlinePixels=0`. Original roadside
+  outlines/materials remain intact. Trilinear coverage-preserving mipmaps stay on.
+  Small grouped stand impostors are a possible far LOD, not an established
+  optimization: existing trees already use <=500-instance draws, and larger cards
+  can increase transparent overdraw and produce slope-grounding errors.
+
+Current-source muted checks pass: one ridge layer (sampled maximum relief
+97.58 m), 429 tree roots checked against real terrain and again after rebasing,
+no raised canopy/depth meshes, original 42-attempt roadside budget, and verified
+outline-free atlas import metadata. Camera submissions fall from 12,392 trees at
+90-degree FOV to 1,839 at 10 degrees. The chase-camera run records 192 rendered
+moving frames and zero LOD-ownership reversals under its separate jitter test;
+this is not a universal no-aliasing guarantee.
+
+The retained road/water review passes >6 km, 191 road/collider probes, seven bridge
+probes, four dynamic-physics driving episodes, 10,916 closed shoreline edges and
+179,547 visibly animated water pixels. Missing-ground verification passes 0/46.
+New captures show open rolling foreground and the single low tree-covered ridge;
+no solid raised-green shell remains. The outline-free atlas and its import metadata
+are copied back into the main project. Restart Play Mode to rebuild the scenery.
+
+Current evidence:
+
+- [Road, open roadside and lake](OpenRidgeCaptures/RoadAndLake.png)
+- [Low distant hill line and river](OpenRidgeCaptures/NearbyHills.png)
+- [Chase-camera sample](OpenRidgeCaptures/Drive-096.png)
+- `OpenRidgeForestResult.txt`, `OpenRidgeMotionResult.txt`,
+  `OpenRidgeRoadWaterResult.txt`, `OpenRidgeMissingGroundResult.txt`
+- Motion recording (192 real rendered chase-camera frames, 30 fps):
+  `C:/Users/Acer/AppData/Local/Temp/opencode/alpine-landscape-20261216/RestoredForestMotion/DriverMotion.avi`
+
+`OpenRidgePlayerPerformance.txt` records the outline-free Windows player at
+1920x1080, native scale, 4x MSAA, RTX 3060 Laptop / i7-12700H:
+
+| Test | Median | p99 | Worst |
+| --- | ---: | ---: | ---: |
+| Drive + full scenery drain, 7,771 frames | 5.287 ms | 8.460 ms | 15.186 ms |
+| Same-pose additional forest ON, 600 frames | 6.247 ms | 10.035 ms | 16.462 ms |
+| Same-pose additional forest OFF, roadside retained | 4.340 ms | 6.746 ms | 10.205 ms |
+
+The forest-on median is about 160 FPS. 7,686/7,771 drive/drain frames and
+583/600 settled forest-on frames were below 8.333 ms. **Strict consistent 120+ FPS
+is still not met**; occasional spikes remain. Zero road-coverage waits and zero
+cold mesh builders. The last measured instanced cull/submit cost was 1.115 ms.
+
+For comparison, the repeated rejected dense baseline measured forest-on median
+6.631 ms / p99 10.559 ms, while the rejected raised-canopy experiment regressed
+to 10.131 ms / p99 11.607 ms. The current median improves those measured runs,
+but this is not a guarantee of unchanged performance on every frame/hardware.
+All runs were muted. No tests/builds/benchmarks remain running.
+
+Historical timing figures below do not measure this changed profile.
+
+## Latest request — remove the rejected canopy/depth-hill layer
+
+The solid-green raised layer shown in the user's `235747` / `235752`
+screenshots is removed from both streamed hill patches and mountain bands.
+The real terrain, road, water, original roadside trees and individual forest
+impostors are retained. This also removes the lower-canopy surface that carried
+the experimental baked tree-shadow imprints; it is not a claim that those
+imprints remain visible or that dense ground coverage is still 100%.
+
+The previous masked-coverage pass accepted a flat canopy surface and did not
+establish acceptable forest appearance. Its result is withdrawn as visual
+acceptance. The player benchmark before removal measured 10.131 ms forest-on
+median (about 99 FPS), p99 11.607 ms; strict 120 FPS was **not met**, and it
+regressed against the earlier build. The removal needs its own validation;
+do not reuse those timings for the changed scene.
+
+## Original-art restoration — validation in progress
+
+The dense revision below was rejected by the user. Its automated passes and
+performance figures are historical, not visual acceptance of the current scene.
+
+- Original roadside pine meshes, branch ink and materials are restored. The road
+  layout/width and vehicle physics are unchanged. Only the off-road hill envelope
+  is relaxed farther out (100 m instead of 74 m).
+- Added forest starts outside 110 m, with noise-shaped, feathered stand edges.
+  Coordinate-hashed minimum-distance rejection replaces the visible jittered
+  rows. A smooth local grove field varies stem separation (2.6–4 m) so crowns form
+  irregular groups, while stand-scale age drives height. Small understory trees
+  are occasional, rather than every tree having an unrelated random size.
+- The separately invented 66-triangle pine is removed. Additional hill trees are
+  two-triangle, eight-view impostors baked from the original pine/material/ink,
+  with four crown variants, coverage-preserving mipmaps and smooth view blending.
+  The atlas is a normal, referenced project asset; baking is not a runtime step.
+- Distant impostors and canopy meshes do **not** enter real shadow maps.
+  Terrain vertices carry softly varied forest-floor occlusion; lower crowns have
+  restrained baked-style darkening. Lower canopy vertices additionally carry
+  soft, tapered tree-shadow imprints projected along the scene sun direction,
+  using actual seeded roots and heights. Neighbour root samples cross patch
+  borders, avoiding tile-shaped shadow seams. Binning, scratch-list reuse and
+  cooperative bake slices keep this a streamed CPU bake, not an extra per-frame
+  shadow pass, per-tree shadow object or shadow-map caster. Very far canopy uses
+  softer directional mass shade. This is a stylized approximation, not accurate
+  dynamic projected shadows. `BakedTreeShadowsOff.png` provides the same-pose
+  comparison with that vertex payload disabled.
+- Connected, low-relief lower crowns close gaps beneath distant silhouettes,
+  instead of leaving bright grass holes between clusters. This layer grows from
+  below terrain over 80–130 m, stays outside the original roadside buffer and
+  follows the same stand/edge fields. It is no longer a grid of pointed mounds.
+  Added distant foliage gently converges toward a common stand palette and haze;
+  nearby original materials are untouched.
+  Impostor view selection is world-aligned: applying random stem yaw to a lit
+  atlas had also rotated its baked sunlight, creating the rejected random
+  yellow-tree/dark-green-tree alternation. Shape/height variants remain, without
+  randomizing the baked light direction.
+- No screen-space LOD stipple. Whole-tree visibility has a four-metre hysteresis
+  on either side of its threshold. The continuous lower canopy is already
+  present beneath the last impostors, without an elevated circular clip edge.
+- `AlpineForestMotionValidation.Begin` records the actual chase-camera component,
+  not a camera placed inside the car, plus an alternating small-jitter LOD test.
+  A zero-reversal result checks one cause of flicker; it is **not** proof that all
+  texture aliasing, visible pops or temporal defects are eliminated.
+- `AlpineForestCoverageValidation.Check` measures actual rendered forest coverage
+  over a fixed distant-slope terrain ROI, with fog/post disabled, 4x MSAA and the
+  production vertex/alpha/LOD paths. The diagnostic keyword is off during normal
+  rendering. The target is at least 99.5% cover in that interior ROI; this does not
+  excuse visible grass holes elsewhere or replace inspection of full-colour views.
+- Camera submission rejects off-frustum patches and then individual crown bounds
+  in intersecting patches. Fully interior patches skip redundant per-tree plane
+  work. LOD seeds are cached and distance checks use squared distances.
+  Instance matrices are rebuilt lazily only after view/range culling, including
+  after origin shifts. Connected canopy uses native, cullable MeshRenderers.
+- Background individual-tree storage is limited to +/-1,280 m (its draw range
+  ends at 1,100 m); more distant mountains use only the continuous canopy.
+  The coarse ground span is reduced from +/-4,608 m to +/-3,840 m, still outside
+  the 3,600 m camera reach plus the route's lateral excursion. Mountain uploads
+  split opposite sides and lateral blocks into smaller renderer bounds, preserving
+  every visible triangle while allowing Unity's frustum culler to reject blocks.
+
+Current C# compilation passes. Final captures, regressions and standalone
+performance must be checked for this restoration; do not reuse the rejected
+revision's timings as if they measured these changes. All runs use `-noaudio`.
+
+## Rejected dense-reference revision — historical measurements
 
 The user's `Sparse vs. Dense Forest Tutorial.png` right-hand panel is the visual
 target. Earlier sparse/mixed-model captures and measurements below do not accept

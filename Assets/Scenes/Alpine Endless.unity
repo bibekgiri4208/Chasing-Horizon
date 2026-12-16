@@ -427,7 +427,7 @@ MonoBehaviour:
   waterMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0004, type: 2}
   bridgeMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0005, type: 2}
   sceneryRadius: 4
-  pinesPerTile: 84
+  pinesPerTile: 42
   grassPerTile: 900
   stonesPerTile: 26
   layoutRevision: 4

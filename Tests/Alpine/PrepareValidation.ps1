@@ -21,10 +21,13 @@ Copy-Item "$root/Assets/Scripts.meta" "$Destination/Assets/" -ErrorAction Silent
 Copy-Item "$root/Assets/Editor/AlpineEndlessBuilder.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$root/Assets/Editor/CarPanelInkBuilder.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$root/Assets/Editor/AlpineGroundTextureBaker.cs*" "$Destination/Assets/Editor/"
+Copy-Item "$root/Assets/Editor/AlpinePineImpostorBaker.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$root/Assets/Editor/AlpineRoadCollisionValidation.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineBatchValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineStreamingPerformance.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineForestCoverageValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineForestMotionValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestPlayerBuild.cs" "$Destination/Assets/Editor/"
 New-Item -ItemType Directory -Path "$Destination/Assets/AlpineValidation" -Force | Out-Null
 Copy-Item "$PSScriptRoot/AlpineForestPlayerBenchmark.cs" "$Destination/Assets/AlpineValidation/"

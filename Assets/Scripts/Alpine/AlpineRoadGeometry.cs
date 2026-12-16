@@ -116,32 +116,21 @@ public sealed partial class AlpineEndlessRoad
                     if (Mathf.Abs(angle) > 18f)
                         Chevron(signs, ap, a.forward, ar, -Mathf.Sign(angle), half + .62f, ink, ivory);
                 }
-                if (!UnifiedForestEnabled && !bridge && (int)(a.distance / 9f) != (int)(b.distance / 9f))
+                if (!bridge && (int)(a.distance / 13f) != (int)(b.distance / 13f))
                 {
-                    int slot = (int)(a.distance / 9f);
+                    int slot = (int)(a.distance / 13f);
                     float side = slot % 2 == 0 ? -1 : 1;
                     float variation = Mathf.Abs(Mathf.Sin(slot * 8.317f + seed));
                     Vector3 p = ap + ar * side * (half + 2.4f + variation * 1.4f);
                     Nearest(p + origin, out float clearance, out _, false);
-                    float grove = Mathf.PerlinNoise((float)((p.x + origin.x + originX) * .018) + 14 + seed % 137,
-                        (float)((p.z + origin.z + originZ) * .018) + 69);
                     var water = AlpineLandscape.SampleWater(p.x + origin.x + originX, p.z + origin.z + originZ, seed);
-                    var setting = AlpineLandscape.SettingAt(p.z + origin.z + originZ, seed);
-                    if (clearance > half + 1.35f && grove > .59f - setting.forest * .28f &&
+                    if (clearance > half + 1.35f &&
                         water.shoreDistance > (water.river ? 4 : 25))
                     {
                         p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
-                        float h = 4.2f + variation * 2.4f + setting.forest * 1.6f;
-                        pines.Pine(p, h, h * .225f, slot * 1.9f,
-                            Color.Lerp(new Color(.42f, .51f, .28f), new Color(.55f, .60f, .32f), variation), pineInk);
-                        Vector3 q=p+ar*side*(2.8f+variation*2);
-                        Nearest(q+origin,out float groveClearance,out _,false);
-                        var groveWater=AlpineLandscape.SampleWater(q.x+origin.x+originX,q.z+origin.z+originZ,seed);
-                        if(groveClearance>half+3 && groveWater.shoreDistance>(groveWater.river?4:25))
-                        {
-                            q.y=TerrainMeshHeight(q.x+origin.x+originX,q.z+origin.z+originZ)-origin.y;
-                            pines.Pine(q,h*.82f,h*.20f,slot*2.3f,new Color(.43f,.54f,.30f));
-                        }
+                        float h = 3.9f + variation * 2.4f;
+                        pines.Pine(p, h, h * .19f, slot * 1.9f,
+                            Color.Lerp(new Color(.32f, .43f, .32f), new Color(.49f, .56f, .38f), variation), pineInk);
                     }
                 }
                 yield return null;

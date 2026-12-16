@@ -7,7 +7,7 @@ if (-not (Test-Path "$Destination/Assets/Editor/AlpineBatchValidation.cs")) {
     & "$PSScriptRoot/PrepareValidation.ps1" -Destination $Destination
 }
 $arguments = @(
-    '-batchmode', '-nographics', '-projectPath', ('"' + $Destination + '"'),
+    '-batchmode', '-noaudio', '-nographics', '-projectPath', ('"' + $Destination + '"'),
     '-executeMethod', 'AlpineBatchValidation.Begin', '-job-worker-count', '2',
     '-logFile', ('"' + $Destination + '.log"')
 )

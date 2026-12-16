@@ -67,6 +67,12 @@ public sealed partial class AlpineEndlessRoad
         var water = AlpineLandscape.SampleWater(x, z, seed);
         float coverage = Mathf.SmoothStep(0, 1, (water.shoreDistance + 1) / 10);
         Color result = Color.Lerp(new Color(.57f, .59f, .45f), meadow, coverage);
+        if(UnifiedForestEnabled)
+        {
+            // Terrain-only vertex payload: soft forest-floor occlusion, baked
+            // once per streamed vertex. No distant lights/shadow-map casters.
+            result.b=coverage*ForestFloorOcclusion(x,z);
+        }
         result.a = coverage;
         return result;
     }
@@ -311,7 +317,7 @@ public sealed partial class AlpineEndlessRoad
             // The retained backdrop's road-graded strip must retain its SAME
             // canonical grid heights until that backdrop retires. Re-evaluating
             // them after a floating-origin shift introduced millimetre LOD gaps.
-            bool backdrop=Mathf.Abs(key.x*GroundGrid)<144&&key.y>=backdropMin&&key.y<=backdropMax;
+            bool backdrop=Mathf.Abs(key.x*GroundGrid)<192&&key.y>=backdropMin&&key.y<=backdropMax;
             if (!detailed&&!backdrop)
             {
                 gradingHeights.Remove(key); gradingVertices.Remove(key);

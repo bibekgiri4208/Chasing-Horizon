@@ -1,0 +1,1 @@
+PASS: 48 rendered alternating-jitter frames; zero whole-tree LOD ownership reversals; 192 actual chase-camera moving frames recorded at 30 fps over 172 m; eight azimuths smoothly interpolated from original-art impostors; DriverMotion.avi and twelve full-colour PNGs require visual review. Far tree mesh is two triangles; no real distant shadow casters.

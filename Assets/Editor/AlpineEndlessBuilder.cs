@@ -185,7 +185,7 @@ public static class AlpineEndlessBuilder
             var roots = scene.GetRootGameObjects();
             var course = roots.SelectMany(g => g.GetComponentsInChildren<AlpineEndlessRoad>()).First();
             course.roadHalfWidth = 2.4f;
-            course.pinesPerTile = 84;
+            course.pinesPerTile = 42;
             course.grassPerTile = 900;
             course.stonesPerTile = 26;
             ConfigurePalette(course);

@@ -11,7 +11,9 @@ public sealed partial class AlpineEndlessRoad
     private readonly Color[,] tileColors = new Color[TerrainResolution + 1, TerrainResolution + 1];
     private readonly List<Vector2Int> retiredTiles = new List<Vector2Int>();
     private readonly List<int> retiredRidges = new List<int>();
-    private const int RidgeCrossSegments = 16, RidgeAlongSegments = 16;
+    private static readonly float[] RidgeWidths={190,260,335,420,510,610,740,900,1120,1390,1770};
+    private static readonly float[] RidgeLevels={-20,12,45,100,190,310,400,370,260,190,70};
+    private const int RidgeCrossSegments = 10, RidgeAlongSegments = 16, RidgeLayerCount = 1;
     private const int RidgeBehind = 8, RidgeAhead = 8;
 
     private void UpdateScenery(Vector3 focus, int budget)
@@ -52,7 +54,7 @@ public sealed partial class AlpineEndlessRoad
     {
         Vector3 local = new Vector3((float)(x - originX), 0f, (float)(z - originZ));
         int near = Nearest(local, out roadDistance, out Vector3 closest, false);
-        float verge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(roadHalfWidth + 4.5f, 52f, roadDistance));
+        float verge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(roadHalfWidth + 4.5f, 26f, roadDistance));
         Vector3 delta = local - closest;
         var nearestA=path.Samples[near];
         var nearestB=path.Samples[Mathf.Min(near+1,path.Samples.Count-1)];
@@ -245,12 +247,12 @@ public sealed partial class AlpineEndlessRoad
                     if(!water.river && water.shoreDistance<22) continue; // Keep lake reveals open.
                     if (slope < .69f || clearing < .22f ||
                         Next() > Mathf.SmoothStep(0, 1, (grove - .52f + setting.forest * .28f) / .24f)) continue;
-                    float h = 3.5f + Next() * 5.6f + setting.forest * 1.5f;
-                    Color green = Color.Lerp(new Color(.42f, .51f, .28f), new Color(.55f, .60f, .32f), Next());
-                    float width=h*(.21f+Next()*.035f),angle=Next()*Mathf.PI;
-                    // Consume the legacy RNG sequence, but do not layer the old
-                    // scattered population over the unified, distance-LOD forest.
-                    if(!UnifiedForestEnabled)pines.Pine(p,h,width,angle,green,distance<65?pineInk:null);
+                    float h = 2.8f + Next() * 4.8f;
+                    Color green = Color.Lerp(new Color(.30f, .41f, .31f), new Color(.49f, .56f, .38f), Next());
+                    float width=h*(.18f+Next()*.035f),angle=Next()*Mathf.PI;
+                    // Preserve original roadside trees and their RNG sequence;
+                    // only the separate hillside population uses impostors.
+                    if(!UnifiedForestEnabled||distance<65)pines.Pine(p,h,width,angle,green,distance<65?pineInk:null);
                 }
                 else if (i < pinesPerTile + stonesPerTile)
                 {
@@ -290,6 +292,7 @@ public sealed partial class AlpineEndlessRoad
             }
             foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background))) yield return step;
             SetFlag(root.transform.Find("Faceted Meadow"),"_DetailedGround",1);
+            SetFlag(root.transform.Find("Faceted Meadow"),"_ForestFloorData",UnifiedForestEnabled?1:0);
             foreach (var step in Steps(waterMesh.BakeSteps("Turquoise Alpine Water", root.transform, waterMaterial, false, false))) yield return step;
             var waterSurface = root.transform.Find("Turquoise Alpine Water");
             if (waterSurface&&waterSurface.TryGetComponent<MeshFilter>(out var waterFilter))
@@ -305,9 +308,8 @@ public sealed partial class AlpineEndlessRoad
             SetStoneOutline(root.transform.Find("Scattered Limestone"));
             foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, GrassMaterial, false, false))) yield return step;
             foreach (var step in Steps(bushes.BakeSteps("Clustered Alpine Shrubs", root.transform, FoliageMaterial, false, false))) yield return step;
-            foreach(var step in Steps(BuildForestPatchSteps(root.transform,xBase,zBase,(int)TileSize,1,
-                (x,z)=>x>=0&&x<=TileSize&&z>=0&&z<=TileSize?TileHeight(x,z):TerrainMeshHeight(xBase+x,zBase+z))))
-                yield return step;
+            // Roadside stays open and sparse. Additional billboard forest is
+            // generated only on the single distant ridge, never on meadow tiles.
             // A prepared tile already contains ribbon cuts. Do not expose it
             // while asynchronous road cooking is still leaving those cuts open.
             if(background)
@@ -359,6 +361,7 @@ public sealed partial class AlpineEndlessRoad
 
     private IEnumerator BuildRidgeSteps(int band, Action<GameObject> complete)
     {
+        PrepareForestSun();
         forestGroundHeights.Clear();
         double zBase = (double)band * 512;
         var root = new GameObject("Limestone Massifs " + band);
@@ -367,10 +370,9 @@ public sealed partial class AlpineEndlessRoad
         root.transform.position = new Vector3((float)-originX, 0, (float)(zBase - originZ));
         // There is deliberately NO render-only valley floor: the old fixed
         // Y=-12 sheet hid roads whose colliders were perfectly valid below it.
-        for (int layer = 0; layer < 3; layer++)
+        for (int layer = 0; layer < RidgeLayerCount; layer++)
         {
             var mesh = RentMesh(new Vector2(0, (float)zBase));
-            var forest=RentMesh();
             try
             {
                 for (int sideIndex = 0; sideIndex < 2; sideIndex++)
@@ -394,13 +396,12 @@ public sealed partial class AlpineEndlessRoad
                             {
                                 Emit(a, b, d, na, nb, nd); Emit(b, c, d, nb, nc, nd);
                             }
-                            if(ForestMaterial&&hillForestDensity>0)
-                                MountainForestCanopy(forest,a,b,c,d,zBase,layer);
-
-                            void Emit(Vector3 p, Vector3 q, Vector3 r, Vector3 pn, Vector3 qn, Vector3 rn)
-                            {
-                                if (side > 0) mesh.SmoothTriangle(p, q, r, pn, qn, rn, Color.white);
-                                else mesh.SmoothTriangle(p, r, q, pn, rn, qn, Color.white);
+                             void Emit(Vector3 p, Vector3 q, Vector3 r, Vector3 pn, Vector3 qn, Vector3 rn)
+                             {
+                                Color Shade(Vector3 v)=>new Color(1,1,UnifiedForestEnabled?
+                                    1-ForestFloorOcclusion(v.x,zBase+v.z):1,1);
+                                if (side > 0) mesh.SmoothTriangle(p, q, r, pn, qn, rn, Shade(p),Shade(q),Shade(r));
+                                else mesh.SmoothTriangle(p, r, q, pn, rn, qn, Shade(p),Shade(r),Shade(q));
                             }
                             if ((z & 7) == 7) yield return null;
                         }
@@ -408,14 +409,13 @@ public sealed partial class AlpineEndlessRoad
                     }
                 }
 
-                foreach (var step in Steps(mesh.BakeSteps("Alpine Mountain Range " + layer, root.transform, MountainMaterial, false, false))) yield return step;
-                foreach(var step in Steps(forest.BakeSteps("Alpine Mountain Forest Canopy "+layer,root.transform,ForestMaterial,false,false)))yield return step;
-                var crowns=root.transform.Find("Alpine Mountain Forest Canopy "+layer);
-                if(crowns)
-                    foreach(var renderer in crowns.GetComponentsInChildren<MeshRenderer>(true))
-                        renderer.SetPropertyBlock(AlpineForestPatch.Properties(new Vector4(1050,3600,50,150),0,1));
+                // Keep opposite valley sides and large lateral spans out of the
+                // same culling bounds. Unity can reject each resulting renderer.
+                foreach (var step in Steps(mesh.BakeSteps("Alpine Mountain Range " + layer, root.transform, MountainMaterial, false, false,
+                    maximumUploadVertices:480))) yield return step;
+                SetFlag(root.transform.Find("Alpine Mountain Range "+layer),"_ForestFloorData",UnifiedForestEnabled?1:0);
             }
-            finally { ReturnMesh(forest);ReturnMesh(mesh); }
+            finally { ReturnMesh(mesh); }
 
             Vector3 RidgeNormal(float x, float z, float side)
             {
@@ -429,11 +429,13 @@ public sealed partial class AlpineEndlessRoad
         }
         foreach (var step in Steps(GroundBackdrop(band,root.transform))) yield return step;
         if(ForestMaterial)
-            for(int patchX=-8;patchX<8;patchX++)
+            // Individual impostors end at 1.1 km. Beyond +/-1.28 km the
+            // driving camera cannot draw them; use the continuous canopy only.
+            for(int patchX=-5;patchX<5;patchX++)
                 for(int patchZ=0;patchZ<2;patchZ++)
                 {
                     double wx=patchX*256.0,wz=zBase+patchZ*256;
-                    foreach(var step in Steps(BuildForestPatchSteps(root.transform,wx,wz,256,-1,
+                    foreach(var step in Steps(BuildForestPatchSteps(root.transform,wx,wz,256,0,
                         (x,z)=>ForestGroundHeight(wx+x,wz+z))))yield return step;
                 }
         streamingOperation="Backdrop activation";
@@ -444,17 +446,18 @@ public sealed partial class AlpineEndlessRoad
     private Vector3 MountainPoint(int layer,float x,float z,float side,double zBase)
     {
         double logicalZ=zBase+z*(512.0/RidgeAlongSegments);
-        float u=x/RidgeCrossSegments;
-        float start=650+layer*640,width=1000+layer*200;
-        float across=start+u*width;
-        float offset=seed%1000+layer*137+(side>0?45:217);
-        float broad=Mathf.PerlinNoise((float)(logicalZ*.0016)+offset,layer*41+7);
-        float folds=Mathf.PerlinNoise((float)(logicalZ*.004)+offset,across*.003f+53);
-        float crest=.43f+.10f*(float)Math.Sin(logicalZ*.0023+offset)+(broad-.5f)*.16f;
-        float ridge=Mathf.Exp(-Mathf.Pow((u-crest)/(.18f+layer*.025f),2));
-        float spur=Mathf.Exp(-Mathf.Pow((u-.73f)/.15f,2))*(.4f+folds*.5f);
-        float peak=(105+layer*75)*(.65f+broad*.95f);
-        float y=-65+ridge*peak*1.35f+spur*peak*.32f+(folds-.5f)*11;
-        return new Vector3(across*side,y,z*(512f/RidgeAlongSegments));
+        int column=Mathf.Clamp(Mathf.FloorToInt(x),0,RidgeCrossSegments-1);
+        float t=x-column;
+        float width=Mathf.LerpUnclamped(RidgeWidths[column],RidgeWidths[column+1],t);
+        float level=Mathf.LerpUnclamped(RidgeLevels[column],RidgeLevels[column+1],t);
+        float n=Mathf.PerlinNoise((float)(logicalZ%100000)*.0028f+29,
+            x*.67f+seed%1000+(side>0?45:0));
+        float fine=Mathf.PerlinNoise((float)(logicalZ%100000)*.013f+51,x*1.3f+90);
+        float peak=(.4f+n*.95f+fine*.33f)*(side>0?1.12f:.76f);
+        float folded=Mathf.Sin((float)(logicalZ%100000)*.018f+x*.8f)*Mathf.Max(0,level)*.06f;
+        // One low rounded skyline, not the original several-hundred-metre
+        // mountain wall. The soft cap avoids a flattened/clipped crest.
+        float relief=105f*(float)Math.Tanh((level*peak+folded)*.28f/105f);
+        return new Vector3(24+width*side,AlpineRoadPath.RoadHeight(logicalZ)+relief,z*(512f/RidgeAlongSegments));
     }
 }

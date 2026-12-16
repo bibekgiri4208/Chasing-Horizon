@@ -10,17 +10,21 @@ public sealed class AlpineForestPatch : MonoBehaviour
 {
     private static readonly List<AlpineForestPatch> Active = new List<AlpineForestPatch>();
     private static readonly Plane[] Planes = new Plane[6];
-    private static Mesh nearMesh, distantMesh;
+    private static Mesh distantMesh;
     private static int users;
     private static readonly ProfilerMarker RenderMarker=new ProfilerMarker("Alpine.ForestCullAndSubmit");
     private Matrix4x4[] localMatrices, worldMatrices;
-    private Matrix4x4[] nearMatrices;
+    private Matrix4x4[] visibleMatrices;
+    private float[] lodThresholds;
+    private readonly Dictionary<EntityId,sbyte[]> cameraVisibility=new Dictionary<EntityId,sbyte[]>();
     private Matrix4x4 previousTransform;
+    private Matrix4x4 previousInstanceTransform;
     private Bounds localBounds, worldBounds;
     private Material material;
-    private MaterialPropertyBlock nearProperties, distantProperties;
+    private MaterialPropertyBlock distantProperties;
     private MaterialPropertyBlock canopyProperties;
     private Mesh[] canopyMeshes;
+    private MeshRenderer[] canopyRenderers;
     private bool initialized;
     private int landscapeWindow;
     public int TreeCount => localMatrices == null ? 0 : localMatrices.Length;
@@ -33,13 +37,21 @@ public sealed class AlpineForestPatch : MonoBehaviour
     {
         localMatrices=trees.ToArray();
         worldMatrices=new Matrix4x4[localMatrices.Length];
+        lodThresholds=new float[localMatrices.Length];
         localBounds=bounds;
         material=forestMaterial;
         landscapeWindow=window;
-        nearProperties=Properties(new Vector4(0,240,0,12),window,0);
-        distantProperties=Properties(new Vector4(228,1100,12,50),window,0);
-        canopyProperties=Properties(new Vector4(1050,3600,50,150),window,1);
+        distantProperties=Properties(new Vector4(0,1108,0,0),window,0);
+        distantProperties.SetFloat("_ForestBillboard",1);
+        canopyProperties=Properties(new Vector4(90,3600,0,150),window,1);
         canopyMeshes=canopy;
+        canopyRenderers=GetComponentsInChildren<MeshRenderer>(true);
+        foreach(var renderer in canopyRenderers)
+        {
+            renderer.SetPropertyBlock(canopyProperties);
+            renderer.shadowCastingMode=ShadowCastingMode.Off;
+            renderer.enabled=enabled;
+        }
         previousTransform=Matrix4x4.zero;
         initialized=true;
         if(users++==0)CreateMeshes();
@@ -51,17 +63,22 @@ public sealed class AlpineForestPatch : MonoBehaviour
         properties.SetVector("_ForestRange",range);
         properties.SetFloat("_ForestWindow",window);
         properties.SetFloat("_ForestCanopy",canopy);
+        properties.SetFloat("_ForestBillboard",0);
         return properties;
     }
 
     private void OnEnable()
     {
+        if(canopyRenderers!=null)
+            foreach(var renderer in canopyRenderers)if(renderer)renderer.enabled=true;
         if(Active.Count==0)RenderPipelineManager.beginCameraRendering+=Render;
         Active.Add(this);
     }
 
     private void OnDisable()
     {
+        if(canopyRenderers!=null)
+            foreach(var renderer in canopyRenderers)if(renderer)renderer.enabled=false;
         Active.Remove(this);
         if(Active.Count==0)RenderPipelineManager.beginCameraRendering-=Render;
     }
@@ -70,8 +87,8 @@ public sealed class AlpineForestPatch : MonoBehaviour
     {
         if(initialized&&--users==0)
         {
-            Dispose(nearMesh);Dispose(distantMesh);
-            nearMesh=distantMesh=null;
+            Dispose(distantMesh);
+            distantMesh=null;
         }
     }
 
@@ -106,51 +123,95 @@ public sealed class AlpineForestPatch : MonoBehaviour
             Matrix4x4 matrix=patch.transform.localToWorldMatrix;
             if(matrix!=patch.previousTransform)
             {
-                for(int i=0;i<patch.TreeCount;i++)patch.worldMatrices[i]=matrix*patch.localMatrices[i];
                 patch.worldBounds=new Bounds(matrix.MultiplyPoint3x4(patch.localBounds.center),
                     Vector3.Scale(patch.localBounds.size,patch.transform.lossyScale));
                 patch.previousTransform=matrix;
             }
-            if(!GeometryUtility.TestPlanesAABB(Planes,patch.worldBounds))continue;
+            int planeMask=FrustumMask(patch.worldBounds);
+            if(planeMask<0)continue;
             float distance=Vector3.Distance(camera.transform.position,patch.worldBounds.center);
             float radius=patch.worldBounds.extents.magnitude;
-            if(patch.TreeCount>0)
+            if(patch.TreeCount>0&&distance-radius<1100)
             {
-                if(distance-radius<240)patch.Draw(camera,nearMesh,patch.nearProperties,true);
-                if(distance+radius>228&&distance-radius<1100)patch.Draw(camera,distantMesh,patch.distantProperties);
+                var atlas=patch.material.GetTexture("_TreeAtlas");
+                if(atlas&&atlas.width>=1024)
+                {
+                    patch.UpdateInstances(matrix);
+                    patch.Draw(camera,distantMesh,patch.distantProperties,planeMask);
+                }
             }
-            if(patch.canopyMeshes!=null&&distance+radius>1050&&distance-radius<3600)
-            {
-                var settings=patch.Settings(camera,patch.canopyProperties);
-                foreach(var part in patch.canopyMeshes)
-                    if(part){Graphics.RenderMesh(settings,part,0,matrix);LastCameraDraws++;}
-            }
+            // Canopy uses the existing, tightly bounded MeshRenderers. Let
+            // Unity cull/queue them natively, rather than resubmitting static
+            // geometry from the camera-render callback.
         }
     }
 
-    private void Draw(Camera camera,Mesh mesh,MaterialPropertyBlock properties,bool shadows=false)
+    private void UpdateInstances(Matrix4x4 matrix)
+    {
+        if(matrix==previousInstanceTransform)return;
+        // Rebase only the roots this camera can actually draw. Rebuilding every
+        // retained/off-screen band's matrices caused avoidable large CPU bursts.
+        for(int i=0;i<TreeCount;i++)
+        {
+            Matrix4x4 tree=matrix*localMatrices[i];
+            worldMatrices[i]=tree;
+            float seed=Mathf.Abs(tree.m00*.1031f+tree.m11*.11369f+tree.m20*.13787f+tree.m13*.0871f);
+            seed-=Mathf.Floor(seed);
+            lodThresholds[i]=1100-50*seed;
+        }
+        previousInstanceTransform=matrix;
+    }
+
+    private static int FrustumMask(Bounds bounds)
+    {
+        int mask=0;
+        for(int i=0;i<6;i++)
+        {
+            Vector3 n=Planes[i].normal,e=bounds.extents;
+            float radius=Mathf.Abs(n.x)*e.x+Mathf.Abs(n.y)*e.y+Mathf.Abs(n.z)*e.z;
+            float distance=Planes[i].GetDistanceToPoint(bounds.center);
+            if(distance+radius<0)return -1;
+            if(distance-radius<0)mask|=1<<i;
+        }
+        return mask;
+    }
+
+    private static bool TreeVisible(Vector3 root,float height,int planeMask)
+    {
+        Vector3 center=root+Vector3.up*(height*.52f);
+        float radius=height*.76f;
+        for(int i=0;i<6;i++)
+            if((planeMask&(1<<i))!=0&&Planes[i].GetDistanceToPoint(center)<-radius)return false;
+        return true;
+    }
+
+    private void Draw(Camera camera,Mesh mesh,MaterialPropertyBlock properties,int planeMask)
     {
         var settings=Settings(camera,properties);
-        settings.shadowCastingMode=shadows&&landscapeWindow>0?ShadowCastingMode.On:ShadowCastingMode.Off;
         Matrix4x4[] instances=worldMatrices;
-        int total=TreeCount;
-        if(shadows)
+        int total=0;
+        EntityId cameraId=camera.GetEntityId();
+        if(!cameraVisibility.TryGetValue(cameraId,out var visible))
         {
-            // Do not even submit detailed geometry for far roots in a batch
-            // whose aggregate bounds happen to reach the near range.
-            total=0;
-            Vector4 window=Shader.GetGlobalVector("_AlpineWaterBounds");
-            foreach(var instance in worldMatrices)
-            {
-                Vector3 root=instance.GetColumn(3);
-                if((root-camera.transform.position).sqrMagnitude>=240*240)continue;
-                bool inside=root.x>=window.x&&root.x<=window.z&&root.z>=window.y&&root.z<=window.w;
-                if((landscapeWindow>0&&!inside)||(landscapeWindow<0&&inside))continue;
-                if(nearMatrices==null)nearMatrices=new Matrix4x4[TreeCount];
-                nearMatrices[total++]=instance;
-            }
-            instances=nearMatrices;
+            if(cameraVisibility.Count>=4)cameraVisibility.Clear();
+            visible=new sbyte[TreeCount];cameraVisibility[cameraId]=visible;
         }
+        if(visibleMatrices==null)visibleMatrices=new Matrix4x4[TreeCount];
+        Vector3 focus=camera.transform.position;
+        Vector4 window=Shader.GetGlobalVector("_AlpineWaterBounds");
+        for(int i=0;i<TreeCount;i++)
+        {
+            Matrix4x4 matrix=worldMatrices[i];
+            Vector3 root=matrix.GetColumn(3);
+            bool inside=root.x>=window.x&&root.x<=window.z&&root.z>=window.y&&root.z<=window.w;
+            if((landscapeWindow>0&&!inside)||(landscapeWindow<0&&inside))continue;
+            float threshold=lodThresholds[i],distanceSquared=(root-focus).sqrMagnitude;
+            if(visible[i]==0)visible[i]=(sbyte)(distanceSquared<threshold*threshold?1:-1);
+            else if(visible[i]>0&&distanceSquared>(threshold+4)*(threshold+4))visible[i]=-1;
+            else if(visible[i]<0&&distanceSquared<(threshold-4)*(threshold-4))visible[i]=1;
+            if(visible[i]>0&&(planeMask==0||TreeVisible(root,matrix.m11,planeMask)))visibleMatrices[total++]=matrix;
+        }
+        instances=visibleMatrices;
         for(int first=0;first<total;first+=500)
         {
             int count=Mathf.Min(500,total-first);
@@ -170,60 +231,15 @@ public sealed class AlpineForestPatch : MonoBehaviour
 
     private static void CreateMeshes()
     {
-        nearMesh=DetailedPineMesh();
-        distantMesh=TreeMesh("Unified five-tier pine, simplified",5,6);
-    }
-
-    private static Mesh DetailedPineMesh()
-    {
-        var tree=new AlpineMesh();var ink=new AlpineMesh();
-        tree.Pine(Vector3.zero,8,1.8f,0,new Color(.48f,.55f,.30f),ink);
-        var body=tree.Bake("Shared five-tier pine",null,null);
-        var lines=ink.Bake("Shared pine branch ink",null,null);
-        var mesh=new Mesh {name="Unified five-tier pine, near",hideFlags=HideFlags.HideAndDontSave};
-        mesh.CombineMeshes(new[] {
-            new CombineInstance {mesh=body.GetComponent<MeshFilter>().sharedMesh},
-            new CombineInstance {mesh=lines.GetComponent<MeshFilter>().sharedMesh}
-        },true,false);
-        var vertices=mesh.vertices;
-        for(int i=0;i<vertices.Length;i++)vertices[i]/=8;
-        mesh.vertices=vertices;mesh.RecalculateBounds();
-        AlpineMesh.Release(body);AlpineMesh.Release(lines);
-        return mesh;
-    }
-
-    private static Mesh TreeMesh(string name,int tiers,int sides)
-    {
-        var builder=new AlpineMesh();
-        for(int side=0;side<3;side++)
-        {
-            float a=side*Mathf.PI*2/3,b=(side+1)*Mathf.PI*2/3;
-            Vector3 p=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*.017f;
-            Vector3 q=new Vector3(Mathf.Cos(b),0,Mathf.Sin(b))*.017f;
-            builder.Quad(p,p+Vector3.up*.54f,q+Vector3.up*.54f,q,new Color(.34f,.26f,.21f));
-        }
-        float[] bottoms={.25f,.41f,.57f,.72f,.85f},tops={.59f,.73f,.86f,.96f,1.04f};
-        for(int tier=0;tier<tiers;tier++)
-        {
-            float bottom=bottoms[tier],top=tops[tier];
-            float radius=.225f*(1-tier*.19f);
-            Vector3 lean=Vector3.right*.022f*top;
-            for(int side=0;side<sides;side++)
-            {
-                float a=side*Mathf.PI*2/sides,b=(side+1)*Mathf.PI*2/sides;
-                Vector3 p=lean*.5f+new Vector3(Mathf.Cos(a)*radius,bottom+(side%2)*.024f,Mathf.Sin(a)*radius);
-                Vector3 q=lean*.5f+new Vector3(Mathf.Cos(b)*radius,bottom+((side+1)%2)*.024f,Mathf.Sin(b)*radius);
-                Color pigment=new Color(.48f,.55f,.30f);
-                builder.Triangle(p,lean+Vector3.up*top,q,pigment);
-                builder.Triangle(q,lean*.5f+Vector3.up*bottom,p,pigment*.82f);
-            }
-        }
-        var root=builder.Bake(name,null,null);
-        var mesh=root.GetComponent<MeshFilter>().sharedMesh;
-        mesh.hideFlags=HideFlags.HideAndDontSave;
-        root.GetComponent<MeshFilter>().sharedMesh=null;
-        Dispose(root);
-        return mesh;
+        distantMesh=new Mesh {name="Original pine impostor (two triangles)",hideFlags=HideFlags.HideAndDontSave};
+        distantMesh.vertices=new[] {
+            new Vector3(-.390625f,-.105f,0),new Vector3(-.390625f,1.145f,0),
+            new Vector3(.390625f,1.145f,0),new Vector3(.390625f,-.105f,0)
+        };
+        distantMesh.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
+        distantMesh.colors=new[]{Color.white,Color.white,Color.white,Color.white};
+        distantMesh.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right};
+        distantMesh.triangles=new[]{0,1,2,0,2,3};distantMesh.RecalculateBounds();
     }
 
     private static void Dispose(Object value)

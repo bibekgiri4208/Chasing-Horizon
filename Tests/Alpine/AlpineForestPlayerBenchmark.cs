@@ -97,12 +97,13 @@ public sealed class AlpineForestPlayerBenchmark : MonoBehaviour
                 "; vsync off/uncapped in benchmark only; audio muted by launch argument.\n"+
                 "Drive + complete background drain: "+Stats(frames)+"\nSettled complete scene: "+Stats(settled)+
                 "\nGPU timings: "+(gpu.Count>0?Stats(gpu):"unavailable")+
-                "\nSame-pose forest OFF: "+Stats(forestOff)+"\nSame-pose forest ON: "+Stats(forestOn)+
+                "\nSame-pose additional forest OFF (original roadside retained): "+Stats(forestOff)+
+                "\nSame-pose additional forest ON: "+Stats(forestOn)+
                 "\nFrames below 8.333 ms in drive/drain: "+frames.Count(t=>t<1000.0/120)+"/"+frames.Count+
                 "\nFrames below 8.333 ms with settled forests: "+forestOn.Count(t=>t<1000.0/120)+"/"+forestOn.Count+
                 "\nStrict every-measured-frame >120 FPS target: "+(consistent120?"PASS":"NOT MET")+
                 "\nRoad coverage waits: "+waits+"; forest patches "+patches.Length+
-                "; instances "+patches.Sum(p=>p.TreeCount)+"; last camera forest draws "+AlpineForestPatch.LastCameraDraws+
+                "; instances "+patches.Sum(p=>p.TreeCount)+"; last camera instanced forest draws "+AlpineForestPatch.LastCameraDraws+
                 "; last forest cull/submit CPU "+AlpineForestPatch.LastCameraCpuMilliseconds.ToString("F3")+" ms"+
                 "\nCold mesh builders: "+course.StreamingMeshPoolMisses+"\n"+course.StreamingTimingReport();
             File.WriteAllText(reportPath,report);

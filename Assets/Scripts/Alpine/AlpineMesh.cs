@@ -126,6 +126,17 @@ public sealed class AlpineMesh
         flowUV[first]=a;flowUV[first+1]=b;flowUV[first+2]=c;
     }
 
+    // Optional streamed canopy payload. Original surface/tree colours are never
+    // routed through this; the forest shader reads blue as baked soft occlusion.
+    public IEnumerator BakeBlueChannelSteps(System.Func<Vector3,float> sample)
+    {
+        for(int i=0;i<vertices.Count;i++)
+        {
+            Color color=colors[i];color.b=sample(vertices[i]);colors[i]=color;
+            if((i&31)==31)yield return null;
+        }
+    }
+
     public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color)
     {
         Triangle(a, b, c, color); Triangle(a, c, d, color);

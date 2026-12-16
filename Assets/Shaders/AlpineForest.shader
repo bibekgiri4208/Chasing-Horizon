@@ -3,6 +3,8 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
     Properties
     {
         _BaseColor ("Forest pigment", Color) = (1,1,1,1)
+        _TreeAtlas ("Original pine views and crown variants", 2D) = "white" {}
+        [HideInInspector] _ForestBillboard ("Original-tree impostor", Float) = 0
         _ForestShadow ("Pine shadow", Color) = (.23,.34,.25,1)
         _ForestMid ("Pine midtone", Color) = (.43,.52,.29,1)
         _ForestLight ("Pine sunlight", Color) = (.68,.68,.33,1)
@@ -12,6 +14,7 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
         [HideInInspector] _ForestRange ("LOD range / blend widths", Vector) = (0,600,0,100)
         [HideInInspector] _ForestWindow ("Detailed / background window", Float) = 0
         [HideInInspector] _ForestCanopy ("Continuous canopy", Float) = 0
+        [HideInInspector] _ForestShadeStrength ("Baked directional canopy shade", Float) = 1
     }
     SubShader
     {
@@ -24,14 +27,18 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             half4 _ForestShadow,_ForestMid,_ForestLight,_ForestHazeColor;
             float _ForestHazeDensity;
             float4 _ForestRange;
-            float _ForestWindow, _ForestCanopy;
+            float _ForestWindow, _ForestCanopy,_ForestBillboard;
+            float _ForestShadeStrength;
         CBUFFER_END
+        TEXTURE2D(_TreeAtlas); SAMPLER(sampler_TreeAtlas);
+        float4 _TreeAtlas_TexelSize;
         float4 _AlpineWaterBounds;
         struct Attributes
         {
             float3 positionOS:POSITION;
             float3 normalOS:NORMAL;
             half4 color:COLOR;
+            float2 uv:TEXCOORD0;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
         struct Varyings
@@ -41,6 +48,10 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             half3 normalWS:TEXCOORD1;
             half3 color:TEXCOORD2;
             float3 rootWS:TEXCOORD3;
+            nointerpolation float lodSeed:TEXCOORD4;
+            float4 atlasUV:TEXCOORD5;
+            nointerpolation float atlasMix:TEXCOORD6;
+            half canopyShade:TEXCOORD7;
             UNITY_VERTEX_OUTPUT_STEREO
         };
         Varyings Vert(Attributes input)
@@ -49,6 +60,10 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             Varyings output=(Varyings)0;
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
             output.rootWS=TransformObjectToWorld(float3(0,0,0));
+            // Rotation, scale and height do not change with camera motion or
+            // floating-origin shifts. Both LODs receive precisely the same seed.
+            output.lodSeed=frac(abs(UNITY_MATRIX_M[0][0]*.1031+UNITY_MATRIX_M[1][1]*.11369+
+                UNITY_MATRIX_M[2][0]*.13787+output.rootWS.y*.0871));
             if(_ForestCanopy<.5)
             {
                 float d=length(output.rootWS-_WorldSpaceCameraPos);
@@ -61,13 +76,52 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
                 }
             }
             output.positionWS=TransformObjectToWorld(input.positionOS);
+            if(_ForestCanopy>.5)
+            {
+                // Grow out of the terrain beneath overlapping impostors,
+                // rather than reveal an elevated shell at a circular clip edge.
+                float distance=length(output.positionWS-_WorldSpaceCameraPos);
+                output.positionWS.y-=input.color.a*(1-smoothstep(80,130,distance));
+            }
+            if(_ForestBillboard>.5)
+            {
+                float4x4 model=GetObjectToWorldMatrix();
+                float sx=length(float3(model[0][0],model[1][0],model[2][0]));
+                float sy=length(float3(model[0][1],model[1][1],model[2][1]));
+                float sz=length(float3(model[0][2],model[1][2],model[2][2]));
+                float3 away=output.rootWS-_WorldSpaceCameraPos;
+                float3 right=normalize(cross(float3(0,1,0),float3(away.x,0,away.z)+float3(.00001,0,0)));
+                output.positionWS=output.rootWS+right*input.positionOS.x*sz+float3(0,input.positionOS.y*sy,0);
+                // The atlas contains original, world-lit artwork. Rotating the
+                // view index by a random stem yaw rotates the BAKED SUN as well,
+                // alternating whole yellow-lit and dark-green trees. Keep the
+                // baked lighting world-aligned; crown variants supply shape
+                // variation without randomly changing the light direction.
+                float angle=atan2(-away.x,-away.z);
+                float view=frac(angle/6.28318530718+1)*8;
+                float first=floor(view),second=fmod(first+1,8);
+                float variant=round(saturate((sx/max(.001,sy)-.78)/.36)*3);
+                float2 cell=_TreeAtlas_TexelSize.zw/float2(8,4);
+                float2 local=.5+saturate(input.uv)*(cell-1);
+                output.atlasUV.xy=(float2(first,variant)*cell+local)*_TreeAtlas_TexelSize.xy;
+                output.atlasUV.zw=(float2(second,variant)*cell+local)*_TreeAtlas_TexelSize.xy;
+                output.atlasMix=frac(view);
+            }
             output.positionCS=TransformWorldToHClip(output.positionWS);
             output.normalWS=TransformObjectToWorldNormal(input.normalOS);
             output.color=input.color.rgb*_BaseColor.rgb;
+            output.canopyShade=input.color.b;
             #if !defined(UNITY_COLORSPACE_GAMMA)
                 output.color=SRGBToLinear(output.color);
             #endif
             return output;
+        }
+        half4 OriginalTree(Varyings input)
+        {
+            // Blend adjacent azimuths, never switch pictures abruptly.
+            half4 a=SAMPLE_TEXTURE2D(_TreeAtlas,sampler_TreeAtlas,input.atlasUV.xy);
+            half4 b=SAMPLE_TEXTURE2D(_TreeAtlas,sampler_TreeAtlas,input.atlasUV.zw);
+            return lerp(a,b,input.atlasMix);
         }
         void ForestClip(Varyings input)
         {
@@ -79,26 +133,67 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             float distance=length(anchor-_WorldSpaceCameraPos);
             float fadeIn=_ForestRange.z>.01?saturate((distance-_ForestRange.x)/_ForestRange.z):1;
             float fadeOut=saturate((_ForestRange.y-distance)/max(1,_ForestRange.w));
-            // Spatially stable ordered coverage: no blended alpha sorting,
-            // texture atlas, per-frame sparkle or temporal history.
-            float dither=frac(52.9829189*frac(dot(floor(input.positionCS.xy),float2(.06711056,.00583715))));
-            clip(fadeIn*fadeOut-dither-.0001);
+            if(_ForestCanopy>.5)
+            {
+                // A continuous opaque forest floor, never a moving screen-door.
+                clip(distance-_ForestRange.x);
+                clip(_ForestRange.y-distance);
+            }
+            else if(_ForestBillboard>.5)
+            {
+                // CPU-owned whole-tree hysteresis. No distance-driven
+                // per-pixel mask and no oscillating near/far model swap.
+                clip(_ForestRange.y-distance);
+            }
+            else
+            {
+                // Whole-tree complementary ownership, not per-pixel stippling.
+                // A tree changes LOD once as the camera crosses the transition.
+                clip(input.lodSeed-(1-fadeIn));
+                clip(fadeOut-input.lodSeed-.000001);
+            }
         }
         ENDHLSL
         Pass
         {
             Name "Instanced forest"
             Tags { "LightMode"="UniversalForwardOnly" }
+            AlphaToMask On
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma shader_feature_local_fragment _ ALPINE_FOREST_COVERAGE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             half4 Frag(Varyings input):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 ForestClip(input);
+                #if defined(ALPINE_FOREST_COVERAGE)
+                    if(_ForestBillboard>.5)clip(OriginalTree(input).a-.5);
+                    return half4(1,1,1,1);
+                #endif
+                if(_ForestBillboard>.5)
+                {
+                    half4 original=OriginalTree(input);
+                    clip(original.a-.5);
+                    float distance=length(input.rootWS-_WorldSpaceCameraPos);
+                    half luma=dot(original.rgb,half3(.2126,.7152,.0722));
+                    // Preserve ink/trunks and the original crown detail, but
+                    // soften isolated bright/dark azimuths into one stand palette.
+                    half foliage=step(original.r*.9,original.g)*step(original.b*1.12,original.g);
+                    half3 common=lerp(_ForestShadow.rgb,_ForestMid.rgb,.72);
+                    float blend=smoothstep(160,800,distance)*.30*foliage*smoothstep(.012,.06,luma);
+                    original.rgb=lerp(original.rgb,common,blend);
+                    float crownY=frac(input.atlasUV.y*4);
+                    original.rgb*=lerp(.78,1,smoothstep(.25,.85,crownY));
+                    float air=1-exp(-max(0,length(input.positionWS-_WorldSpaceCameraPos)-200)*_ForestHazeDensity*.7);
+                    luma=dot(original.rgb,half3(.2126,.7152,.0722));
+                    original.rgb=lerp(original.rgb,luma.xxx,air*.55);
+                    original.rgb=lerp(original.rgb,_ForestHazeColor.rgb,air*.30);
+                    return original;
+                }
                 if(max(input.color.r,max(input.color.g,input.color.b))<.012)
                     return half4(input.color*.8,1); // Shared near-tree branch ink.
                 Light sun=GetMainLight();
@@ -117,10 +212,11 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
                     half mid=smoothstep(-.08,.02,key),lit=smoothstep(.42,.50,key)*shadow;
                     result=lerp(lerp(_ForestShadow.rgb,_ForestMid.rgb,mid),_ForestLight.rgb,lit);
                     if(_ForestCanopy>.5)
-                        result=lerp(_ForestShadow.rgb,_ForestMid.rgb,saturate(.48+key*.22));
+                        result=lerp(_ForestShadow.rgb,_ForestMid.rgb,saturate(.67+key*.10));
                     result*=.94+saturate(input.color.g*2)*.08;
                 }
                 else result=input.color*lerp(half3(.46,.52,.49),half3(1.04,1,.87),saturate(key)*shadow);
+                if(_ForestCanopy>.5)result*=1-saturate(input.canopyShade)*_ForestShadeStrength;
                 // Match the air's colour and soften forest contrast BEFORE the
                 // shared depth-aware fog composite. No hard dark horizon band.
                 float aerial=1-exp(-max(0,length(input.positionWS-_WorldSpaceCameraPos)-200)*_ForestHazeDensity*.7);
@@ -143,7 +239,12 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             #pragma vertex Vert
             #pragma fragment Depth
             #pragma multi_compile_instancing
-            half4 Depth(Varyings input):SV_Target { ForestClip(input);return 0; }
+            half4 Depth(Varyings input):SV_Target
+            {
+                ForestClip(input);
+                if(_ForestBillboard>.5)clip(OriginalTree(input).a-.5);
+                return 0;
+            }
             ENDHLSL
         }
     }

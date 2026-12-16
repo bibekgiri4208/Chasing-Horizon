@@ -40,7 +40,7 @@ public sealed partial class AlpineEndlessRoad
         {
             // Outer edges lie beyond the camera range, not at the visible foot
             // of a mountain. Use coarser outer columns to keep the batch bounded.
-            const int columns = 384, rows = 32;
+            const int columns = 336, rows = 32;
             var heights = new float[columns + 3, rows + 3];
             for (int x = -1; x <= columns + 1; x++)
             {
@@ -113,9 +113,10 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(water.BakeSteps("Distant Water Continuation",parent,waterMaterial,false,false))) yield return step;
             streamingOperation="Backdrop renderer flags";
             SetFlag(parent.Find("Distant Ground Continuation"),"_Backdrop",1);
+            SetFlag(parent.Find("Distant Ground Continuation"),"_ForestFloorData",UnifiedForestEnabled?1:0);
             SetFlag(parent.Find("Distant Water Continuation"),"_DistantWater",1);
 
-            float X(int x) => x < 96 ? -4608 + x*32 : x <= 288 ? -1536 + (x-96)*16 : 1536 + (x-288)*32;
+            float X(int x) => x < 72 ? -3840 + x*32 : x <= 264 ? -1536 + (x-72)*16 : 1536 + (x-264)*32;
             Vector3 Point(int x,int z) => new Vector3(X(x),heights[x+1,z+1],z*16);
             Vector3 Normal(int x,int z) => new Vector3((heights[x,z+1]-heights[x+2,z+1])/(X(x+1)-X(x-1)),1,
                 (heights[x+1,z]-heights[x+1,z+2])/32).normalized;
@@ -138,9 +139,9 @@ public sealed partial class AlpineEndlessRoad
     {
         var key=BackdropKey(x,z);
         if(backdropHeights.TryGetValue(key,out float height))return height;
-        // The restored original route is within +/-60 m, and grading ends 74 m
+        // The restored original route is within +/-60 m, and grading ends 100 m
         // from it. Outside this envelope the stateless natural field is exact.
-        if(System.Math.Abs(x)<144)height=GridHeight(key.x,key.y);
+        if(System.Math.Abs(x)<192)height=GridHeight(key.x,key.y);
         else
         {
             var water=AlpineLandscape.SampleWater(x,z,seed);

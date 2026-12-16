@@ -11,6 +11,16 @@ public sealed partial class AlpineEndlessRoad
     private Material runtimeForestMaterial;
     private readonly Dictionary<(double,double),float> forestGroundHeights=new Dictionary<(double,double),float>(32768);
     private bool UnifiedForestEnabled => forestMaterial&&hillForestDensity>0;
+    private struct ForestShadow
+    {
+        public Vector2 center;
+        public float along,across;
+    }
+    private readonly List<ForestShadow> forestShadows=new List<ForestShadow>(2048);
+    private readonly Dictionary<Vector2Int,List<int>> forestShadowBins=new Dictionary<Vector2Int,List<int>>();
+    private readonly Stack<List<int>> forestShadowBinPool=new Stack<List<int>>();
+    private Vector2 forestShadowAxis;
+    private float forestShadowSlope;
 
     private Material ForestMaterial
     {
@@ -52,6 +62,7 @@ public sealed partial class AlpineEndlessRoad
         Func<float,float,float> height)
     {
         if(!ForestMaterial||hillForestDensity<=0)yield break;
+        PrepareForestSun();
         var root=new GameObject("Clustered Alpine Forest");
         root.transform.SetParent(parent,false);
         // World X/Z placement is relative to the owning streamed terrain root.
@@ -59,84 +70,156 @@ public sealed partial class AlpineEndlessRoad
         int cells=Mathf.CeilToInt(size/8f); // Dense overlapping crowns; submitted in <=500-instance draws.
         float spacing=size/(float)cells;
         var trees=new List<Matrix4x4>(cells*cells);
-        var canopy=RentMesh();
-        try
-        {
-            bool[,] occupied=null;
-            if(wx<650&&wx+size>-650)
+        // No raised canopy/depth shell: it produced the rejected solid-green
+        // band above the real hills. Keep individual trees on the actual ground.
+        for(int x=0;x<cells;x++)
+            for(int z=0;z<cells;z++)
             {
-                occupied=new bool[cells+2,cells+2];
-                for(int x=-1;x<=cells;x++)
-                    for(int z=-1;z<=cells;z++)
+                streamingOperation="Clustered forest placement";
+                if((x&1)==0&&(z&1)==0)
+                    for(int site=0;site<6;site++)
                     {
-                        double gx=wx+(x+.5f)*spacing,gz=wz+(z+.5f)*spacing;
-                        occupied[x+1,z+1]=Math.Abs(gx)<650&&
-                            ForestCoverage(gx,gz,seed,0)*hillForestDensity>.35f&&
-                            ForestRoadDistance(gx,gz)>roadHalfWidth+9&&
-                            AlpineLandscape.SampleWater(gx,gz,seed).shoreDistance>28;
+                        int gx=(int)(wx/16)+x/2,gz=(int)(wz/16)+z/2;
+                        Vector2 point=ForestPoint(gx,gz,site,out uint hash);
+                        if(KeepForestPoint(gx,gz,site,point,hash))
+                        {
+                            float px=x*spacing+point.x,pz=z*spacing+point.y;
+                            if(ForestTree(px,pz,wx,wz,window,hash,height,out var tree))trees.Add(tree);
+                        }
                         yield return null;
                     }
+                yield return null;
             }
-            for(int x=0;x<cells;x++)
-                for(int z=0;z<cells;z++)
+        if(trees.Count>0)
+        {
+            Bounds bounds=new Bounds(trees[0].GetColumn(3),Vector3.zero);
+            foreach(var tree in trees)
+            {
+                Vector3 p=tree.GetColumn(3);
+                bounds.Encapsulate(p-new Vector3(13,3,13));
+                bounds.Encapsulate(p+new Vector3(13,tree.GetColumn(1).magnitude*1.15f+1,13));
+            }
+            root.AddComponent<AlpineForestPatch>().Initialize(trees,bounds,ForestMaterial,window);
+        }
+    }
+
+    private bool ForestTree(float px,float pz,double wx,double wz,int window,uint hash,
+        Func<float,float,float> height,out Matrix4x4 tree)
+    {
+        tree=default;
+        uint traits=ForestHash(unchecked((int)hash),5723,seed^9137);
+        double x=wx+px,z=wz+pz;
+        // Only the distant ridge gets extra billboards. Open roadside meadows
+        // retain their sparse original mesh trees, not another forest layer.
+        if(Math.Abs(x-24)<RidgeWidths[2])return false;
+        float ridge=MountainSurfaceHeight(x,z);
+        if(float.IsNegativeInfinity(ridge)||ridge<=ForestBackdropHeight(x,z)+2)return false;
+        float roadDistance=ForestRoadDistance(x,z);
+        float stand=ForestCoverage(x,z,seed,0);
+        float cover=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,.65f,stand))*hillForestDensity*ForestEdge(x,z,roadDistance);
+        if(roadDistance<=110||(traits&65535)/65535f>=cover)return false;
+        float y=height(px,pz);
+        if(window>0&&Math.Abs(x)>=650)y=Mathf.Max(y,MountainSurfaceHeight(x,z));
+        var water=AlpineLandscape.SampleWater(x,z,seed);
+        bool wet=water.shoreDistance<(water.river?8:24)&&y<water.level+6;
+        bool reveal=Math.Abs(x)<150&&!water.river&&water.shoreDistance<24;
+        if(wet||reveal)return false;
+        float dx=height(px+4,pz)-height(px-4,pz),dz=height(px,pz+4)-height(px,pz-4);
+        if(dx*dx+dz*dz>=240)return false;
+        float age=Mathf.PerlinNoise((float)(x*.007)+seed%97,(float)(z*.007)+43);
+        float h=Mathf.Lerp(8,13,age)+((traits>>16)&255)/255f*1.5f-.75f;
+        if(((traits>>24)&7)==0)h*=.78f;
+        int variant=((int)(age*3.99f)+(((traits>>24)&7)==1?1:0))%4;
+        tree=Matrix4x4.TRS(new Vector3(px,y-.35f,pz),Quaternion.Euler(0,traits%360,0),
+            new Vector3(h*(.78f+variant*.12f),h,h*(1.07f+((traits>>8)&255)/255f*.16f)));
+        return true;
+    }
+
+    private void PrepareForestSun()
+    {
+        Vector3 light=RenderSettings.sun?RenderSettings.sun.transform.forward:new Vector3(.55f,-.8f,.25f);
+        Vector2 horizontal=new Vector2(light.x,light.z);
+        forestShadowSlope=horizontal.magnitude/Mathf.Max(.3f,-light.y);
+        forestShadowAxis=horizontal.sqrMagnitude>.001f?horizontal.normalized:Vector2.up;
+    }
+
+    private float ForestCanopyShade(double x,double z)
+    {
+        float along=(float)x*forestShadowAxis.x+(float)z*forestShadowAxis.y;
+        float across=-(float)x*forestShadowAxis.y+(float)z*forestShadowAxis.x;
+        return .08f+Mathf.PerlinNoise(along*.045f+seed%83,across*.085f+71)*.12f;
+    }
+
+    private IEnumerator BakeForestShadowsSteps(AlpineMesh mesh,List<Matrix4x4> trees,double wx,double wz,int size,
+        int window,Func<float,float,float> height)
+    {
+        if(mesh.VertexCount==0)yield break;
+        foreach(var bin in forestShadowBins.Values){bin.Clear();forestShadowBinPool.Push(bin);}
+        forestShadowBins.Clear();forestShadows.Clear();
+        for(int i=0;i<trees.Count;i++)
+        {
+            AddShadow(trees[i]);if((i&31)==31)yield return null;
+        }
+        // Deterministic neighbour roots prevent a light seam at patch borders.
+        // These are shade samples only, never extra tree draw instances.
+        int cells=size/16;
+        for(int x=-2;x<cells+2;x++)
+            for(int z=-2;z<cells+2;z++)
+            {
+                if(x>=0&&x<cells&&z>=0&&z<cells)continue;
+                for(int site=0;site<6;site++)
                 {
-                    streamingOperation="Clustered forest placement";
-                    uint hash=ForestHash((int)Math.Round(wx/spacing)+x,(int)Math.Round(wz/spacing)+z,seed);
-                    float px=(x+.15f+(hash&255)/255f*.7f)*spacing;
-                    float pz=(z+.15f+((hash>>8)&255)/255f*.7f)*spacing;
-                    double logicalX=wx+px,logicalZ=wz+pz;
-                    float y=height(px,pz);
-                    if(window>0&&Math.Abs(logicalX)>=650)y=Mathf.Max(y,MountainSurfaceHeight(logicalX,logicalZ));
-                    float coverage=ForestCoverage(logicalX,logicalZ,seed,y)*hillForestDensity;
-                    float roadDistance=ForestRoadDistance(logicalX,logicalZ);
-                    if(((hash>>16)&65535)/65535f<coverage)
-                    {
-                        var water=AlpineLandscape.SampleWater(logicalX,logicalZ,seed);
-                        float dx=height(px+4,pz)-height(px-4,pz);
-                        float dz=height(px,pz+4)-height(px,pz-4);
-                        bool wet=water.shoreDistance<(water.river?8:24)&&y<water.level+6;
-                        bool lakeReveal=Math.Abs(logicalX)<150&&!water.river&&water.shoreDistance<24;
-                        if(!wet&&!lakeReveal&&dx*dx+dz*dz<240&&roadDistance>roadHalfWidth+4.5f)
-                        {
-                            float h=Mathf.Lerp(7,13,Mathf.InverseLerp(8,100,roadDistance))+((hash>>5)&255)/255f*5;
-                            trees.Add(Matrix4x4.TRS(new Vector3(px,y-.35f,pz),
-                                Quaternion.Euler(0,hash%360,0),new Vector3(h*(.85f+(hash&15)*.02f),h,h)));
-                        }
-                    }
-                    // Adjacent crown tiles share their base vertices. There are
-                    // no isolated hexagonal mounds or per-cell exposed skirts.
-                    if(occupied!=null&&occupied[x+1,z+1])
-                    {
-                        int skirts=(!occupied[x,z+1]?1:0)|(!occupied[x+1,z+2]?2:0)|
-                            (!occupied[x+2,z+1]?4:0)|(!occupied[x+1,z]?8:0);
-                        ForestCanopyTile(canopy,x*spacing,z*spacing,(x+1)*spacing,(z+1)*spacing,
-                            height,wx,wz,skirts);
-                    }
+                    int gx=(int)(wx/16)+x,gz=(int)(wz/16)+z;
+                    Vector2 point=ForestPoint(gx,gz,site,out uint hash);
+                    if(KeepForestPoint(gx,gz,site,point,hash)&&
+                        ForestTree(x*16+point.x,z*16+point.y,wx,wz,window,hash,height,out var tree))AddShadow(tree);
                     yield return null;
                 }
-            foreach(var step in Steps(canopy.BakeSteps("Distant Forest Canopy",root.transform,ForestMaterial,false,false,
-                maximumUploadVertices:12288)))yield return step;
-            var filters=root.GetComponentsInChildren<MeshFilter>(true);
-            var canopyMeshes=new Mesh[filters.Length];
-            for(int part=0;part<filters.Length;part++)
-            {
-                canopyMeshes[part]=filters[part].sharedMesh;
-                filters[part].GetComponent<MeshRenderer>().enabled=false; // Draw only the visible LOD.
             }
-            if(trees.Count>0||canopyMeshes.Length>0)
-            {
-                Bounds bounds=canopyMeshes.Length>0?canopyMeshes[0].bounds:new Bounds(trees[0].GetColumn(3),Vector3.zero);
-                foreach(var part in canopyMeshes)bounds.Encapsulate(part.bounds);
-                foreach(var tree in trees)
+        foreach(var step in Steps(mesh.BakeBlueChannelSteps(Sample)))yield return step;
+
+        void AddShadow(Matrix4x4 tree)
+        {
+            Vector3 root=tree.GetColumn(3);
+            float length=Mathf.Clamp((tree.m11-5.5f)*forestShadowSlope,2,26);
+            var shadow=new ForestShadow {
+                center=new Vector2(root.x,root.z)+forestShadowAxis*(length*.45f),
+                along=length*.55f+1,across=tree.GetColumn(2).magnitude*.19f
+            };
+            int index=forestShadows.Count;forestShadows.Add(shadow);
+            float radius=Mathf.Max(shadow.along,shadow.across);
+            int x0=Mathf.FloorToInt((shadow.center.x-radius)/32),x1=Mathf.FloorToInt((shadow.center.x+radius)/32);
+            int z0=Mathf.FloorToInt((shadow.center.y-radius)/32),z1=Mathf.FloorToInt((shadow.center.y+radius)/32);
+            for(int x=x0;x<=x1;x++)
+                for(int z=z0;z<=z1;z++)
                 {
-                    Vector3 p=tree.GetColumn(3);
-                    bounds.Encapsulate(p-new Vector3(6,1,6));
-                    bounds.Encapsulate(p+new Vector3(6,tree.GetColumn(1).magnitude*1.06f+1,6));
+                    var key=new Vector2Int(x,z);
+                    if(!forestShadowBins.TryGetValue(key,out var bin))
+                    {
+                        bin=forestShadowBinPool.Count>0?forestShadowBinPool.Pop():new List<int>(48);
+                        forestShadowBins.Add(key,bin);
+                    }
+                    bin.Add(index);
                 }
-                root.AddComponent<AlpineForestPatch>().Initialize(trees,bounds,ForestMaterial,window,canopyMeshes);
-            }
         }
-        finally { ReturnMesh(canopy); }
+        float Sample(Vector3 p)
+        {
+            float shade=ForestCanopyShade(wx+p.x,wz+p.z);
+            if(!forestShadowBins.TryGetValue(new Vector2Int(Mathf.FloorToInt(p.x/32),Mathf.FloorToInt(p.z/32)),out var bin))return shade;
+            foreach(int index in bin)
+            {
+                var shadow=forestShadows[index];
+                Vector2 delta=new Vector2(p.x,p.z)-shadow.center;
+                float along=Vector2.Dot(delta,forestShadowAxis)/shadow.along;
+                float taper=1-Mathf.Clamp01(along*.5f+.5f)*.65f;
+                float across=(-delta.x*forestShadowAxis.y+delta.y*forestShadowAxis.x)/(shadow.across*taper);
+                float radius=along*along+across*across;
+                if(radius>=1)continue;
+                float stamp=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,1,radius)))*.28f;
+                shade=Mathf.Max(shade,.08f+stamp);
+            }
+            return shade;
+        }
     }
 
     private static uint ForestHash(int x,int z,int forestSeed)
@@ -148,11 +231,55 @@ public sealed partial class AlpineEndlessRoad
         }
     }
 
+    private Vector2 ForestPoint(int x,int z,int site,out uint hash)
+    {
+        hash=ForestHash(unchecked(x*7+site*31),unchecked(z*11+site*17),seed);
+        return new Vector2(.1f+(hash&65535)/65535f*15.8f,.1f+(hash>>16)/65535f*15.8f);
+    }
+
+    private bool KeepForestPoint(int x,int z,int site,Vector2 point,uint priority)
+    {
+        // Coherent crown groups, not equally spaced stems everywhere. The
+        // continuous lower canopy closes their inter-crown gaps at distance.
+        float grove=Mathf.PerlinNoise((x*16+point.x)*.023f+seed%113,(z*16+point.y)*.023f+37);
+        float spacing=Mathf.Lerp(2.6f,4f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.3f,.7f,grove)));
+        priority=ForestHash(unchecked((int)priority),1933,seed^751);
+        for(int dx=-1;dx<=1;dx++)
+            for(int dz=-1;dz<=1;dz++)
+                for(int other=0;other<6;other++)
+                {
+                    if(dx==0&&dz==0&&other==site)continue;
+                    Vector2 neighbour=ForestPoint(x+dx,z+dz,other,out uint rank);
+                    rank=ForestHash(unchecked((int)rank),1933,seed^751);
+                    if(rank>=priority)continue;
+                    neighbour+=new Vector2(dx*16,dz*16);
+                    if((neighbour-point).sqrMagnitude<spacing*spacing)return false;
+                }
+        return true;
+    }
+
     private float ForestRoadDistance(double x,double z)
     {
-        if(Math.Abs(x)>150)return 1000;
+        if(Math.Abs(x)>260)return 1000;
+        if(path!=null&&path.Samples.Count>0&&
+            (z<path.Samples[0].position.z+originZ-200||
+             z>path.Samples[path.Samples.Count-1].position.z+originZ+200))return 1000;
         Nearest(new Vector3((float)(x-originX),0,(float)(z-originZ)),out float distance,out _,false);
         return distance;
+    }
+
+    private float ForestEdge(double x,double z,float roadDistance)
+    {
+        float scallop=Mathf.PerlinNoise((float)(x*.011)+seed%97,(float)(z*.011)+79);
+        return Mathf.SmoothStep(0,1,Mathf.InverseLerp(110,150+scallop*36,roadDistance));
+    }
+
+    private float ForestFloorOcclusion(double x,double z)
+    {
+        if(Math.Abs(x-24)<RidgeWidths[2]||MountainSurfaceHeight(x,z)<=ForestBackdropHeight(x,z)+2)return 0;
+        float dapple=Mathf.PerlinNoise((float)(x*.075)+seed%89,(float)(z*.075)+51);
+        return ForestEdge(x,z,ForestRoadDistance(x,z))*ForestCoverage(x,z,seed,0)*
+            hillForestDensity*(.24f+dapple*.22f);
     }
 
     private void MountainForestCanopy(AlpineMesh mesh,Vector3 a,Vector3 b,Vector3 c,Vector3 d,double zBase,int layer)
@@ -187,7 +314,6 @@ public sealed partial class AlpineEndlessRoad
 
     private float ForestGroundHeight(double x,double z)
     {
-        if(Math.Abs(x)<650)return ForestBackdropHeight(x,z);
         if(forestGroundHeights.TryGetValue((x,z),out float height))return height;
         height=Mathf.Max(ForestBackdropHeight(x,z),MountainSurfaceHeight(x,z));
         forestGroundHeights[(x,z)]=height;
@@ -200,12 +326,13 @@ public sealed partial class AlpineEndlessRoad
         float along=(float)((z-zBase)/32),side=x<0?-1:1;
         int iz=Mathf.Clamp(Mathf.FloorToInt(along),0,RidgeAlongSegments-1);
         float v=along-iz,highest=float.NegativeInfinity;
-        for(int layer=0;layer<3;layer++)
+        for(int layer=0;layer<RidgeLayerCount;layer++)
         {
-            float across=((float)Math.Abs(x)-(650+layer*640))/(1000+layer*200)*RidgeCrossSegments;
-            if(across<0||across>RidgeCrossSegments)continue;
-            int ix=Mathf.Clamp(Mathf.FloorToInt(across),0,RidgeCrossSegments-1);
-            float u=across-ix;
+            float across=((float)x-24)*side;
+            if(across<RidgeWidths[0]||across>RidgeWidths[RidgeCrossSegments])continue;
+            int ix=0;
+            while(ix+1<RidgeCrossSegments&&across>RidgeWidths[ix+1])ix++;
+            float u=Mathf.InverseLerp(RidgeWidths[ix],RidgeWidths[ix+1],across);
             float a=MountainPoint(layer,ix,iz,side,zBase).y,b=MountainPoint(layer,ix,iz+1,side,zBase).y;
             float c=MountainPoint(layer,ix+1,iz+1,side,zBase).y,d=MountainPoint(layer,ix+1,iz,side,zBase).y;
             float height=(ix+iz)%2==0?(v>=u?a*(1-v)+b*(v-u)+c*u:a*(1-u)+c*v+d*(u-v)):
@@ -219,13 +346,15 @@ public sealed partial class AlpineEndlessRoad
         Func<float,float,float> height,double wx,double wz,int skirts)
     {
         uint hash=ForestHash((int)Math.Round((wx+(x0+x1)*.5)*4),(int)Math.Round((wz+(z0+z1)*.5)*4),seed);
-        Color color=Color.Lerp(new Color(.40f,.51f,.29f),new Color(.46f,.55f,.31f),(hash&255)/255f);
+        float stand=Mathf.PerlinNoise((float)((wx+(x0+x1)*.5)*.007)+seed%97,
+            (float)((wz+(z0+z1)*.5)*.007)+43);
+        Color color=Color.Lerp(new Color(.40f,.51f,.29f),new Color(.46f,.55f,.31f),stand);
         Vector3 a=Corner(x0,z0),b=Corner(x0,z1),c=Corner(x1,z1),d=Corner(x1,z0);
         float tx=Mathf.Lerp(x0,x1,.32f+((hash>>8)&255)/255f*.36f);
         float tz=Mathf.Lerp(z0,z1,.32f+((hash>>16)&255)/255f*.36f);
-        Vector3 top=new Vector3(tx,height(tx,tz)+8+((hash>>24)&255)/255f*4,tz);
-        mesh.Triangle(a,b,top,color);mesh.Triangle(b,c,top,color);
-        mesh.Triangle(c,d,top,color);mesh.Triangle(d,a,top,color);
+        Vector3 top=new Vector3(tx,height(tx,tz)+CrownHeight(tx,tz)+.4f,tz);
+        Face(a,b,top,color);Face(b,c,top,color);
+        Face(c,d,top,color);Face(d,a,top,color);
         for(int side=0;side<4;side++)
         {
             if((skirts&(1<<side))==0)continue;
@@ -233,12 +362,33 @@ public sealed partial class AlpineEndlessRoad
             Vector3 q=side==0?b:side==1?c:side==2?d:a;
             Vector3 lowP=p,lowQ=q;
             lowP.y=height(p.x,p.z)-.25f;lowQ.y=height(q.x,q.z)-.25f;
-            mesh.Quad(lowQ,q,p,lowP,color*.9f);
+            Face(lowQ,q,p,color*.9f);Face(lowQ,p,lowP,color*.9f);
+        }
+        void Face(Vector3 p,Vector3 q,Vector3 r,Color pigment)
+        {
+            Color Payload(Vector3 v)
+            {
+                Color value=pigment;
+                value.b=ForestCanopyShade(wx+v.x,wz+v.z);
+                value.a=v.y-height(v.x,v.z)+.4f;
+                return value;
+            }
+            Vector3 normal=Vector3.Cross(q-p,r-p).normalized;
+            mesh.SmoothTriangle(p,q,r,normal,normal,normal,Payload(p),Payload(q),Payload(r));
         }
         Vector3 Corner(float x,float z)
         {
-            uint corner=ForestHash((int)Math.Round((wx+x)*4),(int)Math.Round((wz+z)*4),seed);
-            return new Vector3(x,height(x,z)+2.5f+(corner&255)/255f*.7f,z);
+            return new Vector3(x,height(x,z)+CrownHeight(x,z),z);
+        }
+        float CrownHeight(float x,float z)
+        {
+            double lx=wx+x,lz=wz+z;
+            float age=Mathf.PerlinNoise((float)(lx*.007)+seed%97,(float)(lz*.007)+43);
+            float crown=Mathf.PerlinNoise((float)(lx*.055)+seed%53,(float)(lz*.055)+29);
+            float edge=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.35f,.9f,ForestEdge(lx,lz,ForestRoadDistance(lx,lz))));
+            // Low connected crown cover under the individual silhouettes,
+            // not one raised pyramidal mound for each coarse terrain cell.
+            return Mathf.Lerp(4.5f,7,age)*(.94f+crown*.12f)*edge;
         }
     }
 

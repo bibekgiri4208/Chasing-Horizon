@@ -224,19 +224,13 @@ public static class AlpineLandscape
 
     public static float BaseHeight(double x, double z, int seed)
     {
-        float across = (float)x - CorridorX(z, seed);
-        float n = Mathf.PerlinNoise((float)(x * .005) + seed % 997 + 176, (float)(z * .005) + 371);
-        float small = Mathf.PerlinNoise((float)(x * .022) + 87, (float)(z * .022) + 12);
-        float hills = Mathf.SmoothStep(0, 1, (Mathf.Abs(across) - 50) / 330) * (25 + n * 60);
-        float ground = AlpineRoadPath.RoadHeight(z) + Mathf.Clamp(across,-650,650) * .12f +
-            (n - .48f) * 24 + (small - .5f) * 3 + hills;
-        // Local rounded spurs enclose the road and interrupt long valley views.
-        var setting = SettingAt(z, seed);
-        float spurs = Mathf.PerlinNoise((float)(x*.009)+311+seed%67,(float)(z*.007)+92);
-        ground += Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,.72f,spurs)) * (10 + setting.enclosure * 26);
-        float flank = Mathf.SmoothStep(0, 1, Mathf.Abs(across) / 100);
-        ground += flank * (12 + n * 28) * setting.enclosure;
-        ground -= (1-setting.enclosure)*30;
+        // Restore the original low, open rolling meadow. RouteHeight and the
+        // road spline are deliberately untouched; water carving stays below.
+        float n=Mathf.PerlinNoise((float)(x%100000)*.009f+176,(float)(z%100000)*.009f+371);
+        float small=Mathf.PerlinNoise((float)(x%100000)*.035f+87,(float)(z%100000)*.035f+12);
+        float rolling=(n-.42f)*23+(small-.5f)*2+
+            3.5f*Mathf.Sin((float)(x%100000)*.018f+(float)(z%100000)*.007f);
+        float ground=AlpineRoadPath.RoadHeight(z)+.07f+rolling;
         var water = SampleWater(x,z,seed);
         // Broad coherent floodplains, not a narrow raised river causeway.
         float valley = water.level + .7f + Mathf.Max(0,water.shoreDistance)*.14f;

@@ -20,6 +20,7 @@ Shader "Chasing Horizon/Alpine Surface"
         _OutlinePixels ("Toon outline (display pixels)", Range(0,3)) = 1.4
         [HideInInspector] _Backdrop ("Landscape backdrop", Float) = 0
         [HideInInspector] _DetailedGround ("Detailed landscape window", Float) = 0
+        [HideInInspector] _ForestFloorData ("Baked forest-floor shading", Float) = 0
     }
     SubShader
     {
@@ -54,6 +55,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
                 float _Backdrop, _DetailedGround;
+                float _ForestFloorData;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             TEXTURE2D(_MeadowMap); SAMPLER(sampler_MeadowMap);
@@ -317,6 +319,10 @@ Shader "Chasing Horizon/Alpine Surface"
                 }
                 else if (_SurfaceType > 3.5 && _SurfaceType < 4.5) light=half3(.78,.84,.82);
                 else pigment*=.98+filteredNoise(i.uv*2.4)*.04;
+                if(_ForestFloorData>.5&&_SurfaceType>.5&&_SurfaceType<1.5)
+                    pigment*=1-saturate(i.color.b);
+                else if(_ForestFloorData>.5&&_SurfaceType>1.5&&_SurfaceType<2.5)
+                    pigment*=saturate(i.color.b);
                 half3 result=pigment*light;
                 if (_SurfaceType>1.5 && _SurfaceType<2.5 && i.color.r>.99)
                 {
@@ -348,6 +354,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
                 float _Backdrop, _DetailedGround;
+                float _ForestFloorData;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             struct OutlineV { float4 p:SV_POSITION; half fog:TEXCOORD0; float3 ws:TEXCOORD1; };
@@ -405,6 +412,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
                 float _Backdrop, _DetailedGround;
+                float _ForestFloorData;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             struct D { float4 p:SV_POSITION; float3 ws:TEXCOORD0; };

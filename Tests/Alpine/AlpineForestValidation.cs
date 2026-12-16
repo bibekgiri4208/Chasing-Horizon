@@ -36,11 +36,36 @@ public static class AlpineForestValidation
             int trees=patches.Sum(p=>p.TreeCount);
             if(!SystemInfo.supportsInstancing||patches.Length<50||patches.Length>900||trees<5000)
                 throw new Exception("Expected bounded, densely populated instanced forest patches: "+patches.Length+" / "+trees);
-            if(patches.Any(p=>p.TreeCount>1024||p.GetComponentsInChildren<Collider>().Length!=0))
+            if(patches.Any(p=>p.TreeCount>1536||p.GetComponentsInChildren<Collider>().Length!=0))
                 throw new Exception("Forest batch cap or no-collider requirement failed.");
-            if(course.GetComponentsInChildren<MeshFilter>().Any(f=>f.name=="Angular Alpine Pines"||f.name=="Roadside Pine Silhouettes"))
-                throw new Exception("Legacy scattered trees overlap the unified forest.");
+            if(!course.GetComponentsInChildren<MeshFilter>().Any(f=>f.name=="Roadside Pine Silhouettes"&&
+                f.GetComponent<MeshRenderer>().sharedMaterial==course.foliageMaterial))
+                throw new Exception("Original roadside pine renderer/material was not restored.");
+            if(!course.forestMaterial.GetTexture("_TreeAtlas")||course.forestMaterial.GetTexture("_TreeAtlas").width<1024)
+                throw new Exception("Original-tree impostor atlas is missing.");
+            var atlasImporter=AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(course.forestMaterial.GetTexture("_TreeAtlas"))) as TextureImporter;
+            if(!atlasImporter||!atlasImporter.userData.Contains("NoInkNoOutline"))
+                throw new Exception("Distant pine atlas was not rebaked without outlines/branch ink.");
+            float minimumSeparation=CheckPointProcess(course);
             int grounded=CheckAnchors(patches);
+            if(course.GetComponentsInChildren<MeshFilter>().Any(f=>f.name=="Distant Forest Canopy"||
+                f.name.StartsWith("Alpine Mountain Forest Canopy")))
+                throw new Exception("The rejected raised canopy/depth-hill layer was generated again.");
+            if(course.GetComponentsInChildren<MeshFilter>().Any(f=>f.name.StartsWith("Alpine Mountain Range ")&&
+                f.name!="Alpine Mountain Range 0"))
+                throw new Exception("More than one distant ridge layer was generated.");
+            if(patches.Any(p=>p.transform.parent.name.StartsWith("Alpine Meadow")))
+                throw new Exception("Additional forest was generated on the open roadside meadows.");
+            if(course.pinesPerTile!=42)throw new Exception("Original sparse roadside pine budget was not restored.");
+            var point=typeof(AlpineEndlessRoad).GetMethod("MountainPoint",BindingFlags.Instance|BindingFlags.NonPublic);
+            float maximumRelief=0;
+            for(int column=0;column<=10;column++)
+                for(int row=0;row<=16;row++)
+                {
+                    var p=(Vector3)point.Invoke(course,new object[]{0,(float)column,(float)row,1f,0d});
+                    maximumRelief=Mathf.Max(maximumRelief,p.y-AlpineRoadPath.RoadHeight(row*32d));
+                }
+            if(maximumRelief>105.001f)throw new Exception("Distant ridge is too tall: "+maximumRelief);
             var pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if(!pipeline||pipeline.renderScale>1.001f)throw new Exception("Alpine native-resolution budget was not applied.");
             var air=course.GetComponent<AlpineAtmosphere>();
@@ -60,6 +85,36 @@ public static class AlpineForestValidation
             camera.GetComponent<RacingChaseCamera>().enabled=false;
             Frame(camera,new Vector3(-30,45,140),new Vector3(620,70,500),"NearbyHills");
             Frame(camera,new Vector3(0,100,260),new Vector3(1400,150,900),"DistantMountains");
+            var floors=course.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name=="Faceted Meadow"||
+                r.name=="Distant Ground Continuation"||r.name.StartsWith("Alpine Mountain Range")).ToArray();
+            var data=new MaterialPropertyBlock();
+            foreach(var floor in floors)
+            {
+                floor.GetPropertyBlock(data);
+                if(data.GetFloat("_ForestFloorData")<.5f)throw new Exception("Forest-floor occlusion missing on "+floor.name);
+                data.SetFloat("_ForestFloorData",0);floor.SetPropertyBlock(data);
+            }
+            try {Frame(camera,new Vector3(0,100,260),new Vector3(1400,150,900),"ForestFloorShadeOff");}
+            finally
+            {
+                foreach(var floor in floors)
+                {
+                    floor.GetPropertyBlock(data);data.SetFloat("_ForestFloorData",1);floor.SetPropertyBlock(data);
+                }
+            }
+            var settings=(RenderParams)typeof(AlpineForestPatch).GetMethod("Settings",BindingFlags.Instance|BindingFlags.NonPublic)
+                .Invoke(patches[0],new object[]{camera,new MaterialPropertyBlock()});
+            if(settings.shadowCastingMode!=ShadowCastingMode.Off)
+                throw new Exception("Distant forest entered real shadow maps.");
+            float fov=camera.fieldOfView;
+            int wide,narrow;
+            try
+            {
+                camera.fieldOfView=90;camera.Render();wide=AlpineForestPatch.LastCameraTrees;
+                camera.fieldOfView=10;camera.Render();narrow=AlpineForestPatch.LastCameraTrees;
+                if(narrow>=wide||wide==0)throw new Exception("Camera-frustum submission did not tighten with FOV: "+wide+" / "+narrow);
+            }
+            finally {camera.fieldOfView=fov;camera.Render();}
             Frame(camera,new Vector3(0,250,260),new Vector3(2400,170,1700),"FarCanopy");
             var path=new AlpineRoadPath(course.seed);path.EnsureAhead(200);
             var sample=path.Samples.First(p=>p.distance>=56);
@@ -94,10 +149,15 @@ public static class AlpineForestValidation
             if(GraphicsSettings.currentRenderPipeline==pipeline)throw new Exception("Scene-local pipeline did not restore.");
             budget.enabled=true;
             File.WriteAllText("ForestResult.txt","PASS: "+patches.Length+" bounded forest patches; "+trees+
-                " shared-mesh tree instances; <=1024 trees/patch, <=500 per instanced draw; no forest colliders/per-tree objects; "+
+                " original-tree impostors; <=1536 candidates/patch, <=500 per draw; original roadside meshes/material restored; "+
                 "organic deterministic mask (adjacent difference "+adjacent.ToString("F3")+" vs separated "+separate.ToString("F3")+
-                "); "+grounded+" roots checked against actual rendered terrain triangles, "+shiftedGrounded+" again after origin shift; "+
-                "native-resolution pipeline and restoration; lightweight fog; compiled instancing/fog shaders; six 1920x1080 captures. "+
+                "); canonical point-process minimum separation "+minimumSeparation.ToString("F3")+" m; "+
+                grounded+" roots checked against actual rendered terrain triangles, "+shiftedGrounded+" again after origin shift; "+
+                "native-resolution pipeline and restoration; lightweight fog; baked-style terrain occlusion; no real distant shadow casters; "+
+                "rejected raised canopy/depth-hill meshes absent; "+
+                "one low ridge layer (sampled maximum relief "+maximumRelief.ToString("F2")+" m); sparse original roadside budget; "+
+                "frustum submissions "+wide+" at 90 degrees vs "+narrow+" at 10 degrees; "+
+                "compiled instancing/fog shaders; seven colour captures at 1920x1080. "+
                 "Rendered terrain visibility additionally requires inspection of the PNG captures. "+
                 "GPU "+SystemInfo.graphicsDeviceName+".");
             SessionState.SetBool(Running,false);EditorApplication.Exit(0);
@@ -108,9 +168,38 @@ public static class AlpineForestValidation
             Debug.LogException(error);SessionState.SetBool(Running,false);EditorApplication.Exit(1);
         }
     }
+    private static float CheckPointProcess(AlpineEndlessRoad course)
+    {
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var pointMethod=typeof(AlpineEndlessRoad).GetMethod("ForestPoint",flags);
+        var keepMethod=typeof(AlpineEndlessRoad).GetMethod("KeepForestPoint",flags);
+        var accepted=new List<Vector2>();
+        for(int x=-4;x<=4;x++)
+            for(int z=-4;z<=4;z++)
+                for(int site=0;site<6;site++)
+                {
+                    object[] arguments={x,z,site,(uint)0};
+                    Vector2 point=(Vector2)pointMethod.Invoke(course,arguments);
+                    uint priority=(uint)arguments[3];
+                    if((bool)keepMethod.Invoke(course,new object[]{x,z,site,point,priority}))
+                        accepted.Add(point+new Vector2(x*16,z*16));
+                }
+        float minimum=float.PositiveInfinity;
+        for(int i=0;i<accepted.Count;i++)
+            for(int j=i+1;j<accepted.Count;j++)
+                minimum=Mathf.Min(minimum,Vector2.Distance(accepted[i],accepted[j]));
+        if(accepted.Count<100||minimum<2.599f)
+            throw new Exception("Canonical forest point rejection failed across cell boundaries: "+accepted.Count+" / "+minimum);
+        return minimum;
+    }
     private static int CheckAnchors(AlpineForestPatch[] patches)
     {
         var matrices=typeof(AlpineForestPatch).GetField("localMatrices",BindingFlags.Instance|BindingFlags.NonPublic);
+        var course=patches[0].GetComponentInParent<AlpineEndlessRoad>();
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var roadDistance=typeof(AlpineEndlessRoad).GetMethod("ForestRoadDistance",flags);
+        double originX=Convert.ToDouble(typeof(AlpineEndlessRoad).GetField("originX",flags).GetValue(course));
+        double originZ=Convert.ToDouble(typeof(AlpineEndlessRoad).GetField("originZ",flags).GetValue(course));
         var vertices=new Dictionary<Mesh,Vector3[]>();
         var indices=new Dictionary<Mesh,int[]>();
         Vector4 window=Shader.GetGlobalVector("_AlpineWaterBounds");
@@ -127,7 +216,10 @@ public static class AlpineForestValidation
             {
                 Vector3 position=patch.transform.TransformPoint(roots[root].GetColumn(3));
                 bool inside=position.x>=window.x&&position.x<=window.z&&position.z>=window.y&&position.z<=window.w;
-                if(backdrop&&inside)continue; // This duplicate LOD is not drawn.
+                int owner=(int)typeof(AlpineForestPatch).GetField("landscapeWindow",flags).GetValue(patch);
+                if(backdrop&&inside&&owner<0)continue; // Only duplicate window-owned LODs are hidden.
+                float setback=(float)roadDistance.Invoke(course,new object[]{position.x+originX,position.z+originZ});
+                if(setback<=109.99f)throw new Exception("Additional forest intrudes into original roadside buffer: "+position);
                 bool hit=false;
                 float highest=float.NegativeInfinity;
                 foreach(var surface in allSurfaces)
@@ -164,7 +256,8 @@ public static class AlpineForestValidation
     private static void Frame(Camera camera,Vector3 position,Vector3 target,string name)
     {
         camera.transform.SetPositionAndRotation(position,Quaternion.LookRotation(target-position));
-        var rt=new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+            var rt=new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+            rt.antiAliasing=4;
         var image=new Texture2D(1920,1080,TextureFormat.RGB24,false);
         var previous=RenderTexture.active;
         try
