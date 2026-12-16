@@ -419,6 +419,8 @@ MonoBehaviour:
   meadowMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47301, type: 2}
   mountainMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47302, type: 2}
   foliageMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47303, type: 2}
+  forestMaterial: {fileID: 2100000, guid: db11bd9209d046d4bd7f33c8f49223e3, type: 2}
+  hillForestDensity: 0.94
   inkMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47304, type: 2}
   propMaterial: {fileID: 2100000, guid: d384f7fc24814d20bf184ad564112104, type: 2}
   grassMaterial: {fileID: 2100000, guid: d384f7fc24814d20bf184ad564112105, type: 2}
@@ -458,21 +460,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
   hazeColor: {r: 0.69, g: 0.79, b: 0.85, a: 1}
-  hazeDensity: 0.00032
+  hazeDensity: 0.00042
   hazeHeight: 1100
   maximumDistance: 3600
   mistColor: {r: 0.78, g: 0.83, b: 0.82, a: 1}
-  mistDensity: 0.00045
-  mistBaseHeight: 3
-  mistHeight: 18
-  mistDistance: 520
+  mistDensity: 0.0014
+  mistBaseHeight: 32
+  mistHeight: 42
+  mistDistance: 1000
   noiseRepeatDistance: 2000
   patchiness: 0.75
   wind: {x: 0.65, y: 0.22}
-  clearDistance: 18
-  nearFadeDistance: 55
+  clearDistance: 28
+  nearFadeDistance: 85
   sunScattering: 0.45
   raySteps: 24
+  lightweightMist: 1
   downsample: 3
   sunShadows: 1
 --- !u!1 &246367738

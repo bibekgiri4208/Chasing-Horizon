@@ -3,15 +3,10 @@
 ## Status
 
 The revised road/material/lake graphics review passed over >6 km, including an
-origin shift. A rendered drive/background-drain run passed, but its repeat
-caught an 11.275 ms grass upload and failed the unchanged 8 ms step guard.
-The latest smaller-upload/cached-backdrop visual, bridge, driving and missing-
-ground checks passed. Rendered acceptance still failed on a 12.335 ms pine
-upload, despite p99 streaming time of 2.334 ms. See
-`FpsRenderedBeforeUploadPacing.txt` and `FpsFramesBeforeUploadPacing.txt`.
-One-upload-per-frame pacing is now undergoing the same muted regression suite;
-the 8 ms step guard remains unchanged. Functional checks run even when
-performance acceptance fails.
+origin shift. One-upload-per-frame pacing passed the full muted performance,
+visual, bridge, driving and missing-ground suite. The 8 ms step guard was not
+relaxed. This records the pre-forest revision; see `ForestsAndFog.md` for the
+new forest/fog/native-resolution work and its separate 1080p acceptance status.
 Earlier captures/results in `RestoredCurves.md` describe the previous
 cubic-road/sparse-lake revision.
 
@@ -111,21 +106,22 @@ thresholds do not claim a guaranteed whole-game GPU frame rate.
 
 ### Warmed-pool CPU result
 
-`FpsHeadlessPerformance.txt`: 1,200 ticks / 3,120 m; median **1.584 ms**, p95
-**1.938 ms**, p99 **2.392 ms**, maximum tick **4.198 ms** (baseline 23.036 ms).
-Largest individual step **3.067 ms**, one GC collection, **zero cold mesh-builder
+`FpsHeadlessPerformance.txt`: 1,200 ticks / 3,120 m; median **1.527 ms**, p95
+**1.833 ms**, p99 **2.107 ms**, maximum tick **2.796 ms** (baseline 23.036 ms).
+Largest individual step **1.704 ms**, one GC collection, **zero cold mesh-builder
 allocations** and **zero accelerated-drive coverage waits**. This is the
 headless CPU result, not a claim about whole-game rendered FPS.
 
 ### Rendered drive/background-drain result
 
-`FpsRenderedDriveDrain.txt`: 6,491 rendered streaming ticks, all queued road,
-terrain and distant ridges finished; median streaming 1.612 ms, p99 3.724 ms,
-maximum tick 8.220 ms, zero cold builders/coverage waits.
+`FpsRenderedDriveDrain.txt`: 7,457 rendered streaming ticks, all queued road,
+terrain and distant ridges finished; median streaming 1.564 ms, p99 2.345 ms,
+maximum tick 7.774 ms, zero cold builders/coverage waits.
 At 1200x800 using D3D11, whole-editor Play Mode frames measured median
-**5.605 ms**, p99 **8.504 ms**, maximum **14.642 ms**. GPU timestamps were
+**7.436 ms**, p99 **11.113 ms**, maximum **20.869 ms**. GPU timestamps were
 unavailable. These are observed editor timings, not a standalone-build minimum
-FPS promise.
+FPS promise. The settled 240-frame sample measured median 7.341 ms and p99
+8.787 ms. Passing the streaming guards did not establish consistent 120 FPS.
 
 The first post-fix CPU run (before the final sliver/closure optimizations) recorded
 median 1.581 ms, p95 1.960 ms, p99 2.377 ms and maximum 7.622 ms, versus the

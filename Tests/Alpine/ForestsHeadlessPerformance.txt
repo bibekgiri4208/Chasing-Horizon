@@ -1,0 +1,26 @@
+1200 explicit streaming ticks; distance 3120m; median 1.526ms; p95 1.837ms; p99 2.021ms; max 4.111ms; allocation byte counter unavailable; Gen0 collections 1; accelerated-drive waits 0.
+Largest indivisible streaming step: 3.375ms: Collider attachment / Alpine Asphalt
+Cold mesh-builder allocations during measured streaming: 0
+Road geometry: 78325 steps, total 1014.723ms, max 1.054ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh object creation: 411 steps, total 26.144ms, max 0.186ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh vertices/normals: 411 steps, total 15.774ms, max 0.124ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh colours/UVs: 411 steps, total 41.018ms, max 0.541ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh triangles/bounds: 411 steps, total 13.073ms, max 1.144ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh upload: 734 steps, total 4.475ms, max 0.484ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider bake scheduling: 72 steps, total 1.691ms, max 0.839ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider attachment: 72 steps, total 5.336ms, max 3.375ms, 1 steps over 3ms (0 crossed a GC collection).
+Contact mesh readback: 72 steps, total 4.805ms, max 0.144ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact face normals: 646 steps, total 16.166ms, max 0.335ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain height/normal field: 438 steps, total 76.085ms, max 0.881ms, 0 steps over 3ms (0 crossed a GC collection).
+Water geometry: 256 steps, total 5.001ms, max 0.043ms, 0 steps over 3ms (0 crossed a GC collection).
+Scenery geometry: 9863 steps, total 2.145ms, max 0.493ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain vegetation: 335 steps, total 6.431ms, max 0.212ms, 0 steps over 3ms (0 crossed a GC collection).
+Grading cache: 10912 steps, total 105.133ms, max 0.770ms, 0 steps over 3ms (0 crossed a GC collection).
+Retirement: 1465 steps, total 4.317ms, max 0.250ms, 0 steps over 3ms (0 crossed a GC collection).
+Clustered forest placement: 121 steps, total 0.864ms, max 0.065ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain road cuts: 20 steps, total 3.711ms, max 0.253ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain cut spatial index: 1 steps, total 0.030ms, max 0.030ms, 0 steps over 3ms (0 crossed a GC collection).
+Largest step: 3.375ms / Collider attachment / Alpine Asphalt
+Pending: road=none, scenery=<BuildMeadowSteps>d__135, coverage=4424/4920, progress=3120
+
+PASS: maximum streaming step <8ms, p99 <5ms, maximum tick <12ms, zero coverage waits.

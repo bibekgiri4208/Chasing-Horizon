@@ -78,14 +78,18 @@ Shader "Chasing Horizon/Alpine Surface"
             // Fade sub-pixel frequencies to their mean rather than sparkling.
             float filteredNoise(float2 p)
             {
-                return lerp(noise(p),.5,saturate(max(length(ddx(p)),length(ddy(p)))-.35));
+                float filter=saturate(max(length(ddx(p)),length(ddy(p)))-.35);
+                // Once fully filtered, the previous result was exactly .5.
+                // Avoid four sine hashes for detail that cannot contribute.
+                [branch] if(filter>=1)return .5;
+                return lerp(noise(p),.5,filter);
             }
             float rockNoise(float3 p, half3 n)
             {
                 half3 w=pow(abs(n),4); w/=max(dot(w,half3(1,1,1)),.001);
                 return filteredNoise(p.yz)*w.x+filteredNoise(p.xz)*w.y+filteredNoise(p.xy)*w.z;
             }
-            half4 terrainSample(TEXTURE2D_PARAM(map,samplerMap), float2 uv)
+            half4 terrainSample(TEXTURE2D_PARAM(map,samplerMap), float2 uv,float2 dx,float2 dy)
             {
                 // Blend randomly offset copies over a triangular lattice, not
                 // repeated square tiles. Logical-world UVs keep this continuous
@@ -107,14 +111,17 @@ Shader "Chasing Horizon/Alpine Surface"
                 float2 offsetC=float2(hash(c),hash(c+47.3));
                 // Offsets jump at cell boundaries. Use the unmodified gradients
                 // so mip selection never turns those boundaries into a grid.
-                float2 dx=ddx(uv), dy=ddy(uv);
                 return SAMPLE_TEXTURE2D_GRAD(map,samplerMap,uv+offsetA,dx,dy)*weights.x
                     +SAMPLE_TEXTURE2D_GRAD(map,samplerMap,uv+offsetB,dx,dy)*weights.y
                     +SAMPLE_TEXTURE2D_GRAD(map,samplerMap,uv+offsetC,dx,dy)*weights.z;
             }
             half3 paintedTerrain(float2 uv, half coverage, float viewDistance)
             {
-                half4 turf=terrainSample(TEXTURE2D_ARGS(_MeadowMap,sampler_MeadowMap),uv*_TerrainTiling);
+                // Derivatives stay outside the optional dirt branch, so quads
+                // straddling a pure-grass/verge edge retain correct mip levels.
+                float2 dx=ddx(uv),dy=ddy(uv);
+                half4 turf=terrainSample(TEXTURE2D_ARGS(_MeadowMap,sampler_MeadowMap),uv*_TerrainTiling,
+                    dx*_TerrainTiling,dy*_TerrainTiling);
                 // Reduce small-scale albedo contrast in the distance, keeping
                 // the texture's own average color rather than a new flat tint.
                 half3 meanTurf=SAMPLE_TEXTURE2D_LOD(_MeadowMap,sampler_MeadowMap,float2(.5,.5),10).rgb;
@@ -123,7 +130,12 @@ Shader "Chasing Horizon/Alpine Surface"
                 float broad=filteredNoise(uv*.014+warp*1.7);
                 float patches=filteredNoise(uv*.043+warp*2.3+29);
                 grass*=1+(broad-.5)*.28+(patches-.5)*.14;
-                half3 dirt=terrainSample(TEXTURE2D_ARGS(_DirtMap,sampler_DirtMap),uv*(_TerrainTiling*1.37)+17.3).rgb;
+                half3 dirt=grass;
+                // Pure grass is overwhelmingly common on hills. Its dirt
+                // blend is exactly zero, so do not fetch three unused texels.
+                [branch] if(coverage<1)
+                    dirt=terrainSample(TEXTURE2D_ARGS(_DirtMap,sampler_DirtMap),uv*(_TerrainTiling*1.37)+17.3,
+                        dx*(_TerrainTiling*1.37),dy*(_TerrainTiling*1.37)).rgb;
                 // Coverage is carried through the SAME conformed road/verge
                 // vertices. Noise feathers only the interior: 0 stays pure dirt
                 // and 1 stays the exact same grass as the neighboring meadow.
@@ -135,19 +147,27 @@ Shader "Chasing Horizon/Alpine Surface"
             half4 Frag(V i):SV_Target
             {
                 AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
-                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    float4 sc=ComputeScreenPos(TransformWorldToHClip(i.ws));
-                #else
-                    float4 sc=TransformWorldToShadowCoord(i.ws);
-                #endif
-                Light sun=GetMainLight(sc);
+                Light sun=GetMainLight();
+                float shadowFade=GetMainLightShadowFade(i.ws);
+                half shadow=1;
+                // Distant hills are outside the 100 m shadow range. Sampling
+                // cascades there was wasted: the following fade was already 1.
+                [branch] if(shadowFade<1)
+                {
+                    #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                        float4 sc=ComputeScreenPos(TransformWorldToHClip(i.ws));
+                    #else
+                        float4 sc=TransformWorldToShadowCoord(i.ws);
+                    #endif
+                    sun=GetMainLight(sc);
+                    shadow=lerp(sun.shadowAttenuation,1,shadowFade);
+                }
                 half3 normal=normalize(i.n);
                 half ndl=saturate(dot(normal,sun.direction));
                 half band=.24+.36*smoothstep(.23,.28,ndl)+.40*smoothstep(.62,.68,ndl);
                 half diffuse=lerp(ndl,band,_ToonStrength);
                 // Match URP's distance fade instead of exposing the end of the
                 // shadow cascades as a dark band across distant mountain faces.
-                half shadow=lerp(sun.shadowAttenuation,1,GetMainLightShadowFade(i.ws));
                 half3 fill=lerp(half3(.30,.35,.41),half3(.46,.51,.55),saturate(normal.y));
                 half3 light=fill+sun.color*diffuse*shadow*.90;
                 light*=lerp(_ShadowTint.rgb,half3(1,1,1),saturate(ndl*shadow+.24));

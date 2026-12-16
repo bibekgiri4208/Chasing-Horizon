@@ -78,6 +78,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     private void Start()
     {
         if (!Application.isPlaying) return;
+        if(!TryGetComponent<AlpineRenderBudget>(out _))gameObject.AddComponent<AlpineRenderBudget>();
         // Garage selection has already enabled exactly one controller in Awake.
         var chase = Camera.main ? Camera.main.GetComponent<RacingChaseCamera>() : null;
         if (chase && chase.Target && chase.Target.isActiveAndEnabled) driver = chase.Target;
@@ -324,5 +325,11 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         generated = null; path = null;
         roads.Clear(); tiles.Clear(); ridges.Clear(); roadIndex.Clear();
         ClearGradingCache();
+        if(runtimeForestMaterial)
+        {
+            if(Application.isPlaying)Destroy(runtimeForestMaterial);
+            else DestroyImmediate(runtimeForestMaterial);
+            runtimeForestMaterial=null;
+        }
     }
 }

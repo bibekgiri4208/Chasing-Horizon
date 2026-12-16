@@ -1,0 +1,4 @@
+FAIL: System.Exception: Post-render depth readback is not valid: UnityBlack 4x4, range 0..0. RenderGraph globals are not retained for CPU readback.
+  at AlpineForestValidation.CheckVisibleTerrain (UnityEngine.Camera camera, System.Int32 width, System.Int32 height) [0x000cc] in C:\Users\Acer\AppData\Local\Temp\opencode\alpine-landscape-20261216\Assets\Editor\AlpineForestValidation.cs:189 
+  at AlpineForestValidation.Frame (UnityEngine.Camera camera, UnityEngine.Vector3 position, UnityEngine.Vector3 target, System.String name) [0x00057] in C:\Users\Acer\AppData\Local\Temp\opencode\alpine-landscape-20261216\Assets\Editor\AlpineForestValidation.cs:161 
+  at AlpineForestValidation.Update () [0x002d9] in C:\Users\Acer\AppData\Local\Temp\opencode\alpine-landscape-20261216\Assets\Editor\AlpineForestValidation.cs:60 

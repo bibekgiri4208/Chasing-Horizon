@@ -1,0 +1,33 @@
+7769 explicit streaming ticks; distance 3275m; median 1.561ms; p95 2.019ms; p99 2.358ms; max 39.268ms; allocation byte counter unavailable; Gen0 collections 4; accelerated-drive waits 0.
+Largest indivisible streaming step: 38.998ms: Mesh upload / Clustered Alpine Shrubs
+Cold mesh-builder allocations during measured streaming: 0
+Road geometry: 94440 steps, total 1327.704ms, max 0.938ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh object creation: 1763 steps, total 185.224ms, max 0.377ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh vertices/normals: 1763 steps, total 80.891ms, max 1.084ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh colours/UVs: 1763 steps, total 278.188ms, max 2.429ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh triangles/bounds: 1763 steps, total 49.799ms, max 0.494ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh upload: 3107 steps, total 440.720ms, max 38.998ms, 5 steps over 3ms (0 crossed a GC collection).
+Collider bake scheduling: 171 steps, total 3.401ms, max 0.633ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider attachment: 171 steps, total 7.464ms, max 0.184ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact mesh readback: 171 steps, total 25.438ms, max 3.709ms, 1 steps over 3ms (0 crossed a GC collection).
+Contact face normals: 2189 steps, total 53.527ms, max 0.323ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain height/normal field: 21648 steps, total 1613.697ms, max 1.106ms, 0 steps over 3ms (0 crossed a GC collection).
+Water geometry: 20992 steps, total 792.577ms, max 1.731ms, 0 steps over 3ms (0 crossed a GC collection).
+Scenery geometry: 18568 steps, total 17.011ms, max 3.085ms, 1 steps over 3ms (0 crossed a GC collection).
+Terrain vegetation: 27470 steps, total 1516.526ms, max 0.596ms, 0 steps over 3ms (0 crossed a GC collection).
+Grading cache: 9835 steps, total 102.862ms, max 0.944ms, 0 steps over 3ms (0 crossed a GC collection).
+Retirement: 1537 steps, total 6.269ms, max 0.276ms, 0 steps over 3ms (0 crossed a GC collection).
+Clustered forest placement: 56386 steps, total 296.272ms, max 0.467ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain road cuts: 287 steps, total 56.168ms, max 0.332ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain cut spatial index: 18 steps, total 1.939ms, max 0.193ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain clipping: 1618 steps, total 939.813ms, max 3.998ms, 1 steps over 3ms (0 crossed a GC collection).
+Mountain ridge cells: 576 steps, total 40.621ms, max 0.226ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop height field: 11610 steps, total 271.297ms, max 1.028ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop ground/water cell: 31296 steps, total 155.243ms, max 0.275ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop water triangle: 31296 steps, total 82.627ms, max 0.201ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop stitched triangle: 41424 steps, total 1313.971ms, max 3.796ms, 1 steps over 3ms (0 crossed a GC collection).
+Backdrop activation: 3 steps, total 0.890ms, max 0.437ms, 0 steps over 3ms (0 crossed a GC collection).
+Largest step: 38.998ms / Mesh upload / Clustered Alpine Shrubs
+Pending: road=none, scenery=none, coverage=5089/5075, progress=3275
+
+FAIL: maximum streaming step <8ms, p99 <5ms, maximum tick <12ms, zero coverage waits.

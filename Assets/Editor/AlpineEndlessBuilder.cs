@@ -202,10 +202,12 @@ public static class AlpineEndlessBuilder
             RenderSettings.fog = false;
             RenderSettings.fogDensity = .0009f;
             if (!course.TryGetComponent<AlpineAtmosphere>(out var air)) air = course.gameObject.AddComponent<AlpineAtmosphere>();
-            air.hazeDensity = .00032f;
+            air.hazeDensity = .00042f;
             air.hazeHeight = 1100f;
             air.maximumDistance = 3600f;
-            air.mistDensity = .00045f;
+            air.mistDensity = .0014f;
+            air.mistBaseHeight=32;air.mistHeight=42;air.mistDistance=1000;
+            air.clearDistance=28;air.nearFadeDistance=85;
             var profile = roots.SelectMany(g => g.GetComponentsInChildren<Volume>()).First().sharedProfile;
             if (profile.TryGet<ColorAdjustments>(out var grade))
             {
@@ -229,6 +231,8 @@ public static class AlpineEndlessBuilder
         course.meadowMaterial = Surface("Alpine Meadow", 1, 1.45f, .12f);
         course.mountainMaterial = Surface("Alpine Limestone", 2, 1.35f, .08f);
         course.foliageMaterial = Surface("Alpine Pine Toon", 3, .8f, .92f);
+        course.forestMaterial = Material("Alpine Forest","Chasing Horizon/Alpine Instanced Forest");
+        course.forestMaterial.enableInstancing=true;
         course.inkMaterial = Surface("Alpine Branch Ink", 4, 0, 0);
         course.propMaterial = Surface("Alpine Props Toon", 5, 1, 1);
         course.grassMaterial = Surface("Alpine Grass Blades", 6, 1, .6f);

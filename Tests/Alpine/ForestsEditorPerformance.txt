@@ -1,0 +1,10 @@
+7769 live rendered Play Mode frames at 1920x1080 after 60 warm-up frames, uncapped/vsync off in isolated test only; 1200 accelerated drive frames then holding until all terrain/ridges finish; no screenshot/readback/probe work.
+Whole editor Play Mode frame time: 7769 samples, median 8.719ms, p95 10.702ms, p99 12.528ms, max 46.289ms.
+GPU timings: unavailable from this editor/graphics driver
+Settled complete-scene frame time (240 frames after all terrain/ridges are ready): 240 samples, median 8.256ms, p95 9.189ms, p99 9.657ms, max 10.810ms.
+Streaming acceptance: FAIL
+Frames below the 120 FPS budget (8.333 ms): 3218/7769
+GPU: NVIDIA GeForce RTX 3060 Laptop GPU; CPU: 12th Gen Intel(R) Core(TM) i7-12700H; render scale 1; MSAA 4
+Active instanced forest patches: 608; last camera forest draws 168; last camera tree instances submitted 8682
+7769 explicit streaming ticks; distance 3275m; median 1.561ms; p95 2.019ms; p99 2.358ms; max 39.268ms; allocation byte counter unavailable; Gen0 collections 4; accelerated-drive waits 0.
+Not a standalone-build benchmark or a guaranteed minimum FPS.

@@ -8,24 +8,26 @@ public sealed class AlpineAtmosphere : MonoBehaviour
 {
     [Header("Distant aerial perspective")]
     public Color hazeColor = new Color(.69f, .79f, .85f);
-    [Range(0f, .003f)] public float hazeDensity = .00032f;
+    [Range(0f, .003f)] public float hazeDensity = .00042f;
     [Min(20f)] public float hazeHeight = 1100f;
     [Min(100f)] public float maximumDistance = 3600f;
 
     [Header("Low-lying, drifting valley mist")]
     public Color mistColor = new Color(.78f, .83f, .82f);
-    [Range(0f, .015f)] public float mistDensity = .00045f;
-    public float mistBaseHeight = 3f;
-    [Min(1f)] public float mistHeight = 18f;
-    [Min(50f)] public float mistDistance = 520f;
+    [Range(0f, .015f)] public float mistDensity = .0014f;
+    public float mistBaseHeight = 32f;
+    [Min(1f)] public float mistHeight = 42f;
+    [Min(50f)] public float mistDistance = 1000f;
     [Min(100f)] public float noiseRepeatDistance = 2000f;
     [Range(0f, 1f)] public float patchiness = .75f;
     public Vector2 wind = new Vector2(.65f, .22f);
-    [Min(0f)] public float clearDistance = 18f;
-    [Min(1f)] public float nearFadeDistance = 55f;
+    [Min(0f)] public float clearDistance = 28f;
+    [Min(1f)] public float nearFadeDistance = 85f;
     [Range(0f, 1f)] public float sunScattering = .45f;
 
     [Header("Rendering cost")]
+    [Tooltip("Six height-integrated noise samples, without volumetric shadow marching. Retains the same depth-aware composite.")]
+    public bool lightweightMist = true;
     [Range(12, 40)] public int raySteps = 24;
     [Range(2, 4)] public int downsample = 3;
     public bool sunShadows = true;

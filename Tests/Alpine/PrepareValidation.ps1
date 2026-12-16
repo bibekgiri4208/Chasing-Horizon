@@ -24,6 +24,10 @@ Copy-Item "$root/Assets/Editor/AlpineGroundTextureBaker.cs*" "$Destination/Asset
 Copy-Item "$root/Assets/Editor/AlpineRoadCollisionValidation.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineBatchValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineStreamingPerformance.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineForestValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineForestPlayerBuild.cs" "$Destination/Assets/Editor/"
+New-Item -ItemType Directory -Path "$Destination/Assets/AlpineValidation" -Force | Out-Null
+Copy-Item "$PSScriptRoot/AlpineForestPlayerBenchmark.cs" "$Destination/Assets/AlpineValidation/"
 Copy-Item "$PSScriptRoot/AlpineAtmosphereValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineVisualValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/MenuPetalContactValidation.cs" "$Destination/Assets/Editor/"

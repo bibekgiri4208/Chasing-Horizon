@@ -1,6 +1,15 @@
 # Alpine Endless
 
-## In progress: FPS / road geometry / more lakes
+## Dense hill forests / valley fog / performance status
+
+See **[ForestsAndFog.md](ForestsAndFog.md)** for the scoped forest LODs,
+GPU instancing, scene-local native-resolution rendering and current validation
+status and the [new captures](DenseForestCaptures/). The 1080p standalone run
+measured 6.419 ms median / 8.250 ms p99 with forests enabled. Visual, grounding
+and driving checks pass; occasional dips mean strict consistent 120 FPS is
+**not fully achieved**. No validation jobs remain running.
+
+## FPS / road geometry / more lakes
 
 See **[PerformanceFix.md](PerformanceFix.md)** for the measured hitch source and
 latest corrections under validation. The older completed review below predates

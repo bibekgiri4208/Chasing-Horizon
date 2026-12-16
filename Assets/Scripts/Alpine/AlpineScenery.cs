@@ -247,7 +247,10 @@ public sealed partial class AlpineEndlessRoad
                         Next() > Mathf.SmoothStep(0, 1, (grove - .52f + setting.forest * .28f) / .24f)) continue;
                     float h = 3.5f + Next() * 5.6f + setting.forest * 1.5f;
                     Color green = Color.Lerp(new Color(.42f, .51f, .28f), new Color(.55f, .60f, .32f), Next());
-                    pines.Pine(p, h, h * (.21f + Next() * .035f), Next() * Mathf.PI, green, distance < 65 ? pineInk : null);
+                    float width=h*(.21f+Next()*.035f),angle=Next()*Mathf.PI;
+                    // Consume the legacy RNG sequence, but do not layer the old
+                    // scattered population over the unified, distance-LOD forest.
+                    if(!UnifiedForestEnabled)pines.Pine(p,h,width,angle,green,distance<65?pineInk:null);
                 }
                 else if (i < pinesPerTile + stonesPerTile)
                 {
@@ -302,6 +305,9 @@ public sealed partial class AlpineEndlessRoad
             SetStoneOutline(root.transform.Find("Scattered Limestone"));
             foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, GrassMaterial, false, false))) yield return step;
             foreach (var step in Steps(bushes.BakeSteps("Clustered Alpine Shrubs", root.transform, FoliageMaterial, false, false))) yield return step;
+            foreach(var step in Steps(BuildForestPatchSteps(root.transform,xBase,zBase,(int)TileSize,1,
+                (x,z)=>x>=0&&x<=TileSize&&z>=0&&z<=TileSize?TileHeight(x,z):TerrainMeshHeight(xBase+x,zBase+z))))
+                yield return step;
             // A prepared tile already contains ribbon cuts. Do not expose it
             // while asynchronous road cooking is still leaving those cuts open.
             if(background)
@@ -353,6 +359,7 @@ public sealed partial class AlpineEndlessRoad
 
     private IEnumerator BuildRidgeSteps(int band, Action<GameObject> complete)
     {
+        forestGroundHeights.Clear();
         double zBase = (double)band * 512;
         var root = new GameObject("Limestone Massifs " + band);
         root.transform.SetParent(generated, false);
@@ -363,6 +370,7 @@ public sealed partial class AlpineEndlessRoad
         for (int layer = 0; layer < 3; layer++)
         {
             var mesh = RentMesh(new Vector2(0, (float)zBase));
+            var forest=RentMesh();
             try
             {
                 for (int sideIndex = 0; sideIndex < 2; sideIndex++)
@@ -386,6 +394,8 @@ public sealed partial class AlpineEndlessRoad
                             {
                                 Emit(a, b, d, na, nb, nd); Emit(b, c, d, nb, nc, nd);
                             }
+                            if(ForestMaterial&&hillForestDensity>0)
+                                MountainForestCanopy(forest,a,b,c,d,zBase,layer);
 
                             void Emit(Vector3 p, Vector3 q, Vector3 r, Vector3 pn, Vector3 qn, Vector3 rn)
                             {
@@ -399,8 +409,13 @@ public sealed partial class AlpineEndlessRoad
                 }
 
                 foreach (var step in Steps(mesh.BakeSteps("Alpine Mountain Range " + layer, root.transform, MountainMaterial, false, false))) yield return step;
+                foreach(var step in Steps(forest.BakeSteps("Alpine Mountain Forest Canopy "+layer,root.transform,ForestMaterial,false,false)))yield return step;
+                var crowns=root.transform.Find("Alpine Mountain Forest Canopy "+layer);
+                if(crowns)
+                    foreach(var renderer in crowns.GetComponentsInChildren<MeshRenderer>(true))
+                        renderer.SetPropertyBlock(AlpineForestPatch.Properties(new Vector4(1050,3600,50,150),0,1));
             }
-            finally { ReturnMesh(mesh); }
+            finally { ReturnMesh(forest);ReturnMesh(mesh); }
 
             Vector3 RidgeNormal(float x, float z, float side)
             {
@@ -410,27 +425,36 @@ public sealed partial class AlpineEndlessRoad
             }
 
             Vector3 RidgePoint(float x, float z, float side)
-            {
-                double logicalZ = zBase + z * (512.0 / RidgeAlongSegments);
-                float u = x / RidgeCrossSegments;
-                float start = 650 + layer * 640, width = 1000 + layer * 200;
-                float across = start + u * width;
-                float offset = seed % 1000 + layer * 137 + (side > 0 ? 45 : 217);
-                // Broad coherent peaks, saddles and wandering spurs, not alternating
-                // high/low profile rows or high-frequency ridged-noise needles.
-                float broad = Mathf.PerlinNoise((float)(logicalZ * .0016) + offset, layer * 41 + 7);
-                float folds = Mathf.PerlinNoise((float)(logicalZ * .004) + offset, across * .003f + 53);
-                float crest = .43f + .10f * (float)Math.Sin(logicalZ * .0023 + offset) + (broad - .5f) * .16f;
-                float ridge = Mathf.Exp(-Mathf.Pow((u - crest) / (.18f + layer * .025f), 2));
-                float spur = Mathf.Exp(-Mathf.Pow((u - .73f) / .15f, 2)) * (.4f + folds * .5f);
-                float peak = (105 + layer * 75) * (.65f + broad * .95f);
-                float y = -65 + ridge * peak * 1.35f + spur * peak * .32f + (folds - .5f) * 11;
-                return new Vector3(across * side, y, z * (512f / RidgeAlongSegments));
-            }
+                =>MountainPoint(layer,x,z,side,zBase);
         }
         foreach (var step in Steps(GroundBackdrop(band,root.transform))) yield return step;
+        if(ForestMaterial)
+            for(int patchX=-8;patchX<8;patchX++)
+                for(int patchZ=0;patchZ<2;patchZ++)
+                {
+                    double wx=patchX*256.0,wz=zBase+patchZ*256;
+                    foreach(var step in Steps(BuildForestPatchSteps(root.transform,wx,wz,256,-1,
+                        (x,z)=>ForestGroundHeight(wx+x,wz+z))))yield return step;
+                }
         streamingOperation="Backdrop activation";
         root.SetActive(true);
         complete(root);
+    }
+
+    private Vector3 MountainPoint(int layer,float x,float z,float side,double zBase)
+    {
+        double logicalZ=zBase+z*(512.0/RidgeAlongSegments);
+        float u=x/RidgeCrossSegments;
+        float start=650+layer*640,width=1000+layer*200;
+        float across=start+u*width;
+        float offset=seed%1000+layer*137+(side>0?45:217);
+        float broad=Mathf.PerlinNoise((float)(logicalZ*.0016)+offset,layer*41+7);
+        float folds=Mathf.PerlinNoise((float)(logicalZ*.004)+offset,across*.003f+53);
+        float crest=.43f+.10f*(float)Math.Sin(logicalZ*.0023+offset)+(broad-.5f)*.16f;
+        float ridge=Mathf.Exp(-Mathf.Pow((u-crest)/(.18f+layer*.025f),2));
+        float spur=Mathf.Exp(-Mathf.Pow((u-.73f)/.15f,2))*(.4f+folds*.5f);
+        float peak=(105+layer*75)*(.65f+broad*.95f);
+        float y=-65+ridge*peak*1.35f+spur*peak*.32f+(folds-.5f)*11;
+        return new Vector3(across*side,y,z*(512f/RidgeAlongSegments));
     }
 }

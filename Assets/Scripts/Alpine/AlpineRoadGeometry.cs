@@ -116,7 +116,7 @@ public sealed partial class AlpineEndlessRoad
                     if (Mathf.Abs(angle) > 18f)
                         Chevron(signs, ap, a.forward, ar, -Mathf.Sign(angle), half + .62f, ink, ivory);
                 }
-                if (!bridge && (int)(a.distance / 9f) != (int)(b.distance / 9f))
+                if (!UnifiedForestEnabled && !bridge && (int)(a.distance / 9f) != (int)(b.distance / 9f))
                 {
                     int slot = (int)(a.distance / 9f);
                     float side = slot % 2 == 0 ? -1 : 1;

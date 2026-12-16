@@ -106,6 +106,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
                 0, origin.z / repeat - (float)(time * s.wind.y / repeat % 1), 0));
             air.SetInt("_RaySteps", Mathf.Clamp(s.raySteps, 12, 40));
             air.SetFloat("_SunShadows", s.sunShadows ? 1 : 0);
+            air.SetFloat("_LightweightMist",s.lightweightMist?1:0);
 
             var descriptor = graph.GetTextureDesc(resources.activeDepthTexture);
             descriptor.name = "Alpine complete opaque depth";

@@ -1,0 +1,39 @@
+Standalone Windows player; 1920x1080; NVIDIA GeForce RTX 3060 Laptop GPU; 12th Gen Intel(R) Core(TM) i7-12700H; native render scale 1; MSAA 4; vsync off/uncapped in benchmark only; audio muted by launch argument.
+Drive + complete background drain: 8720 frames; median 5.629 ms; p95 7.770 ms; p99 9.229 ms; max 43.198 ms
+Settled complete scene: 240 frames; median 7.287 ms; p95 8.854 ms; p99 10.847 ms; max 12.300 ms
+GPU timings: 8710 frames; median 4.905 ms; p95 6.501 ms; p99 7.490 ms; max 18.333 ms
+Same-pose forest OFF: 600 frames; median 5.092 ms; p95 6.235 ms; p99 6.871 ms; max 14.609 ms
+Same-pose forest ON: 600 frames; median 6.565 ms; p95 7.970 ms; p99 8.862 ms; max 11.562 ms
+Frames below 8.333 ms in drive/drain: 8520/8720
+Frames below 8.333 ms with settled forests: 583/600
+Strict every-measured-frame >120 FPS target: NOT MET
+Road coverage waits: 0; forest patches 605; instances 81242; last camera forest draws 197; last forest cull/submit CPU 0.699 ms
+Cold mesh builders: 0
+Road geometry: 92500 steps, total 1584.238ms, max 1.261ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh object creation: 1754 steps, total 103.402ms, max 0.295ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh vertices/normals: 1754 steps, total 119.568ms, max 1.381ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh colours/UVs: 1754 steps, total 327.237ms, max 2.816ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh triangles/bounds: 1754 steps, total 59.661ms, max 0.867ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh upload: 3121 steps, total 23.705ms, max 0.112ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider bake scheduling: 168 steps, total 2.391ms, max 0.413ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider attachment: 168 steps, total 4.181ms, max 0.133ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact mesh readback: 168 steps, total 22.604ms, max 2.480ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact face normals: 2171 steps, total 59.131ms, max 0.296ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain height/normal field: 21648 steps, total 1796.145ms, max 2.357ms, 0 steps over 3ms (0 crossed a GC collection).
+Water geometry: 20992 steps, total 943.352ms, max 4.823ms, 1 steps over 3ms (1 crossed a GC collection).
+Scenery geometry: 19312 steps, total 14.727ms, max 1.763ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain vegetation: 27470 steps, total 1787.703ms, max 0.740ms, 0 steps over 3ms (0 crossed a GC collection).
+Grading cache: 10882 steps, total 125.598ms, max 0.876ms, 0 steps over 3ms (0 crossed a GC collection).
+Retirement: 1506 steps, total 3.156ms, max 0.322ms, 0 steps over 3ms (0 crossed a GC collection).
+Clustered forest placement: 56386 steps, total 315.103ms, max 0.338ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain road cuts: 286 steps, total 61.094ms, max 0.395ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain cut spatial index: 18 steps, total 2.416ms, max 0.284ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain clipping: 1722 steps, total 996.303ms, max 1.994ms, 0 steps over 3ms (0 crossed a GC collection).
+Mountain ridge cells: 576 steps, total 48.490ms, max 0.583ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop height field: 11610 steps, total 325.048ms, max 1.429ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop ground/water cell: 31296 steps, total 185.953ms, max 0.258ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop water triangle: 31296 steps, total 99.894ms, max 0.510ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop stitched triangle: 41424 steps, total 1533.765ms, max 6.298ms, 1 steps over 3ms (1 crossed a GC collection).
+Backdrop activation: 3 steps, total 0.607ms, max 0.349ms, 0 steps over 3ms (0 crossed a GC collection).
+Largest step: 6.298ms / Backdrop stitched triangle / GC collection
+Pending: road=none, scenery=none, coverage=4977/4920, progress=3120

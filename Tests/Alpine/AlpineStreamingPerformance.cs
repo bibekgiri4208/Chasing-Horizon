@@ -9,6 +9,8 @@ using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Debug = UnityEngine.Debug;
 
 [InitializeOnLoad]
@@ -47,6 +49,13 @@ public static class AlpineStreamingPerformance
         Begin();
     }
 
+    public static void BeginGraphics1080()
+    {
+        SessionState.SetInt("AlpineStreamingPerformance.Width",1920);
+        SessionState.SetInt("AlpineStreamingPerformance.Height",1080);
+        BeginGraphics();
+    }
+
     private static void Update()
     {
         if (!SessionState.GetBool(Running, false) || !EditorApplication.isPlaying || EditorApplication.isCompiling) return;
@@ -64,7 +73,8 @@ public static class AlpineStreamingPerformance
                     QualitySettings.vSyncCount=0;
                     Application.targetFrameRate=-1;
                     Application.runInBackground=true;
-                    graphicsTarget=new RenderTexture(1200,800,24,RenderTextureFormat.ARGB32);
+                    graphicsTarget=new RenderTexture(SessionState.GetInt("AlpineStreamingPerformance.Width",1200),
+                        SessionState.GetInt("AlpineStreamingPerformance.Height",800),24,RenderTextureFormat.ARGB32);
                     Camera.main.targetTexture=graphicsTarget;
                     warmup=60;
                 }
@@ -141,12 +151,21 @@ public static class AlpineStreamingPerformance
             {
                 string frames=Percentiles(FrameTimes);
                 string gpu=GpuTimes.Count>0?Percentiles(GpuTimes):"unavailable from this editor/graphics driver";
-                File.WriteAllText("GraphicsPerformance.txt",Times.Count+" live rendered Play Mode frames at 1200x800 after 60 warm-up frames, "+
+                var pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                File.WriteAllText("GraphicsPerformance.txt",Times.Count+" live rendered Play Mode frames at "+
+                    graphicsTarget.width+"x"+graphicsTarget.height+" after 60 warm-up frames, "+
                     "uncapped/vsync off in isolated test only; 1200 accelerated drive frames then holding until all terrain/ridges finish; "+
                     "no screenshot/readback/probe work.\n"+
                     "Whole editor Play Mode frame time: "+frames+"\nGPU timings: "+gpu+
                     "\nSettled complete-scene frame time (240 frames after all terrain/ridges are ready): "+Percentiles(SettledFrameTimes)+
                     "\nStreaming acceptance: "+(passed?"PASS":"FAIL")+
+                    "\nFrames below the 120 FPS budget (8.333 ms): "+FrameTimes.Count(t=>t<1000.0/120)+"/"+FrameTimes.Count+
+                    "\nGPU: "+SystemInfo.graphicsDeviceName+"; CPU: "+SystemInfo.processorType+
+                    "; render scale "+(pipeline?pipeline.renderScale:0)+"; MSAA "+(pipeline?pipeline.msaaSampleCount:0)+
+                    "\nActive instanced forest patches: "+AlpineForestPatch.LivePatches+
+                    "; last camera forest draws "+AlpineForestPatch.LastCameraDraws+
+                    "; last camera tree instances submitted "+AlpineForestPatch.LastCameraTrees+
+                    "; last forest cull/submit CPU "+AlpineForestPatch.LastCameraCpuMilliseconds.ToString("F3")+" ms"+
                     "\n"+report+"\nNot a standalone-build benchmark or a guaranteed minimum FPS.");
                 Camera.main.targetTexture=null;
                 graphicsTarget.Release();

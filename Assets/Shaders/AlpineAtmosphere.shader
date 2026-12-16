@@ -16,6 +16,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
         half4 _HazeColor, _MistColor;
         int _RaySteps;
         float _SunShadows;
+        float _LightweightMist;
 
         float AirDepth(float2 uv)
         {
@@ -74,24 +75,33 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             // Static spatial jitter: no per-frame sparkle or history ghosting.
             float jitter = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(.06711056, .00583715))));
             float visibility = 1;
-            [loop] for (int i = 0; i < _RaySteps; i++)
+            // Exact vertical density integrals keep six broad, softly moving
+            // noise samples smooth. No temporal buffers, light-volume textures
+            // or per-sample shadow lookups are needed for subtle valley mist.
+            int steps=_LightweightMist>.5?6:_RaySteps;
+            bool hasMist=skyWeight>.0001&&lengthToMarch>_AirShape.z&&_Mist.x>0&&
+                min(_WorldSpaceCameraPos.y,_WorldSpaceCameraPos.y+ray.y*lengthToMarch)<_Mist.y+_Mist.z*7;
+            [loop] for (int i = 0; i < (hasMist?steps:0); i++)
             {
-                float a = (float)i / _RaySteps, b = (float)(i + 1) / _RaySteps;
+                float a = (float)i / steps, b = (float)(i + 1) / steps;
                 a *= a; b *= b;
                 float dt = (b - a) * lengthToMarch;
                 float t = lerp(a, b, lerp(.25, .75, jitter)) * lengthToMarch;
                 float3 p = _WorldSpaceCameraPos + ray * t;
                 float3 q = p * _AirShape.x + _AirOffset.xyz;
                 float broad = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, q, 0).r;
-                float detail = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, q * 3 + .37, 0).r;
+                float detail = broad;
+                if(_LightweightMist<.5)
+                    detail=SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, q * 3 + .37, 0).r;
                 float patch = smoothstep(.25, .73, broad * .78 + detail * .22);
                 patch = lerp(1, patch * 1.8, _AirShape.y);
-                float density = _Mist.x * exp(-max(0, p.y - _Mist.y) / _Mist.z) * patch;
+                float integral=HeightIntegral(_WorldSpaceCameraPos.y+ray.y*a*lengthToMarch-_Mist.y,ray.y,dt,_Mist.z);
+                float density = _Mist.x * patch * integral/max(.001,dt);
                 density *= smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, t);
                 density *= 1 - smoothstep(_Mist.w * .65, _Mist.w, t);
                 density *= skyWeight;
                 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
-                    if (_SunShadows > .5 && (i % 4) == 0)
+                    if (_LightweightMist<.5 && _SunShadows > .5 && (i % 4) == 0)
                         visibility = lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), 1, GetMainLightShadowFade(p));
                 #endif
                 half3 light = _MistColor.rgb * lerp(.78, 1, visibility) + sunTint * visibility;
