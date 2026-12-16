@@ -11,9 +11,8 @@ public sealed partial class AlpineEndlessRoad
     private readonly Color[,] tileColors = new Color[TerrainResolution + 1, TerrainResolution + 1];
     private readonly List<Vector2Int> retiredTiles = new List<Vector2Int>();
     private readonly List<int> retiredRidges = new List<int>();
-    private static readonly float[] RidgeWidths = { 190, 240, 310, 400, 500, 630, 770, 930, 1100, 1300, 1510, 1780, 2120 };
-    private static readonly float[] RidgeLevels = { -22, 4, 25, 70, 145, 235, 340, 420, 465, 390, 290, 200, 80 };
-    private const int RidgeCrossSegments = 24, RidgeAlongSegments = 32;
+    private const int RidgeCrossSegments = 16, RidgeAlongSegments = 16;
+    private const int RidgeBehind = 8, RidgeAhead = 8;
 
     private void UpdateScenery(Vector3 focus, int budget)
     {
@@ -42,9 +41,9 @@ public sealed partial class AlpineEndlessRoad
         var oldRidges = retiredRidges;
         oldRidges.Clear();
         foreach (var item in ridges)
-            if (item.Key < band - 3 || item.Key > band + 4) oldRidges.Add(item.Key);
+            if (item.Key < band - RidgeBehind - 1 || item.Key > band + RidgeAhead + 1) oldRidges.Add(item.Key);
         foreach (int key in oldRidges) { AlpineMesh.Release(ridges[key]); ridges.Remove(key); }
-        for (int i = band - 2; i <= band + 3; i++)
+        for (int i = band - RidgeBehind; i <= band + RidgeAhead; i++)
             if (!ridges.ContainsKey(i)) ridges.Add(i, BuildRidge(i));
         PruneGradingCache(center);
     }
@@ -53,15 +52,86 @@ public sealed partial class AlpineEndlessRoad
     {
         Vector3 local = new Vector3((float)(x - originX), 0f, (float)(z - originZ));
         int near = Nearest(local, out roadDistance, out Vector3 closest, false);
-        float verge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(roadHalfWidth + 4.5f, 26f, roadDistance));
-        float noise = Mathf.PerlinNoise((float)(x % 100000) * .009f + 176f, (float)(z % 100000) * .009f + 371f);
-        float small = Mathf.PerlinNoise((float)(x % 100000) * .035f + 87f, (float)(z % 100000) * .035f + 12f);
-        float rolling = (noise - .42f) * 23f + (small - .5f) * 2f
-            + 3.5f * Mathf.Sin((float)(x % 100000) * .018f + (float)(z % 100000) * .007f);
+        float verge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(roadHalfWidth + 4.5f, 52f, roadDistance));
         Vector3 delta = local - closest;
-        Vector3 right = path.Samples[near].Right;
+        var nearestA=path.Samples[near];
+        var nearestB=path.Samples[Mathf.Min(near+1,path.Samples.Count-1)];
+        Vector3 segment=nearestB.position-nearestA.position;
+        float along=segment.sqrMagnitude>.0001f?Mathf.Clamp01(Vector3.Dot(closest-nearestA.position,segment)/segment.sqrMagnitude):0;
+        Vector3 right = path.SmoothSample(near,along).Right;
         float roadPlane = closest.y + (delta.x * right.x + delta.z * right.z) * right.y + .07f;
-        return Mathf.Lerp(roadPlane, AlpineRoadPath.RoadHeight(z) + .07f + rolling, verge);
+        float channel=RoadChannel(nearestA,nearestB,along);
+        if(roadDistance>roadHalfWidth+VergeWidth && roadDistance<74)
+        {
+            float blended=BlendedRoadPlane(local,roadDistance,roadPlane,out float blendedChannel);
+            float influence=Mathf.SmoothStep(0,1,Mathf.InverseLerp(roadHalfWidth+VergeWidth,7.5f,roadDistance));
+            roadPlane=Mathf.Lerp(roadPlane,blended,influence);
+            channel=Mathf.Lerp(channel,blendedChannel,influence);
+        }
+        float natural = AlpineLandscape.BaseHeight(x,z,seed);
+        float graded = natural;
+        if(roadDistance<74)
+        {
+            var setting = AlpineLandscape.SettingAt(z,seed);
+            float reach = Mathf.Max(.05f,roadDistance-roadHalfWidth-4.5f);
+            float limit = reach*(.55f+setting.rock*.25f);
+            float difference = natural-roadPlane;
+            // A soft slope envelope, not a high mesa carved down to road level
+            // over a 19 m ramp. Fade back to the untouched hills farther away.
+            float relaxed = roadPlane+difference/(1+Mathf.Abs(difference)/limit);
+            graded = Mathf.Lerp(relaxed,natural,Mathf.SmoothStep(0,1,Mathf.InverseLerp(40,74,roadDistance)));
+        }
+        float ground = Mathf.Lerp(roadPlane, graded, verge);
+        var water = AlpineLandscape.SampleWater(x, z, seed);
+        // Riverbanks continue under bridges; lakes retain a dry road embankment.
+        float carved = AlpineLandscape.CarveWater(ground, water);
+        float carve=Mathf.SmoothStep(0,1,(roadDistance-roadHalfWidth-VergeWidth)/12f);
+        if(water.river)
+        {
+            // The former nearest-segment bridge flag jumped between riverbed
+            // and road-height terrain. That made cliffs/skirts at abutments.
+            // A world-space transition keeps land approaches supported and
+            // the channel open without hidden vertical verge colliders.
+            carve=1-(1-carve)*(1-channel);
+        }
+        return Mathf.Lerp(ground,carved,carve);
+    }
+
+    private static float RoadChannel(AlpineRoadPath.Sample a,AlpineRoadPath.Sample b,float t)
+    {
+        if(a.riverShoreDistance>=5&&b.riverShoreDistance>=5)return 0;
+        if(a.riverShoreDistance<=-5&&b.riverShoreDistance<=-5)return 1;
+        return 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(-5,5,
+            Mathf.Lerp(a.riverShoreDistance,b.riverShoreDistance,t)));
+    }
+
+    private float BlendedRoadPlane(Vector3 p,float nearestDistance,float fallback,out float channel)
+    {
+        var cell=new Vector2Int(Mathf.FloorToInt(p.x/SearchCell),Mathf.FloorToInt(p.z/SearchCell));
+        float sum=0,weightSum=0,channelSum=0;
+        for(int x=-3;x<=3;x++)
+            for(int z=-3;z<=3;z++)
+            {
+                if(!roadIndex.TryGetValue(cell+new Vector2Int(x,z),out var indices))continue;
+                foreach(int i in indices)
+                {
+                    var a=path.Samples[i];var b=path.Samples[i+1];
+                    Vector3 ab=b.position-a.position;
+                    float t=Mathf.Clamp01(Vector2.Dot(new Vector2(p.x-a.position.x,p.z-a.position.z),
+                        new Vector2(ab.x,ab.z))/Mathf.Max(.0001f,ab.x*ab.x+ab.z*ab.z));
+                    var smooth=path.SmoothSample(i,t);
+                    Vector3 q=smooth.position;
+                    float d=new Vector2(p.x-q.x,p.z-q.z).magnitude-nearestDistance;
+                    if(d>18)continue;
+                    float weight=Mathf.Exp(-d/4.5f)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(12,18,d)));
+                    Vector3 r=smooth.Right;
+                    float plane=q.y+((p.x-q.x)*r.x+(p.z-q.z)*r.z)*r.y+.07f;
+                    sum+=plane*weight;weightSum+=weight;
+                    channelSum+=RoadChannel(a,b,t)*weight;
+                }
+            }
+        channel=weightSum>0?channelSum/weightSum:0;
+        return weightSum>0?sum/weightSum:fallback;
     }
 
     private GameObject BuildMeadow(Vector2Int key)
@@ -83,9 +153,11 @@ public sealed partial class AlpineEndlessRoad
         var pineInk = RentMesh();
         var rocks = RentMesh();
         var grass = RentMesh();
-        var roadCuts = TerrainRoadCuts(key);
-        var collision = roadCuts.Count > 0 ? RentMesh() : null;
-        var collisionFragments = collision != null ? new List<List<Vector3>>(8) : null;
+        var bushes = RentMesh();
+        var waterMesh = RentMesh(new Vector2((float)xBase, (float)zBase));
+        streamingOperation = "Terrain road cuts";
+        var roadCuts = meadowRoadCuts;
+        var collisionFragments = new List<List<Vector3>>(8);
         const int resolution = TerrainResolution;
         const float spacing = GroundGrid;
         var heights = tileHeights;
@@ -93,10 +165,14 @@ public sealed partial class AlpineEndlessRoad
         var colors = tileColors;
         try
         {
+            foreach (var step in Steps(TerrainRoadCuts(key,roadCuts))) yield return step;
+            streamingOperation = "Terrain cut spatial index";
+            foreach (var step in Steps(IndexTerrainCuts(roadCuts))) yield return step;
             int gridX = (int)(xBase / GroundGrid), gridZ = (int)(zBase / GroundGrid);
             for (int x = 0; x <= resolution; x++)
                 for (int z = 0; z <= resolution; z++)
                 {
+                    streamingOperation = "Terrain height/normal field";
                     var vertex = GridVertex(gridX + x, gridZ + z);
                     heights[x, z] = vertex.height;
                     normals[x, z] = vertex.normal;
@@ -107,20 +183,37 @@ public sealed partial class AlpineEndlessRoad
             {
                 for (int z = 0; z < resolution; z++)
                 {
+                    streamingOperation = "Terrain clipping";
                     Vector3 a = new Vector3(x * spacing, heights[x, z], z * spacing);
                     Vector3 b = new Vector3(x * spacing, heights[x, z + 1], z * spacing + spacing);
                     Vector3 c = new Vector3(x * spacing + spacing, heights[x + 1, z + 1], z * spacing + spacing);
                     Vector3 d = new Vector3(x * spacing + spacing, heights[x + 1, z], z * spacing);
-                    ground.SmoothTriangle(a, b, c, normals[x, z], normals[x, z + 1], normals[x + 1, z + 1],
-                        colors[x, z], colors[x, z + 1], colors[x + 1, z + 1]);
-                    ground.SmoothTriangle(a, c, d, normals[x, z], normals[x + 1, z + 1], normals[x + 1, z],
-                        colors[x, z], colors[x + 1, z + 1], colors[x + 1, z]);
-                    if (collision != null)
+                    // Subtract the same road ribbon from rendering AND physics.
+                    // The asphalt no longer fights an overlapping meadow mesh.
+                    var cellCuts = terrainCutGrid[x * resolution + z] ?? NoTerrainCuts;
+                    if(cellCuts.Count==0)
                     {
-                        TerrainCollisionTriangle(collision, a, b, c, roadCuts, collisionFragments);
-                        TerrainCollisionTriangle(collision, a, c, d, roadCuts, collisionFragments);
-                        if ((z & 7) == 7) yield return null;
+                        ground.SmoothTriangle(a,b,c,normals[x,z],normals[x,z+1],normals[x+1,z+1],
+                            colors[x,z],colors[x,z+1],colors[x+1,z+1]);
+                        ground.SmoothTriangle(a,c,d,normals[x,z],normals[x+1,z+1],normals[x+1,z],
+                            colors[x,z],colors[x+1,z+1],colors[x+1,z]);
                     }
+                    else
+                    {
+                        foreach (var step in Steps(TerrainCollisionTriangle(ground, a, b, c, cellCuts, collisionFragments, background,
+                            normals[x, z], normals[x, z + 1], normals[x + 1, z + 1],
+                            colors[x, z], colors[x, z + 1], colors[x + 1, z + 1]))) yield return step;
+                        foreach (var step in Steps(TerrainCollisionTriangle(ground, a, c, d, cellCuts, collisionFragments, background,
+                            normals[x, z], normals[x + 1, z + 1], normals[x + 1, z],
+                            colors[x, z], colors[x + 1, z + 1], colors[x + 1, z]))) yield return step;
+                    }
+                    streamingOperation = "Water geometry";
+                    if (waterMaterial)
+                    {
+                        WaterTriangle(waterMesh, a, b, c, xBase, zBase);
+                        WaterTriangle(waterMesh, a, c, d, xBase, zBase);
+                    }
+                    if ((z & 3) == 3) yield return null;
                 }
                 yield return null;
             }
@@ -128,50 +221,99 @@ public sealed partial class AlpineEndlessRoad
             float Next() => (float)random.NextDouble();
             for (int i = 0; i < pinesPerTile + stonesPerTile + grassPerTile; i++)
             {
-                if ((i & 7) == 0) yield return null;
+                streamingOperation = "Terrain vegetation";
+                if (i < pinesPerTile + stonesPerTile || (i & 3) == 0) yield return null;
                 float x = Next() * TileSize, z = Next() * TileSize;
                 Nearest(new Vector3((float)(xBase + x - originX), 0, (float)(zBase + z - originZ)), out float distance, out _, false);
                 float height = TileHeight(x, z);
                 Vector3 p = new Vector3(x, height, z);
                 if (distance < roadHalfWidth + 1f) continue;
+                var water = AlpineLandscape.SampleWater(xBase + x, zBase + z, seed);
+                bool stoneCandidate = i >= pinesPerTile && i < pinesPerTile + stonesPerTile;
+                // Some boulders sit partly submerged; foliage never grows in
+                // water. Their real opaque geometry supplies foam intersections.
+                if (water.shoreDistance < 1.5f && height < water.level + .5f &&
+                    (!stoneCandidate || water.shoreDistance < -4f)) continue;
+                float grove = Mathf.PerlinNoise((float)((xBase + x) * .018) + 14 + seed % 137,
+                    (float)((zBase + z) * .018) + 69);
+                float clearing = Mathf.PerlinNoise((float)((xBase + x) * .006) + 117, (float)((zBase + z) * .006) + 27);
+                var setting = AlpineLandscape.SettingAt(zBase + z, seed);
+                float slope = normals[Mathf.Min(resolution, (int)(x / spacing)), Mathf.Min(resolution, (int)(z / spacing))].y;
                 if (i < pinesPerTile)
                 {
                     if (distance < roadHalfWidth + 3.4f) continue;
-                    float grove = Mathf.PerlinNoise((float)(xBase + x) * .013f + 14, (float)(zBase + z) * .013f + 69);
-                    if (Next() > .35f + grove * .65f) continue;
-                    float h = 2.8f + Next() * 4.8f;
+                    if(!water.river && water.shoreDistance<22) continue; // Keep lake reveals open.
+                    if (slope < .69f || clearing < .22f ||
+                        Next() > Mathf.SmoothStep(0, 1, (grove - .52f + setting.forest * .28f) / .24f)) continue;
+                    float h = 3.5f + Next() * 5.6f + setting.forest * 1.5f;
                     Color green = Color.Lerp(new Color(.42f, .51f, .28f), new Color(.55f, .60f, .32f), Next());
                     pines.Pine(p, h, h * (.21f + Next() * .035f), Next() * Mathf.PI, green, distance < 65 ? pineInk : null);
                 }
                 else if (i < pinesPerTile + stonesPerTile)
                 {
-                    float size = .35f + Next() * 1.2f;
+                    bool bank=water.shoreDistance<12;
+                    if(slope<(bank?.90f:.94f) || (!bank&&distance>32))continue;
+                    if (Next() > Mathf.SmoothStep(0,1,Mathf.InverseLerp(.39f,.65f,grove)) * .6f +
+                        setting.rock * .35f + (water.shoreDistance < 8 ? .8f : .08f)) continue;
+                    float size = .45f + Next() * (water.shoreDistance < 8 ? 2.3f : 1.5f);
+                    if(!water.river && water.shoreDistance<22 && distance<14) size*=.45f;
+                    if(distance<roadHalfWidth+VergeWidth+size*.95f)continue;
+                    float radius=size*.60f;
+                    float left=TerrainMeshHeight(xBase+x-radius,zBase+z),rightHeight=TerrainMeshHeight(xBase+x+radius,zBase+z);
+                    float back=TerrainMeshHeight(xBase+x,zBase+z-radius),front=TerrainMeshHeight(xBase+x,zBase+z+radius);
+                    float low=Mathf.Min(Mathf.Min(left,rightHeight),Mathf.Min(back,front));
+                    float high=Mathf.Max(Mathf.Max(left,rightHeight),Mathf.Max(back,front));
+                    if(high-low>size*(bank?.60f:.42f)+.04f)continue;
+                    float broadNeighbours=(TerrainMeshHeight(xBase+x-6,zBase+z)+TerrainMeshHeight(xBase+x+6,zBase+z)+
+                        TerrainMeshHeight(xBase+x,zBase+z-6)+TerrainMeshHeight(xBase+x,zBase+z+6))*.25f;
+                    if(!bank&&height>broadNeighbours+.35f)continue;
+                    p.y=Mathf.Min(p.y,low+size*.15f);
                     Color stone = Color.Lerp(new Color(.53f, .54f, .48f), new Color(.70f, .68f, .59f), Next());
                     rocks.Limestone(p, size, Next() * 6.28f, stone);
                 }
                 else
                 {
+                    if (slope < .70f || Next() > .35f + grove * .65f) continue;
+                    if (i % 19 == 0 && grove > .48f && clearing > .36f && distance > roadHalfWidth + 2)
+                    {
+                        bushes.Bush(p, .65f + Next() * .85f, Next() * 6.28f,
+                            Color.Lerp(new Color(.33f, .46f, .26f), new Color(.57f, .63f, .32f), Next()));
+                        continue;
+                    }
                     float h = .23f + Next() * .36f;
                     Color blade = Color.Lerp(new Color(.62f, .71f, .36f), new Color(.88f, .86f, .56f), Next());
                     grass.GrassClump(p, h, Next() * 6.28f, blade);
                 }
             }
-            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, collision == null, false, background))) yield return step;
-            if (collision != null)
-                foreach (var step in Steps(collision.BakeSteps("Meadow Ground Collision", root.transform, MeadowMaterial,
-                    true, false, background, false))) yield return step;
+            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background))) yield return step;
+            SetFlag(root.transform.Find("Faceted Meadow"),"_DetailedGround",1);
+            foreach (var step in Steps(waterMesh.BakeSteps("Turquoise Alpine Water", root.transform, waterMaterial, false, false))) yield return step;
+            var waterSurface = root.transform.Find("Turquoise Alpine Water");
+            if (waterSurface&&waterSurface.TryGetComponent<MeshFilter>(out var waterFilter))
+            {
+                var mesh = waterFilter.sharedMesh;
+                Bounds bounds = mesh.bounds;
+                bounds.Expand(new Vector3(0, .3f, 0)); // Shader wave displacement.
+                mesh.bounds = bounds;
+            }
             foreach (var step in Steps(pines.BakeSteps("Angular Alpine Pines", root.transform, FoliageMaterial))) yield return step;
             foreach (var step in Steps(pineInk.BakeSteps("Drawn Branch Edges", root.transform, InkMaterial, false, false))) yield return step;
             foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, PropMaterial))) yield return step;
             SetStoneOutline(root.transform.Find("Scattered Limestone"));
             foreach (var step in Steps(grass.BakeSteps("Pale Grass Flecks", root.transform, GrassMaterial, false, false))) yield return step;
-            RegisterSurfaceContacts(root);
+            foreach (var step in Steps(bushes.BakeSteps("Clustered Alpine Shrubs", root.transform, FoliageMaterial, false, false))) yield return step;
+            // A prepared tile already contains ribbon cuts. Do not expose it
+            // while asynchronous road cooking is still leaving those cuts open.
+            if(background)
+                while(roadWork!=null) yield return null;
+            streamingOperation = "Terrain contact registration/activation";
+            foreach (var step in Steps(RegisterSurfaceContactSteps(root))) yield return step;
             root.SetActive(true);
             complete(root);
         }
         finally
         {
-            if (collision != null) ReturnMesh(collision);
+            ReturnMesh(waterMesh); ReturnMesh(bushes);
             ReturnMesh(grass); ReturnMesh(rocks); ReturnMesh(pineInk); ReturnMesh(pines); ReturnMesh(ground);
         }
 
@@ -188,13 +330,18 @@ public sealed partial class AlpineEndlessRoad
 
     private static void SetStoneOutline(Transform stones)
     {
-        if (!stones || !stones.TryGetComponent<MeshRenderer>(out var renderer)) return;
+        if (!stones) return;
         // Stones share the prop material with signs and reflectors. Override
         // only their silhouette width, leaving those other props unchanged.
-        var properties = new MaterialPropertyBlock();
-        renderer.GetPropertyBlock(properties);
-        properties.SetFloat("_OutlinePixels", 1.25f);
-        renderer.SetPropertyBlock(properties);
+        if(stones.TryGetComponent<MeshRenderer>(out var renderer))Apply(renderer);
+        else foreach(var part in stones.GetComponentsInChildren<MeshRenderer>(true))Apply(part);
+        void Apply(MeshRenderer part)
+        {
+            var properties=new MaterialPropertyBlock();
+            part.GetPropertyBlock(properties);
+            properties.SetFloat("_OutlinePixels",1.25f);
+            part.SetPropertyBlock(properties);
+        }
     }
 
     private GameObject BuildRidge(int band)
@@ -211,79 +358,79 @@ public sealed partial class AlpineEndlessRoad
         root.transform.SetParent(generated, false);
         root.SetActive(false);
         root.transform.position = new Vector3((float)-originX, 0, (float)(zBase - originZ));
-        var mesh = RentMesh(new Vector2(0, (float)zBase));
-        var floor = RentMesh(new Vector2(0, (float)zBase));
-        try
+        // There is deliberately NO render-only valley floor: the old fixed
+        // Y=-12 sheet hid roads whose colliders were perfectly valid below it.
+        for (int layer = 0; layer < 3; layer++)
         {
-            // A hazed valley floor continues beyond the detailed, collidable tiles.
-            floor.Quad(new Vector3(-230, -12, 0), new Vector3(-230, -12, 512),
-                new Vector3(330, -12, 512), new Vector3(330, -12, 0), new Color(.49f, .60f, .35f));
-            for (int sideIndex = 0; sideIndex < 2; sideIndex++)
+            var mesh = RentMesh(new Vector2(0, (float)zBase));
+            try
             {
-                float side = sideIndex == 0 ? -1f : 1f;
-                for (int x = 0; x < RidgeCrossSegments; x++)
+                for (int sideIndex = 0; sideIndex < 2; sideIndex++)
                 {
-                    for (int z = 0; z < RidgeAlongSegments; z++)
+                    float side = sideIndex == 0 ? -1f : 1f;
+                    for (int x = 0; x < RidgeCrossSegments; x++)
                     {
-                        Vector3 a = RidgePoint(x, z, side), b = RidgePoint(x, z + 1, side);
-                        Vector3 c = RidgePoint(x + 1, z + 1, side), d = RidgePoint(x + 1, z, side);
-                        Vector3 na = RidgeNormal(x, z, side), nb = RidgeNormal(x, z + 1, side);
-                        Vector3 nc = RidgeNormal(x + 1, z + 1, side), nd = RidgeNormal(x + 1, z, side);
-                        // Shared analytical normals remove the old diagonal stripes.
-                        // Alternating diagonals keep the broad spurs from reading as a grid.
-                        if (((x + z) & 1) == 0)
+                        for (int z = 0; z < RidgeAlongSegments; z++)
                         {
-                            Emit(a, b, c, na, nb, nc); Emit(a, c, d, na, nc, nd);
-                        }
-                        else
-                        {
-                            Emit(a, b, d, na, nb, nd); Emit(b, c, d, nb, nc, nd);
-                        }
+                            streamingOperation="Mountain ridge cells";
+                            Vector3 a = RidgePoint(x, z, side), b = RidgePoint(x, z + 1, side);
+                            Vector3 c = RidgePoint(x + 1, z + 1, side), d = RidgePoint(x + 1, z, side);
+                            Vector3 na = RidgeNormal(x, z, side), nb = RidgeNormal(x, z + 1, side);
+                            Vector3 nc = RidgeNormal(x + 1, z + 1, side), nd = RidgeNormal(x + 1, z, side);
+                            // Shared analytical normals remove diagonal stripes.
+                            if (((x + z) & 1) == 0)
+                            {
+                                Emit(a, b, c, na, nb, nc); Emit(a, c, d, na, nc, nd);
+                            }
+                            else
+                            {
+                                Emit(a, b, d, na, nb, nd); Emit(b, c, d, nb, nc, nd);
+                            }
 
-                        void Emit(Vector3 p, Vector3 q, Vector3 r, Vector3 pn, Vector3 qn, Vector3 rn)
-                        {
-                            if (side > 0) mesh.SmoothTriangle(p, q, r, pn, qn, rn, Color.white);
-                            else mesh.SmoothTriangle(p, r, q, pn, rn, qn, Color.white);
+                            void Emit(Vector3 p, Vector3 q, Vector3 r, Vector3 pn, Vector3 qn, Vector3 rn)
+                            {
+                                if (side > 0) mesh.SmoothTriangle(p, q, r, pn, qn, rn, Color.white);
+                                else mesh.SmoothTriangle(p, r, q, pn, rn, qn, Color.white);
+                            }
+                            if ((z & 7) == 7) yield return null;
                         }
-                        if ((z & 7) == 7) yield return null;
+                        yield return null;
                     }
-                    yield return null;
                 }
+
+                foreach (var step in Steps(mesh.BakeSteps("Alpine Mountain Range " + layer, root.transform, MountainMaterial, false, false))) yield return step;
+            }
+            finally { ReturnMesh(mesh); }
+
+            Vector3 RidgeNormal(float x, float z, float side)
+            {
+                Vector3 across = RidgePoint(x + .025f, z, side) - RidgePoint(x - .025f, z, side);
+                Vector3 along = RidgePoint(x, z + .025f, side) - RidgePoint(x, z - .025f, side);
+                return (Vector3.Cross(along, across) * side).normalized;
             }
 
-            foreach (var step in Steps(floor.BakeSteps("Distant Valley Meadow", root.transform, MeadowMaterial, false, false))) yield return step;
-            foreach (var step in Steps(mesh.BakeSteps("Pale Mountain Faces", root.transform, MountainMaterial, false, false))) yield return step;
-            root.SetActive(true);
-            complete(root);
+            Vector3 RidgePoint(float x, float z, float side)
+            {
+                double logicalZ = zBase + z * (512.0 / RidgeAlongSegments);
+                float u = x / RidgeCrossSegments;
+                float start = 650 + layer * 640, width = 1000 + layer * 200;
+                float across = start + u * width;
+                float offset = seed % 1000 + layer * 137 + (side > 0 ? 45 : 217);
+                // Broad coherent peaks, saddles and wandering spurs, not alternating
+                // high/low profile rows or high-frequency ridged-noise needles.
+                float broad = Mathf.PerlinNoise((float)(logicalZ * .0016) + offset, layer * 41 + 7);
+                float folds = Mathf.PerlinNoise((float)(logicalZ * .004) + offset, across * .003f + 53);
+                float crest = .43f + .10f * (float)Math.Sin(logicalZ * .0023 + offset) + (broad - .5f) * .16f;
+                float ridge = Mathf.Exp(-Mathf.Pow((u - crest) / (.18f + layer * .025f), 2));
+                float spur = Mathf.Exp(-Mathf.Pow((u - .73f) / .15f, 2)) * (.4f + folds * .5f);
+                float peak = (105 + layer * 75) * (.65f + broad * .95f);
+                float y = -65 + ridge * peak * 1.35f + spur * peak * .32f + (folds - .5f) * 11;
+                return new Vector3(across * side, y, z * (512f / RidgeAlongSegments));
+            }
         }
-        finally { ReturnMesh(floor); ReturnMesh(mesh); }
-
-        Vector3 RidgeNormal(float x, float z, float side)
-        {
-            Vector3 across = RidgePoint(x + .025f, z, side) - RidgePoint(x - .025f, z, side);
-            Vector3 along = RidgePoint(x, z + .025f, side) - RidgePoint(x, z - .025f, side);
-            return (Vector3.Cross(along, across) * side).normalized;
-        }
-
-        Vector3 RidgePoint(float x, float z, float side)
-        {
-            // Absolute longitudinal coordinates keep both positions AND normals
-            // identical at band joins, including after a floating-origin shift.
-            float profile = Mathf.Clamp(x * (RidgeWidths.Length - 1) / RidgeCrossSegments, 0, RidgeWidths.Length - 1.001f);
-            int row = Mathf.FloorToInt(profile);
-            float t = profile - row;
-            float width = Mathf.Lerp(RidgeWidths[row], RidgeWidths[row + 1], t);
-            float level = Mathf.Lerp(RidgeLevels[row], RidgeLevels[row + 1], t);
-            float logicalZ = (float)(zBase + z * (512f / RidgeAlongSegments));
-            float offset = seed % 1000 + (side > 0 ? 45 : 217);
-            float n = Mathf.PerlinNoise(logicalZ * .0017f + 29, width * .0012f + offset);
-            float spine = 1f - Mathf.Abs(Mathf.PerlinNoise(logicalZ * .0045f + 51,
-                width * .0028f + offset) * 2 - 1);
-            float gullies = Mathf.PerlinNoise(logicalZ * .018f + width * .007f, width * .009f + offset);
-            float peak = (.48f + n * .65f + spine * spine * .46f) * (side > 0 ? 1.10f : .88f);
-            float fold = (gullies - .5f) * Mathf.Max(0, level) * .16f;
-            float wander = Mathf.Sin(logicalZ * .004f + width * .005f) * Mathf.SmoothStep(0, 32, x / RidgeCrossSegments);
-            return new Vector3(24 + (width + wander) * side, level * peak + fold, z * (512f / RidgeAlongSegments));
-        }
+        foreach (var step in Steps(GroundBackdrop(band,root.transform))) yield return step;
+        streamingOperation="Backdrop activation";
+        root.SetActive(true);
+        complete(root);
     }
 }

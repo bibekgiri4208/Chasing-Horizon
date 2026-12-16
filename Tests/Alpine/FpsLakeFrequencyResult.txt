@@ -1,0 +1,4 @@
+PASS
+Seed 61423: starter lake at landscape Z=58m; eight further lakes, regular spacing 640m +/-36m; fitted to original road bends.
+Seed 7: starter lake at landscape Z=58m; eight further lakes, regular spacing 640m +/-36m; fitted to original road bends.
+Seed 1021: starter lake at landscape Z=58m; eight further lakes, regular spacing 640m +/-36m; fitted to original road bends.

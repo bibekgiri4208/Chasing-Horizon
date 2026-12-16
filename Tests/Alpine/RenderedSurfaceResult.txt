@@ -1,0 +1,1 @@
+PASS: 99984 actual rendered road-edge joins; maximum turn 1.076 degrees; 2247 bridge-abutment verge collision faces checked; 2 horizontal under-bridge sphere sweeps at 7 deck ends; no steep collision curtains; rendered/collider meshes identical.

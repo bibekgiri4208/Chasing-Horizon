@@ -1,0 +1,2 @@
+1200 explicit streaming ticks; distance 3124m; median 1.579ms; p95 1.976ms; p99 6.898ms; max 23.087ms; allocation byte counter unavailable; Gen0 collections 6; accelerated-drive waits 0.
+Largest indivisible streaming step: 22.476ms.

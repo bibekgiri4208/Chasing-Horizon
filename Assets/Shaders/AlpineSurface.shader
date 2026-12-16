@@ -4,7 +4,8 @@ Shader "Chasing Horizon/Alpine Surface"
     {
         _BaseColor ("Pigment", Color) = (1,1,1,1)
         _Asphalt ("Asphalt grain", Range(0,1)) = 0
-        [Enum(Pigment,0,Meadow,1,Limestone,2,Foliage,3,Ink,4,Props,5,Grass,6)] _SurfaceType ("Surface treatment", Float) = 0
+        _AsphaltMap ("Weathered asphalt aggregate and cracks", 2D) = "gray" {}
+        [Enum(AlpineSurfaceTreatment)] _SurfaceType ("Surface treatment", Float) = 0
         _MeadowMap ("Painted meadow albedo", 2D) = "white" {}
         _DirtMap ("Verge dirt and gravel albedo", 2D) = "white" {}
         _TerrainTextureStrength ("Terrain albedo coverage", Range(0,1)) = 0
@@ -17,10 +18,22 @@ Shader "Chasing Horizon/Alpine Surface"
         _FoliageLight ("Pine golden sunlight", Color) = (.68,.68,.33,1)
         _OutlineColor ("Toon silhouette ink", Color) = (.045,.065,.045,1)
         _OutlinePixels ("Toon outline (display pixels)", Range(0,3)) = 1.4
+        [HideInInspector] _Backdrop ("Landscape backdrop", Float) = 0
+        [HideInInspector] _DetailedGround ("Detailed landscape window", Float) = 0
     }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
+        HLSLINCLUDE
+        float4 _AlpineWaterBounds;
+        void AlpineClipLOD(float3 ws,float backdrop,float detailed)
+        {
+            float inside=min(min(ws.x-_AlpineWaterBounds.x,_AlpineWaterBounds.z-ws.x),
+                min(ws.z-_AlpineWaterBounds.y,_AlpineWaterBounds.w-ws.z));
+            if(backdrop>.5) clip(-inside);
+            if(detailed>.5) clip(inside);
+        }
+        ENDHLSL
         Pass
         {
             Tags { "LightMode"="UniversalForwardOnly" }
@@ -40,10 +53,12 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _ShadowTint;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
+                float _Backdrop, _DetailedGround;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             TEXTURE2D(_MeadowMap); SAMPLER(sampler_MeadowMap);
             TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
+            TEXTURE2D(_AsphaltMap); SAMPLER(sampler_AsphaltMap);
             struct A { float3 p:POSITION; float3 n:NORMAL; half4 color:COLOR; float2 uv:TEXCOORD0; };
             struct V { float4 p:SV_POSITION; float3 ws:TEXCOORD0; half3 n:TEXCOORD1; half4 color:COLOR; half fog:TEXCOORD2; float2 uv:TEXCOORD3; float height:TEXCOORD4; };
             V Vert(A i)
@@ -69,19 +84,6 @@ Shader "Chasing Horizon/Alpine Surface"
             {
                 half3 w=pow(abs(n),4); w/=max(dot(w,half3(1,1,1)),.001);
                 return filteredNoise(p.yz)*w.x+filteredNoise(p.xz)*w.y+filteredNoise(p.xy)*w.z;
-            }
-            float crackDistance(float2 q)
-            {
-                float2 cell=floor(q);
-                float nearest=10, next=10;
-                for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++)
-                {
-                    float2 k=cell+float2(x,y);
-                    float2 p=k+float2(hash(k),hash(k+19.7));
-                    float d=length(p-q);
-                    if(d<nearest) { next=nearest; nearest=d; } else next=min(next,d);
-                }
-                return next-nearest;
             }
             half4 terrainSample(TEXTURE2D_PARAM(map,samplerMap), float2 uv)
             {
@@ -132,6 +134,7 @@ Shader "Chasing Horizon/Alpine Surface"
             }
             half4 Frag(V i):SV_Target
             {
+                AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
                 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
                     float4 sc=ComputeScreenPos(TransformWorldToHClip(i.ws));
                 #else
@@ -156,28 +159,25 @@ Shader "Chasing Horizon/Alpine Surface"
                 // Filtered aggregate and sparse, fine weathering, not a shiny road.
                 if (_Asphalt > .5)
                 {
-                    // Warped, unequal patches of weathered asphalt, not paving
-                    // tiles. The pale worn lips frame a fine darker fissure.
-                    float2 warp=float2(noise(i.uv*1.6),noise(i.uv*1.6+37.2));
-                    float2 q=i.uv*2.45+(warp-.5)*.74;
-                    float edge=crackDistance(q);
-                    float aa=max(length(fwidth(q))*.55,.002);
-                    float fissure=1-smoothstep(.002,.010+aa,edge);
-                    float wornLip=1-smoothstep(.014,.063+aa,edge);
-                    // Sparse secondary fractures break up otherwise closed
-                    // cellular patches, instead of looking like stone paving.
-                    float split=crackDistance(i.uv*5.8+warp*.55);
-                    float splitMask=smoothstep(.48,.66,filteredNoise(i.uv*.61+13));
-                    float hairline=(1-smoothstep(.005,.025+aa*1.8,split))*splitMask;
-                    float grain=(filteredNoise(i.uv*87)-.5)*.13;
-                    float weather=(filteredNoise(i.uv*.43)-.5)*.20+(filteredNoise(i.uv*4.7)-.5)*.075;
-                    pigment*=1+weather+grain+wornLip*.23-fissure*.27+hairline*.075;
+                    // Restore asphalt detail independently of mesh smoothness.
+                    // The old warped cracks/grit are baked once, not searched
+                    // procedurally with two Voronoi loops per rendered pixel.
+                    half detail=SAMPLE_TEXTURE2D(_AsphaltMap,sampler_AsphaltMap,i.uv*.125).r*2;
+                    pigment*=lerp(1,detail,_DetailStrength);
                 }
                 else if (_SurfaceType > .5 && _SurfaceType < 2.5)
                 {
                     if (_SurfaceType < 1.5 && _TerrainTextureStrength > .001)
                     {
                         pigment=lerp(pigment,paintedTerrain(i.uv,saturate(i.color.a),distance(i.ws,_WorldSpaceCameraPos)),_TerrainTextureStrength);
+                        // Steep river cuts and lake coves expose pale stone,
+                        // rather than stretching meadow fibres up a grass wall.
+                        half3 bankStone=half3(.61,.64,.56);
+                        #if !defined(UNITY_COLORSPACE_GAMMA)
+                            bankStone=SRGBToLinear(bankStone);
+                        #endif
+                        float bankExposure=smoothstep(.24,.64,1-normal.y);
+                        pigment=lerp(pigment,bankStone*(.94+filteredNoise(i.uv*.27)*.12)*_BaseColor.rgb,bankExposure);
                     }
                     else
                     {
@@ -199,15 +199,17 @@ Shader "Chasing Horizon/Alpine Surface"
                     float rockMask=exposed*.65;
                     if (_SurfaceType > 1.5)
                     {
-                        rockMask=saturate(smoothstep(24,150,p.y+(broad-.5)*65)+exposed*.45);
-                        half3 meadow=half3(.48,.60,.34);
-                        half3 limestone=lerp(half3(.65,.66,.60),half3(.87,.84,.73),mineral);
+                        rockMask=saturate(smoothstep(160,380,p.y)*.55+
+                            smoothstep(.32,.65,slope)*smoothstep(70,240,p.y)*.6);
+                        half3 meadow=lerp(half3(.32,.46,.32),half3(.49,.60,.38),mineral);
+                        half3 limestone=lerp(half3(.53,.58,.51),half3(.68,.70,.62),mineral);
+                        half3 snow=half3(.87,.93,.95);
                         #if !defined(UNITY_COLORSPACE_GAMMA)
-                            meadow=SRGBToLinear(meadow); limestone=SRGBToLinear(limestone);
+                            meadow=SRGBToLinear(meadow); limestone=SRGBToLinear(limestone); snow=SRGBToLinear(snow);
                         #endif
                         pigment=lerp(meadow,limestone,rockMask)*_BaseColor.rgb;
-                        // Pale summit scree, not a uniform white mountain wall.
-                        pigment=lerp(pigment,pigment*1.12,smoothstep(360,540,p.y)*saturate(normal.y));
+                        float snowMask=smoothstep(370,480,p.y+(mineral-.5)*40)*smoothstep(.55,.85,normal.y);
+                        pigment=lerp(pigment,snow,snowMask);
                         // Scattered stones keep their authored grey pigment;
                         // only the white-vertex massif mesh uses altitude biomes.
                         if (i.color.r < .99)
@@ -228,7 +230,7 @@ Shader "Chasing Horizon/Alpine Surface"
                         #endif
                         pigment=lerp(pigment,scree*_BaseColor.rgb,rockMask);
                     }
-                    pigment*=1+lerp(grassDetail,rockDetail,rockMask)*_DetailStrength;
+                    pigment*=1+lerp(grassDetail,rockDetail,rockMask)*_DetailStrength*(_SurfaceType>1.5?.25:1);
                     }
                 }
                 else if (_SurfaceType > 2.5 && _SurfaceType < 3.5)
@@ -263,9 +265,47 @@ Shader "Chasing Horizon/Alpine Surface"
                     half wrap=saturate(dot(normal,sun.direction)*.5+.5);
                     light=lerp(half3(.72,.78,.65),half3(1.10,1.09,.92),wrap*shadow);
                 }
+                else if (_SurfaceType > 6.5)
+                {
+                    // Deck UV.x is across the road; UV.y is continuous route
+                    // distance. Broad transverse boards, not a flat brown fill.
+                    const float boardWidth=.62;
+                    float boardUV=i.uv.y/boardWidth;
+                    float board=floor(boardUV), plank=frac(boardUV);
+                    float footprint=fwidth(boardUV);
+                    float detailFade=1-smoothstep(.18,.65,footprint);
+                    float aa=max(footprint,.006);
+                    float edge=min(plank,1-plank);
+                    float seam=1-smoothstep(.012,.028+aa,edge);
+                    float bevel=(1-smoothstep(.025,.085+aa,edge))*(1-seam);
+                    seam=lerp(.04,seam,detailFade);
+                    bevel*=detailFade;
+                    float variation=lerp(.5,hash(float2(board,17)),detailFade);
+                    float grainWarp=filteredNoise(float2(i.uv.x*.7,board*2.7))*.55;
+                    float grain=filteredNoise(float2(i.uv.x*1.4,plank*14+grainWarp));
+                    float knotX=lerp(-1.9,1.9,hash(float2(board,51)));
+                    float2 knot=float2((i.uv.x-knotX)*.7,(plank-.5)*3);
+                    float knotRadius=length(knot);
+                    float rings=sin(knotRadius*26+grainWarp*2)*exp(-knotRadius*5);
+                    pigment*=.80+variation*.32+((grain-.5)*.20+rings*.08)*detailFade;
+                    pigment=lerp(pigment,pigment*half3(1.16,1.13,1.06),bevel*.55);
+                    pigment=lerp(pigment,pigment*.25,seam*.85);
+                    // Two restrained dark fasteners near board ends.
+                    float nail=length(float2((abs(i.uv.x)-2.16)*1.2,(plank-.5)*boardWidth));
+                    pigment*=1-(1-smoothstep(.017,.027+fwidth(nail),nail))*.58*detailFade;
+                    light=lerp(half3(.57,.65,.69),half3(1.03,1,.89),band*shadow);
+                }
                 else if (_SurfaceType > 3.5 && _SurfaceType < 4.5) light=half3(.78,.84,.82);
                 else pigment*=.98+filteredNoise(i.uv*2.4)*.04;
-                return half4(MixFog(pigment*light,i.fog),1);
+                half3 result=pigment*light;
+                if (_SurfaceType>1.5 && _SurfaceType<2.5 && i.color.r>.99)
+                {
+                    float aerial=saturate(1-exp(-max(0,distance(i.ws,_WorldSpaceCameraPos)-250)*.00032));
+                    half luma=dot(result,half3(.2126,.7152,.0722));
+                    result=lerp(result,luma.xxx,aerial*.55);
+                    result=lerp(result,half3(.40,.53,.67),aerial*.60);
+                }
+                return half4(MixFog(result,i.fog),1);
             }
             ENDHLSL
         }
@@ -287,9 +327,10 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _ShadowTint;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
+                float _Backdrop, _DetailedGround;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
-            struct OutlineV { float4 p:SV_POSITION; half fog:TEXCOORD0; };
+            struct OutlineV { float4 p:SV_POSITION; half fog:TEXCOORD0; float3 ws:TEXCOORD1; };
             OutlineV PineOutlineVert(float3 p:POSITION, float3 n:NORMAL, float3 shell:TEXCOORD1)
             {
                 OutlineV o;
@@ -297,9 +338,10 @@ Shader "Chasing Horizon/Alpine Surface"
                 {
                     // Other Alpine surfaces share the shader, but should not
                     // rasterize or pay for a silhouette shell.
-                    o.p=float4(0,0,2,1); o.fog=0; return o;
+                    o.p=float4(0,0,2,1); o.fog=0; o.ws=0; return o;
                 }
                 float3 ws=TransformObjectToWorld(p);
+                o.ws=ws;
                 // Lighting keeps the actual face normals; the independent UV1
                 // normals only weld the expanded silhouette across hard splits.
                 float3 normal=TransformObjectToWorldNormal(dot(shell,shell)>.001 ? shell : n);
@@ -318,6 +360,7 @@ Shader "Chasing Horizon/Alpine Surface"
             }
             half4 PineOutlineFrag(OutlineV i):SV_Target
             {
+                AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
                 clip(max(.49-abs(_SurfaceType-3),.49-abs(_SurfaceType-5)));
                 clip(_OutlinePixels-.001);
                 return half4(MixFog(_OutlineColor.rgb,i.fog),1);
@@ -325,6 +368,35 @@ Shader "Chasing Horizon/Alpine Surface"
             ENDHLSL
         }
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask 0 ZWrite On
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+                half _Asphalt;
+                half _SurfaceType, _DetailStrength, _ToonStrength;
+                half4 _ShadowTint;
+                half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
+                float _OutlinePixels;
+                float _Backdrop, _DetailedGround;
+                float _TerrainTextureStrength, _TerrainTiling;
+            CBUFFER_END
+            struct D { float4 p:SV_POSITION; float3 ws:TEXCOORD0; };
+            D DepthVert(float3 p:POSITION)
+            {
+                D o;o.ws=TransformObjectToWorld(p);o.p=TransformWorldToHClip(o.ws);return o;
+            }
+            half4 DepthFrag(D i):SV_Target
+            {
+                AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);return 0;
+            }
+            ENDHLSL
+        }
     }
 }

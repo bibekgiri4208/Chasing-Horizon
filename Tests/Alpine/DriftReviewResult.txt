@@ -1,0 +1,2 @@
+PASS: visual review seed 61423, >4.2km in Play Mode; 134 road/visual/collider probes; 2 straight/level bridge probes; 3 actual dynamic-physics driving episodes; 8850 closed shoreline edges; 33038 visibly animated water pixels; road elevations -12.6..47.2m; max join delta over 5cm 0.0098m.
+Seed 61423: >4.2km; 2 origin shifts; 21 road chunks; 97 terrain tiles; 4566 samples.

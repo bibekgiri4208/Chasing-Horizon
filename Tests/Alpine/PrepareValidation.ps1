@@ -21,12 +21,21 @@ Copy-Item "$root/Assets/Scripts.meta" "$Destination/Assets/" -ErrorAction Silent
 Copy-Item "$root/Assets/Editor/AlpineEndlessBuilder.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$root/Assets/Editor/CarPanelInkBuilder.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$root/Assets/Editor/AlpineGroundTextureBaker.cs*" "$Destination/Assets/Editor/"
+Copy-Item "$root/Assets/Editor/AlpineRoadCollisionValidation.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineBatchValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineStreamingPerformance.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineAtmosphereValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineVisualValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/MenuPetalContactValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineTerrainValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineLandscapeValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineTougeValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineRoofReproduction.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineMissingGroundReproduction.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/OriginalRoadXZReference.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineOriginalCurveValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineRenderedSurfaceValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineTerrainSeamValidation.cs" "$Destination/Assets/Editor/"
 
 $index = @{}
 foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {

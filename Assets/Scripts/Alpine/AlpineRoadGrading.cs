@@ -15,6 +15,7 @@ public sealed partial class AlpineEndlessRoad
     private readonly GradePoint[] gradeClipA = new GradePoint[12], gradeClipB = new GradePoint[12];
     private readonly Vector3[] gradePoints = new Vector3[12], gradeNormals = new Vector3[12];
     private readonly Color[] gradeColors = new Color[12];
+    private readonly List<float> gradeBreaks = new List<float>(8);
     private Vector2Int[] gradingSnapshot;
 
     private struct GroundVertex
@@ -57,12 +58,17 @@ public sealed partial class AlpineEndlessRoad
         return vertex;
     }
 
-    private static Color MeadowColor(double x, double z)
+    private Color MeadowColor(double x, double z)
     {
         float pigment = Mathf.PerlinNoise((float)(x * .018) + 40, (float)(z * .018) + 40);
         float patches = Mathf.PerlinNoise((float)(x * .065) + 117, (float)(z * .065) + 73);
-        return Color.Lerp(new Color(.40f, .53f, .29f), new Color(.60f, .68f, .40f),
+        Color meadow = Color.Lerp(new Color(.40f, .53f, .29f), new Color(.60f, .68f, .40f),
             pigment * .75f + patches * .25f);
+        var water = AlpineLandscape.SampleWater(x, z, seed);
+        float coverage = Mathf.SmoothStep(0, 1, (water.shoreDistance + 1) / 10);
+        Color result = Color.Lerp(new Color(.57f, .59f, .45f), meadow, coverage);
+        result.a = coverage;
+        return result;
     }
 
     // This samples the triangles actually baked into the meadow, rather than
@@ -78,16 +84,16 @@ public sealed partial class AlpineEndlessRoad
 
     private void GradeStrip(AlpineMesh mesh, Vector3 a, Vector3 b, Vector3 ar, Vector3 br,
         float side, float inner, float outer, float innerHeight, float outerHeight,
-        Vector3 origin, Color color, bool grass, float cover = .001f)
+        Vector3 origin, Color color, bool grass, float cover = .001f, float endInnerHeight = float.NaN)
     {
         Vector3 ai = a + ar * (side * inner) + Vector3.up * innerHeight;
-        Vector3 bi = b + br * (side * inner) + Vector3.up * innerHeight;
+        Vector3 bi = b + br * (side * inner) + Vector3.up * (float.IsNaN(endInnerHeight) ? innerHeight : endInnerHeight);
         Vector3 ao = a + ar * (side * outer) + Vector3.up * outerHeight;
         Vector3 bo = b + br * (side * outer) + Vector3.up * outerHeight;
         if (grass)
         {
-            ao.y = TerrainMeshHeight(ao.x + origin.x + originX, ao.z + origin.z + originZ) - origin.y;
-            bo.y = TerrainMeshHeight(bo.x + origin.x + originX, bo.z + origin.z + originZ) - origin.y;
+            TerrainGradeStrip(mesh, ai, bi, ao, bo, ar, br, side, origin, cover);
+            return;
         }
         var p0 = new GradePoint(ai);
         var p1 = new GradePoint(bi);
@@ -103,6 +109,82 @@ public sealed partial class AlpineEndlessRoad
             GradeTriangle(mesh, p0, p2, p1, origin, color, grass, cover);
             GradeTriangle(mesh, p0, p3, p2, origin, color, grass, cover);
         }
+    }
+
+    private void TerrainGradeStrip(AlpineMesh mesh, Vector3 ai, Vector3 bi, Vector3 ao, Vector3 bo,
+        Vector3 ar, Vector3 br, float side, Vector3 origin, float cover)
+    {
+        double wx = origin.x + originX, wz = origin.z + originZ;
+        gradeBreaks.Clear();
+        gradeBreaks.Add(0);
+        gradeBreaks.Add(1);
+        // Only the outer boundary must follow the terrain's piecewise planes.
+        // Split it at every X/Z/diagonal grid crossing, then build planar ruled
+        // strips. Blending height by blend AGAIN after polygon clipping creates
+        // a quadratic surface and near-vertical skinny triangles.
+        Crossings(wx + ao.x, wx + bo.x);
+        Crossings(wz + ao.z, wz + bo.z);
+        Crossings(wx + ao.x - wz - ao.z, wx + bo.x - wz - bo.z);
+        gradeBreaks.Sort();
+        for (int i = 0; i + 1 < gradeBreaks.Count; i++)
+        {
+            float ta = gradeBreaks[i], tb = gradeBreaks[i + 1];
+            if (tb - ta < .00001f) continue;
+            Vector3 ia = Vector3.Lerp(ai, bi, ta), ib = Vector3.Lerp(ai, bi, tb);
+            Vector3 oa = Vector3.Lerp(ao, bo, ta), ob = Vector3.Lerp(ao, bo, tb);
+            GroundVertex ga = TerrainMeshVertex(wx + oa.x, wz + oa.z);
+            GroundVertex gb = TerrainMeshVertex(wx + ob.x, wz + ob.z);
+            oa.y = ga.height - origin.y;
+            ob.y = gb.height - origin.y;
+            ia.y += cover; ib.y += cover;
+            Vector3 na = Vector3.Cross(bi - ai, Vector3.Lerp(ar, br, ta)).normalized;
+            Vector3 nb = Vector3.Cross(bi - ai, Vector3.Lerp(ar, br, tb)).normalized;
+            Color ca = ga.color, cb = gb.color, da = ga.color, db = gb.color;
+            ca.a = cb.a = 0;
+            da.a = db.a = 1;
+            if (side > 0)
+            {
+                Emit(ia, ib, ob, na, nb, gb.normal, ca, cb, db);
+                Emit(ia, ob, oa, na, gb.normal, ga.normal, ca, db, da);
+            }
+            else
+            {
+                Emit(ia, ob, ib, na, gb.normal, nb, ca, db, cb);
+                Emit(ia, oa, ob, na, ga.normal, gb.normal, ca, da, db);
+            }
+        }
+
+        void Crossings(double from, double to)
+        {
+            if (Math.Abs(to - from) < .000001) return;
+            int first = (int)Math.Floor(Math.Min(from, to) / GroundGrid) + 1;
+            int last = (int)Math.Floor(Math.Max(from, to) / GroundGrid);
+            for (int grid = first; grid <= last; grid++)
+            {
+                float t = (float)((grid * (double)GroundGrid - from) / (to - from));
+                if (t > .00001f && t < .99999f) gradeBreaks.Add(t);
+            }
+        }
+        void Emit(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color ca, Color cb, Color cc)
+        {
+            if (AlpineMesh.IsStableSurfaceTriangle(a, b, c))
+                mesh.SmoothTriangle(a, b, c, na, nb, nc, ca, cb, cc);
+        }
+    }
+
+    private GroundVertex TerrainMeshVertex(double x, double z)
+    {
+        int ix = (int)Math.Floor(x / GroundGrid), iz = (int)Math.Floor(z / GroundGrid);
+        float u = (float)(x / GroundGrid - ix), v = (float)(z / GroundGrid - iz);
+        GroundVertex a = GridVertex(ix, iz), c = GridVertex(ix + 1, iz + 1);
+        GroundVertex b = v >= u ? GridVertex(ix, iz + 1) : GridVertex(ix + 1, iz);
+        float wa = v >= u ? 1 - v : 1 - u, wb = Mathf.Abs(v - u), wc = Mathf.Min(u, v);
+        return new GroundVertex
+        {
+            height = a.height * wa + b.height * wb + c.height * wc,
+            normal = (a.normal * wa + b.normal * wb + c.normal * wc).normalized,
+            color = a.color * wa + b.color * wb + c.color * wc
+        };
     }
 
     // Split against the terrain's grid triangles. Matching only at the spline
@@ -144,9 +226,12 @@ public sealed partial class AlpineEndlessRoad
                 float u = 1 - v - w;
                 float height = ga.y * u + gb.y * v + gc.y * w;
                 Vector3 normal = va.normal * u + vb.normal * v + vc.normal * w;
-                // A millimetre of cover prevents coplanar material flicker on
-                // asphalt/gravel. The grass outer edge meets the field exactly.
-                p.y = Mathf.Max(p.y, height + (grass ? .001f * (1 - gradeClipB[i].blend) : cover));
+                // A millimetre of interior cover is enough for the verge; its
+                // outer edge meets the clipped field exactly.
+                // The road is never displaced by the meadow. Only the outer
+                // verge conforms, and matches every terrain-grid intersection.
+                p.y = grass ? Mathf.Lerp(p.y, height, gradeClipB[i].blend) +
+                    cover * (1 - gradeClipB[i].blend) : p.y;
                 gradePoints[i] = p;
                 gradeNormals[i] = Vector3.Lerp(roadNormal, normal, gradeClipB[i].blend);
                 gradeColors[i] = grass ? va.color * u + vb.color * v + vc.color * w : color;
@@ -209,6 +294,9 @@ public sealed partial class AlpineEndlessRoad
         int radius = Mathf.CeilToInt(((sceneryRadius + 2) * TileSize + 16) / GroundGrid);
         int forward = Mathf.Max(radius, Mathf.CeilToInt(roadAhead / GroundGrid));
         int cx = center.x * (int)(TileSize / GroundGrid), cz = center.y * (int)(TileSize / GroundGrid);
+        int band=(int)Math.Floor(center.y/4.0);
+        int backdropMin=(band-RidgeBehind-1)*(512/(int)GroundGrid)-2;
+        int backdropMax=(band+RidgeAhead+2)*(512/(int)GroundGrid)+2;
         int count = gradingHeights.Count;
         if (gradingSnapshot == null || gradingSnapshot.Length < count)
             gradingSnapshot = new Vector2Int[Mathf.NextPowerOfTwo(Mathf.Max(131072, count + 32768))];
@@ -219,7 +307,12 @@ public sealed partial class AlpineEndlessRoad
         for (int i = 0; i < count; i++)
         {
             var key = gradingSnapshot[i];
-            if (Mathf.Abs(key.x - cx) > radius || key.y < cz - radius || key.y > cz + forward)
+            bool detailed=Mathf.Abs(key.x-cx)<=radius&&key.y>=cz-radius&&key.y<=cz+forward;
+            // The retained backdrop's road-graded strip must retain its SAME
+            // canonical grid heights until that backdrop retires. Re-evaluating
+            // them after a floating-origin shift introduced millimetre LOD gaps.
+            bool backdrop=Mathf.Abs(key.x*GroundGrid)<144&&key.y>=backdropMin&&key.y<=backdropMax;
+            if (!detailed&&!backdrop)
             {
                 gradingHeights.Remove(key); gradingVertices.Remove(key);
             }

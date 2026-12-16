@@ -1,0 +1,4 @@
+1200 explicit streaming ticks; distance 3024m; median 1.565ms; p95 1.821ms; p99 2.465ms; max 4.914ms; allocation byte counter unavailable; Gen0 collections 4; accelerated-drive waits 0.
+Largest indivisible streaming step: 4.150ms.
+Isolated Unity 6000.7.0f1 headless editor, two workers, below-normal process priority, default 1.5ms cooperative streaming budget. All test audio muted and -noaudio enabled.
+CPU streaming benchmark only, not a GPU/full-game frame-rate claim.

@@ -4,6 +4,10 @@ using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+// A type-backed shader enum avoids the seven-entry limit of the inline
+// MaterialEnumDrawer constructor and keeps timber selectable in the inspector.
+public enum AlpineSurfaceTreatment { Pigment, Meadow, Limestone, Foliage, Ink, Props, Grass, Timber }
+
 // Chunk-sized batches, not a GameObject per tree, grass blade or wall block.
 public sealed class AlpineMesh
 {
@@ -14,6 +18,9 @@ public sealed class AlpineMesh
     private readonly List<int> triangles = new List<int>();
     private List<Vector3> outlineNormals;
     private bool hasOutlineNormals;
+    private List<Vector2> flowUV;
+    private bool hasFlowUV;
+    private readonly List<int> uploadIndices = new List<int>();
     private readonly Vector3[] pineFace = new Vector3[8];
     private readonly Vector2[] pineFaceProjection = new Vector2[8];
     private readonly int[] pineFaceOrder = new int[8];
@@ -39,6 +46,11 @@ public sealed class AlpineMesh
     private static readonly float[] PineBottomHeights = { .25f, .41f, .57f, .72f, .85f };
     private static readonly float[] PineTopHeights = { .59f, .73f, .86f, .96f, 1.04f };
     public static readonly object WaitingForCollider = new object();
+    public static readonly object WaitingForUpload = new object();
+    // Negative during synchronous warm-up; the streaming service grants one
+    // upload per rendered frame to avoid flooding the graphics command queue.
+    public static int StreamingUploadsRemaining = -1;
+    public static string StreamingOperation, StreamingMeshName;
     private const MeshColliderCookingOptions ColliderOptions = MeshColliderCookingOptions.CookForFasterSimulation |
         MeshColliderCookingOptions.EnableMeshCleaning | MeshColliderCookingOptions.WeldColocatedVertices |
         MeshColliderCookingOptions.UseFastMidphase;
@@ -49,6 +61,7 @@ public sealed class AlpineMesh
         public void Execute() { Physics.BakeMesh(meshId, false, ColliderOptions); }
     }
     public int VertexCount => vertices.Count;
+    public int VertexCapacity => vertices.Capacity;
 
     // Clipping can leave micrometre-wide slivers. These may have zero or
     // unstable normals in PhysX even though a vertical ray still hits them.
@@ -66,13 +79,23 @@ public sealed class AlpineMesh
     {
         vertices.Clear(); normals.Clear(); colors.Clear(); uv.Clear(); triangles.Clear();
         outlineNormals?.Clear(); hasOutlineNormals = false;
+        flowUV?.Clear(); hasFlowUV=false;
         uvOffset = offset;
     }
 
-    public void Reserve(int capacity)
+    public void Reserve(int capacity, bool auxiliaryStreams = false)
     {
-        if (vertices.Capacity >= capacity) return;
-        vertices.Capacity = normals.Capacity = colors.Capacity = uv.Capacity = triangles.Capacity = capacity;
+        if (vertices.Capacity < capacity)
+            vertices.Capacity = normals.Capacity = colors.Capacity = uv.Capacity = triangles.Capacity = capacity;
+        if(auxiliaryStreams)
+        {
+            if(outlineNormals==null)outlineNormals=new List<Vector3>(capacity);
+            else if(outlineNormals.Capacity<capacity)outlineNormals.Capacity=capacity;
+            if(flowUV==null)flowUV=new List<Vector2>(capacity);
+            else if(flowUV.Capacity<capacity)flowUV.Capacity=capacity;
+            if(uploadIndices.Capacity<12288)uploadIndices.Capacity=12288;
+            while(uploadIndices.Count<12288)uploadIndices.Add(uploadIndices.Count);
+        }
     }
 
     public void Triangle(Vector3 a, Vector3 b, Vector3 c, Color color)
@@ -84,10 +107,23 @@ public sealed class AlpineMesh
         {
             normals.Add(normal); colors.Add(color); triangles.Add(first + i);
             if (hasOutlineNormals) outlineNormals.Add(normal);
+            if (hasFlowUV) flowUV.Add(Vector2.zero);
         }
         uv.Add(new Vector2(a.x, a.z) + uvOffset);
         uv.Add(new Vector2(b.x, b.z) + uvOffset);
         uv.Add(new Vector2(c.x, c.z) + uvOffset);
+    }
+
+    public void SetLastFlowUV(Vector2 a,Vector2 b,Vector2 c)
+    {
+        if(flowUV==null)flowUV=new List<Vector2>();
+        if(!hasFlowUV)
+        {
+            for(int i=0;i<vertices.Count;i++)flowUV.Add(Vector2.zero);
+            hasFlowUV=true;
+        }
+        int first=vertices.Count-3;
+        flowUV[first]=a;flowUV[first+1]=b;flowUV[first+2]=c;
     }
 
     public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color)
@@ -155,15 +191,32 @@ public sealed class AlpineMesh
         {
             Vector3 current = source[i];
             float distance = -Cross2D(b - a, current - a);
-            if ((distance >= -.000001f) != (previousDistance >= -.000001f))
-                result[written++] = Vector3.LerpUnclamped(previous, current, previousDistance / (previousDistance - distance));
-            if (distance >= -.000001f) result[written++] = current;
+            if ((distance >= 0) != (previousDistance >= 0))
+                result[written++] = Vector3.LerpUnclamped(previous, current, Mathf.Clamp01(previousDistance / (previousDistance - distance)));
+            if (distance >= 0) result[written++] = current;
             previous = current; previousDistance = distance;
         }
         return written;
     }
 
     private static float Cross2D(Vector3 a, Vector3 b) => a.x * b.z - a.z * b.x;
+
+    // Two well-conditioned triangles per road span. UVs use distance/across
+    // for wood, logical-world XZ for asphalt; normals are shared at chunk joins.
+    public void RoadQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d,
+        Vector3 startNormal, Vector3 endNormal, Color color, Vector2 startUV, Vector2 endUV, bool wood)
+    {
+        int first = vertices.Count;
+        SmoothTriangle(a, b, c, startNormal, endNormal, endNormal, color);
+        SmoothTriangle(a, c, d, startNormal, endNormal, startNormal, color);
+        if (!wood) return;
+        uv[first] = new Vector2(startUV.x, startUV.y);
+        uv[first + 1] = new Vector2(startUV.x, endUV.y);
+        uv[first + 2] = new Vector2(endUV.x, endUV.y);
+        uv[first + 3] = uv[first];
+        uv[first + 4] = uv[first + 2];
+        uv[first + 5] = new Vector2(endUV.x, startUV.y);
+    }
 
     public void Box(Vector3 center, Vector3 right, Vector3 forward, Vector3 size, Color color, bool outlined = false)
     {
@@ -287,6 +340,17 @@ public sealed class AlpineMesh
         }
     }
 
+    public void Bush(Vector3 p, float size, float angle, Color green)
+    {
+        // Reuse the faceted rock topology for three overlapping leafy lobes.
+        for (int lobe = 0; lobe < 3; lobe++)
+        {
+            float a = angle + lobe * 2.0944f;
+            Limestone(p + new Vector3(Mathf.Cos(a), .26f, Mathf.Sin(a)) * size * .38f,
+                size * (lobe == 0 ? .72f : .56f), a, green, true);
+        }
+    }
+
     private void PineFace(Color color, Vector3 normal)
     {
         // A true concave polygon, not an overlapping triangle fan: the branch
@@ -354,7 +418,7 @@ public sealed class AlpineMesh
         }
     }
 
-    public void Limestone(Vector3 p, float size, float angle, Color color)
+    public void Limestone(Vector3 p, float size, float angle, Color color, bool preservePigment = false)
     {
         EnsureOutlineNormals();
         int begin = vertices.Count;
@@ -363,7 +427,7 @@ public sealed class AlpineMesh
         float height = .65f+.10f*Mathf.Sin(angle*3.7f);
         float width = .87f+.10f*Mathf.Sin(angle*2.1f);
         float grey = Mathf.Clamp(color.grayscale,.54f,.70f);
-        Color stone = new Color(grey,grey*1.01f,grey*1.025f);
+        Color stone = preservePigment ? color : new Color(grey,grey*1.01f,grey*1.025f);
         Vector3 center = p + Vector3.up * size * .20f;
         // A deformed, once-subdivided icosahedron: rounded faceted boulders,
         // not a cone, a pitched roof or a stack of rings. Only 80 triangles.
@@ -398,7 +462,8 @@ public sealed class AlpineMesh
         var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
         mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetColors(colors);
         mesh.SetUVs(0, uv); mesh.SetTriangles(triangles, 0, false); mesh.RecalculateBounds();
-        if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
+        if (hasFlowUV) mesh.SetUVs(1,flowUV);
+        else if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -412,9 +477,15 @@ public sealed class AlpineMesh
     // Each MoveNext is a small upload/cooking step. The owning root remains
     // inactive until all its surfaces and collision meshes are complete.
     public IEnumerator BakeSteps(string name, Transform parent, Material material, bool collider = false, bool shadows = true,
-        bool backgroundCollider = false, bool visible = true)
+        bool backgroundCollider = false, bool visible = true, int maximumUploadVertices = 6144)
     {
         if (vertices.Count == 0) yield break;
+        if(maximumUploadVertices>0&&vertices.Count>maximumUploadVertices&&!collider&&visible)
+        {
+            foreach(var step in PartitionedBakeSteps(name,parent,material,shadows,maximumUploadVertices))yield return step;
+            yield break;
+        }
+        StreamingOperation = "Mesh object creation"; StreamingMeshName = name;
         var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -424,21 +495,33 @@ public sealed class AlpineMesh
         renderer.enabled = visible;
         renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
         yield return null;
+        StreamingOperation = "Mesh vertices/normals"; StreamingMeshName = name;
         mesh.SetVertices(vertices);
         if (visible) mesh.SetNormals(normals);
         yield return null;
         if (visible)
         {
+            StreamingOperation = "Mesh colours/UVs"; StreamingMeshName = name;
             mesh.SetColors(colors); mesh.SetUVs(0, uv);
-            if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
+            if (hasFlowUV) mesh.SetUVs(1,flowUV);
+            else if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
         }
         yield return null;
+        StreamingOperation = "Mesh triangles/bounds"; StreamingMeshName = name;
         mesh.SetTriangles(triangles, 0, false); mesh.RecalculateBounds();
         yield return null;
-        if (visible) mesh.UploadMeshData(false);
+        StreamingOperation = "Mesh upload"; StreamingMeshName = name;
+        if (visible)
+        {
+            while(StreamingUploadsRemaining==0)yield return WaitingForUpload;
+            if(StreamingUploadsRemaining>0)StreamingUploadsRemaining--;
+            StreamingOperation="Mesh upload";StreamingMeshName=name;
+            mesh.UploadMeshData(false);
+        }
         yield return null;
         if (collider)
         {
+            StreamingOperation = "Collider bake scheduling"; StreamingMeshName = name;
             if (backgroundCollider)
             {
                 // Bake the SAME collision geometry/options on a worker. Keep the
@@ -452,11 +535,64 @@ public sealed class AlpineMesh
                 }
                 finally { cook.Complete(); } // Also safe on scene unload/rebuild.
             }
+            StreamingOperation = "Collider attachment"; StreamingMeshName = name;
             var collision = go.AddComponent<MeshCollider>();
             collision.cookingOptions = ColliderOptions;
             collision.sharedMesh = mesh;
         }
         yield return null;
+    }
+
+    private IEnumerable<object> PartitionedBakeSteps(string name,Transform parent,Material material,bool shadows,int limit)
+    {
+        // Retain every triangle/attribute; split only upload and renderer bounds.
+        // This also culls off-screen strips of the 9 km-wide background bands.
+        if(triangles.Count!=vertices.Count)
+            throw new System.InvalidOperationException("Partitioned uploads require AlpineMesh's unshared triangle topology.");
+        var group=new GameObject(name);
+        group.transform.SetParent(parent,false);
+        limit=Mathf.Max(3,limit-limit%3);
+        while(uploadIndices.Count<limit)
+        {
+            uploadIndices.Add(uploadIndices.Count);
+            if((uploadIndices.Count&2047)==0)yield return null;
+        }
+        for(int start=0;start<vertices.Count;start+=limit)
+        {
+            int count=Mathf.Min(limit,vertices.Count-start);
+            StreamingOperation="Mesh object creation";StreamingMeshName=name;
+            var mesh=new Mesh {name=name,indexFormat=count>65535?IndexFormat.UInt32:IndexFormat.UInt16};
+            var go=new GameObject(name);
+            go.transform.SetParent(group.transform,false);
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=material;
+            renderer.shadowCastingMode=shadows?ShadowCastingMode.On:ShadowCastingMode.Off;
+            yield return null;
+            StreamingOperation="Mesh vertices/normals";StreamingMeshName=name;
+            mesh.SetVertices(vertices,start,count);
+            mesh.SetNormals(normals,start,count);
+            yield return null;
+            StreamingOperation="Mesh colours/UVs";StreamingMeshName=name;
+            mesh.SetColors(colors,start,count);
+            mesh.SetUVs(0,uv,start,count);
+            if(hasFlowUV)mesh.SetUVs(1,flowUV,start,count);
+            else if(hasOutlineNormals)mesh.SetUVs(1,outlineNormals,start,count);
+            yield return null;
+            StreamingOperation="Mesh triangles/bounds";StreamingMeshName=name;
+            mesh.SetTriangles(uploadIndices,0,count,0,false);
+            mesh.RecalculateBounds();
+            Bounds bounds=mesh.bounds;
+            bounds.Expand(hasFlowUV?new Vector3(.3f,.3f,.3f):Vector3.one*.3f);
+            mesh.bounds=bounds;
+            yield return null;
+            StreamingOperation="Mesh upload";StreamingMeshName=name;
+            while(StreamingUploadsRemaining==0)yield return WaitingForUpload;
+            if(StreamingUploadsRemaining>0)StreamingUploadsRemaining--;
+            StreamingOperation="Mesh upload";StreamingMeshName=name;
+            mesh.UploadMeshData(false);
+            yield return null;
+        }
     }
 
     public static void Release(GameObject root)

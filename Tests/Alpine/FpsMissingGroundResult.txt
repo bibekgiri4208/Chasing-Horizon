@@ -1,0 +1,1 @@
+PASS: 0/46 retired-road probes have no ground inside the retained scenery window.

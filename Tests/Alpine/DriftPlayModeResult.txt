@@ -1,0 +1,4 @@
+PASS: 3 seeds, >30km in Play Mode; 954 road/visual/collider probes; 20 straight/level bridge probes; 18 actual dynamic-physics driving episodes; 62355 closed shoreline edges; 33317 visibly animated water pixels; road elevations -50.1..55.4m; max join delta over 5cm 0.0381m.
+Seed 61423: >10km; 4 origin shifts; 20 road chunks; 99 terrain tiles; 4926 samples.
+Seed 7: >10km; 4 origin shifts; 21 road chunks; 100 terrain tiles; 5012 samples.
+Seed 1021: >10km; 4 origin shifts; 20 road chunks; 96 terrain tiles; 5271 samples.

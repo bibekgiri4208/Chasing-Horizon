@@ -1,0 +1,26 @@
+6491 explicit streaming ticks; distance 3273m; median 1.612ms; p95 2.277ms; p99 3.724ms; max 8.220ms; allocation byte counter unavailable; Gen0 collections 4; accelerated-drive waits 0.
+Largest indivisible streaming step: 7.967ms: Scenery geometry
+Cold mesh-builder allocations during measured streaming: 0
+Road geometry: 83786 steps, total 1332.211ms, max 0.931ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh object creation: 697 steps, total 64.725ms, max 1.037ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh vertices/normals: 697 steps, total 86.136ms, max 1.201ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh colours/UVs: 697 steps, total 298.929ms, max 2.911ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh triangles/bounds: 697 steps, total 49.624ms, max 0.914ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh upload: 697 steps, total 181.031ms, max 7.707ms, 2 steps over 3ms (0 crossed a GC collection).
+Collider bake scheduling: 172 steps, total 3.128ms, max 0.485ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider attachment: 172 steps, total 6.924ms, max 0.274ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact mesh readback: 172 steps, total 15.541ms, max 0.650ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact face normals: 2224 steps, total 53.415ms, max 0.316ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain height/normal field: 21912 steps, total 1658.654ms, max 1.709ms, 0 steps over 3ms (0 crossed a GC collection).
+Water geometry: 21248 steps, total 800.554ms, max 1.553ms, 0 steps over 3ms (0 crossed a GC collection).
+Scenery geometry: 54723 steps, total 2513.992ms, max 7.967ms, 102 steps over 3ms (0 crossed a GC collection).
+Retirement: 664 steps, total 8.352ms, max 0.462ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain vegetation: 27805 steps, total 1551.355ms, max 0.554ms, 0 steps over 3ms (0 crossed a GC collection).
+Grading cache: 1489 steps, total 39.757ms, max 0.887ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain road cuts: 301 steps, total 59.854ms, max 0.477ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain cut spatial index: 19 steps, total 2.039ms, max 0.184ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain clipping: 1667 steps, total 967.159ms, max 6.121ms, 1 steps over 3ms (0 crossed a GC collection).
+Largest step: 7.967ms / Scenery geometry
+Pending: road=none, scenery=none, coverage=5089/5073, progress=3273
+
+PASS: maximum streaming step <8ms, p99 <5ms, maximum tick <12ms, zero coverage waits.

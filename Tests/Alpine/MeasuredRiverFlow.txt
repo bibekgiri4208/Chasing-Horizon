@@ -1,0 +1,1 @@
+Expected downstream shift (-61.75, 90.21) pixels over 1.40s; matched shift (-64.84, 94.72); foam correlation downstream 0.502, static 0.011, upstream 0.118; perspective-correct 281 surface tracks, speed scale 1.05.

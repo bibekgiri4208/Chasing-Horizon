@@ -29,6 +29,9 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     [SerializeField, HideInInspector] private int layoutRevision;
 
     private const float TileSize = 128f;
+    // Distant height meshes must know the same deterministic road grading as
+    // detailed tiles. This retains samples only, not extra rendered road chunks.
+    private const float LandscapeRoadAhead = 12800f;
     private const float SearchCell = 32f;
     private Transform generated;
     private AlpineRoadPath path;
@@ -37,6 +40,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     private readonly Dictionary<int, GameObject> ridges = new Dictionary<int, GameObject>();
     private readonly Dictionary<Vector2Int, List<int>> roadIndex = new Dictionary<Vector2Int, List<int>>();
     private double progress, nextRoadDistance;
+    private double requiredRoadEnd, requiredRoadStart;
+    private Bounds roadCoverageBounds;
     private double originX, originZ;
     private bool started;
     private int recoverySample;
@@ -52,6 +57,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     {
         public GameObject root;
         public double end;
+        public Bounds localBounds;
     }
 
     public double DistanceTravelled => progress;
@@ -104,14 +110,17 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         originX = originZ = progress = nextRoadDistance = 0;
         OriginShifts = 0;
         path = new AlpineRoadPath(seed);
-        path.EnsureAhead(roadAhead + 1600f);
+        path.EnsureAhead(Mathf.Max(roadAhead+1600f,LandscapeRoadAhead));
         Reindex();
+        UpdateRoadCoverage(Vector3.zero);
         generated = new GameObject("Alpine - Streamed Geometry").transform;
         generated.SetParent(transform, false);
         // Preview is reconstructed on scene load; never serialize transient meshes.
         generated.gameObject.hideFlags = HideFlags.DontSave;
         GenerateRoads();
         UpdateScenery(Vector3.zero, int.MaxValue);
+        waterWindow = Vector2Int.zero;
+        PublishWaterWindow();
         WarmStreaming();
         recoverySample = 0;
     }
@@ -121,6 +130,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         if (!Application.isPlaying || !started || !driver || path == null || Time.timeScale <= 0f) return;
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
         using (StreamingMarker.Auto()) TickStreaming(frameStart);
+        PublishWaterWindow();
         LastStreamingMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - frameStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     }
 
@@ -141,18 +151,24 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         }
 
         int previousCount = path.Samples.Count;
-        path.EnsureAhead(progress + roadAhead + 1600f);
+        path.EnsureAhead(progress+Mathf.Max(roadAhead+1600f,LandscapeRoadAhead));
         if (path.Samples.Count != previousCount) Reindex();
+        UpdateRoadCoverage(p);
         for (int i = roads.Count - 1; i >= 0; i--)
         {
             if (roads[i].end >= progress - roadBehind) continue;
+            Bounds bounds=roads[i].localBounds;
+            bounds.center+=roads[i].root.transform.position;
+            if(bounds.min.x<=roadCoverageBounds.max.x && bounds.max.x>=roadCoverageBounds.min.x &&
+                bounds.min.z<=roadCoverageBounds.max.z && bounds.max.z>=roadCoverageBounds.min.z) continue;
             Retire(roads[i].root);
             roads.RemoveAt(i);
         }
         // Terrain grading needs the road under the entire retained scenery
         // window, not only the shorter window of rendered asphalt chunks.
         float gradingBehind = Mathf.Max(roadBehind, (sceneryRadius + 2) * TileSize * 2.6f);
-        bool trim = path.Samples.Count > 0 && path.Samples[0].distance < progress - gradingBehind - 100f;
+        double keepFrom=Math.Min(progress-gradingBehind,requiredRoadStart-120);
+        bool trim = path.Samples.Count > 0 && path.Samples[0].distance < keepFrom - 100f;
         bool rebase = new Vector2(p.x, p.z).sqrMagnitude > 1600f * 1600f;
         RetireScenery(p);
         // A coordinate/index change cannot interrupt a partially generated mesh.
@@ -163,7 +179,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             // full frame's generation/upload budget.
             if (trim)
             {
-                path.TrimBefore(progress - gradingBehind - 15f);
+                path.TrimBefore(keepFrom - 15f);
                 Reindex();
             }
             if (rebase) Rebase(p);
@@ -200,13 +216,35 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             }
         if (fallback && best == float.MaxValue)
             for (int i = 0; i < path.Samples.Count - 1; i++) Test(i);
+        if (best < 80f * 80f)
+        {
+            // Refine against the same tessellated Hermite ribbon used by the
+            // renderer/collider. Chords only select the candidate efficiently.
+            int candidate = found;
+            best = float.MaxValue;
+            for (int i = Mathf.Max(0, candidate - 1); i <= Mathf.Min(path.Samples.Count - 2, candidate + 1); i++)
+            {
+                var a = path.SmoothSample(i, 0);
+                for (int part = 1; part <= AlpineRoadPath.SurfaceSubdivisions; part++)
+                {
+                    var b = path.SmoothSample(i, part / (float)AlpineRoadPath.SurfaceSubdivisions);
+                    TestSpan(i, a.position, b.position);
+                    a = b;
+                }
+            }
+        }
         point = foundPoint;
         lateral = Mathf.Sqrt(best);
         return found;
 
         void Test(int i)
         {
-            Vector3 a = path.Samples[i].position, ab = path.Samples[i + 1].position - a;
+            TestSpan(i, path.Samples[i].position, path.Samples[i + 1].position);
+        }
+
+        void TestSpan(int i, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
             Vector2 delta = new Vector2(p.x - a.x, p.z - a.z);
             float t = Mathf.Clamp01(Vector2.Dot(delta, new Vector2(ab.x, ab.z)) /
                 Mathf.Max(.0001f, ab.x * ab.x + ab.z * ab.z));
@@ -222,15 +260,45 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         var samples = path.Samples;
         int first = 0;
         while (first < samples.Count && samples[first].distance < nextRoadDistance - .01) first++;
-        while (first + 1 < samples.Count && samples[first].distance < progress + roadAhead)
+        while (first + 1 < samples.Count && samples[first].distance < requiredRoadEnd)
         {
             int last = first;
             while (last + 1 < samples.Count && samples[last].distance - samples[first].distance < 110f) last++;
             if (last == first) break;
-            roads.Add(new RoadChunk { root = BuildRoadChunk(first, last), end = samples[last].distance });
+            roads.Add(RoadRecord(BuildRoadChunk(first,last),first,last));
             nextRoadDistance = samples[last].distance;
             first = last;
         }
+    }
+
+    // Terrain removes the FULL known road ribbon, not just roadBehind metres.
+    // Cover every cut in retained tiles before allowing its asphalt to retire.
+    private void UpdateRoadCoverage(Vector3 focus)
+    {
+        var center=SceneryCenter(focus);
+        float minX=(float)((center.x-sceneryRadius-1)*TileSize-originX);
+        float maxX=(float)((center.x+sceneryRadius+2)*TileSize-originX);
+        float minZ=(float)((center.y-sceneryRadius-1)*TileSize-originZ);
+        float maxZ=(float)((center.y+sceneryRadius+2)*TileSize-originZ);
+        roadCoverageBounds=new Bounds(new Vector3((minX+maxX)*.5f,0,(minZ+maxZ)*.5f),
+            new Vector3(maxX-minX,1,maxZ-minZ));
+        requiredRoadStart=progress;
+        requiredRoadEnd=progress+roadAhead;
+        foreach(var sample in path.Samples)
+        {
+            var p=sample.position;
+            if(p.x<minX-8 || p.x>maxX+8 || p.z<minZ-8 || p.z>maxZ+8) continue;
+            requiredRoadStart=Math.Min(requiredRoadStart,sample.distance);
+            requiredRoadEnd=Math.Max(requiredRoadEnd,sample.distance+AlpineRoadPath.Step*2);
+        }
+    }
+
+    private RoadChunk RoadRecord(GameObject root,int first,int last)
+    {
+        var bounds=new Bounds(path.Samples[first].position-root.transform.position,Vector3.zero);
+        for(int i=first+1;i<=last;i++) bounds.Encapsulate(path.Samples[i].position-root.transform.position);
+        bounds.Expand(12);
+        return new RoadChunk {root=root,end=path.Samples[last].distance,localBounds=bounds};
     }
 
     private void Rebase(Vector3 p)

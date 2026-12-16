@@ -1,0 +1,5 @@
+PASS: 3 seeds, >30km in Play Mode; 954 road/visual/collider probes; 57 straight/level bridge probes; 18 actual dynamic-physics driving episodes; 62547 closed shoreline edges; 144360 visibly animated water pixels; road elevations -49.5..61.3m; max join delta over 5cm 0.0200m.
+Seed 61423: >10km; 5 origin shifts; 21 road chunks; 99 terrain tiles; 4672 samples.
+Seed 7: >10km; 5 origin shifts; 21 road chunks; 99 terrain tiles; 4636 samples.
+Seed 1021: >10km; 5 origin shifts; 21 road chunks; 97 terrain tiles; 4614 samples.
+Silent isolated Unity 6000.7.0f1 Play Mode, D3D11, two workers, below-normal process priority. Small deterministic teleports cover the extended distance; virtual-gamepad input drives the 18 dynamic-physics sections. Test listener/sources explicitly muted; -noaudio enabled.

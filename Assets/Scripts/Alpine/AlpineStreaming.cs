@@ -19,6 +19,31 @@ public sealed partial class AlpineEndlessRoad
     private Vector2Int streamingCenter = new Vector2Int(int.MinValue, int.MinValue);
     public double LastStreamingMilliseconds { get; private set; }
     public double MaxStreamingStepMilliseconds { get; private set; }
+    public int StreamingMeshPoolMisses { get; private set; }
+    private string streamingOperation;
+    private long streamingSliceDeadline;
+    private bool StreamingSliceExpired => Stopwatch.GetTimestamp() >= streamingSliceDeadline;
+    public string SlowestStreamingOperation { get; private set; }
+    private readonly Dictionary<string, StreamingTiming> streamingTimings = new Dictionary<string, StreamingTiming>();
+    private struct StreamingTiming
+    {
+        public int count, spikes, collectionSpikes;
+        public double total, maximum;
+    }
+    public string StreamingTimingReport()
+    {
+        var report = new System.Text.StringBuilder();
+        foreach (var item in streamingTimings)
+            report.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "{0}: {1} steps, total {2:F3}ms, max {3:F3}ms, {4} steps over 3ms ({5} crossed a GC collection).",
+                item.Key, item.Value.count, item.Value.total, item.Value.maximum, item.Value.spikes,item.Value.collectionSpikes));
+        report.AppendLine("Largest step: "+MaxStreamingStepMilliseconds.ToString("F3")+"ms / "+SlowestStreamingOperation);
+        report.AppendLine("Pending: road="+(roadWork?.GetType().Name??"none")+
+            ", scenery="+(sceneryWork?.GetType().Name??"none")+
+            ", coverage="+nextRoadDistance.ToString("F0")+"/"+requiredRoadEnd.ToString("F0")+
+            ", progress="+progress.ToString("F0"));
+        return report.ToString();
+    }
 
     // Used by validation after an artificial teleport. Normal driving never
     // waits: the road and terrain are generated far outside the visible area.
@@ -34,7 +59,9 @@ public sealed partial class AlpineEndlessRoad
 
     private AlpineMesh RentMesh(Vector2 offset = default)
     {
-        var mesh = meshBuilders.Count > 0 ? meshBuilders.Pop() : new AlpineMesh();
+        AlpineMesh mesh;
+        if(meshBuilders.Count>0)mesh=meshBuilders.Pop();
+        else { mesh=new AlpineMesh();StreamingMeshPoolMisses++; }
         mesh.Reuse(offset);
         return mesh;
     }
@@ -43,15 +70,25 @@ public sealed partial class AlpineEndlessRoad
 
     private void WarmStreaming()
     {
-        foreach (var mesh in meshBuilders) mesh.Reserve(16384);
-        while (meshBuilders.Count < 16)
+        // Road work rents 11 builders and an overlapping tile rents another 7.
+        // A 16-builder pool allocated cold buffers during gameplay. Keep a
+        // bounded 20-builder pool, with common geometry/UV1 streams prewarmed.
+        foreach (var mesh in meshBuilders) mesh.Reserve(65536,true);
+        while (meshBuilders.Count < 20)
         {
             var mesh = new AlpineMesh();
-            mesh.Reserve(16384);
+            mesh.Reserve(65536,true);
             meshBuilders.Push(mesh);
         }
+        var ordered=new List<AlpineMesh>(meshBuilders);
+        ordered.Sort((a,b)=>a.VertexCapacity.CompareTo(b.VertexCapacity));
+        meshBuilders.Clear();
+        foreach(var mesh in ordered)meshBuilders.Push(mesh);
         while (indexBuckets.Count < 64) indexBuckets.Push(new List<int>(64));
         MaxStreamingStepMilliseconds = LastStreamingMilliseconds = 0;
+        SlowestStreamingOperation = null;
+        streamingTimings.Clear();
+        StreamingMeshPoolMisses=0;
     }
 
     private static void Drain(IEnumerator work)
@@ -87,14 +124,14 @@ public sealed partial class AlpineEndlessRoad
     private bool MissingRidge(Vector3 p, out int key)
     {
         int band = (int)Math.Floor((p.z + originZ) / 512);
-        for (int i = band - 2; i <= band + 3; i++)
+        for (int i = band - RidgeBehind; i <= band + RidgeAhead; i++)
             if (!ridges.ContainsKey(i)) { key = i; return true; }
         key = 0;
         return false;
     }
 
     private bool RoadNeeded() => path.Samples[path.Samples.Count - 1].distance > nextRoadDistance + .01 &&
-        nextRoadDistance < progress + roadAhead;
+        nextRoadDistance < requiredRoadEnd;
 
     private void Retire(GameObject root)
     {
@@ -117,7 +154,7 @@ public sealed partial class AlpineEndlessRoad
         int band = (int)Math.Floor((p.z + originZ) / 512);
         retiredRidges.Clear();
         foreach (var ridge in ridges)
-            if (ridge.Key < band - 3 || ridge.Key > band + 4) retiredRidges.Add(ridge.Key);
+            if (ridge.Key < band - RidgeBehind - 1 || ridge.Key > band + RidgeAhead + 1) retiredRidges.Add(ridge.Key);
         foreach (int key in retiredRidges) { Retire(ridges[key]); ridges.Remove(key); }
     }
 
@@ -131,7 +168,7 @@ public sealed partial class AlpineEndlessRoad
         double end = samples[last].distance;
         return BuildRoadChunkSteps(first, last, root =>
         {
-            roads.Add(new RoadChunk { root = root, end = end });
+            roads.Add(RoadRecord(root,first,last));
             nextRoadDistance = end;
         }, true);
     }
@@ -148,15 +185,22 @@ public sealed partial class AlpineEndlessRoad
 
     private void ServiceStreaming(Vector3 p, long frameStart, bool geometryFence)
     {
+        AlpineMesh.StreamingUploadsRemaining=1;
+        try { ServiceStreamingBudgeted(p,frameStart,geometryFence); }
+        finally { AlpineMesh.StreamingUploadsRemaining=-1; }
+    }
+
+    private void ServiceStreamingBudgeted(Vector3 p,long frameStart,bool geometryFence)
+    {
         double deadline = streamingBudgetMilliseconds * Stopwatch.Frequency / 1000.0;
         // Always make a little disposal progress, even while terrain generation
         // has a backlog. Otherwise inactive meshes can accumulate during driving.
         if (releaseWork == null && retiredGeometry.Count > 0) releaseWork = AlpineMesh.ReleaseSteps(retiredGeometry.Dequeue());
-        if (releaseWork != null) Step(ref releaseWork);
+        if (releaseWork != null) Step(ref releaseWork, "Retirement");
         for (int steps = 0; steps < 256 && Stopwatch.GetTimestamp() - frameStart < deadline; steps++)
         {
             if (roadWork == null && !geometryFence && RoadNeeded()) roadWork = StartRoadWork();
-            if (roadWork != null && Step(ref roadWork)) continue;
+            if (roadWork != null && Step(ref roadWork, "Road geometry")) continue;
             if (sceneryWork == null && !geometryFence)
             {
                 if (MissingTile(SceneryCenter(p), out var key))
@@ -164,22 +208,40 @@ public sealed partial class AlpineEndlessRoad
                 else if (MissingRidge(p, out int band))
                     sceneryWork = StartRidgeWork(band);
             }
-            if (sceneryWork != null && Step(ref sceneryWork)) continue;
+            if (sceneryWork != null && Step(ref sceneryWork, "Scenery geometry")) continue;
             if (releaseWork == null && retiredGeometry.Count > 0) releaseWork = AlpineMesh.ReleaseSteps(retiredGeometry.Dequeue());
-            if (releaseWork != null) { Step(ref releaseWork); continue; }
+            if (releaseWork != null) { Step(ref releaseWork, "Retirement"); continue; }
             if (cacheWork == null && lastGradingCenter != SceneryCenter(p)) cacheWork = PruneGradingSteps(SceneryCenter(p));
-            if (cacheWork != null) { Step(ref cacheWork); continue; }
+            if (cacheWork != null) { Step(ref cacheWork, "Grading cache"); continue; }
             break;
         }
     }
 
-    private bool Step(ref IEnumerator work)
+    private bool Step(ref IEnumerator work, string category)
     {
+        streamingOperation = category;
+        AlpineMesh.StreamingOperation = null;
+        AlpineMesh.StreamingMeshName = null;
         long start = Stopwatch.GetTimestamp();
+        int collections=GC.CollectionCount(0);
+        streamingSliceDeadline = start + Stopwatch.Frequency / 2000; // 0.5 ms cooperative slice.
         if (!work.MoveNext()) { (work as IDisposable)?.Dispose(); work = null; }
-        MaxStreamingStepMilliseconds = Math.Max(MaxStreamingStepMilliseconds,
-            (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency);
-        return work == null || work.Current != AlpineMesh.WaitingForCollider;
+        double ms = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+        string operation = AlpineMesh.StreamingOperation ?? streamingOperation;
+        streamingTimings.TryGetValue(operation, out var timing);
+        timing.count++; timing.total += ms; timing.maximum = Math.Max(timing.maximum, ms);
+        if (ms > 3) timing.spikes++;
+        bool collected=GC.CollectionCount(0)!=collections;
+        if(ms>3&&collected)timing.collectionSpikes++;
+        streamingTimings[operation] = timing;
+        if (ms > MaxStreamingStepMilliseconds)
+        {
+            MaxStreamingStepMilliseconds = ms;
+            SlowestStreamingOperation = operation + (AlpineMesh.StreamingMeshName == null ? "" : " / " + AlpineMesh.StreamingMeshName)+
+                (collected?" / GC collection":"");
+        }
+        return work == null || (work.Current != AlpineMesh.WaitingForCollider &&
+            work.Current != AlpineMesh.WaitingForUpload);
     }
 
     private bool GeometryBusy => roadWork != null || sceneryWork != null;

@@ -62,6 +62,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         private readonly Material air;
         private readonly CopyDepthPass depthCopy;
         private static readonly int AirDepthId = Shader.PropertyToID("_AirSceneDepth");
+        private static readonly int WaterDepthId = Shader.PropertyToID("_AlpineWaterSceneDepth");
         private sealed class PassData { public Material material; public TextureHandle source, depth; public int pass; }
 
         public AtmospherePass(Material material, Shader copyShader)
@@ -132,6 +133,9 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             {
                 data.material = air; data.source = depth; data.depth = depth; data.pass = 0;
                 builder.UseTexture(data.source);
+                // Reuse this complete, resolved opaque depth for shoreline/rock
+                // foam. URP's SSAO prepass can omit our stylized surfaces.
+                builder.SetGlobalTextureAfterPass(depth, WaterDepthId);
                 if (resources.mainShadowsTexture.IsValid()) builder.UseTexture(resources.mainShadowsTexture);
                 builder.SetRenderAttachment(fog, 0, AccessFlags.Write);
                 builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Draw(d, ctx));

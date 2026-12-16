@@ -1,0 +1,1 @@
+ORIGINAL ALPINE LAYOUT PASSED: 11781 samples; full hairpins, grade/tangent continuity, deterministic generation and no intersections. Maximum low-curvature steering transfer 1.26m; no inserted straight connectors.

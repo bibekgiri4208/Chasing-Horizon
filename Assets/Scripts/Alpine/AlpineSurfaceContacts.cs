@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Collections;
+using System.Collections.Generic;
 using System.Threading;
 using Unity.Collections;
 using UnityEngine;
@@ -11,6 +13,8 @@ public sealed partial class AlpineEndlessRoad
     private EntityId contactChassisId;
     private bool surfaceContactsEnabled, previousModifiableContacts;
     private long correctedSurfaceEdges;
+    private readonly Stack<List<Vector3>> contactVertexBuffers = new Stack<List<Vector3>>();
+    private readonly Stack<List<int>> contactIndexBuffers = new Stack<List<int>>();
 
     public long CorrectedSurfaceEdges => Interlocked.Read(ref correctedSurfaceEdges);
 
@@ -41,21 +45,39 @@ public sealed partial class AlpineEndlessRoad
 
     private void RegisterSurfaceContacts(GameObject root)
     {
-        if (!surfaceContactsEnabled) return;
+        Drain(RegisterSurfaceContactSteps(root));
+    }
+
+    private IEnumerator RegisterSurfaceContactSteps(GameObject root)
+    {
+        if (!surfaceContactsEnabled) yield break;
+        var vertices=contactVertexBuffers.Count>0?contactVertexBuffers.Pop():new List<Vector3>(32768);
+        var triangles=contactIndexBuffers.Count>0?contactIndexBuffers.Pop():new List<int>(32768);
+        try
+        {
         foreach (var collider in root.GetComponentsInChildren<MeshCollider>(true))
         {
+            streamingOperation="Contact mesh readback";
             Mesh mesh = collider.sharedMesh;
             if (!mesh || !mesh.isReadable || collider.attachedRigidbody) continue;
-            Vector3[] vertices = mesh.vertices;
-            int[] triangles = mesh.triangles;
-            var normals = new Vector3[triangles.Length / 3];
+            mesh.GetVertices(vertices); mesh.GetTriangles(triangles,0);
+            var normals = new Vector3[triangles.Count / 3];
             Matrix4x4 normalMatrix = collider.transform.localToWorldMatrix.inverse.transpose;
-            for (int i = 0; i < triangles.Length; i += 3)
+            yield return null;
+            for (int i = 0; i < triangles.Count; i += 3)
             {
+                streamingOperation="Contact face normals";
                 Vector3 a = vertices[triangles[i]], b = vertices[triangles[i + 1]], c = vertices[triangles[i + 2]];
                 normals[i / 3] = normalMatrix.MultiplyVector(Vector3.Cross(b - a, c - a)).normalized;
+                if ((i/3&255)==255) yield return null;
             }
             surfaceContactNormals[collider.GetEntityId()] = normals;
+        }
+        }
+        finally
+        {
+            vertices.Clear();triangles.Clear();
+            contactVertexBuffers.Push(vertices);contactIndexBuffers.Push(triangles);
         }
     }
 

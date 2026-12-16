@@ -1,0 +1,6 @@
+REPRODUCED: 36/39 retired-road probes have no ground inside the retained scenery window.
+Missing shared visual/collider ground at (53.56, 12.67, 272.22), retired road d=302.55752325058, expected ground Y=12.74556
+Missing shared visual/collider ground at (45.20, 13.06, 277.65), retired road d=312.562247276306, expected ground Y=13.14016
+Missing shared visual/collider ground at (39.15, 13.75, 285.38), retired road d=322.583392620087, expected ground Y=13.8419
+Missing shared visual/collider ground at (38.30, 14.86, 295.29), retired road d=332.644547939301, expected ground Y=14.92679
+Missing shared visual/collider ground at (41.38, 16.24, 304.65), retired road d=342.735109806061, expected ground Y=16.32522

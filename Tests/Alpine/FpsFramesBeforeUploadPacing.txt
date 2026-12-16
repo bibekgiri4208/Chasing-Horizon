@@ -1,0 +1,7 @@
+6715 live rendered Play Mode frames at 1200x800 after 60 warm-up frames, uncapped/vsync off in isolated test only; 1200 accelerated drive frames then holding until all terrain/ridges finish; no screenshot/readback/probe work.
+Whole editor Play Mode frame time: 6715 samples, median 7.605ms, p95 9.405ms, p99 10.368ms, max 19.237ms.
+GPU timings: unavailable from this editor/graphics driver
+Settled complete-scene frame time (240 frames after all terrain/ridges are ready): 240 samples, median 7.399ms, p95 8.060ms, p99 8.404ms, max 9.483ms.
+Streaming acceptance: FAIL
+6715 explicit streaming ticks; distance 3275m; median 1.593ms; p95 2.024ms; p99 2.334ms; max 13.733ms; allocation byte counter unavailable; Gen0 collections 4; accelerated-drive waits 0.
+Not a standalone-build benchmark or a guaranteed minimum FPS.

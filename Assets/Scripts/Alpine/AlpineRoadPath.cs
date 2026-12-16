@@ -2,20 +2,37 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Independent of scene objects: a seeded, C1-continuous sequence of drift roads.
-// Every section is a circular bend with a short curvature transfer; there are
-// no straight primitives, sinusoidal straightaways, or straight return legs.
+// Original circular-bend layout. Landscape planning must not stretch these
+// curves into bridge/lake connectors. Elevation and surface metadata are separate.
 public sealed class AlpineRoadPath
 {
     public const float Step = 1.25f;
+    public const int SurfaceSubdivisions = 8;
+    // The 4 m terrain grid and 4.2 m graded ribbon must be completely
+    // outside the carved bank before a collidable grass apron resumes.
+    public const float BridgeShoreMargin = 12f;
 
     public struct Sample
     {
         public Vector3 position;
         public Vector3 forward;
         public float crossfall;
+        // Immutable logical-world river query, shared by road/terrain streaming.
+        public float riverShoreDistance;
+        public bool bridge;
+        public int region;
+        public float shoulderHeight;
         public double distance;
-        public Vector3 Right => new Vector3(forward.z, crossfall, -forward.x).normalized;
+        public Vector3 Right
+        {
+            get
+            {
+                Vector3 right = new Vector3(forward.z, 0, -forward.x).normalized;
+                right.y = crossfall;
+                return right.normalized;
+            }
+        }
+        public Vector3 Normal => Vector3.Cross(forward, Right).normalized;
     }
 
     public readonly List<Sample> Samples = new List<Sample>();
@@ -29,31 +46,42 @@ public sealed class AlpineRoadPath
 
     public static float RoadHeight(double z)
     {
-        return 4f * Mathf.Sin((float)(z % (Math.PI * 2 / .011)) * .011f)
-            + 1.2f * Mathf.Sin((float)(z % (Math.PI * 2 / .033)) * .033f);
+        return 42f * (float)Math.Sin(z * .0011) + 12f * (float)Math.Sin(z * .0022);
     }
+
+    public static float RoadGrade(double z) =>
+        .0462f * (float)Math.Cos(z * .0011) + .0264f * (float)Math.Cos(z * .0022);
 
     public void AppendCell()
     {
-        var random = new System.Random(unchecked(seed * 397 ^ nextCell * 7919));
+        double zBase = nextCellZ;
+        var points = HorizontalCell(seed, nextCell, out float advance);
+        nextCellZ += advance;
+        AppendSamples(points, zBase);
+        nextCell++;
+    }
+
+    // The lake fits around this same original layout, never a guessed +/-60 m
+    // envelope. This builder has no elevation/water queries, so it cannot recurse.
+    public static List<Vector2> HorizontalCell(int seed, int cell, out float advance)
+    {
+        var random = new System.Random(unchecked(seed * 397 ^ cell * 7919));
         float side = random.Next(2) == 0 ? -1f : 1f;
         float radius = 12f + (float)random.NextDouble() * 3f;
         float entryRadius = 12f + (float)random.NextDouble() * 2f;
         float entryAngle = (55f + (float)random.NextDouble() * 10f) * Mathf.Deg2Rad;
-        double zBase = nextCellZ;
         var points = new List<Vector2>(512) { Vector2.zero };
         float heading = 0f;
 
-        // Sustained opposite-lock entry: 55–65°, then 110–130°, then back.
-        // Constant-radius cores mean the driver is always carrying steering.
+        // Original sustained opposite-lock entry and paired 180-degree hairpins.
         Turn(side * entryAngle, entryRadius);
         Turn(-side * entryAngle * 2, entryRadius);
         Turn(side * entryAngle, entryRadius);
         Turn(side * Mathf.PI, radius);
         Turn(-side * Mathf.PI, radius);
 
-        // Two compact 80–87° S-links shift the road back across the valley.
-        // A single broad S here would recreate the old, nearly-straight exit.
+        // Original two compact 80–87-degree S-links, with the same seeded RNG
+        // order, radius search and endpoint alignment as the committed generator.
         float linkAngle = (80f + (float)random.NextDouble() * 7f) * Mathf.Deg2Rad;
         float shift = Mathf.Abs(points[points.Count - 1].x) * .5f;
         float low = 8f, high = 30f;
@@ -83,44 +111,129 @@ public sealed class AlpineRoadPath
         aligned = points[points.Count - 1];
         aligned.x = 0;
         points[points.Count - 1] = aligned;
-        nextCellZ += aligned.y;
-
-        // Re-space the curved primitives by actual arc length, keeping regular
-        // wall panels without introducing straight connector sections.
-        points = Resample(points);
-        int first = Samples.Count;
-        for (int i = 0; i < points.Count; i++)
-        {
-            if (first > 0 && i == 0) continue; // Shared boundary has one sample.
-            Vector2 p = points[i];
-            double z = zBase + p.y;
-            var position = new Vector3((float)(p.x - originX), RoadHeight(z), (float)(z - originZ));
-            if (Samples.Count > 0) distance += Vector3.Distance(Samples[Samples.Count - 1].position, position);
-            Vector2 tangent = i == 0 || i == points.Count - 1
-                ? Vector2.up : (points[i + 1] - points[i - 1]).normalized;
-            float crossfall = 0f;
-            if (i > 1 && i + 2 < points.Count)
-            {
-                Vector2 before = (points[i] - points[i - 2]).normalized;
-                Vector2 after = (points[i + 2] - points[i]).normalized;
-                float turn = -Vector2.SignedAngle(before, after) * Mathf.Deg2Rad;
-                crossfall = Mathf.Clamp(-turn * .65f, -.055f, .055f);
-            }
-            Samples.Add(new Sample
-            {
-                position = position,
-                forward = new Vector3(tangent.x, 0f, tangent.y),
-                crossfall = crossfall,
-                distance = distance
-            });
-        }
-        nextCell++;
+        advance = aligned.y;
+        return Resample(points);
 
         void Turn(float angle, float turnRadius)
         {
             AppendTurn(points, points[points.Count - 1], heading, angle, turnRadius);
             heading += angle;
         }
+    }
+
+    private void AppendSamples(List<Vector2> points, double zBase)
+    {
+        var positions = new Vector3[points.Count];
+        for (int i = 0; i < points.Count; i++)
+        {
+            Vector2 p = points[i];
+            double z = zBase + p.y;
+            float y = AlpineLandscape.RouteHeight(p.x, z, seed);
+            positions[i] = new Vector3((float)(p.x - originX), y, (float)(z - originZ));
+        }
+        int first = Samples.Count;
+        for (int i = 0; i < points.Count; i++)
+        {
+            if (first > 0 && i == 0) continue; // Shared boundary has one sample.
+            Vector2 p = points[i];
+            double z = zBase + p.y;
+            var position = positions[i];
+            if (Samples.Count > 0) distance += Vector3.Distance(Samples[Samples.Count - 1].position, position);
+            Vector3 tangent = i == 0 || i == points.Count - 1
+                ? new Vector3(0, AlpineLandscape.RouteHeight(p.x,z+.5,seed) -
+                    AlpineLandscape.RouteHeight(p.x,z-.5,seed), 1).normalized
+                : (positions[i + 1] - positions[i - 1]).normalized;
+            float crossfall = 0f;
+            if (i > 1 && i + 2 < points.Count)
+            {
+                Vector2 before = (points[i] - points[i - 2]).normalized;
+                Vector2 after = (points[i + 2] - points[i]).normalized;
+                float turn = -Vector2.SignedAngle(before, after) * Mathf.Deg2Rad;
+                // Proportional banking over the existing 5 m curvature window,
+                // rather than saturating almost immediately at +/-5.5%. Early
+                // saturation made the edge heave sharply at opposite-lock joins.
+                crossfall = Mathf.Clamp(-turn * .12f, -.045f, .045f);
+            }
+            var water = AlpineLandscape.SampleWater(p.x,z,seed);
+            // The rendered span also includes the first adjacent land sample.
+            // Flatten banking before that entire span, not just flagged samples.
+            float approach = water.river ? 1-Ease(Mathf.InverseLerp(
+                BridgeShoreMargin+4f,BridgeShoreMargin+16f,water.shoreDistance)) : 0;
+            crossfall *= 1-approach;
+            Samples.Add(new Sample
+            {
+                position = position,
+                forward = tangent,
+                crossfall = crossfall,
+                bridge = water.river && water.shoreDistance <= BridgeShoreMargin,
+                region = (int)Math.Floor(z/AlpineLandscape.WatershedLength),
+                shoulderHeight = Mathf.Lerp(.09f, .13f, approach),
+                riverShoreDistance = water.river ? water.shoreDistance : float.MaxValue,
+                distance = distance
+            });
+        }
+    }
+
+    private static float Ease(float t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+    // C4 centreline continuity also gives the OFFSET road edges continuous
+    // curvature/curvature rate. Cubic C2 centreline smoothing only made the
+    // offset edges C1; their changing curvature could still read as little kinks.
+    // Six-control quintic blending keeps the original tight bends within cm.
+    public Sample SmoothSample(int segment,float t)
+    {
+        Sample a=Samples[segment],b=Samples[segment+1];
+        if(t<=0||t>=1)
+        {
+            Sample knot=SmoothKnot(segment+(t>=1?1:0));
+            knot.bridge=a.bridge||b.bridge;
+            return knot;
+        }
+        Sample p0=Neighbour(segment-2),p1=Neighbour(segment-1),p4=Neighbour(segment+2),p5=Neighbour(segment+3);
+        Vector3 d0=p0.position-a.position,d1=p1.position-a.position,d3=b.position-a.position,
+            d4=p4.position-a.position,d5=p5.position-a.position;
+        t=Mathf.Clamp01(t);
+        float t2=t*t,t3=t2*t,t4=t3*t,t5=t4*t,u=1-t,u2=u*u;
+        float w0=u2*u2*u/120,w1=(26-50*t+20*t2+20*t3-20*t4+5*t5)/120,
+            w2=(66-60*t2+30*t4-10*t5)/120,w3=(26+50*t+20*t2-20*t3-20*t4+10*t5)/120,
+            w4=(1+5*t+10*t2+10*t3+5*t4-5*t5)/120,w5=t5/120;
+        Sample result=a;
+        result.position=a.position+d0*w0+d1*w1+d3*w3+d4*w4+d5*w5;
+        result.forward=(d0*(-5*u2*u2)+d1*(-50+40*t+60*t2-80*t3+25*t4)+
+            d3*(50+40*t-60*t2-80*t3+50*t4)+d4*(5+20*t+30*t2+20*t3-25*t4)+d5*(5*t4)).normalized;
+        result.crossfall=p0.crossfall*w0+p1.crossfall*w1+a.crossfall*w2+b.crossfall*w3+p4.crossfall*w4+p5.crossfall*w5;
+        result.shoulderHeight=p0.shoulderHeight*w0+p1.shoulderHeight*w1+a.shoulderHeight*w2+
+            b.shoulderHeight*w3+p4.shoulderHeight*w4+p5.shoulderHeight*w5;
+        result.distance=a.distance+(b.distance-a.distance)*t;
+        result.bridge=a.bridge||b.bridge;
+        return result;
+    }
+
+    private Sample SmoothKnot(int index)
+    {
+        Sample centre=Samples[index];
+        Sample farBefore=Neighbour(index-2),before=Neighbour(index-1),after=Neighbour(index+1),farAfter=Neighbour(index+2);
+        Vector3 back=before.position-centre.position,ahead=after.position-centre.position,
+            farBack=farBefore.position-centre.position,farAhead=farAfter.position-centre.position;
+        // Every adjoining span uses this SAME arithmetic. Algebraically
+        // equivalent t=0/t=1 formulas can differ by a float ULP, opening
+        // hairline cracks in the duplicated render/collision vertices.
+        centre.position+=(farBack+26*back+26*ahead+farAhead)/120;
+        centre.forward=(5*(farAhead-farBack)+50*(ahead-back)).normalized;
+        centre.crossfall=(farBefore.crossfall+26*before.crossfall+66*centre.crossfall+26*after.crossfall+farAfter.crossfall)/120;
+        centre.shoulderHeight=(farBefore.shoulderHeight+26*before.shoulderHeight+66*centre.shoulderHeight+
+            26*after.shoulderHeight+farAfter.shoulderHeight)/120;
+        return centre;
+    }
+
+    private Sample Neighbour(int index)
+    {
+        if(index>=0&&index<Samples.Count)return Samples[index];
+        int edge=index<0?0:Samples.Count-1;
+        Sample sample=Samples[edge];
+        Vector3 delta=index<0?Samples[1].position-sample.position:sample.position-Samples[edge-1].position;
+        sample.position+=delta*(index-edge);
+        return sample;
     }
 
     private static List<Vector2> Resample(List<Vector2> source)

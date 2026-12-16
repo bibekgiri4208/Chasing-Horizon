@@ -1,0 +1,32 @@
+6715 explicit streaming ticks; distance 3275m; median 1.593ms; p95 2.024ms; p99 2.334ms; max 13.733ms; allocation byte counter unavailable; Gen0 collections 4; accelerated-drive waits 0.
+Largest indivisible streaming step: 12.335ms: Mesh upload / Angular Alpine Pines
+Cold mesh-builder allocations during measured streaming: 0
+Road geometry: 83500 steps, total 1338.063ms, max 1.384ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh object creation: 1619 steps, total 124.310ms, max 0.345ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh vertices/normals: 1619 steps, total 71.406ms, max 0.845ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh colours/UVs: 1619 steps, total 246.133ms, max 2.124ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh triangles/bounds: 1619 steps, total 51.159ms, max 0.465ms, 0 steps over 3ms (0 crossed a GC collection).
+Mesh upload: 1619 steps, total 296.571ms, max 12.335ms, 4 steps over 3ms (0 crossed a GC collection).
+Collider bake scheduling: 172 steps, total 3.257ms, max 0.625ms, 0 steps over 3ms (0 crossed a GC collection).
+Collider attachment: 172 steps, total 7.021ms, max 0.154ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact mesh readback: 172 steps, total 14.932ms, max 0.425ms, 0 steps over 3ms (0 crossed a GC collection).
+Contact face normals: 2223 steps, total 53.904ms, max 0.495ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain height/normal field: 21912 steps, total 1656.214ms, max 1.155ms, 0 steps over 3ms (0 crossed a GC collection).
+Water geometry: 21248 steps, total 804.791ms, max 1.566ms, 0 steps over 3ms (0 crossed a GC collection).
+Scenery geometry: 10964 steps, total 11.290ms, max 0.481ms, 0 steps over 3ms (0 crossed a GC collection).
+Retirement: 1426 steps, total 14.160ms, max 0.469ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain vegetation: 27805 steps, total 1553.034ms, max 0.828ms, 0 steps over 3ms (0 crossed a GC collection).
+Grading cache: 1490 steps, total 39.627ms, max 1.023ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain road cuts: 301 steps, total 59.599ms, max 0.314ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain cut spatial index: 19 steps, total 2.048ms, max 0.170ms, 0 steps over 3ms (0 crossed a GC collection).
+Terrain clipping: 1646 steps, total 957.992ms, max 5.768ms, 1 steps over 3ms (0 crossed a GC collection).
+Mountain ridge cells: 576 steps, total 28.319ms, max 0.200ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop height field: 11610 steps, total 271.830ms, max 0.972ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop ground/water cell: 31296 steps, total 153.696ms, max 0.166ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop water triangle: 31296 steps, total 83.321ms, max 0.186ms, 0 steps over 3ms (0 crossed a GC collection).
+Backdrop stitched triangle: 41424 steps, total 1308.581ms, max 6.673ms, 1 steps over 3ms (0 crossed a GC collection).
+Backdrop activation: 3 steps, total 0.480ms, max 0.236ms, 0 steps over 3ms (0 crossed a GC collection).
+Largest step: 12.335ms / Mesh upload / Angular Alpine Pines
+Pending: road=none, scenery=none, coverage=5089/5075, progress=3275
+
+FAIL: maximum streaming step <8ms, p99 <5ms, maximum tick <12ms, zero coverage waits.

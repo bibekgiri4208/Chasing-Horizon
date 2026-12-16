@@ -1,5 +1,116 @@
 # Alpine Endless
 
+## In progress: FPS / road geometry / more lakes
+
+See **[PerformanceFix.md](PerformanceFix.md)** for the measured hitch source and
+latest corrections under validation. The older completed review below predates
+the latest geometry, asphalt-detail and lake-frequency changes.
+
+## Current original-curve / surface corrections
+
+See **[RestoredCurves.md](RestoredCurves.md)** for current changes, reproduced
+failures and validation status. The earlier presentation/captures below were
+superseded and are not acceptance of the restored-curve work.
+
+## Previous drift / varied-landscape revision
+
+See **[DriftRevision.md](DriftRevision.md)** for the corrective work on drift
+rhythm, forest/hillside/lake/river sections, terrain backdrops and cleaner water.
+
+## Previous touge / overlap / animated-water fixes
+
+See **[Touge.md](Touge.md)** for the previous implementation, the reproduced
+render-only road-covering bug, silent Play Mode tests, and updated acceptance
+criteria. The landscape presentation and measurements below are historical.
+
+## Landscape / water revision (December 2026)
+
+The saved `Assets/Scenes/Alpine Endless.unity` now includes:
+
+- Seeded rolling uplands and valleys, closer foothills and multiple mountain
+  crests. Broad, world-space grove/clearing fields group pines, shrubs, grass
+  and rock outcrops; shoreline boulders can be partly submerged.
+- Longer curvature easing, smooth shared road normals and gradual elevation
+  changes (maximum analytical grade 8.47%). Drift radii, road width, vehicle
+  controller, suspension, tires and recovery/streaming systems are retained.
+- Irregularly spaced winding rivers and occasional off-road lakes. Both carve
+  the terrain using continuous world-space shore fields, not tile-local choices.
+  Wooden decks replace asphalt wherever the road ribbon crosses a river.
+  The deck and its shoulder strips form a single collidable mesh per road chunk;
+  plank seams, rails, beams and supports do not add wheel-contact bumps.
+  Rails are decorative, consistent with the course's barrier-free gameplay.
+- `Assets/Shaders/AlpineWater.shader`: transparent turquoise/blue depth bands,
+  animated white intersection foam, quiet ripples and moving caustic patterns.
+  Opaque depth creates foam at real shore/rock intersections. No reflection
+  probes, SSR, refraction color copy or simulation objects are needed.
+  Water is render-only; the carved bed retains the terrain collider.
+  Foam reuses the atmosphere's complete opaque-depth resolve, including stylized
+  meshes omitted by URP's SSAO prepass; no second depth copy is added.
+- Stronger high-altitude aerial perspective through the existing height-integrated
+  atmosphere, with clear foregrounds. Unity's default fog remains disabled.
+
+### Road-surface investigation
+
+The old road generator clipped **asphalt** against every meadow-grid triangle,
+then raised each inserted vertex with `Max(roadHeight, terrainHeight)`. Adjacent
+banked/curving sections therefore inherited small terrain peaks, tiny triangle
+fans and per-face normal changes. The meadow was also still rendered beneath
+the asphalt, despite collision-only subtraction. Finally, a dense, deliberately
+Voronoi-based asphalt shader painted the polygon-like crack pattern visible in
+the supplied close-up; those UV-driven lines were not all mesh edges.
+
+Asphalt now uses just two well-conditioned triangles per span, spline-shared
+normals and continuous logical-world UVs. Terrain is subtracted from **both**
+rendering and collision under the road/verge; only the outer verge is stitched
+to meadow-grid intersections. Lane-paint clipping also uses consistent inside/
+intersection planes to avoid extrapolated slivers. Asphalt now has restrained
+matte aggregate/weathering rather than a closed cellular crack network.
+
+### Reproducing the new checks
+
+1. `Tests/Alpine/Compile.ps1 -IncludeValidation`
+2. `Tests/Alpine/PrepareValidation.ps1 -Destination <fresh-folder> -IncludeAlpineScene`
+3. Run Unity with `-batchmode -force-d3d11 -noaudio -projectPath <folder>
+   -executeMethod AlpineLandscapeValidation.Run -job-worker-count 2 -logFile <log>`
+4. Read `LandscapeResult.txt` and `LandscapeCaptures/` in that folder.
+5. Run `AlpineBatchValidation.Begin` in the same isolated project with
+   `-batchmode -nographics -noaudio` for the 7.6 km streaming/rebase/recovery check.
+   Its collision checks accept wooden decks and distinguish an intentional
+   bridge-side drop from a ground-level road/verge seam.
+
+The graphics check uses the saved material references without reauthoring the
+scene. It checks water-field determinism/interval variation, grades, real road
+and bridge collision, surface heights, shared normals/world UVs, stable topology,
+water tile joins, vegetation batches and compiled shaders, and renders bridge,
+lake, valley, water-detail and driving views. Initial generation is still a
+synchronous warm-up; driving-time work uses the existing cooperative CPU budget.
+Full-game GPU performance and subjective driving feel require target-hardware
+playtesting, not just isolated editor checks.
+
+### Recorded validation
+
+- Graphics: 1,432 road sections, 51 bridge sections, eight preserved riverbed
+  probes, four smooth abutments, 8,227 stable water triangles, matching shared
+  water heights/UVs, compiled shaders, and five rendered views. Maximum height
+  difference across a 5 cm ground-level join: **0.0109 m**.
+- Streaming: **7.6 km**, two origin shifts, 21 live road chunks, 100 scenery
+  tiles and 4,593 retained samples. Tire contact, both driving edges and recovery
+  passed. Maximum join difference: **0.0096 m**.
+- CPU-only accelerated streaming, 1,200 ticks / 3,037 m: median **1.556 ms**,
+  p95 **1.800 ms**, p99 **2.167 ms**, maximum **8.329 ms**, six Gen0 collections
+  and **zero coverage waits**. The largest indivisible step was 8.268 ms; the
+  1.5 ms setting remains cooperative, not a guaranteed hard frame-time cap.
+  The allocation-byte counter was unavailable. This is not a GPU benchmark.
+
+Results are in `LandscapeResult.txt`, `LandscapeStreamingResult.txt` and
+`LandscapePerformance.txt`; `LandscapeBridge.png`, `LandscapeLake.png`,
+`LandscapeValley.png`, `LandscapeWater.png` and `LandscapeDriving.png` are actual
+isolated Unity renders. The headless editor also logged an unrelated
+`UnityEditor.Search.SearchDatabase` startup-indexing exception; no Alpine/PhysX
+failure was found in the successful regression run.
+
+The sections below document the earlier implementation and baseline measurements.
+
 In the Main menu, equip a car in Garage with **Use Car**, then click **Play**
 to load `Assets/Scenes/Alpine Endless.unity`. The practice scene remains available
 separately. Alpine uses the garage's equipped car and saved paint, existing

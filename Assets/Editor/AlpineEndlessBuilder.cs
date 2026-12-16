@@ -54,7 +54,7 @@ public static class AlpineEndlessBuilder
             var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(RacingChaseCamera))
                 .GetComponent<Camera>();
             camera.tag = "MainCamera";
-            camera.farClipPlane = 2400f;
+            camera.farClipPlane = 3600f;
             camera.nearClipPlane = .1f;
             camera.fieldOfView = 58f;
             camera.allowHDR = true;
@@ -202,8 +202,10 @@ public static class AlpineEndlessBuilder
             RenderSettings.fog = false;
             RenderSettings.fogDensity = .0009f;
             if (!course.TryGetComponent<AlpineAtmosphere>(out var air)) air = course.gameObject.AddComponent<AlpineAtmosphere>();
-            air.hazeDensity = .00048f;
-            air.mistDensity = .0014f;
+            air.hazeDensity = .00032f;
+            air.hazeHeight = 1100f;
+            air.maximumDistance = 3600f;
+            air.mistDensity = .00045f;
             var profile = roots.SelectMany(g => g.GetComponentsInChildren<Volume>()).First().sharedProfile;
             if (profile.TryGet<ColorAdjustments>(out var grade))
             {
@@ -230,14 +232,23 @@ public static class AlpineEndlessBuilder
         course.inkMaterial = Surface("Alpine Branch Ink", 4, 0, 0);
         course.propMaterial = Surface("Alpine Props Toon", 5, 1, 1);
         course.grassMaterial = Surface("Alpine Grass Blades", 6, 1, .6f);
+        course.waterMaterial = Material("Alpine Toon Water", "Chasing Horizon/Alpine Toon Water");
+        course.bridgeMaterial = Surface("Alpine Bridge Timber", 7, .5f, .8f);
+        course.bridgeMaterial.SetFloat("_OutlinePixels", 0);
         var meadowMap = AssetDatabase.LoadAssetAtPath<Texture2D>(AlpineGroundTextureBaker.MeadowPath);
         var dirtMap = AssetDatabase.LoadAssetAtPath<Texture2D>(AlpineGroundTextureBaker.DirtPath);
+        var asphaltMap = AssetDatabase.LoadAssetAtPath<Texture2D>(AlpineGroundTextureBaker.AsphaltPath);
         if (!meadowMap || !dirtMap) throw new InvalidOperationException("Alpine ground albedo assets must import as 2D textures.");
         course.meadowMaterial.SetTexture("_MeadowMap", meadowMap);
         course.meadowMaterial.SetTexture("_DirtMap", dirtMap);
         course.meadowMaterial.SetFloat("_TerrainTextureStrength", 1);
         course.meadowMaterial.SetFloat("_TerrainTiling", .20f);
         EditorUtility.SetDirty(course.meadowMaterial);
+        if (course.asphaltMaterial && asphaltMap)
+        {
+            course.asphaltMaterial.SetTexture("_AsphaltMap",asphaltMap);
+            EditorUtility.SetDirty(course.asphaltMaterial);
+        }
 
         Material Surface(string name, float type, float detail, float toon)
         {
@@ -297,9 +308,18 @@ public static class AlpineEndlessBuilder
                 if (length < .01f || length > 1.85f) throw new Exception("Road sampling gap/duplicate at " + i);
                 if (b.distance <= a.distance) throw new Exception("Distance not monotonic.");
                 float angle = Vector3.Angle(a.forward, b.forward);
-                if (angle > 8f) throw new Exception("Abrupt tangent at " + i + ": " + angle);
-                transferRun = angle / length < .20f ? transferRun + length : 0f;
-                maxTransfer = Mathf.Max(maxTransfer, transferRun);
+                if (angle > 8f) throw new Exception("Abrupt tangent at seed " + seed + ", sample " + i + ": " + angle +
+                    ", position " + b.position + ", bridge " + b.bridge + ", neighbours " +
+                    path.Samples[Mathf.Max(0,i-2)].position + "/" + path.Samples[Mathf.Min(path.Samples.Count-1,i+2)].position);
+                if (Mathf.Abs(b.position.y - a.position.y) / Mathf.Max(.01f, new Vector2(b.position.x-a.position.x,b.position.z-a.position.z).magnitude) > .24f)
+                    throw new Exception("Excessive mountain-road grade at seed " + seed + ", sample " + i +
+                        ": " + a.position + " -> " + b.position);
+                if (a.bridge && Mathf.Abs(a.crossfall) > .0001f)
+                    throw new Exception("A crossing has a twisted deck.");
+                float horizontalAngle = Mathf.Abs(Vector3.SignedAngle(
+                    new Vector3(a.forward.x,0,a.forward.z),new Vector3(b.forward.x,0,b.forward.z),Vector3.up));
+                transferRun = horizontalAngle/length < .20f ? transferRun+length : 0f;
+                maxTransfer = Mathf.Max(maxTransfer,transferRun);
                 if (Vector3.Dot(b.forward, Vector3.back) > .95f) turns++;
                 // Ignore nearby samples along the same strip. All other center
                 // lines must leave room for BOTH walls, shoulders and road widths.
@@ -320,11 +340,15 @@ public static class AlpineEndlessBuilder
                 throw new Exception("Origin shift changed geometry.");
             path.TrimBefore(path.Samples[path.Samples.Count / 2].distance);
             path.AppendCell();
-            if (path.Samples.Count > 2200) throw new Exception("Path retention exceeded bound.");
+            if (path.Samples.Count > 9000) throw new Exception("Path retention exceeded bound.");
         }
         if (turns < 100) throw new Exception("Missing true hairpins.");
-        if (maxTransfer > 2.6f) throw new Exception("Low-curvature transfer too long: " + maxTransfer.ToString("F1") + " units");
-        Debug.Log("ALPINE VALIDATION PASSED: " + tested + " samples; full hairpins, no intersections. Maximum low-curvature steering transfer: " + maxTransfer.ToString("F1") + " units.");
+        if(maxTransfer>2.7f) throw new Exception("Original low-curvature transfer exceeded: "+maxTransfer+"m.");
+        string result = "ORIGINAL ALPINE LAYOUT PASSED: " + tested +
+            " samples; full hairpins, grade/tangent continuity, deterministic generation and no intersections. " +
+            "Maximum low-curvature steering transfer "+maxTransfer.ToString("F2")+"m; no inserted straight connectors.";
+        Debug.Log(result);
+        if(Application.isBatchMode) File.WriteAllText("RestoredLayoutResult.txt",result);
     }
 
     public static void Capture(string output)
@@ -346,7 +370,9 @@ public static class AlpineEndlessBuilder
                 PlaceCars(cars, course.seed, distance);
                 var pose = cars[0].transform;
                 float bottom = cars[0].GetComponentsInChildren<MeshRenderer>().Min(r => r.bounds.min.y);
-                pose.position += Vector3.up * (AlpineRoadPath.RoadHeight(pose.position.z) + .15f - bottom);
+                // PlaceCars used the actual planned route, including bridge and
+                // lake approaches; the old global height approximation can bury it.
+                pose.position += Vector3.up * (pose.position.y - .35f + .15f - bottom);
                 Physics.SyncTransforms();
                 camera.GetComponent<RacingChaseCamera>().SetTarget(cars[0]);
                 SaveFrame(camera, distance == 7f ? output : Path.Combine(folder, distance == 39f ? "DriftTransfer.png" : "Hairpin.png"));

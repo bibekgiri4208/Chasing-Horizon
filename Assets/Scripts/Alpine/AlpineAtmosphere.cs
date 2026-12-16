@@ -8,13 +8,13 @@ public sealed class AlpineAtmosphere : MonoBehaviour
 {
     [Header("Distant aerial perspective")]
     public Color hazeColor = new Color(.69f, .79f, .85f);
-    [Range(0f, .003f)] public float hazeDensity = .00048f;
-    [Min(20f)] public float hazeHeight = 350f;
-    [Min(100f)] public float maximumDistance = 2200f;
+    [Range(0f, .003f)] public float hazeDensity = .00032f;
+    [Min(20f)] public float hazeHeight = 1100f;
+    [Min(100f)] public float maximumDistance = 3600f;
 
     [Header("Low-lying, drifting valley mist")]
     public Color mistColor = new Color(.78f, .83f, .82f);
-    [Range(0f, .015f)] public float mistDensity = .0014f;
+    [Range(0f, .015f)] public float mistDensity = .00045f;
     public float mistBaseHeight = 3f;
     [Min(1f)] public float mistHeight = 18f;
     [Min(50f)] public float mistDistance = 520f;

@@ -1,0 +1,1 @@
+PASS: 38214 visible lake-colour pixels from a forward-facing road-height camera. Road distance at selected view 56.2799166440964m. Lake shoreline fitted beside actual original bends; nearest road anchor (0.02743072, 55.0141296386719), lake level 7.622593. No overhead/sideways showcase camera used for this check.

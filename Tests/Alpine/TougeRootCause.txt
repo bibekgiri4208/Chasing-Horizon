@@ -1,0 +1,16 @@
+REPRODUCED against the pre-fix implementation in an isolated Unity editor:
+Distant Valley Meadow was a fixed Y=-12 render-only sheet.
+Road sample 1851.36027574539 at (-2.10, -12.23, 938.76) was underneath it.
+The covering sheet had no collider, so collider-only road probes passed.
+
+The fixed sheet is removed. New validation also checks renderer triangles above
+the full driving width, not just road colliders, throughout extended Play Mode
+traversal. AsphaltHeight remains 0.13m; this is not a road-height-offset workaround.
+
+Further investigated causes:
+- Bridges were applied after horizontal/vertical route sampling and inherited bends/banking.
+- Broad fragment-depth foam made banks appear to have static white borders.
+- Water had no vertex displacement or river/lake flow encoding.
+- Alternating mountain profile heights produced repeated sharp triangular peaks.
+- Downhill terrain could sit below a water body's level outside its outline,
+  leaving a floating blue shoreline edge; closed shore rims now enclose the basins.

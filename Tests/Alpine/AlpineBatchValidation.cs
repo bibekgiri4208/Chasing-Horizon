@@ -141,9 +141,14 @@ public static class AlpineBatchValidation
             car.Body.rotation = Quaternion.LookRotation(sample.forward);
             car.transform.SetPositionAndRotation(car.Body.position, car.Body.rotation);
             Physics.SyncTransforms();
-            var hit = Physics.RaycastAll(sample.position + Vector3.up * 5, Vector3.down, 10)
-                .Where(h => !h.collider.attachedRigidbody).OrderBy(h => h.distance).FirstOrDefault();
-            if (!hit.collider || hit.collider.name != "Alpine Asphalt")
+            var surfaceHits = Physics.RaycastAll(sample.position + Vector3.up * 5, Vector3.down, 10)
+                .Where(h => !h.collider.attachedRigidbody).OrderBy(h => h.distance).ToArray();
+            var hit = surfaceHits.FirstOrDefault();
+            // At an exact abutment both neighbouring colliders share the same
+            // row. PhysX may return asphalt first, but the bridge-side drop is
+            // still intentional; test the continuous driving edge there.
+            bool onBridge = surfaceHits.Any(h => h.collider.name == "Wooden Bridge Deck");
+            if (!hit.collider || (hit.collider.name != "Alpine Asphalt" && hit.collider.name != "Wooden Bridge Deck"))
             {
                 DescribeCollision(sample.position, sample.distance);
                 throw new Exception("Asphalt collision missing at " + sample.distance + ", hit " + (hit.collider ? hit.collider.name : "nothing"));
@@ -153,9 +158,10 @@ public static class AlpineBatchValidation
                 Vector3 edge = sample.position + sample.Right * (course.roadHalfWidth - .22f) * side;
                 var edgeHit = Physics.RaycastAll(edge + Vector3.up * 5, Vector3.down, 10)
                     .Where(h => !h.collider.attachedRigidbody).OrderBy(h => h.distance).FirstOrDefault();
-                if (!edgeHit.collider || edgeHit.collider.name != "Alpine Asphalt")
+                if (!edgeHit.collider || (edgeHit.collider.name != "Alpine Asphalt" && edgeHit.collider.name != "Wooden Bridge Deck"))
                     throw new Exception("Terrain clips a driving edge at distance " + sample.distance);
-                foreach (float join in new[] { course.roadHalfWidth, course.roadHalfWidth + .55f, course.roadHalfWidth + 1.8f })
+                foreach (float join in onBridge ? new[] { course.roadHalfWidth } :
+                    new[] { course.roadHalfWidth, course.roadHalfWidth + .55f, course.roadHalfWidth + 1.8f })
                 {
                     Vector3 inside = sample.position + sample.Right * (join - .025f) * side;
                     Vector3 outside = sample.position + sample.Right * (join + .025f) * side;
@@ -192,7 +198,8 @@ public static class AlpineBatchValidation
     {
         var hit = Physics.RaycastAll(p + Vector3.up * 5, Vector3.down, 10)
             .Where(h => !h.collider.attachedRigidbody).OrderBy(h => h.distance).FirstOrDefault();
-        if (!hit.collider) throw new Exception("Missing collidable surface at a road/terrain join.");
+        if (!hit.collider) throw new Exception("Missing collidable surface at a road/terrain join: " + p +
+            ", progress " + course.DistanceTravelled + ", shifts " + course.OriginShifts);
         return hit.point.y;
     }
 
@@ -233,6 +240,7 @@ public static class AlpineBatchValidation
     private static void Fail(Exception error)
     {
         SessionState.SetBool(Running, false);
+        if (course && course.driver) DescribeCollision(course.driver.Body.position, course.DistanceTravelled);
         File.WriteAllText("ValidationResult.txt", "FAIL: " + error);
         Debug.LogException(error);
         EditorApplication.Exit(1);

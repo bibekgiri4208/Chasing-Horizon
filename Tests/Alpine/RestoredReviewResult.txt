@@ -1,0 +1,2 @@
+PASS: original-curve review seed 61423, >6km in Play Mode; 191 road/visual/collider probes; 6 curve-preserving bridge probes; 4 actual dynamic-physics driving episodes; 8584 closed shoreline edges; 177733 visibly animated water pixels; road elevations -2.7..64.3m; max join delta over 5cm 0.0167m; measured downstream foam correlation 0.502.
+Seed 61423: >6km; 1 origin shifts; 29 road chunks; 99 terrain tiles; 12110 samples.

@@ -9,6 +9,7 @@ public static class AlpineGroundTextureBaker
 {
     public const string MeadowPath = "Assets/Alpine/Alpine Meadow Albedo.png";
     public const string DirtPath = "Assets/Alpine/Alpine Verge Dirt.png";
+    public const string AsphaltPath = "Assets/Alpine/Alpine Asphalt Albedo.png";
     private const int Size = 1024;
 
     [MenuItem("Tools/Chasing Horizon/Create Missing Alpine Ground Textures")]
@@ -16,6 +17,82 @@ public static class AlpineGroundTextureBaker
     {
         Create(MeadowPath, "d384f7fc24814d20bf184ad564112101", true);
         Create(DirtPath, "d384f7fc24814d20bf184ad564112102", false);
+        CreateAsphalt();
+        var asphalt=AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat");
+        var asphaltMap=AssetDatabase.LoadAssetAtPath<Texture2D>(AsphaltPath);
+        if(asphalt&&asphaltMap&&asphalt.HasProperty("_AsphaltMap")&&!asphalt.GetTexture("_AsphaltMap"))
+        {
+            // Asset import can assign a GUID before the PNG writer creates its
+            // metadata. Bind the imported object, never assume the proposed GUID.
+            asphalt.SetTexture("_AsphaltMap",asphaltMap);
+            EditorUtility.SetDirty(asphalt);
+            AssetDatabase.SaveAssetIfDirty(asphalt);
+        }
+    }
+
+    private static void CreateAsphalt()
+    {
+        if (File.Exists(AsphaltPath)) return; // Never overwrite artist edits.
+        var pixels = new Color32[Size * Size];
+        for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                float u = (float)x / Size, v = (float)y / Size;
+                float wx = (Noise(u,v,13,301)-.5f)*.74f, wy = (Noise(u,v,13,347)-.5f)*.74f;
+                float edge = Crack(u*20+wx,v*20+wy,20,353);
+                float secondary = Crack(u*46+wx*.55f,v*46+wy*.55f,46,379);
+                float aa = 20f/Size*.55f;
+                float fissure = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.002f,.010f+aa,edge));
+                float lip = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.014f,.063f+aa,edge));
+                float mask = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.48f,.66f,Noise(u,v,5,397)));
+                float hairline = (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.005f,.025f+aa*1.8f,secondary)))*mask;
+                float grain = (Noise(u,v,704,419)-.5f)*.13f;
+                float weather = (Noise(u,v,3,431)-.5f)*.20f+(Noise(u,v,38,449)-.5f)*.075f;
+                byte value = (byte)Mathf.RoundToInt(Mathf.Clamp01((1+weather+grain+lip*.23f-fissure*.27f+hairline*.075f)*.5f)*255);
+                pixels[y*Size+x] = new Color32(value,value,value,255);
+            }
+        var texture = new Texture2D(Size,Size,TextureFormat.RGB24,false,true);
+        try
+        {
+            texture.SetPixels32(pixels); texture.Apply();
+            File.WriteAllBytes(AsphaltPath,texture.EncodeToPNG());
+        }
+        finally { Object.DestroyImmediate(texture); }
+        if (!File.Exists(AsphaltPath+".meta"))
+            File.WriteAllText(AsphaltPath+".meta","fileFormatVersion: 2\nguid: d384f7fc24814d20bf184ad564112103\n"+
+                "TextureImporter:\n  serializedVersion: 13\n  textureType: 0\n  textureShape: 1\n");
+        AssetDatabase.ImportAsset(AsphaltPath,ImportAssetOptions.ForceSynchronousImport);
+        var importer=(TextureImporter)AssetImporter.GetAtPath(AsphaltPath);
+        ConfigureImporter(importer);
+        importer.sRGBTexture=false;
+        var platform=importer.GetDefaultPlatformTextureSettings();
+        platform.format=TextureImporterFormat.R8;
+        importer.SetPlatformTextureSettings(platform);
+        importer.SaveAndReimport();
+
+        float Crack(float px,float py,int period,int seed)
+        {
+            int cx=Mathf.FloorToInt(px),cy=Mathf.FloorToInt(py);
+            float first=float.MaxValue,second=float.MaxValue;
+            for(int dy=-1;dy<=1;dy++)
+                for(int dx=-1;dx<=1;dx++)
+                {
+                    int a=cx+dx,b=cy+dy;
+                    float ox=Site(a,b,seed),oy=Site(a,b,seed+17);
+                    float distance=(a+ox-px)*(a+ox-px)+(b+oy-py)*(b+oy-py);
+                    if(distance<first){second=first;first=distance;}else second=Mathf.Min(second,distance);
+                }
+            return Mathf.Sqrt(second)-Mathf.Sqrt(first);
+            float Site(int a,int b,int salt)
+            {
+                unchecked
+                {
+                    uint hash=(uint)(((a%period+period)%period)*374761393^((b%period+period)%period)*668265263^salt*1597334677);
+                    hash=(hash^(hash>>13))*1274126177u;
+                    return (hash&0xffffff)/16777215f;
+                }
+            }
+        }
     }
 
     private static void Create(string path, string guid, bool meadow)

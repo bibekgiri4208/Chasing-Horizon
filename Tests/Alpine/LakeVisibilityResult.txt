@@ -1,0 +1,1 @@
+PASS: 52816 visible lake-colour pixels from a forward-facing road-height camera. Lake shoreline fitted beside actual original bends; nearest road anchor (-58.19707, 1017.49718856812), lake level 48.85736. No overhead/sideways showcase camera used for this check.

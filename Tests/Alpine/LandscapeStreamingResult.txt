@@ -1,0 +1,1 @@
+PASS: 7.6km streaming; 2 origin shifts; 21 road chunks; 100 scenery tiles; 4593 retained samples; barrier-free; maximum join height difference across 5cm: 0.0096m; tire contact, edge collisions and recovery checked.

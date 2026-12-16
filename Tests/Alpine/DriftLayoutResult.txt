@@ -1,0 +1,1 @@
+ALPINE TOUGE LAYOUT PASSED: 30909 samples; full hairpins, grade/tangent continuity, straight level bridge corridors, deterministic generation and no intersections. Longest non-bridge near-straight 35.0m; 73.0% sustained curvature; 16 radius bands; 3 switchback-count variants.
