@@ -1,0 +1,19 @@
+PASS: 15 native parts, persistent materials/shaders, finite vertices, UV0/UV1, normals/winding; four closed deep-return fenders; conservative tyre and road clearance; physically cut fender ducts with recessed walls; open front intakes; short contoured splitter without corner fins; two compact diffuser strakes; single exhaust mouth; inspection views; three-way switching; all eight paints; exact Factory restoration; unchanged controller, collisions and imported transforms.
+- Left Smooth Front Aero Fender: 1,654 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Smooth Rear Aero Fender: 1,644 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Sculpted V2 Side Skirt: 96 vertices, 44 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Front Aero Fender: 1,654 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Rear Aero Fender: 1,650 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Sculpted V2 Side Skirt: 96 vertices, 44 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Aero Front Bumper - Deep Intakes and Amber Markers: 18,951 vertices, 6,843 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Painted Aero Front Splitter: 556 vertices, 224 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- V2 Central Extractor and Twin Louver Hood: 3,064 vertices, 1,268 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Aero Rear Bumper - Raised Diffuser Surround: 8,328 vertices, 3,114 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- V2 Rear Diffuser and Red Reflector: 4,454 vertices, 1,614 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- V2 Blue Airfoil Rear Wing: 228 vertices, 100 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Seven Blade Rear Window Louvers: 2,456 vertices, 1,212 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Single Large Bore Left Exhaust: 1,352 vertices, 640 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Recessed Side Ducts and Bumper Gills: 6,196 vertices, 2,236 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 15 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01973.
+- Minimum kit-to-road clearance: 0.05196 units; tyre contact patches remain the lowest geometry.

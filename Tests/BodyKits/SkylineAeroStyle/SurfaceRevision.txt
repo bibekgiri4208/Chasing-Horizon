@@ -1,0 +1,14 @@
+# Aero Style — corrected fascia, real ducts and integrated diffuser
+
+- Removed 8 stock wing/stand/exhaust/low-reflector islands (634 triangles) by connectivity; no trunk cuts or stand stumps.
+- Aero Front Bumper - Deep Intakes and Amber Markers: 18,951 vertices, 6,843 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Painted Aero Front Splitter: 556 vertices, 224 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Recessed Side Ducts and Bumper Gills: 6,196 vertices, 2,236 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Aero Rear Bumper - Raised Diffuser Surround: 8,328 vertices, 3,114 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- V2 Rear Diffuser and Red Reflector: 4,454 vertices, 1,614 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Left Smooth Front Aero Fender: 1,654 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Right Smooth Front Aero Fender: 1,654 vertices, 816 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Skyline Aero Style Fitted Shell: 11,552 vertices, 6,309 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 15 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01973.
+- Minimum kit-to-road clearance: 0.05196 units; tyre contact patches remain the lowest geometry.

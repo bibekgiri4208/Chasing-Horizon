@@ -1,0 +1,1 @@
+PASS: saved meshes/materials, deep closed fenders and tyre/road clearances; exact Factory/Widebody/Aero switching; eight paints; independent saves; three named Garage cards; preview/cancel/apply/keyboard; saved Aero on Track and Alpine Endless; virtual-gamepad acceleration and movement on both courses; Factory spawn.

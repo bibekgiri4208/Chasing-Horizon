@@ -870,7 +870,7 @@ public sealed class MainMenuController : MonoBehaviour
         PreviewBodyKit(option);
         if (draftBodyKit != GarageBodyKit.Clamp(preview, option)) return;
         GarageBodyKit.Save(preview, draftBodyKit);
-        ShowApplied(GarageBodyKit.Name(draftBodyKit) + " APPLIED");
+        ShowApplied(GarageBodyKit.Name(preview, draftBodyKit) + " APPLIED");
     }
 
     private void SelectBodyKit(int option)
@@ -912,7 +912,9 @@ public sealed class MainMenuController : MonoBehaviour
             card.SetVerticesDirty();
             var motion = button.GetComponent<MenuButtonMotion>();
             if (motion) motion.SyncBaseGraphicColor(Color.white);
-            button.GetComponentInChildren<TMP_Text>().color = i == draftBodyKit ? Color.white : RallyMenuTheme.Ink;
+            var label = button.GetComponentInChildren<TMP_Text>();
+            label.text = GarageBodyKit.Name(preview, i);
+            label.color = i == draftBodyKit ? Color.white : RallyMenuTheme.Ink;
         }
         for (int i = 0; i < liveryOptions.Length; i++)
         {
@@ -926,7 +928,7 @@ public sealed class MainMenuController : MonoBehaviour
         {
             customizeOption.text = shown < 0 ? "CHOOSE A CATEGORY ABOVE" :
                 livery ? GarageLivery.Name(draftLivery) :
-                shown == BodyKitCategory ? bodyKit ? GarageBodyKit.Name(draftBodyKit) : "NO KIT FOR THIS CAR" :
+                shown == BodyKitCategory ? bodyKit ? GarageBodyKit.Name(preview, draftBodyKit) : "NO KIT FOR THIS CAR" :
                 "FACTORY FITTED\nNO ALTERNATE PARTS";
             customizeOption.color = RallyMenuTheme.Paper;
         }
@@ -949,7 +951,7 @@ public sealed class MainMenuController : MonoBehaviour
             if (!GarageBodyKit.Supports(preview) || !GarageBodyKit.Apply(displayCar, preview, draftBodyKit)) return;
             GarageBodyKit.Save(preview, draftBodyKit);
             GarageLivery.Apply(displayCar, preview, draftLivery);
-            ShowApplied(GarageBodyKit.Name(draftBodyKit) + " APPLIED");
+            ShowApplied(GarageBodyKit.Name(preview, draftBodyKit) + " APPLIED");
             return;
         }
         GarageLivery.Save(preview, draftLivery);

@@ -6,6 +6,7 @@ public sealed class SkylineBodyKitVisual : MonoBehaviour
 {
     private static readonly string[] WheelNames = { "FL", "FR", "RL", "RR" };
     private SkylineBodyKitDefinition definition;
+    private SkylineBodyKitDefinition aeroDefinition;
     private MeshFilter body, brakeLenses, bodyInk, brakeInk;
     private Mesh stockBody, stockBrakeLenses, stockBodyInk, stockBrakeInk;
     private readonly Transform[] wheels = new Transform[4];
@@ -13,12 +14,16 @@ public sealed class SkylineBodyKitVisual : MonoBehaviour
     private ExhaustAfterfire afterfire;
     private Vector3[] stockOutlets;
     private GameObject kit;
+    private GameObject aeroKit;
     private MeshRenderer[] paintRenderers;
+    private MeshRenderer[] aeroPaintRenderers;
 
-    public bool IsWidebody { get; private set; }
+    public int Option { get; private set; }
+    public bool IsWidebody => Option == GarageBodyKit.Widebody;
+    public bool IsAeroStyle => Option == GarageBodyKit.AeroStyle;
     public bool IsInitialized => definition && body;
-    public Transform KitRoot => kit ? kit.transform : null;
-    public IReadOnlyList<MeshRenderer> PaintRenderers => paintRenderers;
+    public Transform KitRoot => IsAeroStyle && aeroKit ? aeroKit.transform : kit ? kit.transform : null;
+    public IReadOnlyList<MeshRenderer> PaintRenderers => IsAeroStyle ? aeroPaintRenderers : paintRenderers;
 
     public bool Initialize(SkylineBodyKitDefinition source)
     {
@@ -73,19 +78,50 @@ public sealed class SkylineBodyKitVisual : MonoBehaviour
 
     public void SetWidebody(bool enabled)
     {
-        if (!IsInitialized || IsWidebody == enabled) return;
-        body.sharedMesh = enabled ? definition.body : stockBody;
-        brakeLenses.sharedMesh = enabled ? definition.brakeLenses : stockBrakeLenses;
-        if (bodyInk) bodyInk.sharedMesh = enabled ? definition.bodyInk : stockBodyInk;
-        if (brakeInk) brakeInk.sharedMesh = enabled ? definition.brakeInk : stockBrakeInk;
+        SetOption(enabled ? GarageBodyKit.Widebody : GarageBodyKit.Factory);
+    }
+
+    public bool InitializeAeroStyle(SkylineBodyKitDefinition source)
+    {
+        if (aeroDefinition) return true;
+        if (!IsInitialized || !source || !source.kitPrefab || !source.body || !source.brakeLenses ||
+            !source.bodyInk || !source.brakeInk ||
+            source.wheelOffsets == null || source.wheelOffsets.Length != 4 ||
+            source.wheelScaleMultipliers == null || source.wheelScaleMultipliers.Length != 4 ||
+            source.exhaustOutlets == null || source.exhaustOutlets.Length != 1)
+        {
+            Debug.LogError("Cannot fit Skyline Aero Style: missing baked assets.", this);
+            return false;
+        }
+        aeroDefinition = source;
+        aeroKit = Instantiate(source.kitPrefab, transform.Find("Car body"), false);
+        aeroKit.name = "Equipped Skyline Aero Style";
+        foreach (var child in aeroKit.GetComponentsInChildren<Transform>(true))
+            child.gameObject.layer = kit.layer;
+        aeroPaintRenderers = aeroKit.GetComponentsInChildren<MeshRenderer>(true);
+        aeroKit.SetActive(false);
+        return true;
+    }
+
+    public void SetOption(int option)
+    {
+        option = GarageBodyKit.Clamp(GarageCar.Skyline, option);
+        if (!IsInitialized || Option == option || (option == GarageBodyKit.AeroStyle && !aeroDefinition)) return;
+        var selected = option == GarageBodyKit.AeroStyle ? aeroDefinition :
+            option == GarageBodyKit.Widebody ? definition : null;
+        body.sharedMesh = selected ? selected.body : stockBody;
+        brakeLenses.sharedMesh = selected ? selected.brakeLenses : stockBrakeLenses;
+        if (bodyInk) bodyInk.sharedMesh = selected ? selected.bodyInk : stockBodyInk;
+        if (brakeInk) brakeInk.sharedMesh = selected ? selected.brakeInk : stockBrakeInk;
         for (int i = 0; i < wheels.Length; i++)
         {
-            wheels[i].localPosition = stockWheelPositions[i] + (enabled ? definition.wheelOffsets[i] : Vector3.zero);
-            wheels[i].localScale = enabled
-                ? Vector3.Scale(stockWheelScales[i], definition.wheelScaleMultipliers[i]) : stockWheelScales[i];
+            wheels[i].localPosition = stockWheelPositions[i] + (selected ? selected.wheelOffsets[i] : Vector3.zero);
+            wheels[i].localScale = selected
+                ? Vector3.Scale(stockWheelScales[i], selected.wheelScaleMultipliers[i]) : stockWheelScales[i];
         }
-        if (afterfire) afterfire.SetOutletPositions(enabled ? definition.exhaustOutlets : stockOutlets);
-        kit.SetActive(enabled);
-        IsWidebody = enabled;
+        if (afterfire) afterfire.SetOutletPositions(selected ? selected.exhaustOutlets : stockOutlets);
+        kit.SetActive(option == GarageBodyKit.Widebody);
+        if (aeroKit) aeroKit.SetActive(option == GarageBodyKit.AeroStyle);
+        Option = option;
     }
 }

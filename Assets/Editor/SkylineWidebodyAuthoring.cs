@@ -14,7 +14,7 @@ public static class SkylineWidebodyAuthoring
     public const string Source = "Assets/Prefab/Cars/Skyline.prefab";
     public const string Output = "Assets/3D Models/Cars/Skyline Widebody";
 
-    private static Mesh VehicleMesh(GameObject car)
+    internal static Mesh VehicleMesh(GameObject car)
     {
         var filter = car.transform.Find("Car body/Body").GetComponent<MeshFilter>();
         var mesh = Object.Instantiate(filter.sharedMesh);
@@ -128,7 +128,7 @@ public static class SkylineWidebodyAuthoring
         return m;
     }
 
-    private static Mesh StripStockAero(Mesh source, StringBuilder report)
+    internal static Mesh StripStockAero(Mesh source, StringBuilder report)
     {
         var points = source.vertices;
         var weld = new Dictionary<Vector3Int,int>();
