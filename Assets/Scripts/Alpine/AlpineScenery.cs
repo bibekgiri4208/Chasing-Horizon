@@ -383,23 +383,28 @@ public sealed partial class AlpineEndlessRoad
                         for (int z = 0; z < RidgeAlongSegments; z++)
                         {
                             streamingOperation="Mountain ridge cells";
-                            Vector3 a = RidgePoint(x, z, side), b = RidgePoint(x, z + 1, side);
-                            Vector3 c = RidgePoint(x + 1, z + 1, side), d = RidgePoint(x + 1, z, side);
-                            Vector3 na = RidgeNormal(x, z, side), nb = RidgeNormal(x, z + 1, side);
-                            Vector3 nc = RidgeNormal(x + 1, z + 1, side), nd = RidgeNormal(x + 1, z, side);
-                            // Shared analytical normals remove diagonal stripes.
-                            if (((x + z) & 1) == 0)
+                            MountainCellResolution(x,z,side,zBase,out int columns,out int rows);
+                            for(int sx=0;sx<columns;sx++)
+                                for(int sz=0;sz<rows;sz++)
+                                {
+                                    float u=sx/(float)columns,v=sz/(float)rows;
+                                    float u1=(sx+1f)/columns,v1=(sz+1f)/rows;
+                                    Vector3 a=MountainPatchPoint(layer,x,z,u,v,side,zBase);
+                                    Vector3 b=MountainPatchPoint(layer,x,z,u,v1,side,zBase);
+                                    Vector3 c=MountainPatchPoint(layer,x,z,u1,v1,side,zBase);
+                                    Vector3 d=MountainPatchPoint(layer,x,z,u1,v,side,zBase);
+                                    Vector3 na=RidgeNormal(x+u,z+v,side),nb=RidgeNormal(x+u,z+v1,side);
+                                    Vector3 nc=RidgeNormal(x+u1,z+v1,side),nd=RidgeNormal(x+u1,z+v,side);
+                                    if(((x+z+sx+sz)&1)==0)
+                                    {Emit(a,b,c,na,nb,nc);Emit(a,c,d,na,nc,nd);}
+                                    else
+                                    {Emit(a,b,d,na,nb,nd);Emit(b,c,d,nb,nc,nd);}
+                                    yield return null;
+                                }
+                            void Emit(Vector3 p, Vector3 q, Vector3 r, Vector3 pn, Vector3 qn, Vector3 rn)
                             {
-                                Emit(a, b, c, na, nb, nc); Emit(a, c, d, na, nc, nd);
-                            }
-                            else
-                            {
-                                Emit(a, b, d, na, nb, nd); Emit(b, c, d, nb, nc, nd);
-                            }
-                             void Emit(Vector3 p, Vector3 q, Vector3 r, Vector3 pn, Vector3 qn, Vector3 rn)
-                             {
                                 Color Shade(Vector3 v)=>new Color(1,1,UnifiedForestEnabled?
-                                    1-ForestFloorOcclusion(v.x,zBase+v.z):1,1);
+                                    1-ForestFloorOcclusion(v.x,zBase+v.z,v.y):1,1);
                                 if (side > 0) mesh.SmoothTriangle(p, q, r, pn, qn, rn, Shade(p),Shade(q),Shade(r));
                                 else mesh.SmoothTriangle(p, r, q, pn, rn, qn, Shade(p),Shade(r),Shade(q));
                             }
@@ -412,7 +417,7 @@ public sealed partial class AlpineEndlessRoad
                 // Keep opposite valley sides and large lateral spans out of the
                 // same culling bounds. Unity can reject each resulting renderer.
                 foreach (var step in Steps(mesh.BakeSteps("Alpine Mountain Range " + layer, root.transform, MountainMaterial, false, false,
-                    maximumUploadVertices:480))) yield return step;
+                    maximumUploadVertices:3072))) yield return step;
                 SetFlag(root.transform.Find("Alpine Mountain Range "+layer),"_ForestFloorData",UnifiedForestEnabled?1:0);
             }
             finally { ReturnMesh(mesh); }
@@ -469,6 +474,16 @@ public sealed partial class AlpineEndlessRoad
         // One low rounded skyline, not the original several-hundred-metre
         // mountain wall. The soft cap avoids a flattened/clipped crest.
         float relief=105f*(float)Math.Tanh((level*peak+folded)*.28f/105f);
-        return new Vector3(24+width*side,AlpineRoadPath.RoadHeight(logicalZ)+relief,z*(512f/RidgeAlongSegments));
+        double logicalX=24+width*side;
+        float height=AlpineRoadPath.RoadHeight(logicalZ)+relief;
+        var water=AlpineLandscape.SampleWater(logicalX,logicalZ,seed);
+        if(water.shoreDistance<MountainValleyReach)
+        {
+            // Ridges used to span straight over the river's carved bed. Open
+            // the same continuous watershed through BOTH opaque terrain layers.
+            float blend=Mathf.SmoothStep(0,1,Mathf.InverseLerp(12,MountainValleyReach,water.shoreDistance));
+            height=Mathf.Lerp(ForestBackdropHeight(logicalX,logicalZ),height,blend);
+        }
+        return new Vector3((float)logicalX,height,z*(512f/RidgeAlongSegments));
     }
 }

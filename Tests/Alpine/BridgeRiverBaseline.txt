@@ -1,0 +1,125 @@
+River x=-1600, z=129.30: level -16.827, opaque 31.693, water -16.827, baked depth 2.604.
+River x=-1568, z=136.77: level -16.827, opaque 33.559, water -16.827, baked depth 0.024.
+River x=-1536, z=144.78: level -16.827, opaque 35.371, water -16.827, baked depth 2.812.
+River x=-1504, z=151.49: level -16.827, opaque 37.881, water -16.827, baked depth 0.049.
+River x=-1472, z=155.20: level -16.827, opaque 40.307, water -16.827, baked depth 0.511.
+River x=-1440, z=155.09: level -16.827, opaque 42.414, water -16.827, baked depth 0.458.
+River x=-1408, z=151.57: level -16.827, opaque 45.132, water -16.827, baked depth 0.056.
+River x=-1376, z=146.02: level -16.827, opaque 48.293, water -16.827, baked depth 2.214.
+River x=-1344, z=140.12: level -16.827, opaque 51.528, water -16.827, baked depth 1.035.
+River x=-1312, z=135.07: level -16.827, opaque 54.697, water -16.827, baked depth 0.014.
+River x=-1280, z=131.15: level -16.827, opaque 57.755, water -16.827, baked depth 1.501.
+River x=-1248, z=127.71: level -16.827, opaque 60.728, water -16.827, baked depth 2.950.
+River x=-1216, z=123.80: level -16.827, opaque 63.292, water -16.827, baked depth 0.844.
+River x=-1184, z=118.83: level -16.827, opaque 65.829, water -16.827, baked depth 0.008.
+River x=-1152, z=113.11: level -16.827, opaque 67.536, water -16.827, baked depth 2.688.
+River x=-1120, z=107.88: level -16.827, opaque 69.182, water -16.827, baked depth 0.893.
+River x=-1088, z=104.82: level -16.827, opaque 70.591, water -16.827, baked depth 0.020.
+River x=-1056, z=105.22: level -16.827, opaque 70.915, water -16.827, baked depth 0.009.
+River x=-1024, z=109.40: level -16.827, opaque 71.710, water -16.827, baked depth 2.689.
+River x=-992, z=116.45: level -16.827, opaque 72.952, water -16.827, baked depth 0.698.
+River x=-960, z=124.62: level -16.827, opaque 74.568, water -16.827, baked depth 1.352.
+River x=-928, z=132.07: level -16.827, opaque 76.443, water -16.827, baked depth 0.920.
+River x=-896, z=137.62: level -16.827, opaque 78.164, water -16.827, baked depth 2.665.
+River x=-864, z=141.13: level -16.827, opaque 78.943, water -16.827, baked depth 1.684.
+River x=-832, z=143.39: level -16.827, opaque 78.659, water -16.827, baked depth 2.871.
+River x=-800, z=145.43: level -16.827, opaque 78.317, water -16.827, baked depth 2.540.
+River x=-768, z=147.86: level -16.827, opaque 77.994, water -16.827, baked depth 2.971.
+River x=-736, z=150.40: level -16.827, opaque 77.695, water -16.827, baked depth 0.030.
+River x=-704, z=151.93: level -16.827, opaque 75.321, water -16.827, baked depth 0.073.
+River x=-672, z=151.09: level -16.827, opaque 69.324, water -16.827, baked depth 0.014.
+River x=-640, z=146.97: level -16.827, opaque 62.574, water -16.827, baked depth 2.752.
+River x=-608, z=139.77: level -15.952, opaque 57.133, water -15.952, baked depth 0.822.
+River x=-576, z=130.78: level -14.832, opaque 52.578, water -14.832, baked depth 1.740.
+River x=-544, z=121.97: level -13.712, opaque 50.444, water -13.712, baked depth 0.085.
+River x=-512, z=115.17: level -12.592, opaque 48.348, water -12.592, baked depth 2.793.
+River x=-480, z=111.32: level -11.472, opaque 45.454, water -11.472, baked depth 2.851.
+River x=-448, z=110.26: level -10.352, opaque 40.133, water -10.352, baked depth 2.372.
+River x=-416, z=110.92: level -9.232, opaque 34.821, water -9.232, baked depth 2.700.
+River x=-384, z=112.06: level -8.112, opaque 30.016, water -8.112, baked depth 2.999.
+River x=-352, z=112.96: level -6.992, opaque 26.120, water -6.992, baked depth 2.752.
+River x=-320, z=113.80: level -5.872, opaque 22.186, water -5.872, baked depth 2.339.
+River x=-288, z=115.55: level -4.752, opaque 18.194, water -4.752, baked depth 1.245.
+River x=-256, z=119.28: level -3.632, opaque 14.185, water -3.632, baked depth 2.820.
+River x=-224, z=125.54: level -2.512, opaque 10.930, water -2.512, baked depth 1.943.
+River x=-192, z=133.78: level -1.392, opaque 8.761, water -1.392, baked depth 0.141.
+River x=-128, z=149.64: level 0.848, opaque -1.815, water 0.848, baked depth 2.663.
+River x=0, z=147.24: level 5.328, opaque 3.884, water 5.328, baked depth 1.444.
+River x=128, z=132.52: level 9.808, opaque 6.940, water 9.808, baked depth 2.867.
+River x=256, z=108.32: level 14.288, opaque 11.372, water 14.288, baked depth 2.916.
+River x=288, z=104.54: level 15.408, opaque 15.363, water 15.408, baked depth 0.045.
+River x=320, z=104.46: level 16.528, opaque 16.654, water 16.528, baked depth 0.053.
+River x=352, z=108.13: level 17.648, opaque 21.653, water 17.648, baked depth 1.044.
+River x=384, z=114.45: level 18.768, opaque 28.461, water 18.768, baked depth 2.671.
+River x=416, z=121.65: level 19.888, opaque 35.426, water 19.888, baked depth 0.036.
+River x=448, z=128.11: level 21.008, opaque 42.704, water 21.008, baked depth 2.993.
+River x=480, z=133.00: level 22.128, opaque 52.689, water 22.128, baked depth 0.415.
+River x=512, z=136.52: level 23.248, opaque 62.731, water 23.248, baked depth 2.867.
+River x=544, z=139.55: level 24.368, opaque 73.128, water 24.368, baked depth 0.699.
+River x=576, z=143.01: level 25.488, opaque 83.985, water 25.488, baked depth 2.737.
+River x=608, z=147.13: level 26.608, opaque 94.257, water 26.608, baked depth 1.515.
+River x=640, z=151.20: level 27.728, opaque 102.147, water 27.728, baked depth 2.802.
+River x=672, z=153.82: level 28.673, opaque 100.563, water 28.673, baked depth 0.059.
+River x=704, z=153.54: level 28.673, opaque 98.885, water 28.673, baked depth 0.025.
+River x=736, z=149.64: level 28.673, opaque 96.709, water 28.673, baked depth 0.179.
+River x=768, z=142.57: level 28.673, opaque 94.480, water 28.673, baked depth 2.685.
+River x=800, z=133.84: level 28.673, opaque 94.665, water 28.673, baked depth 0.125.
+River x=832, z=125.44: level 28.673, opaque 94.628, water 28.673, baked depth 1.878.
+River x=864, z=118.96: level 28.673, opaque 95.155, water 28.673, baked depth 0.010.
+River x=896, z=115.08: level 28.673, opaque 95.963, water 28.673, baked depth 2.773.
+River x=928, z=113.34: level 28.673, opaque 96.626, water 28.673, baked depth 2.580.
+River x=960, z=112.68: level 28.673, opaque 94.766, water 28.673, baked depth 2.849.
+River x=992, z=112.07: level 28.673, opaque 92.911, water 28.673, baked depth 3.003.
+River x=1024, z=111.20: level 28.673, opaque 91.028, water 28.673, baked depth 2.802.
+River x=1056, z=110.69: level 28.673, opaque 89.011, water 28.673, baked depth 2.595.
+River x=1088, z=111.72: level 28.673, opaque 87.195, water 28.673, baked depth 2.954.
+River x=1120, z=115.40: level 28.673, opaque 85.767, water 28.673, baked depth 1.340.
+River x=1152, z=122.01: level 28.673, opaque 84.975, water 28.673, baked depth 0.092.
+River x=1184, z=130.70: level 28.673, opaque 84.038, water 28.673, baked depth 1.792.
+River x=1216, z=139.71: level 28.673, opaque 82.436, water 28.673, baked depth 0.792.
+River x=1248, z=147.07: level 28.673, opaque 81.103, water 28.673, baked depth 1.552.
+River x=1280, z=151.37: level 28.673, opaque 79.327, water 28.673, baked depth 0.036.
+River x=1312, z=152.31: level 28.673, opaque 77.066, water 28.673, baked depth 0.064.
+River x=1344, z=150.72: level 28.673, opaque 74.683, water 28.673, baked depth 0.010.
+River x=1376, z=147.95: level 28.673, opaque 73.518, water 28.673, baked depth 0.990.
+River x=1408, z=145.23: level 28.673, opaque 72.349, water 28.673, baked depth 2.635.
+River x=1440, z=142.95: level 28.673, opaque 69.348, water 28.673, baked depth 2.714.
+River x=1472, z=140.61: level 28.673, opaque 65.940, water 28.673, baked depth 1.345.
+River x=1504, z=137.19: level 28.673, opaque 62.646, water 28.673, baked depth 0.008.
+River x=1536, z=131.86: level 28.673, opaque 59.551, water 28.673, baked depth 1.050.
+River x=1568, z=124.63: level 28.673, opaque 56.088, water 28.673, baked depth 1.360.
+River x=1600, z=116.59: level 28.673, opaque 51.926, water 28.673, baked depth 0.623.
+River: 401 centre samples; 18 missing water; 347 blocked by opaque terrain; 329 shallow/foam-prone centres.
+Abutment hole at (-13.68372, 9.42814, 127.17280) across -2.96, bridgeward 0.001.
+Abutment hole at (-13.68436, 9.42812, 127.17360) across -2.96, bridgeward 0.002.
+Abutment hole at (-13.79083, 9.42814, 127.08270) across -3.10, bridgeward 0.001.
+Abutment hole at (-13.79148, 9.42812, 127.08350) across -3.10, bridgeward 0.002.
+Abutment hole at (-14.17337, 9.42814, 126.76070) across -3.60, bridgeward 0.001.
+Abutment hole at (-14.17401, 9.42812, 126.76150) across -3.60, bridgeward 0.002.
+Abutment hole at (-14.55590, 9.42814, 126.43870) across -4.10, bridgeward 0.001.
+Abutment hole at (-14.55655, 9.42812, 126.43950) across -4.10, bridgeward 0.002.
+Abutment hole at (-9.15449, 9.42814, 130.98500) across 2.96, bridgeward 0.001.
+Abutment hole at (-9.15514, 9.42812, 130.98580) across 2.96, bridgeward 0.002.
+Abutment hole at (-9.04738, 9.42814, 131.07510) across 3.10, bridgeward 0.001.
+Abutment hole at (-9.04803, 9.42812, 131.07590) across 3.10, bridgeward 0.002.
+Abutment hole at (-8.66485, 9.42814, 131.39710) across 3.60, bridgeward 0.001.
+Abutment hole at (-8.66549, 9.42812, 131.39790) across 3.60, bridgeward 0.002.
+Abutment hole at (-8.28231, 9.42814, 131.71910) across 4.10, bridgeward 0.001.
+Abutment hole at (-8.28296, 9.42812, 131.71980) across 4.10, bridgeward 0.002.
+Abutment hole at (-3.15634, 9.81934, 166.41980) across -2.96, bridgeward 0.001.
+Abutment hole at (-3.15616, 9.81935, 166.41880) across -2.96, bridgeward 0.002.
+Abutment hole at (-3.29419, 9.81934, 166.39540) across -3.10, bridgeward 0.001.
+Abutment hole at (-3.29401, 9.81935, 166.39440) across -3.10, bridgeward 0.002.
+Abutment hole at (-3.78650, 9.81934, 166.30800) across -3.60, bridgeward 0.001.
+Abutment hole at (-3.78633, 9.81935, 166.30710) across -3.60, bridgeward 0.002.
+Abutment hole at (-4.27882, 9.81934, 166.22070) across -4.10, bridgeward 0.001.
+Abutment hole at (-4.27864, 9.81935, 166.21980) across -4.10, bridgeward 0.002.
+Abutment hole at (2.67269, 9.81934, 167.45370) across 2.96, bridgeward 0.001.
+Abutment hole at (2.67286, 9.81935, 167.45270) across 2.96, bridgeward 0.002.
+Abutment hole at (2.81053, 9.81934, 167.47810) across 3.10, bridgeward 0.001.
+Abutment hole at (2.81071, 9.81935, 167.47720) across 3.10, bridgeward 0.002.
+Abutment hole at (3.30285, 9.81934, 167.56550) across 3.60, bridgeward 0.001.
+Abutment hole at (3.30303, 9.81935, 167.56450) across 3.60, bridgeward 0.002.
+Abutment hole at (3.79517, 9.81934, 167.65280) across 4.10, bridgeward 0.001.
+Abutment hole at (3.79534, 9.81935, 167.65180) across 4.10, bridgeward 0.002.
+Abutments: 32/96 uncovered shoulder/terrain probes. Entry (-11.42, 9.43, 129.08), exit (-0.24, 9.82, 166.94).

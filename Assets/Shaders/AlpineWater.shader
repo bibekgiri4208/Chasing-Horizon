@@ -149,7 +149,9 @@ Shader "Chasing Horizon/Alpine Toon Water"
                     max(length(float2(length(ddx(i.ws)),length(ddy(i.ws)))),.0001);
                 float reach=min(max(.01,_FoamWidth),max(.025,bankSlope*_FoamBankWidth));
                 reach*=.48+lobes*.85+surge*.32;
-                float depthAA=max(fwidth(depth),.008);
+                // A grazing/distant depth derivative can span the whole
+                // stream. It must not turn deep centre water into shore foam.
+                float depthAA=min(max(fwidth(depth),.008),max(.008,reach*.4));
                 float shoreMask=1-smoothstep(reach-depthAA,reach+depthAA,depth);
                 float offshore=saturate(depth/max(reach,.01));
                 // Moving holes open toward the water, leaving an irregular
@@ -159,6 +161,9 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 float holes=smoothstep(.80-_FoamBreakup*.35-holesAA,
                     .80-_FoamBreakup*.35+holesAA,holesField);
                 float foam=shoreMask*(1-holes*smoothstep(.12,.65,offshore));
+                float waterFootprint=max(length(ddx(i.ws)),length(ddy(i.ws)));
+                float shoreResolution=1-smoothstep(max(.1,_FoamBankWidth),max(.2,_FoamBankWidth*4),waterFootprint);
+                foam*=lerp(.2,1,shoreResolution);
                 // Loose foam rafts drift, stretch, shrink and disappear. Their
                 // silhouettes change continuously, not just their brightness.
                 float2 q=foamUV/float2(3.1,2.7)+curl*.12;

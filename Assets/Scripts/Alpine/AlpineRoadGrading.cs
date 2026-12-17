@@ -58,7 +58,7 @@ public sealed partial class AlpineEndlessRoad
         return vertex;
     }
 
-    private Color MeadowColor(double x, double z)
+    private Color MeadowColor(double x, double z, bool forestFloor = true)
     {
         float pigment = Mathf.PerlinNoise((float)(x * .018) + 40, (float)(z * .018) + 40);
         float patches = Mathf.PerlinNoise((float)(x * .065) + 117, (float)(z * .065) + 73);
@@ -71,7 +71,7 @@ public sealed partial class AlpineEndlessRoad
         {
             // Terrain-only vertex payload: soft forest-floor occlusion, baked
             // once per streamed vertex. No distant lights/shadow-map casters.
-            result.b=coverage*ForestFloorOcclusion(x,z);
+            result.b=forestFloor?coverage*ForestFloorOcclusion(x,z):0;
         }
         result.a = coverage;
         return result;
@@ -285,6 +285,8 @@ public sealed partial class AlpineEndlessRoad
     private void ClearGradingCache()
     {
         gradingHeights.Clear(); gradingVertices.Clear();
+        backdropWaterCells.Clear(); mountainWaterCells.Clear();
+        backdropHeights.Clear(); backdropColors.Clear(); backdropNormals.Clear();
         lastGradingCenter = new Vector2Int(int.MinValue, int.MinValue);
     }
 

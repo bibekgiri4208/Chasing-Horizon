@@ -72,7 +72,7 @@ public sealed partial class AlpineEndlessRoad
 
     private void WarmStreaming()
     {
-        // Road work rents 11 builders and an overlapping tile rents another 7.
+        // Road work rents 12 builders and an overlapping tile rents another 7.
         // A 16-builder pool allocated cold buffers during gameplay. Keep a
         // bounded 20-builder pool, with common geometry/UV1 streams prewarmed.
         foreach (var mesh in meshBuilders) mesh.Reserve(65536,true);

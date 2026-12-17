@@ -1,0 +1,28 @@
+River x=-1536, z=144.78: level -16.827, opaque -19.631, water -16.827, baked depth 2.804.
+River x=-1408, z=151.57: level -16.827, opaque -19.705, water -16.827, baked depth 2.888.
+River x=-1280, z=131.15: level -16.827, opaque -19.412, water -16.827, baked depth 2.789.
+River x=-1152, z=113.11: level -16.827, opaque -19.563, water -16.827, baked depth 2.736.
+River x=-1024, z=109.40: level -16.827, opaque -18.880, water -16.827, baked depth 2.689.
+River x=-896, z=137.62: level -16.827, opaque -19.106, water -16.827, baked depth 2.665.
+River x=-768, z=147.86: level -16.827, opaque -19.797, water -16.827, baked depth 2.971.
+River x=-640, z=146.97: level -16.827, opaque -19.578, water -16.827, baked depth 2.752.
+River x=-512, z=115.17: level -12.592, opaque -15.385, water -12.592, baked depth 2.793.
+River x=-384, z=112.06: level -8.112, opaque -11.107, water -8.112, baked depth 2.999.
+River x=-256, z=119.28: level -3.632, opaque -6.226, water -3.632, baked depth 2.820.
+River x=-128, z=149.64: level 0.848, opaque -1.815, water 0.848, baked depth 2.663.
+River x=0, z=147.24: level 5.328, opaque 3.884, water 5.328, baked depth 1.444.
+River x=128, z=132.52: level 9.808, opaque 6.940, water 9.808, baked depth 2.867.
+River x=256, z=108.32: level 14.288, opaque 11.372, water 14.288, baked depth 2.916.
+River x=384, z=114.45: level 18.768, opaque 16.096, water 18.768, baked depth 2.671.
+River x=512, z=136.52: level 23.248, opaque 20.495, water 23.248, baked depth 2.867.
+River x=640, z=151.20: level 27.728, opaque 24.926, water 27.728, baked depth 2.802.
+River x=768, z=142.57: level 28.673, opaque 25.988, water 28.673, baked depth 2.685.
+River x=896, z=115.08: level 28.673, opaque 25.900, water 28.673, baked depth 2.773.
+River x=1024, z=111.20: level 28.673, opaque 25.872, water 28.673, baked depth 2.802.
+River x=1152, z=122.01: level 28.673, opaque 27.110, water 28.673, baked depth 2.648.
+River x=1280, z=151.37: level 28.673, opaque 25.954, water 28.673, baked depth 2.840.
+River x=1408, z=145.23: level 28.673, opaque 26.120, water 28.673, baked depth 2.715.
+River x=1536, z=131.86: level 28.673, opaque 25.900, water 28.673, baked depth 2.970.
+River: 401 centre samples; 0 missing water; 0 blocked by opaque terrain; 0 shallow/foam-prone centres.
+Abutments: 0/96 uncovered shoulder/terrain probes. Entry (-11.42, 9.43, 129.08), exit (-0.24, 9.82, 166.94).
+Forest anchoring: 320 actual adaptive-terrain comparisons; maximum height error 0.000040m.

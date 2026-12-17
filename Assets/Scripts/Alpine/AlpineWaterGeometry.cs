@@ -42,36 +42,38 @@ public sealed partial class AlpineEndlessRoad
     {
         streamingOperation="Backdrop cache reset";
         backdropHeights.Clear();backdropColors.Clear();backdropNormals.Clear();
+        backdropWaterCells.Clear();mountainWaterCells.Clear();
         double zBase = band * 512.0;
         var bank = RentMesh(new Vector2(0,(float)zBase));
         var water = RentMesh(new Vector2(0,(float)zBase));
         try
         {
-            // Outer edges lie beyond the camera range, not at the visible foot
-            // of a mountain. Use coarser outer columns to keep the batch bounded.
+            // Keep distant dry land coarse, but resolve the riverbed and banks
+            // on the same 4 m lattice as detailed ground.
             const int columns = 336, rows = 32;
-            var heights = new float[columns + 3, rows + 3];
-            for (int x = -1; x <= columns + 1; x++)
-            {
-                for (int z = -1; z <= rows + 1; z++)
-                {
-                    streamingOperation="Backdrop height field";
-                    double wx = X(x), wz = zBase + z * 16;
-                    heights[x+1,z+1] = DistantGroundHeight(wx,wz);
-                    if((z&3)==3)yield return null;
-                }
-                yield return null;
-            }
             for (int x = 0; x < columns; x++)
             {
                 for (int z = 0; z < rows; z++)
                 {
                     streamingOperation="Backdrop ground/water cell";
-                    Vector3 a=Point(x,z),b=Point(x,z+1),c=Point(x+1,z+1),d=Point(x+1,z);
-                    Color ca=BackdropColor(a.x,zBase+a.z),cb=BackdropColor(b.x,zBase+b.z);
-                    Color cc=BackdropColor(c.x,zBase+c.z),cd=BackdropColor(d.x,zBase+d.z);
-                    bool stitch=Mathf.Min(Mathf.Abs(a.x),Mathf.Abs(c.x))<=1024 &&
-                        (Multiple128(a.x)||Multiple128(c.x)||z%8==0||(z+1)%8==0);
+                    float left = X(x), right = X(x + 1), back = z * 16;
+                    int width = Mathf.RoundToInt(right - left);
+                    if (FineBackdropCell(left, zBase + back, width))
+                    {
+                        for (int dx = 0; dx < width; dx += (int)GroundGrid)
+                            for (int dz = 0; dz < 16; dz += (int)GroundGrid)
+                            {
+                                Vector3 fa = Point(left + dx, back + dz), fb = Point(left + dx, back + dz + GroundGrid);
+                                Vector3 fc = Point(left + dx + GroundGrid, back + dz + GroundGrid), fd = Point(left + dx + GroundGrid, back + dz);
+                                Emit(fa, fb, fc); Emit(fa, fc, fd);
+                                yield return null;
+                            }
+                        continue;
+                    }
+                    Vector3 a=Point(left,back),b=Point(left,back+16),c=Point(right,back+16),d=Point(right,back);
+                    bool stitch = false;
+                    for (int edge = 0; edge < 4; edge++)
+                        if (BackdropEdgePieces(left, zBase + back, width, edge) > 1) stitch = true;
                     if(stitch)
                     {
                         // A streamed window always ends on a 128 m tile line.
@@ -79,24 +81,18 @@ public sealed partial class AlpineEndlessRoad
                         // not a clipped, differently-heighted floating panel.
                         Vector3 middle=(a+c)*.5f;
                         middle.y=DistantGroundHeight(middle.x,zBase+middle.z);
-                        Vector3 mn=FieldNormal(middle);
-                        Color mc=BackdropColor(middle.x,zBase+middle.z);
                         for(int edge=0;edge<4;edge++)
                         {
                             Vector3 from=edge==0?a:edge==1?b:edge==2?c:d;
                             Vector3 to=edge==0?b:edge==1?c:edge==2?d:a;
-                            bool fine=edge==0?Multiple128(a.x):edge==1?(z+1)%8==0:
-                                edge==2?Multiple128(c.x):z%8==0;
-                            int pieces=fine?Mathf.RoundToInt(Vector2.Distance(new Vector2(from.x,from.z),new Vector2(to.x,to.z))/GroundGrid):1;
+                            int pieces=BackdropEdgePieces(left,zBase+back,width,edge);
                             Vector3 previous=from;
                             for(int part=1;part<=pieces;part++)
                             {
                                 streamingOperation="Backdrop stitched triangle";
                                 Vector3 next=Vector3.Lerp(from,to,(float)part/pieces);
                                 next.y=DistantGroundHeight(next.x,zBase+next.z);
-                                bank.SmoothTriangle(middle,previous,next,mn,FieldNormal(previous),FieldNormal(next),
-                                    mc,BackdropColor(previous.x,zBase+previous.z),BackdropColor(next.x,zBase+next.z));
-                                if(waterMaterial)WaterTriangle(water,middle,previous,next,0,zBase,false,false);
+                                Emit(middle,previous,next);
                                 previous=next;
                                 yield return null;
                             }
@@ -104,15 +100,7 @@ public sealed partial class AlpineEndlessRoad
                     }
                     else
                     {
-                        bank.SmoothTriangle(a,b,c,Normal(x,z),Normal(x,z+1),Normal(x+1,z+1),ca,cb,cc);
-                        bank.SmoothTriangle(a,c,d,Normal(x,z),Normal(x+1,z+1),Normal(x+1,z),ca,cc,cd);
-                        if (waterMaterial)
-                        {
-                            WaterTriangle(water,a,b,c,0,zBase,false,false);
-                            yield return null;
-                            streamingOperation="Backdrop water triangle";
-                            WaterTriangle(water,a,c,d,0,zBase,false,false);
-                        }
+                        Emit(a,b,c); Emit(a,c,d);
                     }
                     yield return null;
                 }
@@ -126,10 +114,14 @@ public sealed partial class AlpineEndlessRoad
             SetFlag(parent.Find("Distant Water Continuation"),"_DistantWater",1);
 
             float X(int x) => x < 72 ? -3840 + x*32 : x <= 264 ? -1536 + (x-72)*16 : 1536 + (x-264)*32;
-            Vector3 Point(int x,int z) => new Vector3(X(x),heights[x+1,z+1],z*16);
-            Vector3 Normal(int x,int z) => new Vector3((heights[x,z+1]-heights[x+2,z+1])/(X(x+1)-X(x-1)),1,
-                (heights[x+1,z]-heights[x+1,z+2])/32).normalized;
-            bool Multiple128(float x)=>Mathf.Abs(x%128)<.001f;
+            Vector3 Point(float x,float z) => new Vector3(x,DistantGroundHeight(x,zBase+z),z);
+            void Emit(Vector3 a,Vector3 b,Vector3 c)
+            {
+                bank.SmoothTriangle(a,b,c,FieldNormal(a),FieldNormal(b),FieldNormal(c),
+                    BackdropColor(a.x,zBase+a.z),BackdropColor(b.x,zBase+b.z),BackdropColor(c.x,zBase+c.z));
+                if(waterMaterial)WaterTriangle(water,a,b,c,0,zBase,
+                    Mathf.Min(Mathf.Abs(a.x),Mathf.Min(Mathf.Abs(b.x),Mathf.Abs(c.x)))<=1024,false);
+            }
             Vector3 FieldNormal(Vector3 p)
             {
                 var key=BackdropKey(p.x,zBase+p.z);
@@ -167,7 +159,10 @@ public sealed partial class AlpineEndlessRoad
     {
         var key=BackdropKey(x,z);
         if(backdropColors.TryGetValue(key,out var color))return color;
-        color=MeadowColor(x,z);
+        // Extra forest stands live on the ridge mesh above this continuation.
+        // Where that ridge opens into the river valley there are no stands.
+        // Avoid reconstructing a hidden ridge for every refined bed vertex.
+        color=MeadowColor(x,z,false);
         backdropColors[key]=color;
         return color;
     }

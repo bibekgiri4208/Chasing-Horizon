@@ -29,6 +29,7 @@ Copy-Item "$PSScriptRoot/AlpineStartupValidation.cs" "$Destination/Assets/Editor
 Copy-Item "$PSScriptRoot/AlpineRoadsidePropsValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpinePostCameraValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpinePoleAudioValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineBridgeRiverValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestCoverageValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestMotionValidation.cs" "$Destination/Assets/Editor/"

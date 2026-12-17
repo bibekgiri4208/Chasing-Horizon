@@ -93,7 +93,15 @@ public sealed partial class AlpineEndlessRoad
                         float width = elevated ? roadHalfWidth + ShoulderWidth : outer;
                         // Neighboring cuts overlap by millimetres so float clipping
                         // cannot leave collidable hairline slivers at spline joins.
-                        Vector3 start = a.position - a.forward * .003f, end = b.position + b.forward * .003f;
+                        bool afterBridge = !elevated && part == 0 && index > 0 &&
+                            IsBridge(path.Samples[index - 1], path.Samples[index]);
+                        bool beforeBridge = !elevated && part == AlpineRoadPath.SurfaceSubdivisions - 1 &&
+                            index + 2 < path.Samples.Count && IsBridge(path.Samples[index + 1], path.Samples[index + 2]);
+                        // A wide land-verge cut must stop AT the abutment. Its
+                        // overlap otherwise bites a 3 mm open slot in the
+                        // narrower bridge-side terrain on both shoulders.
+                        Vector3 start = a.position - a.forward * (afterBridge ? 0 : .003f);
+                        Vector3 end = b.position + b.forward * (beforeBridge ? 0 : .003f);
                         var cut = new RoadCollisionCut(start - a.Right * width - origin,
                             end - b.Right * width - origin, end + b.Right * width - origin,
                             start + a.Right * width - origin, elevated);

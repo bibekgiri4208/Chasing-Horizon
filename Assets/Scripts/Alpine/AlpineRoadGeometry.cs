@@ -30,6 +30,7 @@ public sealed partial class AlpineEndlessRoad
         var vergeRocks = RentMesh();
         var deck = RentMesh();
         var bridgeSides = RentMesh(offset);
+        var abutments = RentMesh(offset);
         Color asphalt = new Color(.46f, .465f, .48f);
         Color sand = new Color(.69f, .67f, .56f, 0f);
         Color ivory = new Color(.94f, .925f, .81f);
@@ -57,6 +58,8 @@ public sealed partial class AlpineEndlessRoad
                     bool capEnd = section % subdivisions == subdivisions - 1 &&
                         (i + 2 >= path.Samples.Count || !IsBridge(path.Samples[i + 1], path.Samples[i + 2]));
                     BridgeStructure(bridgeSides, ap, bp, a, b, capStart, capEnd);
+                    if (capStart) SealBridgeVerge(abutments, a, true, origin);
+                    if (capEnd) SealBridgeVerge(abutments, b, false, origin);
                 }
                 yield return null;
                 for (int sideIndex = 0; sideIndex < 2; sideIndex++)
@@ -148,6 +151,7 @@ public sealed partial class AlpineEndlessRoad
             // an additional open top-surface shell over the drivable planks.
             SetFlag(root.transform.Find("Wooden Bridge Deck"), "_OutlinePixels", 0);
             SetFlag(root.transform.Find("Timber Bridge Underside Supports"), "_TimberDeck", 0);
+            foreach (var step in Steps(abutments.BakeSteps("Bridge Abutment Infill", root.transform, MeadowMaterial, false, false))) yield return step;
             foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, MeadowMaterial, true, false, background))) yield return step;
             foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;
@@ -166,7 +170,7 @@ public sealed partial class AlpineEndlessRoad
         }
         finally
         {
-            ReturnMesh(bridgeSides); ReturnMesh(deck);
+            ReturnMesh(abutments); ReturnMesh(bridgeSides); ReturnMesh(deck);
             ReturnMesh(vergeRocks); ReturnMesh(verge); ReturnMesh(pineInk); ReturnMesh(pines); ReturnMesh(signs);
             ReturnMesh(paint); ReturnMesh(grading); ReturnMesh(shoulders); ReturnMesh(road);
         }

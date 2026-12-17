@@ -1,5 +1,10 @@
 # Alpine Endless
 
+## Bridge joints and continuous rivers
+
+See [BridgeRiverContinuity.md](BridgeRiverContinuity.md) for the abutment slots,
+river hidden by ridges, coarse-bed white foam, and their geometry/shader fixes.
+
 ## Roadside posts and timber bridge toon treatment
 
 See [RoadsideProps.md](RoadsideProps.md) for silhouette-only black post ink,

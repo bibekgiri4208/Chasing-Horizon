@@ -276,7 +276,13 @@ public sealed partial class AlpineEndlessRoad
 
     private float ForestFloorOcclusion(double x,double z)
     {
-        if(Math.Abs(x-24)<RidgeWidths[2]||MountainSurfaceHeight(x,z)<=ForestBackdropHeight(x,z)+2)return 0;
+        if(Math.Abs(x-24)<RidgeWidths[2])return 0;
+        return ForestFloorOcclusion(x,z,MountainSurfaceHeight(x,z));
+    }
+
+    private float ForestFloorOcclusion(double x,double z,float surfaceHeight)
+    {
+        if(Math.Abs(x-24)<RidgeWidths[2]||surfaceHeight<=ForestBackdropHeight(x,z)+2)return 0;
         float dapple=Mathf.PerlinNoise((float)(x*.075)+seed%89,(float)(z*.075)+51);
         return ForestEdge(x,z,ForestRoadDistance(x,z))*ForestCoverage(x,z,seed,0)*
             hillForestDensity*(.24f+dapple*.22f);
@@ -333,10 +339,7 @@ public sealed partial class AlpineEndlessRoad
             int ix=0;
             while(ix+1<RidgeCrossSegments&&across>RidgeWidths[ix+1])ix++;
             float u=Mathf.InverseLerp(RidgeWidths[ix],RidgeWidths[ix+1],across);
-            float a=MountainPoint(layer,ix,iz,side,zBase).y,b=MountainPoint(layer,ix,iz+1,side,zBase).y;
-            float c=MountainPoint(layer,ix+1,iz+1,side,zBase).y,d=MountainPoint(layer,ix+1,iz,side,zBase).y;
-            float height=(ix+iz)%2==0?(v>=u?a*(1-v)+b*(v-u)+c*u:a*(1-u)+c*v+d*(u-v)):
-                (u+v<=1?a*(1-u-v)+b*v+d*u:b*(1-u)+c*(u+v-1)+d*(1-v));
+            float height=MountainPatchHeight(layer,ix,iz,u,v,side,zBase);
             highest=Mathf.Max(highest,height);
         }
         return highest;
@@ -396,21 +399,26 @@ public sealed partial class AlpineEndlessRoad
     // stitches. Trees sit on the rendered hills, not on an unrelated heightfield.
     private float ForestBackdropHeight(double x,double z)
     {
-        int step=Math.Abs(x)<1536?16:32;
+        int step=BackdropStep(x);
         double bx=Math.Floor(x/step)*step,bz=Math.Floor(z/16)*16;
-        Vector3 a=P(bx,bz),b=P(bx,bz+16),c=P(bx+step,bz+16),d=P(bx+step,bz);
         var p=new Vector2((float)(x-bx),(float)(z-bz));
-        bool stitch=Math.Min(Math.Abs(bx),Math.Abs(bx+step))<=1024&&
-            (bx%128==0||(bx+step)%128==0||bz%128==0||(bz+16)%128==0);
+        if(FineBackdropCell(bx,bz,step))
+        {
+            bx=Math.Floor(x/GroundGrid)*GroundGrid;bz=Math.Floor(z/GroundGrid)*GroundGrid;
+            p=new Vector2((float)(x-bx),(float)(z-bz));
+            Vector3 fa=P(bx,bz),fb=P(bx,bz+GroundGrid),fc=P(bx+GroundGrid,bz+GroundGrid),fd=P(bx+GroundGrid,bz);
+            return (z-bz)>=(x-bx)?H(fa,fb,fc):H(fa,fc,fd);
+        }
+        Vector3 a=P(bx,bz),b=P(bx,bz+16),c=P(bx+step,bz+16),d=P(bx+step,bz);
+        bool stitch=false;
+        for(int edge=0;edge<4;edge++)if(BackdropEdgePieces(bx,bz,step,edge)>1)stitch=true;
         if(!stitch)return p.y/16>=p.x/step?H(a,b,c):H(a,c,d);
         Vector3 middle=P(bx+step*.5,bz+8);
         for(int edge=0;edge<4;edge++)
         {
             Vector3 from=edge==0?a:edge==1?b:edge==2?c:d;
             Vector3 to=edge==0?b:edge==1?c:edge==2?d:a;
-            bool fine=edge==0?bx%128==0:edge==1?(bz+16)%128==0:
-                edge==2?(bx+step)%128==0:bz%128==0;
-            int pieces=fine?Mathf.RoundToInt(Vector3.Distance(new Vector3(from.x,0,from.z),new Vector3(to.x,0,to.z))/GroundGrid):1;
+            int pieces=BackdropEdgePieces(bx,bz,step,edge);
             Vector3 previous=from;
             for(int part=1;part<=pieces;part++)
             {
