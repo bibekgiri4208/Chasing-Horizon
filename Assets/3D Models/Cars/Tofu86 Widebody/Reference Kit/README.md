@@ -1,5 +1,9 @@
 # Tofu86 — reference widebody
 
+The original chassis exposed through the widebody wheel openings receives a
+localized charcoal shading mask. It stays dark under garage paints; Factory,
+source geometry and exterior paint UVs remain unchanged.
+
 Reference: White Widebody Tofu86 Design Sheet.png. Period-correct boxy AE86/panda coachwork, riveted overfenders, two-stay splitter, recessed twin hood louvers, extended skirts, quad exhaust/diffuser and a black GT wing.
 
 - Removed seven stock wing/exhaust/undertray islands; narrowed two original quarter-panel islands into fitted backing for the new flares. Source art unchanged.

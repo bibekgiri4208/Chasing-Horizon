@@ -28,6 +28,30 @@ Art and six inspection renders:
 In game: **Garage > Tofu86 > Customize > Body Kit > Riveted Widebody**.
 Factory restores the original body, stance/camber and exhaust. No handling changes.
 
+## Inner-chassis shading
+
+The widebody's original chassis behind the four wheel openings receives a
+localized charcoal shading mask after garage paint is applied. This per-pixel
+mask avoids painting whole shoulder triangles that also extend onto visible
+exterior panels. Only the Tofu86 widebody body renderer opts in; Factory and all
+other cars retain their existing shading. No meshes, UVs, shared materials or
+physics are modified.
+
+`Tofu86BodyKitValidation.Run` checks the mask on both body material slots, under
+all eight paints, and verifies it is disabled on return to Factory.
+
+Check front/rear wheel openings from low side and three-quarter views, on both
+sides, with Factory, White, Red and Orange paints. The exposed chassis should
+read as a dark continuation of the liners, without bright strips behind the
+tyres (including the old arch shoulder behind each flare's crown). The visible
+panels beside the headlights, doors and rear lamps must still follow body paint.
+Switch to Factory and back to verify the stock body is unchanged.
+
+The isolated shading check covers saved-kit mesh/tyre clearance, all eight
+paints, both body material slots and Factory restoration. The full scene
+validator currently fails the Alpine driving/brake-lamp/afterfire connection
+check; the same failure reproduces with the original code and unmodified meshes.
+
 The visual bake removes seven disconnected stock wing/exhaust/undertray islands.
 Two original quarter-panel islands are narrowed into backing for the new flares,
 so there are no open gaps behind them. The source FBX and playable prefab are

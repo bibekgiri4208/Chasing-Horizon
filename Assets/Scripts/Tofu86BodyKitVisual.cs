@@ -13,6 +13,8 @@ public sealed class Tofu86BodyKitVisual : MonoBehaviour
     private Vector3[] stockOutlets;
     private GameObject kit;
     private MeshRenderer[] paintRenderers;
+    private static readonly int InnerChassis = Shader.PropertyToID("_TofuWidebodyInnerChassis");
+    private static readonly int Projection = Shader.PropertyToID("_GaragePaintProjection");
 
     public bool IsWidebody { get; private set; }
     public bool IsInitialized => definition && body;
@@ -67,6 +69,15 @@ public sealed class Tofu86BodyKitVisual : MonoBehaviour
             wheels[i].localScale = enabled ? Vector3.Scale(scales[i], definition.wheelScaleMultipliers[i]) : scales[i];
         }
         if (afterfire) afterfire.SetOutletPositions(enabled ? definition.exhaustOutlets : stockOutlets);
+        var renderer = body.GetComponent<MeshRenderer>();
+        var properties = new MaterialPropertyBlock();
+        for (int i = 0; i < renderer.sharedMaterials.Length; i++)
+        {
+            renderer.GetPropertyBlock(properties, i);
+            properties.SetFloat(InnerChassis, enabled ? 1f : 0f);
+            properties.SetMatrix(Projection, transform.worldToLocalMatrix * body.transform.localToWorldMatrix);
+            renderer.SetPropertyBlock(properties, i);
+        }
         kit.SetActive(enabled);
         IsWidebody = enabled;
     }

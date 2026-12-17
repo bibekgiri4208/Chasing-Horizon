@@ -21,6 +21,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
         [PerRendererData] _GaragePaintColor ("Solid body paint", Color) = (1,1,1,1)
         [PerRendererData] _GaragePaintRegion ("Paint atlas region", Vector) = (0,0,0,0)
         [PerRendererData] _GaragePaintLowerPanels ("Include graphite door panels", Float) = 0
+        [PerRendererData] _TofuWidebodyInnerChassis ("Tofu86 widebody dark wheel wells", Float) = 0
     }
     SubShader
     {
@@ -40,6 +41,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             float _OutlinePixels;
             half _CarSilhouetteMask;
             half _GaragePaintEnabled, _GaragePaintLowerPanels;
+            half _TofuWidebodyInnerChassis;
             half4 _GaragePaintColor;
             float4 _GaragePaintRegion;
             float4x4 _GaragePaintProjection;
@@ -109,6 +111,17 @@ Shader "Chasing Horizon/Matte Facets Ink"
                      i.uv.y >= .35 && i.uv.y <= .55 && abs(i.model.x) > .46 && i.model.y < .18;
                  if (_GaragePaintEnabled > .5 && (paintSwatch || lowerTofu))
                      paint = _GaragePaintColor.rgb;
+                // Only the Tofu86 widebody body renderer opts in. Shade the
+                // exposed original chassis per pixel, not whole triangles:
+                // large shoulder faces also extend onto visible exterior paint.
+                if (_TofuWidebodyInnerChassis > .5h && abs(i.model.x) > .24 && abs(i.model.x) < .54 &&
+                    i.model.y < .235)
+                {
+                    float2 frontWell = i.model.yz - float2(-.025, .80);
+                    float2 rearWell = i.model.yz - float2(-.025, -.658);
+                    if (min(dot(frontWell, frontWell), dot(rearWell, rearWell)) < .295 * .295)
+                        paint = half3(.020h, .025h, .028h);
+                }
                 half3 result=paint*diffuse;
                 // Opt-in only: the same shader also serves shrine timber, trees
                 // and track props, whose established matte treatment is retained.

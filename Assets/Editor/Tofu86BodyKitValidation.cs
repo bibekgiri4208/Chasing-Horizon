@@ -65,6 +65,7 @@ public static class Tofu86BodyKitValidation
             Require(visual.IsWidebody && visual.KitRoot.childCount == 13, "Thirteen persistent parts fitted.");
             Require(body.sharedMesh != stockBody && ink.sharedMesh != stockInk &&
                 lamps.sharedMesh == stockLamps, "Derived shell/ink and original lamps retained.");
+            ValidateInnerChassis(body.GetComponent<Renderer>(), true);
             Require(body.transform.localPosition == bodyPosition && body.transform.localRotation == bodyRotation &&
                 body.transform.localScale == bodyScale &&
                 body.GetComponent<Renderer>().sharedMaterials.SequenceEqual(stockMaterials),
@@ -100,6 +101,7 @@ public static class Tofu86BodyKitValidation
             {
                 GarageLivery.Apply(car.transform, GarageCar.Tofu86, i);
                 ValidatePaint(visual, i);
+                ValidateInnerChassis(body.GetComponent<Renderer>(), true);
             }
             var root = visual.KitRoot;
             GarageBodyKit.Apply(car.transform, GarageCar.Tofu86, 1);
@@ -107,6 +109,7 @@ public static class Tofu86BodyKitValidation
             GarageBodyKit.Apply(car.transform, GarageCar.Tofu86, 0);
             Require(!root.gameObject.activeSelf && body.sharedMesh == stockBody && ink.sharedMesh == stockInk &&
                 lamps.sharedMesh == stockLamps, "Factory restores original meshes exactly.");
+            ValidateInnerChassis(body.GetComponent<Renderer>(), false);
             for (int i = 0; i < wheels.Length; i++)
                 Require(wheels[i].localPosition == positions[i] && wheels[i].localScale == scales[i] &&
                     wheels[i].localRotation == rotations[i], "Factory restores exact original stance/camber.");
@@ -228,6 +231,18 @@ public static class Tofu86BodyKitValidation
                 renderer.GetPropertyBlock(properties, i);
                 Require(properties.GetFloat(GarageLivery.Enabled) == 0, "Trim and metal stay fixed.");
             }
+        }
+    }
+
+    private static void ValidateInnerChassis(Renderer body, bool enabled)
+    {
+        var properties = new MaterialPropertyBlock();
+        int property = Shader.PropertyToID("_TofuWidebodyInnerChassis");
+        for (int i = 0; i < body.sharedMaterials.Length; i++)
+        {
+            body.GetPropertyBlock(properties, i);
+            Require(properties.GetFloat(property) == (enabled ? 1f : 0f),
+                "Inner chassis stays dark with Widebody and restores with Factory.");
         }
     }
 
