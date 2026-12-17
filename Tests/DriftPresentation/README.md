@@ -35,15 +35,52 @@ controllers share the same inputs and automatically target the Main Camera.
   soft, without bright additive glow or hard rectangular cards.
 - Straight driving, standing still, airborne wheels and grass/terrain should not
   generate white tire smoke. Handbrake slides on pavement may generate smoke.
+- On Alpine Endless, drift across asphalt, gravel shoulders, grass verges/meadows
+  and a wooden bridge. Only asphalt produces white smoke. Grass produces a few
+  small tan dust puffs and tumbling green/straw blades; gravel produces dust only.
+  Bridges produce neither. Test with one rear tire on each surface, too.
+- Off-road debris should be much sparser and smaller than the asphalt plume:
+  defaults are 14 low dust puffs and 7 small grass clippings/second per rear tire.
+  Dust uses a dedicated soft, feathered billboard material, not the road-smoke
+  mesh/ink shader. Its maximum starting height is 65 cm and it fades within
+  1.2 seconds. Clippings are single bent blades, 6.5–12 cm long, not crossed tufts.
+  Straight driving and stationary handbrakes must
+  not generate debris. On a surface change, old particles finish where they
+  were born; there must be no interpolated streak joining different surfaces.
 - Release the slide or disable the car: old clouds should keep drifting and
   disappear within about two seconds. Resetting clears the old smoke immediately.
 - Smoke density, lifetime, wind and the per-tire particle cap are exposed on
   **Tire Smoke**. Each rear tire has caps of 80 plume particles (96 on Tofu86)
-  and 24 short-lived source particles. Both use the shared `Toon Smoke Cells`
-  flipbook; no particle collisions or additional wheel raycasts are used.
+  and 24 short-lived source particles. Both use shared procedural puff meshes;
+  no particle collisions or additional wheel raycasts are used.
   Emission follows the interpolated tire pose in LateUpdate, after wheel visuals.
   Profile GPU overdraw on the intended hardware, especially when looking back
   through both plumes.
 
 These are visual acceptance checks; successful C# compilation does not establish
 visual quality or frame-rate performance.
+
+## Automated surface/emission checks
+
+Copy `UnityTireSurfaceChecks.cs` into `Assets/Editor` of an isolated project copy.
+Run Unity 6000.7 with:
+
+```text
+Unity.exe -batchmode -nographics -noaudio -projectPath <copy> -executeMethod UnityTireSurfaceChecks.Run -logFile <log>
+```
+
+The runner writes `TireSurfaceResult.txt` and exits nonzero on failure. It checks
+generated/baked surface identities, road/grass/gravel/bridge emission, sparse
+debris, straight/stationary gating, reset and cleanup using injected controller
+telemetry. It does not save assets or establish visual quality.
+
+## Rendered off-road preview
+
+In an isolated graphical project copy, place `UnityTireSurfacePreview.cs` in
+`Assets/Editor`. Run `UnityTireSurfacePreview.Capture` in batch mode **without**
+`-nographics`. It renders the real red coupe at chase-camera scale on meadow
+material while the actual tire-effect code emits/simulates a grass drift.
+`ParticlePreviews/Current` contains chase and rear-quarter images, plus the same
+rear-quarter view with particles hidden. Set `TIRE_PREVIEW_LABEL` to separate
+before/after captures. Inspect these images; particle counts alone cannot prove
+visibility, natural shapes, or fit with the game art.

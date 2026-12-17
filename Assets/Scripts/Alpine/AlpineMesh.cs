@@ -565,7 +565,8 @@ public sealed class AlpineMesh
     // Each MoveNext is a small upload/cooking step. The owning root remains
     // inactive until all its surfaces and collision meshes are complete.
     public IEnumerator BakeSteps(string name, Transform parent, Material material, bool collider = false, bool shadows = true,
-        bool backgroundCollider = false, bool visible = true, int maximumUploadVertices = 6144)
+        bool backgroundCollider = false, bool visible = true, int maximumUploadVertices = 6144,
+        TireEffectSurface.Kind tireSurface = TireEffectSurface.Kind.None)
     {
         if (vertices.Count == 0) yield break;
         if(maximumUploadVertices>0&&vertices.Count>maximumUploadVertices&&!collider&&visible)
@@ -627,6 +628,7 @@ public sealed class AlpineMesh
             var collision = go.AddComponent<MeshCollider>();
             collision.cookingOptions = ColliderOptions;
             collision.sharedMesh = mesh;
+            go.AddComponent<TireEffectSurface>().surface = tireSurface;
         }
         yield return null;
     }

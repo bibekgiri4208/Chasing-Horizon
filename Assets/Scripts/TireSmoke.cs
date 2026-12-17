@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ArcadeCarController))]
 [DefaultExecutionOrder(30)]
-public sealed class TireSmoke : MonoBehaviour
+public sealed partial class TireSmoke : MonoBehaviour
 {
     [Header("Slip and tire heat")]
     [SerializeField, Min(1f)] private float minimumSpeedKmh = 12f;
@@ -16,9 +16,8 @@ public sealed class TireSmoke : MonoBehaviour
     [SerializeField, Min(0.1f)] private float minimumLateralSpeed = 1.2f;
     [SerializeField, Min(0.1f)] private float heatBuildRate = 1.3f;
     [SerializeField, Min(0.1f)] private float heatCoolRate = 0.65f;
+    [Tooltip("Allowed layers for both road smoke and off-road dust/grass.")]
     [SerializeField] private LayerMask smokeLayers = ~0;
-    [Tooltip("Off by default: grass/terrain should produce dust, not white tire smoke.")]
-    [SerializeField] private bool smokeOnTerrain;
 
     [Header("World-space plume")]
     [SerializeField] private Material smokeMaterial;
@@ -34,6 +33,8 @@ public sealed class TireSmoke : MonoBehaviour
         public float heat, remainder, sourceRemainder;
         public Vector3 previousPoint;
         public bool hasPoint, sliding;
+        public Collider surface;
+        public TireEffectSurface.Kind surfaceKind;
     }
 
     private readonly Emitter[] emitters = { new Emitter(), new Emitter() };
@@ -42,6 +43,8 @@ public sealed class TireSmoke : MonoBehaviour
         ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color
     };
     private static readonly HashSet<TireSmoke> LiveSources = new HashSet<TireSmoke>();
+    // Only road smoke uses the screen-space ink pass. Soft dust and tiny
+    // clippings have their own materials and must not get smoke outlines.
     internal static bool HasVisibleParticles
     {
         get
@@ -203,14 +206,25 @@ public sealed class TireSmoke : MonoBehaviour
         {
             Emitter emitter = emitters[i];
             if (!car.isActiveAndEnabled || !car.TryGetWheelContact(i + 2, out ArcadeCarController.WheelContact contact)
-                || !CanSmoke(contact)
+                || !CanEmit(contact)
                 || !car.TryGetWheelVisualContact(i + 2, out Vector3 visualContact, out float radius))
             {
                 emitter.heat = Mathf.MoveTowards(emitter.heat, 0f, heatCoolRate * dt);
                 emitter.remainder = emitter.sourceRemainder = 0f;
                 emitter.hasPoint = emitter.sliding = false;
+                emitter.surface = null;
                 continue;
             }
+
+            if (emitter.surface != contact.surface)
+            {
+                emitter.surface = contact.surface;
+                emitter.surfaceKind = TireEffectSurface.Resolve(contact.surface);
+                emitter.heat = emitter.remainder = emitter.sourceRemainder = 0f;
+                emitter.hasPoint = emitter.sliding = false;
+            }
+            if (emitter.surfaceKind == TireEffectSurface.Kind.None)
+                continue;
 
             Vector3 forward = Vector3.ProjectOnPlane(car.transform.forward, contact.normal).normalized;
             Vector3 right = Vector3.Cross(contact.normal, forward);
@@ -225,7 +239,8 @@ public sealed class TireSmoke : MonoBehaviour
             if (car.IsHandbraking)
                 slip = Mathf.Max(slip, Mathf.InverseLerp(3f, 15f, longitudinal) * 0.65f);
             float speed = Mathf.InverseLerp(minimumSpeedKmh, minimumSpeedKmh + 16f, contact.velocity.magnitude * 3.6f);
-            float burnout = Mathf.InverseLerp(.8f, 3.5f, car.BurnoutSlipMps);
+            float burnout = emitter.surfaceKind == TireEffectSurface.Kind.Road
+                ? Mathf.InverseLerp(.8f, 3.5f, car.BurnoutSlipMps) : 0f;
             float strength = Mathf.Max(slip * speed, burnout);
             emitter.heat = Mathf.MoveTowards(emitter.heat, strength,
                 (strength > emitter.heat ? heatBuildRate : heatCoolRate) * dt);
@@ -243,19 +258,24 @@ public sealed class TireSmoke : MonoBehaviour
                 + contact.normal * Mathf.Clamp(radius * 0.055f, 0.006f, 0.018f);
             if (intensity > 0.01f && EnsureParticles())
             {
-                if (!plume.isPlaying) plume.Play();
-                if (!freshSmoke.isPlaying) freshSmoke.Play();
                 // Limit catch-up after a long frame; don't scatter a line of
                 // ancient smoke across an entire hitch/teleport.
                 bool continuous = emitter.hasPoint && dt < 0.1f && (origin - emitter.previousPoint).sqrMagnitude < 9f;
                 Vector3 from = continuous ? emitter.previousPoint : origin;
-                float births = particlesPerSecondPerTire * intensity * Mathf.Min(dt, 0.05f);
-                // Keep the drift cloud lower and thinner without changing contact puffs or burnouts.
-                bool lowPlume = sliding && !car.IsBurningOut;
-                float plumeBirths = lowPlume ? births * .85f : births;
-                Vector3 wake = -forward * burnout;
-                EmitAlongPatch(plume, ref emitter.remainder, plumeBirths, continuous, from, origin, contact, right, wake, false, lowPlume, dt);
-                EmitAlongPatch(freshSmoke, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, wake, true, false, dt);
+                if (emitter.surfaceKind == TireEffectSurface.Kind.Road)
+                {
+                    if (!plume.isPlaying) plume.Play();
+                    if (!freshSmoke.isPlaying) freshSmoke.Play();
+                    float births = particlesPerSecondPerTire * intensity * Mathf.Min(dt, 0.05f);
+                    // Keep the drift cloud lower and thinner without changing contact puffs or burnouts.
+                    bool lowPlume = sliding && !car.IsBurningOut;
+                    float plumeBirths = lowPlume ? births * .85f : births;
+                    Vector3 wake = -forward * burnout;
+                    EmitAlongPatch(plume, ref emitter.remainder, plumeBirths, continuous, from, origin, contact, right, wake, false, lowPlume, dt);
+                    EmitAlongPatch(freshSmoke, ref emitter.sourceRemainder, births * 1.65f, continuous, from, origin, contact, right, wake, true, false, dt);
+                }
+                else
+                    EmitOffroad(emitter, intensity, continuous, from, origin, contact, right, dt);
             }
             else
                 emitter.remainder = emitter.sourceRemainder = 0f;
@@ -290,10 +310,9 @@ public sealed class TireSmoke : MonoBehaviour
         }
     }
 
-    private bool CanSmoke(ArcadeCarController.WheelContact contact)
+    private bool CanEmit(ArcadeCarController.WheelContact contact)
     {
         return contact.surface != null && contact.load > 1f
-            && (smokeOnTerrain || !(contact.surface is TerrainCollider))
             && (smokeLayers.value & (1 << contact.surface.gameObject.layer)) != 0;
     }
 
@@ -303,10 +322,14 @@ public sealed class TireSmoke : MonoBehaviour
         {
             emitter.heat = emitter.remainder = emitter.sourceRemainder = 0f;
             emitter.hasPoint = emitter.sliding = false;
+            emitter.surface = null;
+            emitter.surfaceKind = TireEffectSurface.Kind.None;
         }
         var stop = clear ? ParticleSystemStopBehavior.StopEmittingAndClear : ParticleSystemStopBehavior.StopEmitting;
         if (plume) plume.Stop(false, stop);
         if (freshSmoke) freshSmoke.Stop(false, stop);
+        if (dust) dust.Stop(false, stop);
+        if (grass) grass.Stop(false, stop);
     }
 
     private void OnDisable()
@@ -323,12 +346,14 @@ public sealed class TireSmoke : MonoBehaviour
             if (smokeObject != null) Destroy(smokeObject);
             if (freshMaterial) Destroy(freshMaterial);
             if (puffMeshes != null) foreach (Mesh mesh in puffMeshes) Destroy(mesh);
+            if (grassMesh) Destroy(grassMesh);
         }
         else
         {
             if (smokeObject != null) DestroyImmediate(smokeObject);
             if (freshMaterial) DestroyImmediate(freshMaterial);
             if (puffMeshes != null) foreach (Mesh mesh in puffMeshes) DestroyImmediate(mesh);
+            if (grassMesh) DestroyImmediate(grassMesh);
         }
     }
 }

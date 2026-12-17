@@ -144,7 +144,8 @@ public sealed partial class AlpineEndlessRoad
                 yield return null;
 
             }
-            foreach (var step in Steps(road.BakeSteps("Alpine Asphalt", root.transform, asphaltMaterial, true, true, background))) yield return step;
+            foreach (var step in Steps(road.BakeSteps("Alpine Asphalt", root.transform, asphaltMaterial, true, true, background,
+                tireSurface: TireEffectSurface.Kind.Road))) yield return step;
             foreach (var step in Steps(deck.BakeSteps("Wooden Bridge Deck", root.transform, BridgeMaterial, true, true, background))) yield return step;
             foreach (var step in Steps(bridgeSides.BakeSteps("Timber Bridge Underside Supports", root.transform, BridgeMaterial))) yield return step;
             // The closed slab/sides supply the bridge silhouette. Do not expand
@@ -152,8 +153,10 @@ public sealed partial class AlpineEndlessRoad
             SetFlag(root.transform.Find("Wooden Bridge Deck"), "_OutlinePixels", 0);
             SetFlag(root.transform.Find("Timber Bridge Underside Supports"), "_TimberDeck", 0);
             foreach (var step in Steps(abutments.BakeSteps("Bridge Abutment Infill", root.transform, MeadowMaterial, false, false))) yield return step;
-            foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, MeadowMaterial, true, false, background))) yield return step;
-            foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background))) yield return step;
+            foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, MeadowMaterial, true, false, background,
+                tireSurface: TireEffectSurface.Kind.Gravel))) yield return step;
+            foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background,
+                tireSurface: TireEffectSurface.Kind.Grass))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;
             foreach (var step in Steps(signs.BakeSteps("Bend Chevrons and Reflectors", root.transform, PropMaterial))) yield return step;
             foreach (var step in Steps(pines.BakeSteps("Roadside Pine Silhouettes", root.transform, FoliageMaterial))) yield return step;

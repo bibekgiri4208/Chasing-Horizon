@@ -290,7 +290,8 @@ public sealed partial class AlpineEndlessRoad
                     grass.GrassClump(p, h, Next() * 6.28f, blade);
                 }
             }
-            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background))) yield return step;
+            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background,
+                tireSurface: TireEffectSurface.Kind.Grass))) yield return step;
             SetFlag(root.transform.Find("Faceted Meadow"),"_DetailedGround",1);
             SetFlag(root.transform.Find("Faceted Meadow"),"_ForestFloorData",UnifiedForestEnabled?1:0);
             foreach (var step in Steps(waterMesh.BakeSteps("Turquoise Alpine Water", root.transform, waterMaterial, false, false))) yield return step;
