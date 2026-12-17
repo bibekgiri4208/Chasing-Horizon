@@ -929,7 +929,6 @@ GameObject:
   - component: {fileID: 7800000000000000006}
   - component: {fileID: 7800000000000000007}
   - component: {fileID: 7800000000000000008}
-  - component: {fileID: 7800000000000000009}
   m_Layer: 0
   m_Name: Tofu86
   m_TagString: Untagged
@@ -1183,23 +1182,6 @@ MonoBehaviour:
   sampleDistance: 0.12
   maximumGap: 1.5
   surfaceOffset: 0.006
---- !u!114 &7800000000000000009
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6950527433163507209}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3e36a272fb034cceba11740301fe04b7, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FrontTireSparks
-  sparkMaterial: {fileID: 2100000, guid: bbd3051d8ec54de8bfae471f7d6a7025, type: 2}
-  sparkLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  minimumSpeedKmh: 12
 --- !u!114 &7800000000000000006
 MonoBehaviour:
   m_ObjectHideFlags: 0

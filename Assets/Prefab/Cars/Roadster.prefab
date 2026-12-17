@@ -15,7 +15,6 @@ GameObject:
   - component: {fileID: 2730033126515083186}
   - component: {fileID: 2451870333187805246}
   - component: {fileID: 7607083749532341834}
-  - component: {fileID: 3409097899247817229}
   - component: {fileID: 5626885257844645402}
   - component: {fileID: 777193138561268836}
   m_Layer: 0
@@ -284,23 +283,6 @@ MonoBehaviour:
   initialSize: 0.48
   smokeTint: {r: 1, g: 1, b: 1, a: 1}
   wind: {x: 0.22, y: 0, z: 0.08}
---- !u!114 &3409097899247817229
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 684476923805828203}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3e36a272fb034cceba11740301fe04b7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FrontTireSparks
-  sparkMaterial: {fileID: 2100000, guid: bbd3051d8ec54de8bfae471f7d6a7025, type: 2}
-  sparkLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  minimumSpeedKmh: 12
 --- !u!114 &5626885257844645402
 MonoBehaviour:
   m_ObjectHideFlags: 0

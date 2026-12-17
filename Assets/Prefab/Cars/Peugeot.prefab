@@ -280,7 +280,6 @@ GameObject:
   - component: {fileID: 655618919189384235}
   - component: {fileID: 7403117559403714604}
   - component: {fileID: 2747630482115392998}
-  - component: {fileID: 2591440042087853782}
   - component: {fileID: 6273418912598482049}
   m_Layer: 0
   m_Name: Peugeot
@@ -583,23 +582,6 @@ MonoBehaviour:
   initialSize: 0.48
   smokeTint: {r: 1, g: 1, b: 1, a: 1}
   wind: {x: 0.22, y: 0, z: 0.08}
---- !u!114 &2591440042087853782
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 908910327605856504}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3e36a272fb034cceba11740301fe04b7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FrontTireSparks
-  sparkMaterial: {fileID: 2100000, guid: bbd3051d8ec54de8bfae471f7d6a7025, type: 2}
-  sparkLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  minimumSpeedKmh: 12
 --- !u!114 &6273418912598482049
 MonoBehaviour:
   m_ObjectHideFlags: 0

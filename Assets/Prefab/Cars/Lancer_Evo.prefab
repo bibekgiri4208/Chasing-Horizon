@@ -1399,7 +1399,6 @@ GameObject:
   - component: {fileID: 2877665367706630454}
   - component: {fileID: 953799927421960750}
   - component: {fileID: 6906546473346201832}
-  - component: {fileID: 4128686264920717757}
   - component: {fileID: 1853707878479649561}
   m_Layer: 0
   m_Name: Lancer_Evo
@@ -1690,23 +1689,6 @@ MonoBehaviour:
   initialSize: 0.48
   smokeTint: {r: 1, g: 1, b: 1, a: 1}
   wind: {x: 0.22, y: 0, z: 0.08}
---- !u!114 &4128686264920717757
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4145559496624372597}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3e36a272fb034cceba11740301fe04b7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FrontTireSparks
-  sparkMaterial: {fileID: 2100000, guid: bbd3051d8ec54de8bfae471f7d6a7025, type: 2}
-  sparkLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  minimumSpeedKmh: 12
 --- !u!114 &1853707878479649561
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -35,7 +35,8 @@ public sealed class TireSkidMarks : MonoBehaviour
         public uint lastSerial;
     }
 
-    private readonly Stroke[] strokes = { new Stroke(), new Stroke() };
+    // Match the controller's wheel order: front left/right, rear left/right.
+    private readonly Stroke[] strokes = { new Stroke(), new Stroke(), new Stroke(), new Stroke() };
     private ArcadeCarController car;
     private GameObject marksObject;
     private Mesh mesh;
@@ -64,7 +65,7 @@ public sealed class TireSkidMarks : MonoBehaviour
         for (int i = 0; i < strokes.Length; i++)
         {
             Stroke stroke = strokes[i];
-            if (!car.TryGetWheelContact(i + 2, out ArcadeCarController.WheelContact contact)
+            if (!car.TryGetWheelContact(i, out ArcadeCarController.WheelContact contact)
                 || !CanMark(contact))
             {
                 EndStroke(stroke);
@@ -79,13 +80,14 @@ public sealed class TireSkidMarks : MonoBehaviour
                 && lateral >= minimumLateralSpeed * (stroke.hasPoint ? 0.65f : 1f);
             // The handbrake mechanically locks the rear wheels in the controller.
             // It can leave rubber in a straight slide too, but never at rest.
-            if (!sliding && !car.IsHandbraking)
+            bool lockedRearWheel = i >= 2 && car.IsHandbraking;
+            if (!sliding && !lockedRearWheel)
             {
                 EndStroke(stroke);
                 continue;
             }
             float strength = Mathf.InverseLerp(minimumLateralSpeed, minimumLateralSpeed + 4f, lateral);
-            if (car.IsHandbraking) strength = Mathf.Max(strength, 0.65f);
+            if (lockedRearWheel) strength = Mathf.Max(strength, 0.65f);
             Sample(stroke, contact, Mathf.Lerp(0.35f, 0.95f, strength));
         }
     }

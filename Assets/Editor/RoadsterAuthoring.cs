@@ -80,7 +80,6 @@ public static class RoadsterAuthoring
             EngineAudioAuthoring.Assign(Copy<CarEngineAudio>(red, car), "Roadster");
             Copy<TireSkidMarks>(red, car);
             Copy<TireSmoke>(red, car);
-            Copy<FrontTireSparks>(red, car);
             var exhaust = new SerializedObject(Copy<ExhaustAfterfire>(red, car));
             var outlets = exhaust.FindProperty("outlets");
             outlets.arraySize = 2;

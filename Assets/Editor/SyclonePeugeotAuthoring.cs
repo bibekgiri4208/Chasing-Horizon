@@ -121,7 +121,6 @@ public static class SyclonePeugeotAuthoring
             EngineAudioAuthoring.Assign(Copy<CarEngineAudio>(template, car), name);
             Copy<TireSkidMarks>(template, car);
             Copy<TireSmoke>(template, car);
-            Copy<FrontTireSparks>(template, car);
             var exhaust = new SerializedObject(Copy<ExhaustAfterfire>(template, car));
             var outlets = exhaust.FindProperty("outlets");
             outlets.arraySize = 2;

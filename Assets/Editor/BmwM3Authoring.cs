@@ -87,7 +87,6 @@ public static class BmwM3Authoring
             EngineAudioAuthoring.Assign(Copy<CarEngineAudio>(red, car), "BmwM3");
             Copy<TireSkidMarks>(red, car);
             Copy<TireSmoke>(red, car);
-            Copy<FrontTireSparks>(red, car);
             var exhaust = new SerializedObject(Copy<ExhaustAfterfire>(red, car));
             var outlets = exhaust.FindProperty("outlets");
             outlets.arraySize = 2;
