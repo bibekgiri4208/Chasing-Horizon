@@ -445,6 +445,8 @@ public sealed class ShrineMenuScenery
         paper.Rings(new[] { .945f, 1f }, new[] { .23f, .223f },
             new[] { Tint(0xb93b51).linear, Tint(0xab334d).linear }, 7);
         Mesh flame = paper.Save("Paper lantern");
+        var lanternPaper = CopyMaterial("Outlined lantern paper", paint);
+        lanternPaper.shader = Shader.Find("Chasing Horizon/Shrine Lantern Toon");
 
         var quad = new PaintedMesh();
         quad.Quad(new Vector3(-.5f, -.5f), new Vector3(.5f, -.5f), new Vector3(.5f, .5f),
@@ -472,6 +474,7 @@ public sealed class ShrineMenuScenery
         {
             var light = stars[i];
             var lantern = Place($"Sky lantern {i + 1}", flame, AtScreen(light.x, light.y, light.depth));
+            lantern.GetComponent<MeshRenderer>().sharedMaterial = lanternPaper;
             lantern.localScale = Vector3.one * light.height;
             lantern.localRotation = Quaternion.Euler(0f, 13f + i * 39f, 0f);
             lantern.gameObject.AddComponent<ShrineLanternDrift>().SetMotion(
@@ -486,6 +489,7 @@ public sealed class ShrineMenuScenery
         {
             var local = new Vector3(light.x, light.y, light.z);
             var lantern = Place("Shrine paper lantern", flame, local);
+            lantern.GetComponent<MeshRenderer>().sharedMaterial = lanternPaper;
             lantern.SetParent(hall, false);
             lantern.localScale = Vector3.one * light.height;
             lantern.gameObject.AddComponent<ShrineLanternDrift>().SetMotion(Vector3.zero, 6.5f, light.x * 6f, 2.7f);
@@ -502,8 +506,9 @@ public sealed class ShrineMenuScenery
         if (camera.TryGetComponent(out MenuDriftingLeaves leaves))
         {
             var serialized = new SerializedObject(leaves);
-            serialized.FindProperty("lightTint").colorValue = Tint(0xffb7d7);
-            serialized.FindProperty("darkTint").colorValue = Tint(0xc65a96);
+            serialized.FindProperty("leafCount").intValue = 64;
+            serialized.FindProperty("lightTint").colorValue = Tint(0xffdaea);
+            serialized.FindProperty("darkTint").colorValue = Tint(0xffb8d7);
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

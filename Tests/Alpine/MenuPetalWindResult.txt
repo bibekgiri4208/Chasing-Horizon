@@ -1,0 +1,1 @@
+PASS: 120 simulated seconds while paused; landscape/portrait; orthographic; minimum 16 visible petals; 64 petals / 256 triangles / one renderer; no colliders or contact scene; near/far parallax; light pink palette; lantern ink shader; material removal; disable/re-enable cleanup passed.

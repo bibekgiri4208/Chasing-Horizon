@@ -1,5 +1,10 @@
 Shader "Chasing Horizon/Menu Leaves"
 {
+    Properties
+    {
+        _OutlineColor ("Toon outline", Color) = (.46, .20, .33, 1)
+        _OutlinePixels ("Outline width (pixels)", Range(.4, 2)) = 1.05
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
@@ -15,6 +20,10 @@ Shader "Chasing Horizon/Menu Leaves"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                half4 _OutlineColor;
+                float _OutlinePixels;
+            CBUFFER_END
 
             struct Attributes
             {
@@ -40,17 +49,35 @@ Shader "Chasing Horizon/Menu Leaves"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                // Rounded, split tip and tapered base of a cherry petal.
+                // An ordinary pointed leaf, not a split blossom petal.
+                // Two curved sides meet at both ends of a narrow almond shape.
                 float2 uv = input.uv;
-                float width = lerp(.24, .45, smoothstep(.15, .72, uv.y));
-                float center = .5 + .03 * sin(uv.y * 5);
-                float outline = length(float2((uv.x - center) / width, (uv.y - .50) / .46)) - 1;
-                float notch = (length((uv - float2(.54, .963)) * float2(1.22, 1)) - .12) * 2;
-                float edge = max(outline, -notch);
-                float aa = max(fwidth(edge), .002);
+                float along = (uv.y - .5) / .46;
+                float belly = saturate(1 - along * along);
+                float center = .5 + .045 * belly;
+                float width = .44 * belly;
+                float edge = max(abs(uv.x - center) - width, (abs(along) - 1) * .46);
+                float aa = max(fwidth(edge), .001);
                 half alpha = (1 - smoothstep(-aa, aa, edge)) * input.color.a;
-                half fold = lerp(.82h, 1.07h, smoothstep(.40h, .68h, uv.x));
-                half3 rgb = MixFog(input.color.rgb * (fold + uv.y * .11h), input.fog);
+                // Pastel cel shading: even the shaded face remains light pink.
+                float crease = uv.x - center;
+                float creaseAA = max(fwidth(crease), .001);
+                half face = smoothstep(-creaseAA, creaseAA, crease);
+                half3 shadow = input.color.rgb * half3(.99h, .83h, .93h);
+                half3 lit = saturate(input.color.rgb * half3(1.02h, 1.04h, 1.03h));
+                half3 rgb = lerp(shadow, lit, face);
+                half highlight = smoothstep(-aa, aa, uv.y - .72 - crease * .65) * face;
+                rgb = lerp(rgb, saturate(lit * half3(1.01h, 1.10h, 1.05h)), highlight * .65h);
+                // Fine midrib and rose-coloured contour; both stay anti-aliased.
+                half vein = (1 - smoothstep(.006, .006 + creaseAA, abs(crease))) *
+                    smoothstep(.09, .23, uv.y) * (1 - smoothstep(.78, .94, uv.y));
+                rgb = lerp(rgb, lit, vein * .6h);
+                // Screen-space ink, not a multiply that darkens the whole leaf.
+                // Subpixel distant flecks get a lighter contour, not black dots.
+                half rim = 1 - smoothstep(_OutlinePixels - .4, _OutlinePixels + .4, -edge / aa);
+                half inkVisibility = saturate(.14 / aa);
+                rgb = lerp(rgb, _OutlineColor.rgb, rim * inkVisibility);
+                rgb = MixFog(rgb, input.fog);
                 return half4(rgb * alpha, alpha);
             }
             ENDHLSL
