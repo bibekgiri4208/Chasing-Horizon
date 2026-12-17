@@ -96,7 +96,7 @@ public static class AlpineBatchValidation
             if (!course)
             {
                 course = UnityEngine.Object.FindAnyObjectByType<AlpineEndlessRoad>();
-                if (!course || !course.driver || PathField.GetValue(course) == null) return;
+                if (!course || !course.driver || !course.StartupReady) { course = null; return; }
                 settleUntil = EditorApplication.timeSinceStartup + 1.5;
                 if (UnityEngine.Object.FindObjectsByType<ArcadeCarController>(FindObjectsSortMode.None).Length != 1)
                     throw new Exception("Garage selection did not enable exactly one car.");

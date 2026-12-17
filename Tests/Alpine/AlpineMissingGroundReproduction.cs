@@ -39,7 +39,7 @@ public static class AlpineMissingGroundReproduction
             if(!course)
             {
                 course=UnityEngine.Object.FindAnyObjectByType<AlpineEndlessRoad>();
-                if(!course||!course.driver||PathField.GetValue(course)==null) {course=null;return;}
+                if(!course||!course.driver||!course.StartupReady) {course=null;return;}
                 course.driver.enabled=false;
                 course.driver.Body.isKinematic=true;
                 foreach(var source in UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include))

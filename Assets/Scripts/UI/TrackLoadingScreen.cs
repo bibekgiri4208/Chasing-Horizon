@@ -5,10 +5,12 @@ internal sealed class TrackLoadingScreen
 {
     private readonly RectTransform fill;
     private readonly Text percent;
+    private readonly RectTransform root;
 
     public TrackLoadingScreen(Transform parent, Font font, Texture2D artwork)
     {
         var ui = new SessionOverlay("Track Loading Screen", parent, font, new Color32(12, 19, 27, 255));
+        root = ui.Root;
         if (artwork)
         {
             var rect = SessionOverlay.Rect("Loading artwork", ui.Root, 0, 0, 0, 0);
@@ -37,6 +39,15 @@ internal sealed class TrackLoadingScreen
         fill = SessionOverlay.Box("Progress fill", rail, 0, 0, 0, 0, SessionOverlay.Red).rectTransform;
         fill.anchorMin = Vector2.zero;
         SetProgress(0);
+    }
+
+    public void LoadScene(string scene)
+    {
+        // The menu is destroyed during activation, but the progress display
+        // must survive until the new scene's procedural startup has finished.
+        root.SetParent(null, false);
+        Object.DontDestroyOnLoad(root.gameObject);
+        root.gameObject.AddComponent<TrackSceneLoader>().Begin(scene, this);
     }
 
     public void SetProgress(float value)

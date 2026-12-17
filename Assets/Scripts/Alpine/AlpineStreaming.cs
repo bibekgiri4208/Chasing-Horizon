@@ -17,6 +17,7 @@ public sealed partial class AlpineEndlessRoad
     private readonly Queue<GameObject> retiredGeometry = new Queue<GameObject>();
     private IEnumerator roadWork, sceneryWork, cacheWork, releaseWork;
     private Vector2Int streamingCenter = new Vector2Int(int.MinValue, int.MinValue);
+    private readonly HashSet<int> forestRidges = new HashSet<int>();
     public double LastStreamingMilliseconds { get; private set; }
     public double MaxStreamingStepMilliseconds { get; private set; }
     public int StreamingMeshPoolMisses { get; private set; }
@@ -52,8 +53,9 @@ public sealed partial class AlpineEndlessRoad
         get
         {
             if (path == null || !generated || roadWork != null || sceneryWork != null) return false;
-            Vector3 focus = driver ? driver.Body.position : Vector3.zero;
-            return !RoadNeeded() && !MissingTile(SceneryCenter(focus), out _) && !MissingRidge(focus, out _);
+            Vector3 focus = Application.isPlaying && driver ? driver.Body.position : Vector3.zero;
+            return !RoadNeeded() && !MissingTile(SceneryCenter(focus), out _) &&
+                !MissingRidge(focus, out _) && !MissingForest(focus, out _);
         }
     }
 
@@ -107,9 +109,11 @@ public sealed partial class AlpineEndlessRoad
     private Vector2Int SceneryCenter(Vector3 p) => new Vector2Int(
         (int)Math.Floor((p.x + originX) / TileSize), (int)Math.Floor((p.z + originZ) / TileSize));
 
-    private bool MissingTile(Vector2Int center, out Vector2Int key)
+    private bool MissingTile(Vector2Int center, out Vector2Int key) => MissingTile(center, sceneryRadius, out key);
+
+    private bool MissingTile(Vector2Int center, int radius, out Vector2Int key)
     {
-        for (int ring = 0; ring <= sceneryRadius; ring++)
+        for (int ring = 0; ring <= radius; ring++)
             for (int x = -ring; x <= ring; x++)
                 for (int z = -ring; z <= ring; z++)
                 {
@@ -124,8 +128,30 @@ public sealed partial class AlpineEndlessRoad
     private bool MissingRidge(Vector3 p, out int key)
     {
         int band = (int)Math.Floor((p.z + originZ) / 512);
-        for (int i = band - RidgeBehind; i <= band + RidgeAhead; i++)
-            if (!ridges.ContainsKey(i)) { key = i; return true; }
+        // The old ascending order started four kilometres behind the camera.
+        // Complete nearby scenery before spending the budget on distant bands.
+        for (int ring = 0; ring <= Math.Max(RidgeBehind, RidgeAhead); ring++)
+        {
+            if (ring <= RidgeAhead && !ridges.ContainsKey(band + ring)) { key = band + ring; return true; }
+            if (ring > 0 && ring <= RidgeBehind && !ridges.ContainsKey(band - ring)) { key = band - ring; return true; }
+        }
+        key = 0;
+        return false;
+    }
+
+    private bool MissingForest(Vector3 p, out int key)
+    {
+        if (UnifiedForestEnabled)
+        {
+            int band = (int)Math.Floor((p.z + originZ) / 512);
+            for (int ring = 0; ring <= Math.Max(RidgeBehind, RidgeAhead); ring++)
+            {
+                if (ring <= RidgeAhead && ridges.ContainsKey(band + ring) && !forestRidges.Contains(band + ring))
+                { key = band + ring; return true; }
+                if (ring > 0 && ring <= RidgeBehind && ridges.ContainsKey(band - ring) && !forestRidges.Contains(band - ring))
+                { key = band - ring; return true; }
+            }
+        }
         key = 0;
         return false;
     }
@@ -155,7 +181,7 @@ public sealed partial class AlpineEndlessRoad
         retiredRidges.Clear();
         foreach (var ridge in ridges)
             if (ridge.Key < band - RidgeBehind - 1 || ridge.Key > band + RidgeAhead + 1) retiredRidges.Add(ridge.Key);
-        foreach (int key in retiredRidges) { Retire(ridges[key]); ridges.Remove(key); }
+        foreach (int key in retiredRidges) { Retire(ridges[key]); ridges.Remove(key); forestRidges.Remove(key); }
     }
 
     private IEnumerator StartRoadWork()
@@ -175,13 +201,42 @@ public sealed partial class AlpineEndlessRoad
 
     private IEnumerator StartTileWork(Vector2Int key) => BuildMeadowSteps(key, root =>
     {
-        var current = SceneryCenter(driver ? driver.Body.position : Vector3.zero);
+        var current = SceneryCenter(Application.isPlaying && driver ? driver.Body.position : Vector3.zero);
         if (Mathf.Abs(key.x - current.x) > sceneryRadius + 1 || Mathf.Abs(key.y - current.y) > sceneryRadius + 1)
             Retire(root);
         else tiles.Add(key, root);
     }, true);
 
-    private IEnumerator StartRidgeWork(int band) => BuildRidgeSteps(band, root => ridges.Add(band, root));
+    private IEnumerator StartRidgeWork(int band) => BuildRidgeSteps(band, root => ridges.Add(band, root), false);
+
+    private IEnumerator StartForestWork(int band)
+    {
+        var root = ridges[band];
+        var work = BuildRidgeForestSteps(band, root.transform);
+        try
+        {
+            // The car can leave this band while its trees are being prepared.
+            // Never resume placement into an inactive/retired hierarchy.
+            while (root && root.activeSelf && work.MoveNext()) yield return work.Current;
+        }
+        finally { (work as IDisposable)?.Dispose(); }
+        if (root && root.activeSelf && ridges.TryGetValue(band, out var current) && current == root)
+            forestRidges.Add(band);
+    }
+
+    private IEnumerator StartSceneryWork(Vector3 p)
+    {
+        if (MissingTile(SceneryCenter(p), out var key)) return StartTileWork(key);
+        bool ridgeNeeded = MissingRidge(p, out int ridgeBand);
+        bool forestNeeded = MissingForest(p, out int forestBand);
+        int focusBand = (int)Math.Floor((p.z + originZ) / 512);
+        // Populate the already-visible startup bands before spending seconds
+        // preparing terrain several kilometres away.
+        if (forestNeeded && (!ridgeNeeded ||
+            Math.Abs(forestBand - focusBand) <= Math.Abs(ridgeBand - focusBand)))
+            return StartForestWork(forestBand);
+        return ridgeNeeded ? StartRidgeWork(ridgeBand) : null;
+    }
 
     private void ServiceStreaming(Vector3 p, long frameStart, bool geometryFence)
     {
@@ -202,12 +257,7 @@ public sealed partial class AlpineEndlessRoad
             if (roadWork == null && !geometryFence && RoadNeeded()) roadWork = StartRoadWork();
             if (roadWork != null && Step(ref roadWork, "Road geometry")) continue;
             if (sceneryWork == null && !geometryFence)
-            {
-                if (MissingTile(SceneryCenter(p), out var key))
-                    sceneryWork = StartTileWork(key);
-                else if (MissingRidge(p, out int band))
-                    sceneryWork = StartRidgeWork(band);
-            }
+                sceneryWork = StartSceneryWork(p);
             if (sceneryWork != null && Step(ref sceneryWork, "Scenery geometry")) continue;
             if (releaseWork == null && retiredGeometry.Count > 0) releaseWork = AlpineMesh.ReleaseSteps(retiredGeometry.Dequeue());
             if (releaseWork != null) { Step(ref releaseWork, "Retirement"); continue; }

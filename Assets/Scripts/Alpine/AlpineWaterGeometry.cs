@@ -9,6 +9,7 @@ public sealed partial class AlpineEndlessRoad
     public Material bridgeMaterial;
     private Material BridgeMaterial => bridgeMaterial ? bridgeMaterial : PropMaterial;
     private Vector2Int waterWindow;
+    private int waterWindowRadius;
     // Scratch caches for ONE background band, reused rather than retained for
     // the endless map. Every queried coordinate lies on the same 4 m lattice.
     private readonly Dictionary<Vector2Int,float> backdropHeights=new Dictionary<Vector2Int,float>(32768);
@@ -19,12 +20,20 @@ public sealed partial class AlpineEndlessRoad
     {
         Vector3 p = driver && Application.isPlaying ? driver.Body.position : Vector3.zero;
         Vector2Int center = SceneryCenter(p);
-        if (!MissingTile(center, out _)) waterWindow = center;
+        // Only hide the coarse backdrop under COMPLETE detailed rings. During
+        // startup the outer detailed tiles have not been streamed in yet.
+        for (int radius = sceneryRadius; radius >= 1; radius--)
+            if (!MissingTile(center, radius, out _))
+            {
+                waterWindow = center;
+                waterWindowRadius = radius;
+                break;
+            }
         Shader.SetGlobalVector("_AlpineWaterBounds", new Vector4(
-            (float)((waterWindow.x-sceneryRadius)*TileSize-originX),
-            (float)((waterWindow.y-sceneryRadius)*TileSize-originZ),
-            (float)((waterWindow.x+sceneryRadius+1)*TileSize-originX),
-            (float)((waterWindow.y+sceneryRadius+1)*TileSize-originZ)));
+            (float)((waterWindow.x-waterWindowRadius)*TileSize-originX),
+            (float)((waterWindow.y-waterWindowRadius)*TileSize-originZ),
+            (float)((waterWindow.x+waterWindowRadius+1)*TileSize-originX),
+            (float)((waterWindow.y+waterWindowRadius+1)*TileSize-originZ)));
     }
 
     // A coarse continuation of the SAME continuous landscape. It is rendered

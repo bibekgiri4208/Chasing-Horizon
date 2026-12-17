@@ -25,6 +25,7 @@ Copy-Item "$root/Assets/Editor/AlpinePineImpostorBaker.cs*" "$Destination/Assets
 Copy-Item "$root/Assets/Editor/AlpineRoadCollisionValidation.cs*" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineBatchValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineStreamingPerformance.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineStartupValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestCoverageValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestMotionValidation.cs" "$Destination/Assets/Editor/"

@@ -44,7 +44,7 @@ public sealed partial class AlpineEndlessRoad
         oldRidges.Clear();
         foreach (var item in ridges)
             if (item.Key < band - RidgeBehind - 1 || item.Key > band + RidgeAhead + 1) oldRidges.Add(item.Key);
-        foreach (int key in oldRidges) { AlpineMesh.Release(ridges[key]); ridges.Remove(key); }
+        foreach (int key in oldRidges) { AlpineMesh.Release(ridges[key]); ridges.Remove(key); forestRidges.Remove(key); }
         for (int i = band - RidgeBehind; i <= band + RidgeAhead; i++)
             if (!ridges.ContainsKey(i)) ridges.Add(i, BuildRidge(i));
         PruneGradingCache(center);
@@ -359,7 +359,7 @@ public sealed partial class AlpineEndlessRoad
         return result;
     }
 
-    private IEnumerator BuildRidgeSteps(int band, Action<GameObject> complete)
+    private IEnumerator BuildRidgeSteps(int band, Action<GameObject> complete, bool includeForest = true)
     {
         PrepareForestSun();
         forestGroundHeights.Clear();
@@ -428,6 +428,20 @@ public sealed partial class AlpineEndlessRoad
                 =>MountainPoint(layer,x,z,side,zBase);
         }
         foreach (var step in Steps(GroundBackdrop(band,root.transform))) yield return step;
+        if (includeForest)
+        {
+            foreach (var step in Steps(BuildRidgeForestSteps(band, root.transform))) yield return step;
+            forestRidges.Add(band);
+        }
+        streamingOperation="Backdrop activation";
+        root.SetActive(true);
+        complete(root);
+    }
+
+    private IEnumerator BuildRidgeForestSteps(int band, Transform parent)
+    {
+        forestGroundHeights.Clear();
+        double zBase = (double)band * 512;
         if(ForestMaterial)
             // Individual impostors end at 1.1 km. Beyond +/-1.28 km the
             // driving camera cannot draw them; use the continuous canopy only.
@@ -435,12 +449,9 @@ public sealed partial class AlpineEndlessRoad
                 for(int patchZ=0;patchZ<2;patchZ++)
                 {
                     double wx=patchX*256.0,wz=zBase+patchZ*256;
-                    foreach(var step in Steps(BuildForestPatchSteps(root.transform,wx,wz,256,0,
+                    foreach(var step in Steps(BuildForestPatchSteps(parent,wx,wz,256,0,
                         (x,z)=>ForestGroundHeight(wx+x,wz+z))))yield return step;
                 }
-        streamingOperation="Backdrop activation";
-        root.SetActive(true);
-        complete(root);
     }
 
     private Vector3 MountainPoint(int layer,float x,float z,float side,double zBase)

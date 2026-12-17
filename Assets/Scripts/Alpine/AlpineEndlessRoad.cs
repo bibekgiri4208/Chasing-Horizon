@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -44,6 +45,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     private Bounds roadCoverageBounds;
     private double originX, originZ;
     private bool started;
+    private bool startupHoldingDriver, startupDriverEnabled, startupDriverKinematic;
+    private IEnumerator startupWork;
     private int recoverySample;
     // Old authored scenes remain usable if a specialized material is unassigned.
     private Material MeadowMaterial => meadowMaterial ? meadowMaterial : surfaceMaterial;
@@ -65,6 +68,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     public int LiveSceneryTiles => tiles.Count;
     public int LiveSamples => path == null ? 0 : path.Samples.Count;
     public int OriginShifts { get; private set; }
+    public bool StartupReady => started;
+    public float StartupProgress { get; private set; }
 
     // Keep procedural air stationary across floating-origin shifts, without
     // eventually losing noise precision on very long drives.
@@ -72,18 +77,62 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
 
     private void OnEnable()
     {
-        if (!Application.isPlaying && surfaceMaterial && asphaltMaterial && paintMaterial) Rebuild();
+#if UNITY_EDITOR
+        if (!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode &&
+            surfaceMaterial && asphaltMaterial && paintMaterial) Initialize(false);
+        UnityEditor.EditorApplication.update += UpdatePreview;
+#endif
     }
 
-    private void Start()
+    private IEnumerator Start()
     {
-        if (!Application.isPlaying) return;
+        if (!Application.isPlaying) yield break;
         // Garage selection has already enabled exactly one controller in Awake.
         var chase = Camera.main ? Camera.main.GetComponent<RacingChaseCamera>() : null;
         if (chase && chase.Target && chase.Target.isActiveAndEnabled) driver = chase.Target;
         else driver = FindAnyObjectByType<ArcadeCarController>();
         EnableSurfaceContacts();
-        Rebuild();
+        if (driver)
+        {
+            startupDriverEnabled = driver.enabled;
+            startupDriverKinematic = driver.Body.isKinematic;
+            startupHoldingDriver = true;
+            driver.enabled = false;
+            driver.Body.isKinematic = true;
+        }
+        var work = InitializeSteps(false, true);
+        startupWork = work;
+        try
+        {
+            bool pending = true;
+            while (pending)
+            {
+                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                // Loading can use more CPU than driving, while still yielding
+                // to render the real progress and service input every frame.
+                long deadline = start + System.Diagnostics.Stopwatch.Frequency / 125; // 8 ms.
+                AlpineMesh.StreamingUploadsRemaining = 4;
+                try
+                {
+                    do
+                    {
+                        streamingSliceDeadline = System.Diagnostics.Stopwatch.GetTimestamp() +
+                            System.Diagnostics.Stopwatch.Frequency / 2000;
+                        pending = work.MoveNext();
+                        if (!pending || work.Current == AlpineMesh.WaitingForCollider ||
+                            work.Current == AlpineMesh.WaitingForUpload) break;
+                    } while (System.Diagnostics.Stopwatch.GetTimestamp() < deadline);
+                }
+                finally { AlpineMesh.StreamingUploadsRemaining = -1; }
+                if (pending) yield return null;
+            }
+        }
+        finally
+        {
+            startupWork = null;
+            (work as IDisposable)?.Dispose();
+            RestoreStartupDriver();
+        }
         if (driver && path != null)
         {
             // Also fixes an already-open prototype scene whose car still has
@@ -94,11 +143,39 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             driver.SetRecoveryPose(sample.position, Quaternion.LookRotation(sample.forward));
             driver.ResetCar();
         }
-        started = true;
+        started = path != null;
+        StartupProgress = started ? 1f : 0f;
+    }
+
+    private void RestoreStartupDriver()
+    {
+        if (!startupHoldingDriver) return;
+        startupHoldingDriver = false;
+        if (!driver) return;
+        driver.Body.isKinematic = startupDriverKinematic;
+        driver.enabled = startupDriverEnabled;
+    }
+
+    private void CancelStartup()
+    {
+        StopAllCoroutines();
+        (startupWork as IDisposable)?.Dispose();
+        startupWork = null;
+        RestoreStartupDriver();
     }
 
     [ContextMenu("Rebuild Alpine Preview")]
     public void Rebuild()
+    {
+        bool resume = started || startupHoldingDriver;
+        CancelStartup();
+        Initialize(true);
+        started = Application.isPlaying && resume && path != null;
+    }
+
+    private void Initialize(bool completePreview) => Drain(InitializeSteps(completePreview, false));
+
+    private IEnumerator InitializeSteps(bool completePreview, bool background)
     {
         Clear();
         if (layoutRevision < 4)
@@ -106,7 +183,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             roadHalfWidth = 2.4f;
             layoutRevision = 4;
         }
-        if (!surfaceMaterial || !asphaltMaterial || !paintMaterial) return;
+        StartupProgress = 0;
+        if (!surfaceMaterial || !asphaltMaterial || !paintMaterial) yield break;
         originX = originZ = progress = nextRoadDistance = 0;
         OriginShifts = 0;
         path = new AlpineRoadPath(seed);
@@ -117,13 +195,54 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         generated.SetParent(transform, false);
         // Preview is reconstructed on scene load; never serialize transient meshes.
         generated.gameObject.hideFlags = HideFlags.DontSave;
-        GenerateRoads();
-        UpdateScenery(Vector3.zero, int.MaxValue);
+        StartupProgress = .05f;
+        yield return null;
+        foreach (var step in Steps(GenerateRoadSteps(background))) yield return step;
+        if (completePreview) UpdateScenery(Vector3.zero, int.MaxValue);
+        else
+        {
+            // Keep a complete collision/visual neighbourhood at spawn, but do
+            // not block scene activation on 81 tiles and 340 forest patches.
+            var center = SceneryCenter(Vector3.zero);
+            for (int x = -1; x <= 1; x++)
+                for (int z = -1; z <= 1; z++)
+                {
+                    var key = center + new Vector2Int(x, z);
+                    foreach (var step in Steps(BuildMeadowSteps(key, root => tiles.Add(key, root), background)))
+                        yield return step;
+                    StartupProgress = .5f + .25f * tiles.Count / 9f;
+                }
+            // Visible valley ground and skyline are ready on the first frame.
+            // Tree placement is independent and can follow under the budget.
+            for (int band = -1; band <= 1; band++)
+            {
+                int key = band;
+                foreach (var step in Steps(BuildRidgeSteps(key, root => ridges.Add(key, root), false)))
+                    yield return step;
+                StartupProgress = .75f + .2f * ridges.Count / 3f;
+            }
+        }
         waterWindow = Vector2Int.zero;
+        waterWindowRadius = completePreview ? sceneryRadius : 1;
         PublishWaterWindow();
         WarmStreaming();
         recoverySample = 0;
+        StartupProgress = 1f;
     }
+
+#if UNITY_EDITOR
+    private void UpdatePreview()
+    {
+        if (UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode ||
+            !this || !isActiveAndEnabled || path == null || !generated || StreamingReady) return;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        int ready = roads.Count + tiles.Count + ridges.Count + forestRidges.Count;
+        ServiceStreaming(Vector3.zero, start, false);
+        PublishWaterWindow();
+        if (ready != roads.Count + tiles.Count + ridges.Count + forestRidges.Count)
+            UnityEditor.SceneView.RepaintAll();
+    }
+#endif
 
     private void Update()
     {
@@ -255,7 +374,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         }
     }
 
-    private void GenerateRoads()
+    private IEnumerator GenerateRoadSteps(bool background)
     {
         var samples = path.Samples;
         int first = 0;
@@ -265,8 +384,11 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             int last = first;
             while (last + 1 < samples.Count && samples[last].distance - samples[first].distance < 110f) last++;
             if (last == first) break;
-            roads.Add(RoadRecord(BuildRoadChunk(first,last),first,last));
+            int from = first, to = last;
+            foreach (var step in Steps(BuildRoadChunkSteps(from, to,
+                root => roads.Add(RoadRecord(root, from, to)), background))) yield return step;
             nextRoadDistance = samples[last].distance;
+            StartupProgress = .05f + .45f * Mathf.Clamp01((float)(nextRoadDistance / requiredRoadEnd));
             first = last;
         }
     }
@@ -313,7 +435,14 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         OriginShifts++;
     }
 
-    private void OnDisable() { started = false; DisableSurfaceContacts(); Clear(); }
+    private void OnDisable()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.update -= UpdatePreview;
+#endif
+        CancelStartup();
+        started = false; DisableSurfaceContacts(); Clear();
+    }
 
     private void Clear()
     {
@@ -322,7 +451,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         System.Threading.Interlocked.Exchange(ref correctedSurfaceEdges, 0);
         if (generated) AlpineMesh.Release(generated.gameObject);
         generated = null; path = null;
-        roads.Clear(); tiles.Clear(); ridges.Clear(); roadIndex.Clear();
+        roads.Clear(); tiles.Clear(); ridges.Clear(); forestRidges.Clear(); roadIndex.Clear();
         ClearGradingCache();
         if(runtimeForestMaterial)
         {

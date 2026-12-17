@@ -112,7 +112,7 @@ public static class AlpineTougeValidation
             if (!course)
             {
                 course = UnityEngine.Object.FindAnyObjectByType<AlpineEndlessRoad>();
-                if (!course || !course.driver || PathField.GetValue(course) == null) { course = null; return; }
+                if (!course || !course.driver || !course.StartupReady) { course = null; return; }
                 Application.logMessageReceived += Log;
                 Silence();
                 foreach (var source in UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include))

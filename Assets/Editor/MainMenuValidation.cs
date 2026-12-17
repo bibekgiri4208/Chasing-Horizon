@@ -96,6 +96,7 @@ public static class MainMenuValidation
                     "Only the equipped Skyline is active on Alpine");
                 var driver = selection.skyline.GetComponent<ArcadeCarController>();
                 var course = UnityEngine.Object.FindAnyObjectByType<AlpineEndlessRoad>();
+                if (!course || !course.StartupReady || TrackSceneLoader.IsLoading) return;
                 var chase = Camera.main ? Camera.main.GetComponent<RacingChaseCamera>() : null;
                 Require(course && course.driver == driver, "Alpine streams around the equipped car");
                 Require(chase && chase.Target == driver, "The camera follows the equipped car on Alpine");

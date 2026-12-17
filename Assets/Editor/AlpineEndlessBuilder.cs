@@ -365,6 +365,9 @@ public static class AlpineEndlessBuilder
             Camera camera = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
             camera.overrideSceneCullingMask = EditorSceneManager.GetSceneCullingMask(scene);
             var course = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<AlpineEndlessRoad>()).First();
+            // Normal scene opening now streams the preview. Explicit offline
+            // captures still need the complete world before the first render.
+            course.Rebuild();
             var cars = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>()).ToArray();
             ConfigureCamera(camera);
             string folder = Path.GetDirectoryName(output);

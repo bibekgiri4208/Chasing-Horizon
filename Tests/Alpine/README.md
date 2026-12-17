@@ -1,5 +1,29 @@
 # Alpine Endless
 
+## Startup and loading progress
+
+Normal startup now prepares the road, nine nearby terrain tiles and three
+mountain/ground backdrop bands, yielding between generation/upload steps
+(8 ms cooperative CPU budget, up to four uploads per loading frame). The car
+is held until collision and its recovery pose are ready. Remaining tiles,
+mountains and forests use the existing 1.5 ms driving-time streaming budget,
+nearest bands first. Detailed-ground/water clipping expands only over complete
+tile rings, so deferred tiles do not leave holes in the backdrop.
+
+The loading canvas survives scene activation: 0–80% measures Unity's asset
+loading, 80–99% measures completed startup geometry, and 100% is shown only when
+the road/spawn are ready. These are weighted phases, not a time estimate; there
+is no artificial minimum loading delay. Return-to-menu uses the same persistent
+loader. Editor scene opening also starts with the nearby preview and streams
+the rest; **Rebuild Alpine Preview** and offline captures explicitly build all.
+
+To validate, prepare a fresh isolated project with `-IncludeAlpineScene`, then
+run Unity with `-batchmode -nographics -noaudio -projectPath <folder>
+-executeMethod AlpineStartupValidation.Begin -job-worker-count 2 -logFile <log>`.
+Read `StartupValidation.txt` there for full/nearby rebuild timings, deterministic
+deferred geometry, cancellation, collision, and real scene-transition/progress
+checks. The user's open editor is not driven by this test.
+
 ## Dense hill forests / valley fog / performance status
 
 See **[ForestsAndFog.md](ForestsAndFog.md)** for the scoped forest LODs,
@@ -91,8 +115,8 @@ The graphics check uses the saved material references without reauthoring the
 scene. It checks water-field determinism/interval variation, grades, real road
 and bridge collision, surface heights, shared normals/world UVs, stable topology,
 water tile joins, vegetation batches and compiled shaders, and renders bridge,
-lake, valley, water-detail and driving views. Initial generation is still a
-synchronous warm-up; driving-time work uses the existing cooperative CPU budget.
+lake, valley, water-detail and driving views. The historical run used a
+synchronous warm-up; current startup is described above.
 Full-game GPU performance and subjective driving feel require target-hardware
 playtesting, not just isolated editor checks.
 

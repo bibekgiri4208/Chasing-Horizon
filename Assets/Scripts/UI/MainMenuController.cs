@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 
@@ -433,24 +432,7 @@ public sealed class MainMenuController : MonoBehaviour
         navigation.SetActive(false);
         if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         PlayerPrefs.Save();
-        StartCoroutine(LoadTrack(screen));
-    }
-
-    private IEnumerator LoadTrack(TrackLoadingScreen screen)
-    {
-        yield return null; // Present the overlay before starting scene loading.
-        float shownAt = Time.unscaledTime;
-        AsyncOperation operation = SceneManager.LoadSceneAsync(raceScene);
-        operation.allowSceneActivation = false;
-        while (operation.progress < .9f)
-        {
-            screen.SetProgress(operation.progress / .9f);
-            yield return null;
-        }
-        screen.SetProgress(1f);
-        // Leave time to read the overlay even on a fast drive; use real time.
-        yield return new WaitForSecondsRealtime(Mathf.Max(.12f, .65f - (Time.unscaledTime - shownAt)));
-        operation.allowSceneActivation = true;
+        screen.LoadScene(raceScene);
     }
 
     private static Selectable RememberSelection(GameObject panel)
