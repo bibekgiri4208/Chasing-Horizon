@@ -151,7 +151,7 @@ public sealed class TrackPauseMenu : MonoBehaviour
         Shape(options, "Options surround", 475, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
         Label(options, "Section", "AUDIO  /  DISPLAY", 536, 322, 600, 38, 28,
             new Color32(195, 200, 200, 255));
-        Rule(options, 536, 366, 600);
+        Rule(options, 536, 392, 520);
         BuildOptions();
         back = PauseButton("BACK", options, 620.5f, 737, 431, 70, false, () => ShowOptions(false));
         LinkVertical(volume, fullscreen, back);
@@ -216,12 +216,12 @@ public sealed class TrackPauseMenu : MonoBehaviour
 
     private void BuildOptions()
     {
-        Shape(options, "Option well", 536, 388, 600, 250, GaragePanelGraphic.Profile.Recess);
-        Label(options, "Master volume label", "MASTER VOLUME", 578, 414, 360, 44, 32,
+        Shape(options, "Option well", 536, 414, 570, 250, GaragePanelGraphic.Profile.Recess);
+        Label(options, "Master volume label", "MASTER VOLUME", 578, 440, 360, 44, 32,
             RallyMenuTheme.Paper);
-        volumeValue = Label(options, "Master volume value", "", 990, 414, 126, 44, 32,
+        volumeValue = Label(options, "Master volume value", "", 960, 440, 126, 44, 32,
             RallyMenuTheme.Paper, TextAlignmentOptions.Right);
-        var slider = SessionOverlay.Box("Master Volume", options, 578, 466, 516, 30,
+        var slider = SessionOverlay.Box("Master Volume", options, 578, 492, 486, 30,
             RallyMenuTheme.Control);
         slider.raycastTarget = true;
         var fillArea = SessionOverlay.Rect("Fill area", slider.transform, 0, 0, 0, 0);
@@ -247,13 +247,13 @@ public sealed class TrackPauseMenu : MonoBehaviour
             volumeValue.text = MenuSettings.Percent(value);
         });
 
-        var row = SessionOverlay.Box("Fullscreen", options, 578, 526, 516, 62, Color.clear);
+        var row = SessionOverlay.Box("Fullscreen", options, 578, 552, 486, 62, Color.clear);
         row.raycastTarget = true;
         Label(row.transform, "Fullscreen label", "FULLSCREEN", 0, 0, 305, 62, 32,
             RallyMenuTheme.Paper);
-        fullscreenValue = Label(row.transform, "Fullscreen value", "", 324, 0, 139, 62, 26,
+        fullscreenValue = Label(row.transform, "Fullscreen value", "", 294, 0, 139, 62, 26,
             RallyMenuTheme.Paper, TextAlignmentOptions.Right);
-        var toggleBox = SessionOverlay.Box("Box", row.transform, 478, 12, 38, 38,
+        var toggleBox = SessionOverlay.Box("Box", row.transform, 448, 12, 38, 38,
             RallyMenuTheme.Control);
         var check = SessionOverlay.Box("Enabled", toggleBox.transform, 7, 7, 24, 24,
             RallyMenuTheme.Accent);

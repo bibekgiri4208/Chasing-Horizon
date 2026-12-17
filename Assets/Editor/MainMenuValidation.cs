@@ -243,6 +243,11 @@ public static class MainMenuValidation
                 var (car, index, captureOption, capture) = entry;
                 menu.PreviewGarageIndex(index);
                 menu.OpenCustomize();
+                Require(menu.customizeCategories.Length == 3 &&
+                    menu.customizeCategories[0].name == "LIVERY" &&
+                    menu.customizeCategories[1].name == "WHEELS" &&
+                    menu.customizeCategories[MainMenuController.BodyKitCategory].name == "BODY KIT",
+                    "Customization contains only Livery, Wheels and Body Kit.");
                 Require(menu.liveryOptions.Length == palette.Length && palette.Length == 8 &&
                     menu.customizePanel.GetComponentInChildren<RawImage>(true) == null,
                     "Customize shows two equal rows of solid colors");
@@ -255,7 +260,7 @@ public static class MainMenuValidation
                         "Locked submenu is greyed out and ignores pointer input");
                 Require(!menu.customizeApply.interactable, "Apply is unavailable until a category is chosen");
                 menu.PreviewCategory(1);
-                Require(menu.customizeHeading.text == "EXHAUST" && !menu.liveryOptions[0].gameObject.activeSelf &&
+                Require(menu.customizeHeading.text == "WHEELS" && !menu.liveryOptions[0].gameObject.activeSelf &&
                     !menu.customizeApply.interactable,
                     "Focusing another part previews its submenu without unlocking it");
                 menu.PreviewCategory(0);
@@ -289,6 +294,12 @@ public static class MainMenuValidation
                 Require(menu.customizeOption.text == "FACTORY", "Colors wrap forward to Factory");
                 menu.PreviewLivery(captureOption);
                 CaptureLivery(capture);
+                menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
+                ValidateBodyKitLayout(menu);
+                menu.customizeCategories[0].onClick.Invoke();
+                Require(menu.customizePrevious.gameObject.activeSelf && menu.customizeNext.gameObject.activeSelf &&
+                    Mathf.Approximately(menu.customizeOption.rectTransform.anchoredPosition.y, -623),
+                    "Returning to Livery restores its arrows and label layout.");
                 menu.CloseCustomize();
             }
             menu.PreviewGarageIndex(4);
@@ -341,7 +352,7 @@ public static class MainMenuValidation
                 EventSystem.current.currentSelectedGameObject == menu.liveryOptions[3].gameObject,
                 "Reverse horizontal input restores the livery and focus together");
             menu.customizeCategories[1].onClick.Invoke();
-            Require(menu.customizeHeading.text == "EXHAUST" && !menu.liveryOptions[0].gameObject.activeSelf,
+            Require(menu.customizeHeading.text == "WHEELS" && !menu.liveryOptions[0].gameObject.activeSelf,
                 "Part categories show only their own options");
             Require(EventSystem.current.currentSelectedGameObject == menu.customizeCategories[1].gameObject,
                 "A part without options keeps focus off Back and Apply");
@@ -410,6 +421,7 @@ public static class MainMenuValidation
 
             buttons[2].onClick.Invoke();
             Require(menu.settingsPanel.activeSelf && !menu.navigation.activeSelf, "Settings opens");
+            ValidateSettingsLayout(menu.settingsPanel.transform, "Settings surround");
             Require(EventSystem.current.currentSelectedGameObject == menu.volume.gameObject,
                 "Settings opens with volume focused");
             float focusedVolume = menu.volume.value;
@@ -470,6 +482,61 @@ public static class MainMenuValidation
         File.Copy(Path.Combine(directory, "chasing-horizon-main-menu.png"),
             Path.Combine(directory, $"livery-{name}.png"), true);
     }
+
+    internal static void ValidateSettingsLayout(Transform panel, string surroundName)
+    {
+        Canvas.ForceUpdateCanvases();
+        var surround = panel.Find(surroundName).GetComponent<Graphic>();
+        var frame = surround.canvasRenderer.GetMesh();
+        var points = frame.vertices; var colors = frame.colors32; var triangles = frame.triangles;
+        foreach (string name in new[] { "Option well", "Divider" })
+        {
+            var graphic = panel.Find(name).GetComponent<Graphic>();
+            var mesh = graphic.canvasRenderer.GetMesh();
+            Require(mesh && mesh.vertexCount > 0, name + " has visible geometry.");
+            foreach (Vector3 vertex in mesh.vertices)
+            {
+                Vector2 point = surround.transform.InverseTransformPoint(graphic.transform.TransformPoint(vertex));
+                bool inside = false;
+                for (int i = 0; i < triangles.Length && !inside; i += 3)
+                {
+                    // Only the charcoal interior layer, not its paper/red border.
+                    Color32 color = colors[triangles[i]];
+                    if (color.r < 20 || color.r > 40 || color.g > 50 || color.b > 60 || color.a != 255) continue;
+                    Vector2 a = points[triangles[i]], b = points[triangles[i + 1]], c = points[triangles[i + 2]];
+                    float ab = Cross(b - a, point - a), bc = Cross(c - b, point - b), ca = Cross(a - c, point - c);
+                    inside = (ab >= -.01f && bc >= -.01f && ca >= -.01f) ||
+                        (ab <= .01f && bc <= .01f && ca <= .01f);
+                }
+                Require(inside, name + " stays inside the angled settings surround at " + point);
+            }
+        }
+    }
+
+    internal static void ValidateBodyKitLayout(MainMenuController menu)
+    {
+        Canvas.ForceUpdateCanvases();
+        var root = menu.customizePanel.transform.Find("Body Kit Options");
+        var cards = root.GetComponentsInChildren<Button>();
+        Require(cards.Length >= 2 && cards.Length <= 3, "Body Kit displays the available kit cards.");
+        Require(!menu.customizePrevious.gameObject.activeSelf && !menu.customizeNext.gameObject.activeSelf,
+            "Body Kit does not crowd its cards with redundant carousel arrows.");
+        Bounds previous = default;
+        for (int i = 0; i < cards.Length; i++)
+        {
+            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(menu.customizePanel.transform, cards[i].transform);
+            if (i > 0)
+                Require(previous.min.y - bounds.max.y >= 24f,
+                    "Body Kit cards leave room for shadows and focus outlines.");
+            previous = bounds;
+        }
+        var label = RectTransformUtility.CalculateRelativeRectTransformBounds(menu.customizePanel.transform, menu.customizeOption.transform);
+        var footer = RectTransformUtility.CalculateRelativeRectTransformBounds(menu.customizePanel.transform, menu.customizeApply.transform);
+        Require(previous.min.y - label.max.y >= 20f, "Selected-kit label clears the last card.");
+        Require(label.min.y - footer.max.y >= 14f, "Selected-kit label clears Apply.");
+    }
+
+    private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
 
     private static bool SameColor(Color a, Color b) =>
         Mathf.Abs(a.r - b.r) < .002f && Mathf.Abs(a.g - b.g) < .002f && Mathf.Abs(a.b - b.b) < .002f;

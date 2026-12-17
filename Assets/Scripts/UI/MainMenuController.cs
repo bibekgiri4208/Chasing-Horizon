@@ -43,11 +43,13 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform showcaseRider;
     private GarageCar preview;
     private readonly List<GarageCar> garageCars = new();
-    private static readonly string[] Categories = { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS", "WHEELS", "BODY KIT" };
-    public const int BodyKitCategory = 6;
+    private static readonly string[] Categories = { "LIVERY", "WHEELS", "BODY KIT" };
+    public const int BodyKitCategory = 2;
     private int draftBodyKit;
     private GameObject bodyKitOptionsRoot;
     private Button[] bodyKitOptions = System.Array.Empty<Button>();
+    private RectTransform bodyKitOptionWell;
+    private Vector2 liveryOptionWellSize, liveryOptionLabelSize;
     private int category = -1, draftLivery;
     private bool HasCategory => category >= 0 && category < Categories.Length;
     public Camera menuCamera;
@@ -538,29 +540,38 @@ public sealed class MainMenuController : MonoBehaviour
         RectTransform firstRect = (RectTransform)customizeCategories[0].transform;
         RectTransform list = EnsureCategoryList(firstRect);
 
-        if (customizeCategories.Length < Categories.Length)
+        if (customizeCategories.Length != Categories.Length)
         {
-            var expanded = new List<Button>(customizeCategories);
-            Button template = customizeCategories[customizeCategories.Length - 1];
-            for (int i = customizeCategories.Length; i < Categories.Length; i++)
+            // Older scenes still serialize the removed part categories and
+            // their old click indices. Keep only the requested categories and
+            // rebind them to the compact list without rebuilding the whole UI.
+            var previous = customizeCategories;
+            var retained = new List<Button>();
+            Button template = previous[0];
+            for (int i = 0; i < Categories.Length; i++)
             {
-                var clone = Instantiate(template.gameObject, template.transform.parent);
-                clone.name = Categories[i];
-
-                var button = clone.GetComponent<Button>();
+                Button button = System.Array.Find(previous, b => b && b.name == Categories[i]);
+                if (!button) button = Instantiate(template.gameObject, template.transform.parent).GetComponent<Button>();
+                button.name = Categories[i];
                 button.onClick = new Button.ButtonClickedEvent();
                 int index = i;
                 button.onClick.AddListener(() => ChooseCategory(index));
 
-                var label = clone.GetComponentInChildren<TMP_Text>();
+                var label = button.GetComponentInChildren<TMP_Text>(true);
                 if (label) label.text = Categories[i];
 
-                var icon = clone.GetComponentInChildren<MenuIconGraphic>();
+                var icon = button.GetComponentInChildren<MenuIconGraphic>(true);
                 if (icon) icon.symbol = CategoryIcon(Categories[i]);
 
-                expanded.Add(button);
+                retained.Add(button);
             }
-            customizeCategories = expanded.ToArray();
+            foreach (Button button in previous)
+                if (button && !retained.Contains(button))
+                {
+                    button.gameObject.SetActive(false);
+                    Destroy(button.gameObject);
+                }
+            customizeCategories = retained.ToArray();
         }
 
         // Preserve the original authored spacing (68px vertical step).
@@ -573,6 +584,8 @@ public sealed class MainMenuController : MonoBehaviour
             rect.sizeDelta = new Vector2(firstRect.sizeDelta.x - 4f * i, firstRect.sizeDelta.y);
         }
         list.sizeDelta = new Vector2(list.sizeDelta.x, 6 + 68f * customizeCategories.Length + 10);
+        categoryScroll.StopMovement();
+        categoryScroll.verticalNormalizedPosition = 1f;
 
         for (int i = 0; i < customizeCategories.Length; i++)
         {
@@ -584,11 +597,19 @@ public sealed class MainMenuController : MonoBehaviour
                 : customizeCategories[i + 1];
             customizeCategories[i].navigation = nav;
         }
-        if (customizePrevious)
+        foreach (Button option in new[] { customizePrevious, customizeNext })
         {
-            var nav = customizePrevious.navigation;
+            if (!option) continue;
+            var nav = option.navigation;
             nav.selectOnUp = customizeCategories[customizeCategories.Length - 1];
-            customizePrevious.navigation = nav;
+            option.navigation = nav;
+        }
+        foreach (Button option in liveryOptions)
+        {
+            if (!option) continue;
+            var nav = option.navigation;
+            nav.selectOnUp = customizeCategories[customizeCategories.Length - 1];
+            option.navigation = nav;
         }
         if (customizeBack)
         {
@@ -601,6 +622,9 @@ public sealed class MainMenuController : MonoBehaviour
     private void EnsureBodyKitOptions()
     {
         if (bodyKitOptionsRoot) return;
+        bodyKitOptionWell = customizePanel.transform.Find("Option well") as RectTransform;
+        if (bodyKitOptionWell) liveryOptionWellSize = bodyKitOptionWell.sizeDelta;
+        liveryOptionLabelSize = customizeOption.rectTransform.sizeDelta;
         var root = SettingsAt((RectTransform)customizePanel.transform, "Body Kit Options", 0, 0, 1672, 941);
         bodyKitOptionsRoot = root.gameObject;
         var group = root.gameObject.AddComponent<CanvasGroup>();
@@ -611,11 +635,12 @@ public sealed class MainMenuController : MonoBehaviour
         for (int i = 0; i < bodyKitOptions.Length; i++)
         {
             int option = i;
-            var rect = SettingsAt(root, GarageBodyKit.Name(i), 425, 476 + 52 * i, 245, 43);
+            // Leave space for each card's shadow and animated focus outline.
+            var rect = SettingsAt(root, GarageBodyKit.Name(i), 425, 480 + 72 * i, 230, 44);
             var button = RallyMenuTheme.AddCardButton(rect, i == 0);
             ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
             button.onClick.AddListener(() => ChooseBodyKit(option));
-            var label = SettingsLabel(rect, "Label", GarageBodyKit.Name(i), 0, 0, 245, 43, 23,
+            var label = SettingsLabel(rect, "Label", GarageBodyKit.Name(i), 0, 0, 230, 44, 23,
                 i == 0 ? Color.white : RallyMenuTheme.Ink, customizeOption.font);
             label.alignment = TextAlignmentOptions.Center;
             bodyKitOptions[i] = button;
@@ -624,8 +649,7 @@ public sealed class MainMenuController : MonoBehaviour
             bodyKitOptions[i].navigation = new Navigation {
                 mode = Navigation.Mode.Explicit,
                 selectOnUp = i == 0 ? customizeCategories[BodyKitCategory] : bodyKitOptions[i - 1],
-                selectOnDown = i == bodyKitOptions.Length - 1 ? customizeApply : bodyKitOptions[i + 1],
-                selectOnLeft = customizePrevious, selectOnRight = customizeNext
+                selectOnDown = i == bodyKitOptions.Length - 1 ? customizeApply : bodyKitOptions[i + 1]
             };
         bodyKitOptionsRoot.SetActive(false);
     }
@@ -697,10 +721,6 @@ public sealed class MainMenuController : MonoBehaviour
     private static MenuIconGraphic.Symbol CategoryIcon(string category) => category switch
     {
         "LIVERY" => MenuIconGraphic.Symbol.Spray,
-        "EXHAUST" => MenuIconGraphic.Symbol.Exhaust,
-        "HOOD" => MenuIconGraphic.Symbol.Hood,
-        "FENDERS" => MenuIconGraphic.Symbol.Fender,
-        "SPOILERS" => MenuIconGraphic.Symbol.Spoiler,
         "WHEELS" => MenuIconGraphic.Symbol.Wheel,
         "BODY KIT" => MenuIconGraphic.Symbol.BodyKit,
         _ => MenuIconGraphic.Symbol.Wrench,
@@ -877,17 +897,30 @@ public sealed class MainMenuController : MonoBehaviour
         int shown = DisplayCategory;
         bool livery = shown == 0;
         bool bodyKit = shown == BodyKitCategory && GarageBodyKit.Supports(preview);
-        customizePrevious.gameObject.SetActive(livery || bodyKit);
-        customizeNext.gameObject.SetActive(livery || bodyKit);
-        if (bodyKitOptionsRoot) bodyKitOptionsRoot.SetActive(bodyKit);
+        // Cards already provide direct selection; reserve carousel arrows for paint.
+        customizePrevious.gameObject.SetActive(livery);
+        customizeNext.gameObject.SetActive(livery);
+        int kitCount = GarageBodyKit.CountFor(preview);
+        if (bodyKitOptionWell)
+            bodyKitOptionWell.sizeDelta = bodyKit ? new Vector2(liveryOptionWellSize.x, 222) : liveryOptionWellSize;
+        if (bodyKitOptionsRoot)
+        {
+            // Center two- and three-option lists without changing card-local
+            // positions cached by MenuButtonMotion.
+            ((RectTransform)bodyKitOptionsRoot.transform).anchoredPosition =
+                new Vector2(0, -(GarageBodyKit.Count - kitCount) * 36f);
+            bodyKitOptionsRoot.SetActive(bodyKit);
+        }
         for (int i = 0; i < bodyKitOptions.Length; i++)
         {
             var button = bodyKitOptions[i];
-            bool available = i < GarageBodyKit.CountFor(preview);
+            bool available = i < kitCount;
             button.gameObject.SetActive(available);
             if (!available) continue;
             var navigation = button.navigation;
-            navigation.selectOnDown = i == GarageBodyKit.CountFor(preview) - 1 ? customizeApply : bodyKitOptions[i + 1];
+            navigation.selectOnDown = i == kitCount - 1 ? customizeApply : bodyKitOptions[i + 1];
+            navigation.selectOnLeft = bodyKitOptions[(i + kitCount - 1) % kitCount];
+            navigation.selectOnRight = bodyKitOptions[(i + 1) % kitCount];
             button.navigation = navigation;
             var card = (MenuCardGraphic)button.targetGraphic;
             card.primary = i == draftBodyKit;
@@ -914,7 +947,9 @@ public sealed class MainMenuController : MonoBehaviour
                 "FACTORY FITTED\nNO ALTERNATE PARTS";
             customizeOption.color = RallyMenuTheme.Paper;
         }
-        customizeOption.rectTransform.anchoredPosition = new Vector2(390, bodyKit ? -634 : livery ? -623 : -526);
+        customizeOption.rectTransform.sizeDelta = bodyKit ?
+            new Vector2(liveryOptionLabelSize.x, 28) : liveryOptionLabelSize;
+        customizeOption.rectTransform.anchoredPosition = new Vector2(390, bodyKit ? -692 : livery ? -623 : -526);
     }
 
     private void ShowApplied(string message)
@@ -1036,19 +1071,20 @@ public sealed class MainMenuController : MonoBehaviour
         SettingsShape(panel, "Settings surround", 50, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
         SettingsLabel(panel, "Section", "AUDIO  /  DISPLAY", 111, 322, 600, 38, 28,
             new Color32(195, 200, 200, 255), labelFont);
-        SettingsShape(panel, "Divider", 111, 366, 600, 2, GaragePanelGraphic.Profile.Rule,
+        SettingsShape(panel, "Divider", 111, 392, 520, 2, GaragePanelGraphic.Profile.Rule,
             RallyMenuTheme.Control);
-        SettingsShape(panel, "Divider accent", 111, 366, 66, 3, GaragePanelGraphic.Profile.Rule,
+        SettingsShape(panel, "Divider accent", 111, 392, 66, 3, GaragePanelGraphic.Profile.Rule,
             RallyMenuTheme.Accent);
-        SettingsShape(panel, "Option well", 111, 388, 600, 250, GaragePanelGraphic.Profile.Recess);
+        // Clear the surround's sloping upper-right shoulder.
+        SettingsShape(panel, "Option well", 111, 414, 570, 250, GaragePanelGraphic.Profile.Recess);
 
-        SettingsLabel(panel, "Volume Label", "MASTER VOLUME", 153, 414, 360, 44, 32,
+        SettingsLabel(panel, "Volume Label", "MASTER VOLUME", 153, 440, 360, 44, 32,
             RallyMenuTheme.Paper, labelFont);
-        volumeValue = SettingsLabel(panel, "Volume Value", "80%", 565, 414, 126, 44, 32,
+        volumeValue = SettingsLabel(panel, "Volume Value", "80%", 535, 440, 126, 44, 32,
             RallyMenuTheme.Paper, labelFont);
         volumeValue.alignment = TextAlignmentOptions.Right;
 
-        RectTransform sliderRect = SettingsAt(panel, "Master Volume", 153, 466, 516, 30);
+        RectTransform sliderRect = SettingsAt(panel, "Master Volume", 153, 492, 486, 30);
         volume = sliderRect.gameObject.AddComponent<Slider>();
         Image track = SettingsImage("Track", sliderRect, RallyMenuTheme.Control);
         SettingsStretch(track.rectTransform, Vector2.zero, Vector2.zero);
@@ -1070,14 +1106,14 @@ public sealed class MainMenuController : MonoBehaviour
         volume.value = MenuSettings.Volume;
         volume.gameObject.AddComponent<MenuButtonMotion>();
 
-        RectTransform toggleRect = SettingsAt(panel, "Fullscreen", 153, 526, 516, 62);
+        RectTransform toggleRect = SettingsAt(panel, "Fullscreen", 153, 552, 486, 62);
         fullscreen = toggleRect.gameObject.AddComponent<Toggle>();
         SettingsLabel(toggleRect, "Label", "FULLSCREEN", 0, 0, 305, 62, 32,
             RallyMenuTheme.Paper, labelFont);
         Image box = SettingsImage("Box", toggleRect, RallyMenuTheme.Control);
         box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(0, 1);
         box.rectTransform.pivot = new Vector2(0, 1);
-        box.rectTransform.anchoredPosition = new Vector2(478, -12);
+        box.rectTransform.anchoredPosition = new Vector2(448, -12);
         box.rectTransform.sizeDelta = new Vector2(38, 38);
         Image check = SettingsImage("Enabled", box.transform, RallyMenuTheme.Accent);
         SettingsStretch(check.rectTransform, new Vector2(7, 7), new Vector2(-7, -7));

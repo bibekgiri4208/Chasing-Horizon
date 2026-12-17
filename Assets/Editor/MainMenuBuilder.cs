@@ -295,9 +295,8 @@ public static class MainMenuBuilder
         c.customizeCarName = Label(panel, "Car Name", "RED COUPE", new Vector2(143, 309), new Vector2(384, 65), 56, Paper);
         Shape(panel, "Option well", 383, 462, 329, 196, GaragePanelGraphic.Profile.Recess);
         Shape(panel, "Category divider", 368, 404, 2, 309, GaragePanelGraphic.Profile.Rule, new Color32(114, 126, 134, 255));
-        var names = new[] { "LIVERY", "EXHAUST", "HOOD", "FENDERS", "SPOILERS", "WHEELS", "BODY KIT" };
-        var icons = new[] { MenuIconGraphic.Symbol.Spray, MenuIconGraphic.Symbol.Exhaust, MenuIconGraphic.Symbol.Hood,
-            MenuIconGraphic.Symbol.Fender, MenuIconGraphic.Symbol.Spoiler, MenuIconGraphic.Symbol.Wheel, MenuIconGraphic.Symbol.BodyKit };
+        var names = new[] { "LIVERY", "WHEELS", "BODY KIT" };
+        var icons = new[] { MenuIconGraphic.Symbol.Spray, MenuIconGraphic.Symbol.Wheel, MenuIconGraphic.Symbol.BodyKit };
         var list = Rect("Category List", panel, new Vector2(90, 386), new Vector2(280, 330));
         list.gameObject.AddComponent<RectMask2D>();
         var viewport = list;
@@ -459,14 +458,14 @@ public static class MainMenuBuilder
 
         Shape(panel, "Settings surround", 50, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
         Label(panel, "Section", "AUDIO  /  DISPLAY", new Vector2(111, 322), new Vector2(600, 38), 28, new Color32(195, 200, 200, 255));
-        Shape(panel, "Divider", 111, 366, 600, 2, GaragePanelGraphic.Profile.Rule, RallyMenuTheme.Control);
-        Shape(panel, "Divider accent", 111, 366, 66, 3, GaragePanelGraphic.Profile.Rule, RallyMenuTheme.Accent);
-        Shape(panel, "Option well", 111, 388, 600, 250, GaragePanelGraphic.Profile.Recess);
+        Shape(panel, "Divider", 111, 392, 520, 2, GaragePanelGraphic.Profile.Rule, RallyMenuTheme.Control);
+        Shape(panel, "Divider accent", 111, 392, 66, 3, GaragePanelGraphic.Profile.Rule, RallyMenuTheme.Accent);
+        Shape(panel, "Option well", 111, 414, 570, 250, GaragePanelGraphic.Profile.Recess);
 
-        Label(panel, "Volume Label", "MASTER VOLUME", new Vector2(153, 414), new Vector2(360, 44), 32, Paper);
-        c.volumeValue = Label(panel, "Volume Value", "80%", new Vector2(565, 414), new Vector2(126, 44), 32, Paper);
+        Label(panel, "Volume Label", "MASTER VOLUME", new Vector2(153, 440), new Vector2(360, 44), 32, Paper);
+        c.volumeValue = Label(panel, "Volume Value", "80%", new Vector2(535, 440), new Vector2(126, 44), 32, Paper);
         c.volumeValue.alignment = TextAlignmentOptions.Right;
-        RectTransform sliderRect = At("Master Volume", panel, new Vector2(153, 466), new Vector2(516, 30));
+        RectTransform sliderRect = At("Master Volume", panel, new Vector2(153, 492), new Vector2(486, 30));
         c.volume = sliderRect.gameObject.AddComponent<Slider>();
         Image track = Image("Track", sliderRect, RallyMenuTheme.Control);
         Stretch(track.rectTransform, Vector2.zero, Vector2.zero);
@@ -487,13 +486,13 @@ public static class MainMenuBuilder
         c.volume.value = 0.8f;
         c.volume.direction = Slider.Direction.LeftToRight;
 
-        RectTransform toggleRect = At("Fullscreen", panel, new Vector2(153, 526), new Vector2(516, 62));
+        RectTransform toggleRect = At("Fullscreen", panel, new Vector2(153, 552), new Vector2(486, 62));
         c.fullscreen = toggleRect.gameObject.AddComponent<Toggle>();
         Label(toggleRect, "Label", "FULLSCREEN", Vector2.zero, new Vector2(305, 62), 32, Paper);
         Image box = Image("Box", toggleRect, RallyMenuTheme.Control);
         box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(0, 1);
         box.rectTransform.pivot = new Vector2(0, 1);
-        box.rectTransform.anchoredPosition = new Vector2(478, -12);
+        box.rectTransform.anchoredPosition = new Vector2(448, -12);
         box.rectTransform.sizeDelta = new Vector2(38, 38);
         Image check = Image("Enabled", box.transform, RallyMenuTheme.Accent);
         Stretch(check.rectTransform, new Vector2(7, 7), new Vector2(-7, -7));
