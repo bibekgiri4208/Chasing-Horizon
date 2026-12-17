@@ -69,6 +69,7 @@ public static class MainMenuBuilder
         VerticalNavigation(controller.playButton, garage, settings, quit);
         controller.status = Label(nav, "Status", "", new Vector2(115, 785), new Vector2(510, 35), 24, Paper);
 
+        BuildGameModes(frame, controller);
         BuildGarage(frame, controller);
         GarageAuthoring.AddShowcase(controller);
         BuildSettings(frame, controller);
@@ -262,6 +263,42 @@ public static class MainMenuBuilder
         c.garageUse = GarageButton(panel, "Use Car", "USE CAR", new Vector2(300, 605), new Vector2(285, 68), true, c.EquipCar, 39);
         VerticalNavigation(c.garageCustomize, c.garageUse, c.garageBack);
         BuildCustomize(parent, c);
+    }
+
+    private static void BuildGameModes(RectTransform parent, MainMenuController c)
+    {
+        var panel = Rect("Game Mode Panel", parent, Vector2.zero, new Vector2(1672, 941));
+        c.gameModePanel = panel.gameObject;
+        GarageHeader(panel, "GAME MODE", MenuIconGraphic.Symbol.Play);
+        panel.Find("GAME MODE header/Heading").GetComponent<TMP_Text>().fontSize = 55;
+        Shape(panel, "Mode surround", 50, 288, 722, 512, GaragePanelGraphic.Profile.Customize);
+        c.alpineButton = GarageButton(panel, "Alpine Endless", "ALPINE ENDLESS", new Vector2(111, 400),
+            new Vector2(500, 100), true, c.PlayAlpineEndless, 46);
+        c.trainingButton = GarageButton(panel, "Training Track", "TRAINING TRACK", new Vector2(111, 532),
+            new Vector2(500, 100), false, c.PlayTrainingTrack, 46);
+        c.gameModeStatus = Label(panel, "Mode Status", "", new Vector2(127, 350), new Vector2(475, 32), 23, Paper);
+        c.gameModeBack = GarageButton(panel, "Mode Back", "BACK", new Vector2(111, 681),
+            new Vector2(500, 70), false, c.Back, 39);
+        VerticalNavigation(c.alpineButton, c.trainingButton, c.gameModeBack);
+        panel.gameObject.SetActive(false);
+    }
+
+    [MenuItem("Tools/Chasing Horizon/Refresh Game Mode Menu")]
+    public static void RefreshGameModeMenu()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = SceneManager.GetActiveScene();
+        if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
+        var menu = scene.GetRootGameObjects().Select(go => go.GetComponent<MainMenuController>()).First(c => c);
+        // Refresh only this panel; leave the authored scenery, garage and settings untouched.
+        if (menu.gameModePanel) UnityEngine.Object.DestroyImmediate(menu.gameModePanel);
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Folder + "/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+        if (!font) throw new InvalidOperationException("The Barlow Condensed TMP font asset is missing.");
+        BuildGameModes((RectTransform)menu.navigation.transform.parent, menu);
+        ApplyNavigation(menu);
+        Validate(menu);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save " + scene.path);
     }
 
     private static void BuildCarSelector(RectTransform panel, MainMenuController c)
@@ -617,6 +654,7 @@ public static class MainMenuBuilder
         if (!c) throw new InvalidOperationException("Main menu controller is missing.");
 
         VerticalNavigation(c.navigation.GetComponentsInChildren<Button>(true));
+        if (c.gameModePanel) VerticalNavigation(c.alpineButton, c.trainingButton, c.gameModeBack);
 
         Link(c.garagePrevious, c.garageBack, c.garageCustomize, c.garageNext, c.garageSlider);
         Link(c.garageSlider, c.garageBack, c.garageCustomize, c.garagePrevious, c.garageNext);
@@ -731,7 +769,9 @@ public static class MainMenuBuilder
     {
         if (c.displayCar == null || c.menuCamera == null || c.navigation == null || c.customizePanel == null ||
             c.settingsPanel == null || c.garagePanel == null || c.volume == null || c.fullscreen == null ||
-            c.garageSlider == null || c.garagePrevious == null || c.garageNext == null)
+            c.garageSlider == null || c.garagePrevious == null || c.garageNext == null ||
+            c.gameModePanel == null || c.alpineButton == null || c.trainingButton == null ||
+            c.gameModeBack == null || c.gameModeStatus == null)
             throw new InvalidOperationException("Main menu has an unassigned scene reference.");
         if (c.navigation.GetComponentsInChildren<Button>().Length != 4)
             throw new InvalidOperationException("Expected four main navigation buttons.");

@@ -154,6 +154,22 @@ public static class MainMenuValidation
                 Require(card.GetComponent<CanvasRenderer>() != null, "Card has a CanvasRenderer");
             MainMenuBuilder.CapturePreview();
             Require(Application.CanStreamedLevelBeLoaded("Alpine Endless"), "Play destination is available");
+            Require(Application.CanStreamedLevelBeLoaded("Track"), "Training Track is available");
+            Require(menu.gameModePanel && !menu.gameModePanel.activeSelf, "Game modes start hidden");
+            menu.playButton.onClick.Invoke();
+            Require(menu.gameModePanel.activeSelf && !menu.navigation.activeSelf, "Play opens game modes");
+            Require(EventSystem.current.currentSelectedGameObject == menu.alpineButton.gameObject,
+                "Alpine Endless has initial mode focus");
+            menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == menu.trainingButton.gameObject,
+                "Mode focus moves to Training Track");
+            menu.CycleFocus(1);
+            Require(EventSystem.current.currentSelectedGameObject == menu.gameModeBack.gameObject,
+                "Mode focus moves to Back");
+            menu.gameModeBack.onClick.Invoke();
+            Require(!menu.gameModePanel.activeSelf && menu.navigation.activeSelf &&
+                EventSystem.current.currentSelectedGameObject == menu.playButton.gameObject,
+                "Mode Back restores Play focus without loading a scene");
             Button[] buttons = menu.navigation.GetComponentsInChildren<Button>();
             Require(buttons.Length == 4, "Four navigation buttons exist");
             foreach (Button button in buttons)
@@ -471,6 +487,7 @@ public static class MainMenuValidation
             menu.customizeApply.onClick.Invoke();
             menu.garageUse.onClick.Invoke();
             menu.Play();
+            menu.alpineButton.onClick.Invoke();
         }
         catch (Exception error) { Finish(false, error.ToString()); }
     }

@@ -19,6 +19,13 @@ public sealed class MainMenuController : MonoBehaviour
     [SerializeField] private string raceScene = "Alpine Endless";
     public Texture2D loadingArtwork;
 
+    [Header("Game modes")]
+    public GameObject gameModePanel;
+    public Button alpineButton;
+    public Button trainingButton;
+    public Button gameModeBack;
+    public TMP_Text gameModeStatus;
+
     [Header("Showcase (scene instance only)")]
     public Transform displayCar;
     public Transform redShowcase;
@@ -111,7 +118,7 @@ public sealed class MainMenuController : MonoBehaviour
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
         // Hover Play as soon as the menu appears, including when it reloads
-        // from a drive, so the first confirm press launches the game.
+        // from a drive, so the first confirm press opens the game modes.
         Select(playButton);
         FrameShowcase();
         if (showcaseRider && menuCamera && status)
@@ -145,7 +152,8 @@ public sealed class MainMenuController : MonoBehaviour
         if (back)
         {
             if (customizePanel && customizePanel.activeSelf && ReturnToCategories()) return;
-            if (garagePanel.activeSelf || settingsPanel.activeSelf || customizePanel.activeSelf)
+            if (garagePanel.activeSelf || settingsPanel.activeSelf || customizePanel.activeSelf ||
+                (gameModePanel && gameModePanel.activeSelf))
             {
                 Back();
                 return;
@@ -381,6 +389,7 @@ public sealed class MainMenuController : MonoBehaviour
         }
         if (garagePanel.activeSelf) return garageUse;
         if (settingsPanel.activeSelf) return volume;
+        if (gameModePanel && gameModePanel.activeSelf) return alpineButton;
         return playButton;
     }
 
@@ -423,18 +432,35 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void Play()
     {
+        if (loading || !gameModePanel) return;
+        Selectable remembered = RememberSelection(navigation);
+        if (remembered) navigationReturn = remembered;
+        navigation.SetActive(false);
+        gameModePanel.SetActive(true);
+        if (gameModeStatus) gameModeStatus.text = "";
+        Select(alpineButton);
+    }
+
+    public void PlayAlpineEndless() => LoadTrack(raceScene);
+    public void PlayTrainingTrack() => LoadTrack("Track");
+
+    private void LoadTrack(string scene)
+    {
+        // Only a visible mode choice may start a drive.
+        if (!gameModePanel || !gameModePanel.activeSelf) return;
         if (loading) return;
-        if (!Application.CanStreamedLevelBeLoaded(raceScene))
+        if (!Application.CanStreamedLevelBeLoaded(scene))
         {
-            status.text = "TRACK IS NOT IN THE BUILD SCENE LIST";
+            if (gameModeStatus) gameModeStatus.text = "TRACK IS NOT IN THE BUILD SCENE LIST";
             return;
         }
         loading = true;
         var screen = new TrackLoadingScreen(transform, status.font ? status.font.sourceFontFile : null, loadingArtwork);
         navigation.SetActive(false);
+        gameModePanel.SetActive(false);
         if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         PlayerPrefs.Save();
-        screen.LoadScene(raceScene);
+        screen.LoadScene(scene);
     }
 
     private static Selectable RememberSelection(GameObject panel)
@@ -1231,6 +1257,7 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void Back()
     {
+        if (loading) return;
         if (customizePanel && customizePanel.activeSelf)
         {
             CloseCustomize();
@@ -1239,6 +1266,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (garagePanel.activeSelf) ShowCar(GarageChoice.Selected);
         garagePanel.SetActive(false);
         settingsPanel.SetActive(false);
+        if (gameModePanel) gameModePanel.SetActive(false);
         navigation.SetActive(true);
         if (displayCar != null) displayCar.rotation = originalCarRotation;
         PlayerPrefs.Save();
