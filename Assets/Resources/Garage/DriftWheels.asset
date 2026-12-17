@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe4932b03c2dbfe48af261edfcc5977f, type: 3}
+  m_Name: DriftWheels
+  m_EditorClassIdentifier: Assembly-CSharp::DriftWheelDefinition
+  designs:
+  - {fileID: 4300000, guid: a6f499435f13f3843b3374edfb3da7bf, type: 2}
+  - {fileID: 4300000, guid: b5bdec0bb896ba14c9dda4e6bce3e584, type: 2}
+  - {fileID: 4300000, guid: da19de8da23a4074d87e51549f909ba0, type: 2}
+  - {fileID: 4300000, guid: 91dcf39132b98d34993ddd73d06e3fc5, type: 2}
+  - {fileID: 4300000, guid: 256ccf78bf437ba40a01e4e2549c9f9a, type: 2}
+  - {fileID: 4300000, guid: c95e5d981759f0041b8c1ebd030859da, type: 2}
+  - {fileID: 4300000, guid: 5b5d64d0f1b8e334080378e61034308f, type: 2}
+  - {fileID: 4300000, guid: f52e4551296d65d47bef26c9f3131e10, type: 2}
+  mirroredTurbine: {fileID: 4300000, guid: 8ef9898f86dc85b42a2db44ab2740473, type: 2}
+  materials:
+  - {fileID: 2100000, guid: df8e4bbf15b5d1642b6a13cffaa8221b, type: 2}
+  - {fileID: 2100000, guid: d9760d40d5069c4488ca69293fbdd81d, type: 2}
+  - {fileID: 2100000, guid: 5d288c6889bb2c746a7fbfbe025edf60, type: 2}
+  - {fileID: 2100000, guid: 114dbb8275488a0478a15c3029c1b5e7, type: 2}
+  - {fileID: 2100000, guid: b9eb11607ebc0124fb69360923ff9a1c, type: 2}

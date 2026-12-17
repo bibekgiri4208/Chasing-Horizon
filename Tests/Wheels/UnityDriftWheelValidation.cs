@@ -1,0 +1,348 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using TMPro;
+using Object = UnityEngine.Object;
+
+// Copy to Assets/Editor of a disposable project. Run without -quit.
+public static class UnityDriftWheelValidation
+{
+    private const string Running = "DriftWheelValidation.Running";
+    private static readonly string[] Names = { "FL", "FR", "RL", "RR" };
+    private static readonly string[] Prefabs = {
+        "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot"
+    };
+    private static readonly float[] Depths = { .14f, .28f, .12f, .08f, .13f, .10f, .18f, .12f };
+    private static int stage, frames;
+    private static double started;
+    private static readonly List<string> results = new();
+
+    public static void Run()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Use a disposable batch project.");
+        try
+        {
+            PlayerSettings.companyName = "Chasing Horizon Drift Wheel Validation";
+            DriftWheelAuthoring.Build();
+            ValidateFitment();
+            UnityDriftWheelDepthValidation.CaptureCurrent();
+            CaptureModels();
+            File.WriteAllLines("DriftWheelFitment.result", results);
+            GarageChoice.Equip(GarageCar.RedCoupe);
+            foreach (GarageCar car in Enum.GetValues(typeof(GarageCar)))
+            {
+                GarageWheels.Save(car, 0);
+                GarageBodyKit.Save(car, 0);
+            }
+            EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
+            SessionState.SetBool(Running, true);
+            EditorApplication.EnterPlaymode();
+        }
+        catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static void ValidateFitment()
+    {
+        int combinations = 0;
+        var definition = Resources.Load<DriftWheelDefinition>("Garage/DriftWheels");
+        // PDF counts are estimates; real raised hardware / drilled wells add
+        // geometry. Keep a strict low-poly cap without flattening those parts.
+        foreach (var material in definition.materials)
+            Require(!material.GetTexture("_BaseMap"), "Equipped rims use solid materials, not rim photographs");
+        for (int i = 0; i < definition.designs.Length; i++)
+        {
+            var mesh = definition.designs[i];
+            Require(mesh.triangles.Length / 3 <= 1500, mesh.name + " stays low-poly with volumetric hardware");
+            var positions = mesh.vertices;
+            var anchors = mesh.uv2;
+            var face = positions.Where((p, v) => anchors[v].x > .5f).ToArray();
+            Require(face.Max(v => v.z) - face.Min(v => v.z) >= Depths[i] + .055f,
+                mesh.name + " has substantial axial geometry, not a thin silhouette");
+            float hubFront = .5f - Depths[i];
+            Require(Mathf.Abs(FrontDepth(mesh, Vector2.zero) - hubFront - .025f) < .001f,
+                mesh.name + " center cap is a raised solid");
+            for (int lug = 0; lug < 5; lug++)
+            {
+                float angle = (90 + lug * 72) * Mathf.Deg2Rad;
+                float depth = FrontDepth(mesh, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * .21f);
+                Require(depth < hubFront - .005f && depth > hubFront - .04f,
+                    mesh.name + " has recessed 3D lug hardware rather than a front-face disc");
+            }
+            results.Add(mesh.name + ": " + mesh.triangles.Length / 3 + " triangles");
+        }
+        foreach (GarageCar type in Enum.GetValues(typeof(GarageCar)))
+        {
+            var car = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefab/Cars/" + Prefabs[(int)type] + ".prefab"));
+            try
+            {
+                var wheels = Names.Select(n => car.transform.Find(n)).ToArray();
+                var rims = wheels.Select(w => w.GetComponentsInChildren<MeshFilter>(true)
+                    .First(f => f.name == "WheelsBase" || f.name.StartsWith("RIM_"))).ToArray();
+                var tireFilters = wheels.Select(w => w.GetComponentsInChildren<MeshFilter>(true)
+                    .First(f => !f.name.StartsWith("RIM_") && f.name != "WheelsBase")).ToArray();
+                var tireMeshes = tireFilters.Select(f => f.sharedMesh).ToArray();
+                int colliders = car.GetComponentsInChildren<Collider>(true).Length;
+                for (int kit = 0; kit < GarageBodyKit.CountFor(type); kit++)
+                {
+                    Require(GarageBodyKit.Apply(car.transform, type, kit), type + " kit fits");
+                    var positions = wheels.Select(w => w.localPosition).ToArray();
+                    var rotations = wheels.Select(w => w.localRotation).ToArray();
+                    var scales = wheels.Select(w => w.localScale).ToArray();
+                    for (int option = 1; option < GarageWheels.Count; option++)
+                    {
+                        Require(GarageWheels.Apply(car.transform, option), type + " wheel fits");
+                        for (int i = 0; i < 4; i++)
+                        {
+                            Require(wheels[i].localPosition == positions[i] && wheels[i].localRotation == rotations[i] &&
+                                wheels[i].localScale == scales[i], "Rim swap cannot alter stance");
+                            Require(tireFilters[i].sharedMesh == tireMeshes[i] &&
+                                tireFilters[i].GetComponent<Renderer>().enabled, "Original tire retained");
+                            var fitted = rims[i].transform.Find("Equipped drift rim").GetComponent<MeshFilter>();
+                            Bounds expected = rims[i].sharedMesh.bounds;
+                            var points = fitted.sharedMesh.vertices.Select(v =>
+                                rims[i].transform.InverseTransformPoint(fitted.transform.TransformPoint(v))).ToArray();
+                            var actual = new Bounds(points[0], Vector3.zero);
+                            foreach (var point in points) actual.Encapsulate(point);
+                            Require(Vector3.Distance(actual.min, expected.min) < .0001f &&
+                                Vector3.Distance(actual.max, expected.max) < .0001f,
+                                type + " / " + kit + " / " + option + " exact original rim envelope");
+                            Require(!rims[i].GetComponent<Renderer>().enabled && fitted.gameObject.activeSelf,
+                                "No overlapping factory rim");
+                            Mesh template = option == 8 && i % 2 == 1 ?
+                                definition.mirroredTurbine : definition.designs[option - 1];
+                            int hub = Array.FindIndex(template.vertices, v => Mathf.Abs(v.x) < .00001f &&
+                                Mathf.Abs(v.y) < .00001f && Mathf.Abs(v.z - (.5f - Depths[option - 1])) < .00001f);
+                            Require(hub >= 0, "Separate hub exists at the specified recess");
+                            float worldRecess = (.5f - fitted.sharedMesh.vertices[hub].z) *
+                                fitted.transform.TransformVector(Vector3.forward).magnitude;
+                            float worldRadius = (fitted.transform.TransformVector(Vector3.right).magnitude +
+                                fitted.transform.TransformVector(Vector3.up).magnitude) * .5f;
+                            Require(Mathf.Abs(worldRecess - Depths[option - 1] * worldRadius) < .0001f,
+                                "Dish recess follows R, not barrel width");
+                            Require(Vector3.Dot(fitted.transform.TransformVector(Vector3.forward),
+                                car.transform.right * (i % 2 == 0 ? -1 : 1)) > 0, "Face points outwards");
+                            Require(fitted.GetComponent<Renderer>().sharedMaterials.All(m => m && m.shader &&
+                                !m.shader.name.Contains("Error")), "All materials valid");
+                        }
+                        Require(car.GetComponentsInChildren<Collider>(true).Length == colliders, "No wheel physics changes");
+                        combinations++;
+                    }
+                    GarageWheels.Apply(car.transform, 0);
+                    foreach (var rim in rims)
+                        Require(rim.GetComponent<Renderer>().enabled &&
+                            !rim.transform.Find("Equipped drift rim").gameObject.activeSelf, "Factory restores exactly");
+                }
+                // Repeated application never allocates additional model instances.
+                Require(car.GetComponentsInChildren<MeshFilter>(true).Count(f => f.name == "Equipped drift rim") == 4,
+                    "Exactly four persistent rim instances");
+                results.Add("PASS: " + type + ": all designs, all kits, exact rim bounds, original tires and stance.");
+            }
+            finally { Object.DestroyImmediate(car); }
+        }
+        for (int i = 0; i < 8; i++) GarageWheels.Save((GarageCar)i, i + 1);
+        for (int i = 0; i < 8; i++) Require(GarageWheels.Get((GarageCar)i) == i + 1, "Independent wheel saves");
+        results.Add("PASS: " + combinations + " car/kit/design combinations; independent per-car saves.");
+    }
+
+    private static float FrontDepth(Mesh mesh, Vector2 point)
+    {
+        var vertices = mesh.vertices;
+        var triangles = mesh.triangles;
+        float depth = float.NegativeInfinity;
+        for (int t = 0; t < triangles.Length; t += 3)
+        {
+            Vector3 a = vertices[triangles[t]], b = vertices[triangles[t + 1]], c = vertices[triangles[t + 2]];
+            Vector2 u = (Vector2)(b - a), v = (Vector2)(c - a), p = point - (Vector2)a;
+            float determinant = u.x * v.y - u.y * v.x;
+            if (Mathf.Abs(determinant) < .0000001f) continue;
+            float x = (p.x * v.y - p.y * v.x) / determinant;
+            float y = (u.x * p.y - u.y * p.x) / determinant;
+            if (x < -.00001f || y < -.00001f || x + y > 1.00001f) continue;
+            depth = Mathf.Max(depth, a.z + (b.z - a.z) * x + (c.z - a.z) * y);
+        }
+        return depth;
+    }
+
+    private static void CaptureModels()
+    {
+        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        var camera = new GameObject("Inspection camera").AddComponent<Camera>();
+        camera.transform.SetPositionAndRotation(new Vector3(0, 0, 4), Quaternion.Euler(0, 180, 0));
+        camera.orthographic = true;
+        camera.orthographicSize = 1.16f;
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color32(31, 32, 42, 255);
+        var light = new GameObject("Inspection key").AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.transform.rotation = Quaternion.Euler(40, -35, 0);
+        light.intensity = 1.2f;
+        var definition = Resources.Load<DriftWheelDefinition>("Garage/DriftWheels");
+        var root = new GameObject("Rim");
+        var filter = root.AddComponent<MeshFilter>();
+        root.AddComponent<MeshRenderer>().sharedMaterials = definition.materials;
+        var target = new RenderTexture(384, 384, 24);
+        camera.targetTexture = target;
+        var sheet = new Texture2D(1536, 768, TextureFormat.RGB24, false);
+        for (int i = 0; i < 8; i++)
+        {
+            filter.sharedMesh = definition.designs[i];
+            camera.Render();
+            RenderTexture.active = target;
+            var tile = new Texture2D(384, 384, TextureFormat.RGB24, false);
+            tile.ReadPixels(new Rect(0, 0, 384, 384), 0, 0);
+            tile.Apply();
+            sheet.SetPixels(i % 4 * 384, (1 - i / 4) * 384, 384, 384, tile.GetPixels());
+            Object.DestroyImmediate(tile);
+        }
+        sheet.Apply();
+        File.WriteAllBytes("DriftWheelModels.png", sheet.EncodeToPNG());
+        Object.DestroyImmediate(root);
+        Object.DestroyImmediate(sheet);
+        camera.targetTexture = null;
+        target.Release();
+        Object.DestroyImmediate(target);
+        target = new RenderTexture(640, 320, 24);
+        camera.targetTexture = target;
+        sheet = new Texture2D(1280, 1280, TextureFormat.RGB24, false);
+        for (int i = 0; i < 8; i++)
+        {
+            var car = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefab/Cars/" + Prefabs[i] + ".prefab"));
+            car.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            GarageWheels.Apply(car.transform, i + 1);
+            var renderers = car.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).ToArray();
+            Bounds bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            camera.orthographicSize = Mathf.Max(bounds.size.y * .75f, bounds.size.z * .31f);
+            camera.transform.position = bounds.center + new Vector3(bounds.size.z * 2, bounds.size.y * .35f, bounds.size.z * .27f);
+            camera.transform.LookAt(bounds.center);
+            camera.Render();
+            RenderTexture.active = target;
+            var tile = new Texture2D(640, 320, TextureFormat.RGB24, false);
+            tile.ReadPixels(new Rect(0, 0, 640, 320), 0, 0);
+            tile.Apply();
+            sheet.SetPixels(i % 2 * 640, (3 - i / 2) * 320, 640, 320, tile.GetPixels());
+            Object.DestroyImmediate(tile);
+            Object.DestroyImmediate(car);
+        }
+        sheet.Apply();
+        File.WriteAllBytes("DriftWheelCars.png", sheet.EncodeToPNG());
+        RenderTexture.active = null;
+        camera.targetTexture = null;
+        target.Release();
+        Object.DestroyImmediate(target);
+        Object.DestroyImmediate(sheet);
+    }
+
+    [InitializeOnLoadMethod]
+    private static void Resume()
+    {
+        if (!SessionState.GetBool(Running, false)) return;
+        stage = frames = 0;
+        started = EditorApplication.timeSinceStartup;
+        EditorApplication.update += Tick;
+    }
+
+    private static void Tick()
+    {
+        try
+        {
+            if (EditorApplication.timeSinceStartup - started > 180) throw new TimeoutException("Stage " + stage);
+            if (!EditorApplication.isPlaying || EditorApplication.isCompiling || ++frames < 30) return;
+            var menu = Object.FindAnyObjectByType<MainMenuController>();
+            switch (stage)
+            {
+                case 0:
+                    menu.OpenGarage();
+                    menu.OpenCustomize();
+                    menu.ChooseCategory(MainMenuController.WheelsCategory);
+                    var options = menu.customizePanel.transform.Find("Wheel Options").GetComponentsInChildren<Button>();
+                    Require(options.Length == 9, "Nine accessible options including Factory");
+                    for (int i = 0; i < options.Length; i++)
+                    {
+                        options[i].onClick.Invoke();
+                        Require(GarageWheels.Get(GarageCar.RedCoupe) == i, "Click equips and saves " + i);
+                        Require(i == 0 || menu.displayCar.GetComponent<DriftWheelVisual>().Option == i, "Live rim swaps");
+                        var label = options[i].GetComponentInChildren<TMP_Text>();
+                        label.ForceMeshUpdate();
+                        Require(label.preferredWidth <= label.rectTransform.rect.width + 1, label.text + " label fits");
+                    }
+                    menu.PreviewWheels(3);
+                    Canvas.ForceUpdateCanvases();
+                    foreach (var option in options)
+                    {
+                        var icon = option.GetComponentInChildren<WheelDesignGraphic>();
+                        Require(icon && icon.GetComponent<CanvasRenderer>(), "Wheel thumbnail has a renderer");
+                        var graphicMesh = icon.canvasRenderer.GetMesh();
+                        Require(graphicMesh && graphicMesh.vertexCount > 100, "Wheel thumbnail contains actual model geometry");
+                    }
+                    Require(GarageWheels.Get(GarageCar.RedCoupe) == 8, "Preview does not save");
+                    menu.ApplyCustomize();
+                    Require(GarageWheels.Get(GarageCar.RedCoupe) == 3, "Apply equips preview");
+                    menu.ChooseCategory(MainMenuController.BodyKitCategory);
+                    menu.ChooseBodyKit(1);
+                    Require(menu.displayCar.GetComponent<DriftWheelVisual>().Option == 3, "Kit change preserves rim design");
+                    menu.ChooseCategory(MainMenuController.WheelsCategory);
+                    menu.NavigateHorizontal(true);
+                    Require(EventSystem.current.currentSelectedGameObject == options[4].gameObject, "Right changes wheel");
+                    menu.MoveSelection(false);
+                    Require(EventSystem.current.currentSelectedGameObject == options[7].gameObject, "Down follows wheel grid");
+                    menu.CloseCustomize();
+                    Require(menu.displayCar.GetComponent<DriftWheelVisual>().Option == 3, "Closing discards unsaved preview");
+                    menu.OpenCustomize();
+                    menu.ChooseCategory(MainMenuController.WheelsCategory);
+                    Require(EventSystem.current.currentSelectedGameObject == options[3].gameObject, "Reopen focuses saved rim");
+                    if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    {
+                        MainMenuBuilder.CapturePreview();
+                        File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
+                            "DriftWheelMenu.png", true);
+                    }
+                    menu.CloseCustomize();
+                    SceneManager.LoadScene("Track");
+                    stage = 1; frames = 0;
+                    break;
+                case 1:
+                    if (SceneManager.GetActiveScene().name != "Track") return;
+                    var driver = Object.FindAnyObjectByType<ArcadeCarController>();
+                    Require(driver && driver.GetComponent<DriftWheelVisual>().Option == 3, "Saved rims on Training Track");
+                    Require(driver.DrivenWheelRadius > .05f, "Controller caches valid tire geometry");
+                    SceneManager.LoadScene("Alpine Endless");
+                    stage = 2; frames = 0;
+                    break;
+                case 2:
+                    if (SceneManager.GetActiveScene().name != "Alpine Endless") return;
+                    var road = Object.FindAnyObjectByType<AlpineEndlessRoad>();
+                    if (!road || !road.StartupReady) return;
+                    Require(road.driver && road.driver.GetComponent<DriftWheelVisual>().Option == 3,
+                        "Saved rims on Alpine Endless");
+                    Finish(true, "PASS: all fitments, menu, previews, equip, save, grid navigation, body kits, both driving modes.");
+                    break;
+            }
+        }
+        catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    private static void Finish(bool success, string result)
+    {
+        EditorApplication.update -= Tick;
+        SessionState.SetBool(Running, false);
+        File.WriteAllText("DriftWheelValidation.result", result);
+        Debug.Log(result);
+        EditorApplication.Exit(success ? 0 : 1);
+    }
+}

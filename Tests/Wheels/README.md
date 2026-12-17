@@ -1,0 +1,52 @@
+# Drift wheel pack
+
+Eight bevelled 3D rim designs from the supplied PDF specifications, plus the original
+Factory option. Models and their five materials are in
+`Assets/Resources/Garage/DriftWheelPack`. Rebuild with
+**Tools > Chasing Horizon > Build Drift Wheel Pack**.
+
+Rims fit the original alloy mesh's local bounds independently at all four
+corners. Original tires, tire size, axle transforms, suspension, camber and
+body-kit stance remain unchanged. Each face points outwards regardless of import
+axis; Turbine uses a mirrored model on the opposite side.
+Selections save separately per car and load before driving initialization.
+
+The PDF's written specifications override its inconsistent concept art:
+six split Y spokes, twenty cross-laced mesh beams, eight Dish slots, five
+four-section Turbine blades, five lugs, and the specified colors and radii.
+Hub recesses are measured in original rim radii (R), independently of barrel
+width. UV2 encodes the face anchors used for this axial-only fitting.
+
+## Validation
+
+Use a disposable project copy, never the working editor (the test uses its own
+PlayerPrefs company namespace). Copy both `UnityDriftWheelValidation.cs` and
+`UnityDriftWheelDepthValidation.cs` into the copy's `Assets/Editor`, then run:
+
+```
+Unity.exe -batchmode -projectPath "<copy>" -executeMethod UnityDriftWheelValidation.Run -logFile "<log>"
+```
+
+Do not add `-quit`. The runner exits itself. `-nographics` skips images.
+Checks every car/body-kit/design combination, exact original rim envelopes,
+unchanged tire meshes and stance, Factory restore, instance reuse, per-car
+saves, menu labels, preview/apply, keyboard grid navigation and both maps.
+Writes `DriftWheelFitment.result`, `DriftWheelValidation.result`,
+`DriftWheelModels.png`, `DriftWheelCars.png`, and `DriftWheelMenu.png`.
+
+Checked-in results: `FitmentValidation.txt`, `GarageAndDrivingValidation.txt`.
+Screenshots: `Models.png`, `Cars.png`, `Customization.png`.
+The runner also requires untextured rim materials, substantial 3D face depth,
+raised cap geometry, and actual recessed lug hardware. The written design
+dimensions remain the guide; triangle-count estimates are secondary to
+retaining solid mechanical geometry (a strict 1,500-triangle ceiling applies).
+
+Depth inspection additionally writes `WheelDepthAfter`, containing angled,
+side-on, triangle-wireframe and fitted close-ups for every rim. To inspect a
+pack without rebuilding it, run `UnityDriftWheelDepthValidation.Inspect` with
+`-quit`; it writes `WheelDepthBefore`.
+
+Checked-in depth captures are in `Depth/`. The revised solid geometry passes
+all 160 fitment combinations and the garage/driving tests, and contains
+770–1,058 triangles per rim. Editable OBJ versions are in
+`ArtSource/DriftWheels`; only the menu thumbnails are 2D graphics.

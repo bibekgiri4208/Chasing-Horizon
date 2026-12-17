@@ -1,0 +1,31 @@
+# Solid material colors. No wheel photographs or image maps.
+newmtl material_0
+Kd 0.639215708 0.607843161 0.662745118
+Ka 0.1 0.1 0.1
+Ks 0 0 0
+illum 1
+
+newmtl material_1
+Kd 0.745098054 0.721568644 0.760784328
+Ka 0.1 0.1 0.1
+Ks 0 0 0
+illum 1
+
+newmtl material_2
+Kd 0.160784274 0.149019569 0.192156821
+Ka 0.1 0.1 0.1
+Ks 0 0 0
+illum 1
+
+newmtl material_3
+Kd 0.31764704 0.29411763 0.364705861
+Ka 0.1 0.1 0.1
+Ks 0 0 0
+illum 1
+
+newmtl material_4
+Kd 0.454901934 0.427450955 0.494117618
+Ka 0.1 0.1 0.1
+Ks 0 0 0
+illum 1
+

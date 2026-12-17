@@ -1,0 +1,65 @@
+# Drift wheel pack
+
+The written specifications in `Chasing_Horizon_Drift_Wheels.pdf` are the
+authority; the supplied images are conceptual and have inconsistent counts.
+
+| Design | Construction | Hub recess | Root / tip width |
+| --- | --- | --- | --- |
+| 6-Spoke | Six trapezoids, 60° spacing | 0.14 R | 0.190 / 0.160 R |
+| 5-Spoke Deep | Five concave spokes, three radial sections | 0.28 R | 0.270 / 0.200 R |
+| Mesh | Two opposing sets of ten diagonal beams | 0.12 R | 0.060 / 0.045 R |
+| TE37 Style | Six nearly rectangular bevelled spokes | 0.08 R | 0.240 / 0.220 R |
+| Y-Spoke | Six stems, split at 0.52 R | 0.13 R | 0.180 / 0.080 R |
+| 8-Spoke | Eight tapered rectangles, 45° spacing | 0.10 R | 0.130 / 0.100 R |
+| Dish | Solid face with eight actual peripheral slots | 0.18 R | — |
+| Turbine | Five directional blades, four radial sections | 0.12 R | 0.180 / 0.270 R |
+
+Shared dimensions: outer/inner lip 1.00/0.91 R, spoke connection 0.92 R,
+hub 0.29 R, cap 0.14 R, five 0.038 R lug wells on a 0.21 R circle.
+Barrels have 32 radial segments and a single lip bevel.
+The five material colors are `#A39BA9`, `#BEB8C2`, `#292631`, `#514B5D`,
+and `#746D7E`, using the existing **Matte Facets Ink** toon shader.
+The original tire material is untouched.
+
+The rim faces are volumetric meshes: rectangular spokes and Turbine blades
+are lofted between full six-vertex cross-sections, not front-face cutouts.
+Spokes have 0.08 R structural thickness (Mesh beams: 0.065 R), with actual
+edge chamfers. Hubs are 0.10 R thick and have five modeled recessed hexagonal
+bolt wells, solid hex nuts, and a raised bevelled cap with cylindrical sides.
+The PDF triangle counts are estimates; the extra mechanical geometry is
+retained instead of flattening these details to meet those estimates.
+
+## Fitting and equipping
+
+- **Garage > Customize > Wheels**: preview with directional controls;
+  click a card or **Apply** to equip. **Factory** restores the original rims.
+- Saves are independent per car. Both driving scenes load the selected rims.
+- The four existing alloy meshes define each fit, not a generic wheel diameter.
+  Original tires, brake children, pivots, axle transforms, camber, suspension
+  and body-kit stance are retained.
+- The hollow barrel fits the original rim's complete local bounding box.
+  Face anchors in UV2 maintain recess in units of R even when barrel width
+  differs. Fitted mesh instances are cached and released with the car.
+- Faces are oriented outwards for both import-axis conventions. Turbine has
+  a separate mirrored model for the opposite side.
+- No original car prefab or mesh is overwritten.
+
+## Assets and rebuilding
+
+Models, materials and inspection prefabs:
+`Assets/Resources/Garage/DriftWheelPack`.
+Pack definition: `Assets/Resources/Garage/DriftWheels.asset`.
+Editable standalone OBJ models and their solid-color MTL are exported to
+`ArtSource/DriftWheels` (including the opposite-side Turbine). These are actual
+vertex/normal/face model files and do not reference image textures.
+
+Use **Tools > Chasing Horizon > Build Drift Wheel Pack** explicitly.
+Nothing generates during compilation, editor updates or `OnValidate`.
+The six-spoke prototype's normalized bounds and fitting metadata are checked
+before the other designs are generated.
+**Tools > Chasing Horizon > Export Drift Wheel OBJ Models** exports the current
+pack without regenerating it.
+
+See `Tests/Wheels/README.md` for the disposable-project Unity validation runner.
+Angled, side, wireframe and fitted-wheel depth captures are also produced,
+so verification is not limited to a front-facing silhouette.

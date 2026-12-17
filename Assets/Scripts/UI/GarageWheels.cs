@@ -1,0 +1,49 @@
+using UnityEngine;
+
+// Append-only IDs: each car keeps its own equipped design.
+public static class GarageWheels
+{
+    public const int Factory = 0;
+    public const int Count = 9;
+    private const string Prefix = "Garage.Wheels.";
+    private static readonly string[] Names = {
+        "FACTORY", "6-SPOKE", "5-SPOKE DEEP", "MESH", "TE37 STYLE",
+        "Y-SPOKE", "8-SPOKE", "DISH", "TURBINE"
+    };
+    private static DriftWheelDefinition definition;
+
+    public static int Clamp(int option) => Mathf.Clamp(option, 0, Count - 1);
+    public static string Name(int option) => Names[Clamp(option)];
+    public static int Get(GarageCar car) => Clamp(PlayerPrefs.GetInt(Prefix + car, Factory));
+
+    public static void Save(GarageCar car, int option)
+    {
+        PlayerPrefs.SetInt(Prefix + car, Clamp(option));
+        PlayerPrefs.Save();
+    }
+
+    public static bool Apply(Transform car, int option)
+    {
+        if (!car) return false;
+        option = Clamp(option);
+        var visual = car.GetComponent<DriftWheelVisual>();
+        if (!visual && option == Factory) return true;
+        if (!visual)
+        {
+            if (!definition) definition = Resources.Load<DriftWheelDefinition>("Garage/DriftWheels");
+            if (!definition)
+            {
+                Debug.LogError("Missing Resources/Garage/DriftWheels wheel pack.", car);
+                return false;
+            }
+            visual = car.gameObject.AddComponent<DriftWheelVisual>();
+            if (!visual.Initialize(definition))
+            {
+                if (Application.isPlaying) Object.Destroy(visual);
+                else Object.DestroyImmediate(visual);
+                return false;
+            }
+        }
+        return visual.SetOption(option);
+    }
+}

@@ -1,0 +1,16 @@
+6-SPOKE: 2310 vertices / 770 triangles; face depth 0.2600 to 0.4800 R; barrel width 1.0000; maps: solid color, solid color, solid color, solid color, solid color
+5-SPOKE DEEP: 2430 vertices / 810 triangles; face depth 0.1200 to 0.4800 R; barrel width 1.0000; maps: solid color, solid color, solid color, solid color, solid color
+MESH: 3150 vertices / 1050 triangles; face depth 0.2800 to 0.4800 R; barrel width 1.0000; maps: solid color, solid color, solid color, solid color, solid color
+TE37 STYLE: 2310 vertices / 770 triangles; face depth 0.3200 to 0.4800 R; barrel width 1.0000; maps: solid color, solid color, solid color, solid color, solid color
+Y-SPOKE: 3174 vertices / 1058 triangles; face depth 0.2700 to 0.4780 R; barrel width 1.0000; maps: solid color, solid color, solid color, solid color, solid color
+8-SPOKE: 2430 vertices / 810 triangles; face depth 0.3000 to 0.4800 R; barrel width 1.0000; maps: solid color, solid color, solid color, solid color, solid color
+DISH: 2622 vertices / 874 triangles; face depth 0.2200 to 0.4800 R; barrel width 1.0000; maps: solid color, solid color, solid color, solid color, solid color
+TURBINE: 2610 vertices / 870 triangles; face depth 0.2800 to 0.4800 R; barrel width 1.0000; maps: solid color, solid color, solid color, solid color, solid color
+6-SPOKE fitted: original local rim (0.20, 0.32, 0.32); world R 0.1577, width 0.1956
+5-SPOKE DEEP fitted: original local rim (0.20, 0.32, 0.32); world R 0.1577, width 0.1956
+MESH fitted: original local rim (0.20, 0.32, 0.32); world R 0.1577, width 0.1956
+TE37 STYLE fitted: original local rim (0.20, 0.32, 0.32); world R 0.1577, width 0.1956
+Y-SPOKE fitted: original local rim (0.20, 0.32, 0.32); world R 0.1577, width 0.1956
+8-SPOKE fitted: original local rim (0.20, 0.32, 0.32); world R 0.1577, width 0.1956
+DISH fitted: original local rim (0.20, 0.32, 0.32); world R 0.1577, width 0.1956
+TURBINE fitted: original local rim (0.20, 0.32, 0.32); world R 0.1577, width 0.1956

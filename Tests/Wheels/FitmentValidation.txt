@@ -1,0 +1,17 @@
+6-SPOKE: 770 triangles
+5-SPOKE DEEP: 810 triangles
+MESH: 1050 triangles
+TE37 STYLE: 770 triangles
+Y-SPOKE: 1058 triangles
+8-SPOKE: 810 triangles
+DISH: 874 triangles
+TURBINE: 870 triangles
+PASS: RedCoupe: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: Tofu86: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: BmwM3: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: Roadster: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: LancerEvo: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: Skyline: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: Syclone: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: Peugeot: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: 160 car/kit/design combinations; independent per-car saves.
