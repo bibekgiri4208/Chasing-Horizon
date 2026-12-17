@@ -6,12 +6,12 @@ Y-SPOKE: 1058 triangles
 8-SPOKE: 810 triangles
 DISH: 874 triangles
 TURBINE: 870 triangles
-PASS: RedCoupe: all designs, all kits, exact rim bounds, original tires and stance.
-PASS: Tofu86: all designs, all kits, exact rim bounds, original tires and stance.
-PASS: BmwM3: all designs, all kits, exact rim bounds, original tires and stance.
-PASS: Roadster: all designs, all kits, exact rim bounds, original tires and stance.
-PASS: LancerEvo: all designs, all kits, exact rim bounds, original tires and stance.
-PASS: Skyline: all designs, all kits, exact rim bounds, original tires and stance.
-PASS: Syclone: all designs, all kits, exact rim bounds, original tires and stance.
-PASS: Peugeot: all designs, all kits, exact rim bounds, original tires and stance.
+PASS: RedCoupe: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
+PASS: Tofu86: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
+PASS: BmwM3: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
+PASS: Roadster: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
+PASS: LancerEvo: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
+PASS: Skyline: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
+PASS: Syclone: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
+PASS: Peugeot: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
 PASS: 160 car/kit/design combinations; independent per-car saves.

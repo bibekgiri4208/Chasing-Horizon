@@ -14,14 +14,17 @@ Selections save separately per car and load before driving initialization.
 The PDF's written specifications override its inconsistent concept art:
 six split Y spokes, twenty cross-laced mesh beams, eight Dish slots, five
 four-section Turbine blades, five lugs, and the specified colors and radii.
-Hub recesses are measured in original rim radii (R), independently of barrel
-width. UV2 encodes the face anchors used for this axial-only fitting.
+The original tire-contact lip and barrel use retained factory geometry, UVs
+and shading. Spoke attachment ends use the earlier outward position just behind
+the outer lip, while the approved design depth and thickness scales remain
+unchanged. Only the attachment ends are matched to the lip's flared opening.
 
 ## Validation
 
 Use a disposable project copy, never the working editor (the test uses its own
-PlayerPrefs company namespace). Copy both `UnityDriftWheelValidation.cs` and
-`UnityDriftWheelDepthValidation.cs` into the copy's `Assets/Editor`, then run:
+PlayerPrefs company namespace). Copy `UnityDriftWheelValidation.cs`,
+`UnityDriftWheelDepthValidation.cs`, and `UnityFactoryWheelInspection.cs`
+into the copy's `Assets/Editor`, then run:
 
 ```
 Unity.exe -batchmode -projectPath "<copy>" -executeMethod UnityDriftWheelValidation.Run -logFile "<log>"
@@ -36,8 +39,9 @@ Writes `DriftWheelFitment.result`, `DriftWheelValidation.result`,
 
 Checked-in results: `FitmentValidation.txt`, `GarageAndDrivingValidation.txt`.
 Screenshots: `Models.png`, `Cars.png`, `Customization.png`.
-The runner also requires untextured rim materials, substantial 3D face depth,
-raised cap geometry, and actual recessed lug hardware. The written design
+The runner also requires untextured design-face materials, substantial 3D depth,
+raised cap geometry, actual recessed lug hardware, the unchanged factory barrel
+material and UVs, the outward lip attachment, and unchanged axial proportions. The written design
 dimensions remain the guide; triangle-count estimates are secondary to
 retaining solid mechanical geometry (a strict 1,500-triangle ceiling applies).
 
@@ -47,6 +51,15 @@ pack without rebuilding it, run `UnityDriftWheelDepthValidation.Inspect` with
 `-quit`; it writes `WheelDepthBefore`.
 
 Checked-in depth captures are in `Depth/`. The revised solid geometry passes
-all 160 fitment combinations and the garage/driving tests, and contains
-770–1,058 triangles per rim. Editable OBJ versions are in
+all 160 fitment combinations and the garage/driving tests; design templates
+contain 770–1,058 triangles before substituting the retained factory barrel.
+Editable OBJ versions are in
 `ArtSource/DriftWheels`; only the menu thumbnails are 2D graphics.
+
+`FactoryWheelComparison` output compares Factory / 6-Spoke / 5-Spoke Deep from
+identical front, 35° and 65° camera poses. This checks tire-contact position,
+the retained lip thickness and the original inner-barrel shading directly.
+Checked-in comparisons are in `FactoryFit/`, ordered left to right:
+Factory, 6-Spoke, 5-Spoke Deep. The new faces intentionally attach farther
+outward than the recessed factory spokes, without changing the approved
+barrel shading, lip, or structural thickness.

@@ -28,3 +28,26 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 5d288c6889bb2c746a7fbfbe025edf60, type: 2}
   - {fileID: 2100000, guid: 114dbb8275488a0478a15c3029c1b5e7, type: 2}
   - {fileID: 2100000, guid: b9eb11607ebc0124fb69360923ff9a1c, type: 2}
+  factoryFits:
+  - sourceRim: {fileID: -670670654203848454, guid: 4e66d7b9ec78b904aaf2b3d4b1aae458, type: 3}
+    barrel: {fileID: 4300000, guid: 24f9eec05ae809342a49e793ff0834a8, type: 2}
+    center: {x: 0.0014659911, y: -0.000000022351742, z: 0.000000074505806}
+    scale: {x: 0.15773267, y: 0.15773255, z: 0.19557278}
+    rotation: {x: 0, y: 0.70710677, z: 0, w: 0.70710677}
+    faceRadiusScale: 0.9922915
+    outerFaceRadiusScale: 0.99667484
+    connectionPlane: 0.065561794
+    hubPlane: 0.07804249
+    minimumHubPlane: 0.025993515
+    maximumConnectionPlane: 0.30028114
+  - sourceRim: {fileID: 7919144645147276815, guid: 1dcb7a274f11e7949af16f067082df89, type: 3}
+    barrel: {fileID: 4300000, guid: 844f38357ef69e14f9dcbd71ee1d168d, type: 2}
+    center: {x: 0, y: 0, z: 0}
+    scale: {x: 0.1463, y: 0.1463, z: 0.19556}
+    rotation: {x: -0.00000003090862, y: 0.70710677, z: 0.70710677, w: -0.00000003090862}
+    faceRadiusScale: 0.97826123
+    outerFaceRadiusScale: 1.0273813
+    connectionPlane: 0.42518935
+    hubPlane: 0.38803867
+    minimumHubPlane: 0.27556768
+    maximumConnectionPlane: 0.42518917

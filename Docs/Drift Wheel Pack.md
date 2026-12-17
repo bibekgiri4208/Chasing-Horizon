@@ -23,7 +23,7 @@ The original tire material is untouched.
 
 The rim faces are volumetric meshes: rectangular spokes and Turbine blades
 are lofted between full six-vertex cross-sections, not front-face cutouts.
-Spokes have 0.08 R structural thickness (Mesh beams: 0.065 R), with actual
+Spokes have 0.14 R structural thickness (Mesh beams: 0.10 R), with actual
 edge chamfers. Hubs are 0.10 R thick and have five modeled recessed hexagonal
 bolt wells, solid hex nuts, and a raised bevelled cap with cylindrical sides.
 The PDF triangle counts are estimates; the extra mechanical geometry is
@@ -37,9 +37,17 @@ retained instead of flattening these details to meet those estimates.
 - The four existing alloy meshes define each fit, not a generic wheel diameter.
   Original tires, brake children, pivots, axle transforms, camber, suspension
   and body-kit stance are retained.
-- The hollow barrel fits the original rim's complete local bounding box.
-  Face anchors in UV2 maintain recess in units of R even when barrel width
-  differs. Fitted mesh instances are cached and released with the car.
+- Mounted wheels retain the actual factory tire-contact bead, rolled lip,
+  inner barrel geometry, UVs and original shaded material. Only the spoke/hub
+  design changes. Factory UV islands belonging to the old spokes are excluded.
+- Separate measured profiles cover the cast-alloy and Tofu86 source wheels.
+  Spoke attachments sit just behind the outer lip, as in the earlier outward
+  iteration, rather than at the recessed factory hub plane. The approved
+  concavity and thickness scales remain unchanged; attachment ends meet the
+  retained lip opening without moving the tire or the barrel.
+- UV2 marks the replaceable design geometry. Generic template barrels are
+  omitted on cars; there is no duplicate bright ring over the original lip.
+  Fitted mesh instances are cached and released with the car.
 - Faces are oriented outwards for both import-axis conventions. Turbine has
   a separate mirrored model for the opposite side.
 - No original car prefab or mesh is overwritten.

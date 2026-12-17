@@ -86,9 +86,164 @@ public static class DriftWheelAuthoring
         PrefabUtility.SaveAsPrefabAsset(mirroredRoot, Folder + "/TURBINE - opposite side.prefab");
         UnityEngine.Object.DestroyImmediate(mirroredRoot);
         definition.materials = materials;
+        definition.factoryFits = new[] {
+            BuildFactoryFit("Assets/Prefab/Cars/Red Coupe.prefab", "Cast alloy", .70f, .066f, .912f, .078f, .026f, .300f),
+            BuildFactoryFit("Assets/Prefab/Cars/Tofu86.prefab", "Eight six alloy", .89f, .425f, .90f, .388f, .276f, .425f)
+        };
         EditorUtility.SetDirty(definition);
         AssetDatabase.SaveAssets();
         ExportModels();
+    }
+
+    private static DriftWheelDefinition.FactoryFit BuildFactoryFit(
+        string prefabPath, string name, float minimumRadius, float connectionZ, float connectionRadius,
+        float hubPlane, float minimumHubPlane, float maximumConnectionPlane)
+    {
+        var car = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        var wheel = car.transform.Find("FR");
+        MeshFilter rim = null;
+        foreach (var filter in wheel.GetComponentsInChildren<MeshFilter>(true))
+            if (filter.name == "WheelsBase" || filter.name.StartsWith("RIM_")) { rim = filter; break; }
+        if (!rim || !rim.sharedMesh) throw new InvalidOperationException("Missing factory wheel: " + prefabPath);
+        Mesh source = rim.sharedMesh;
+        Bounds bounds = source.bounds;
+        Vector3 size = bounds.size;
+        int axis = size.x <= size.y && size.x <= size.z ? 0 : size.y <= size.z ? 1 : 2;
+        Quaternion rotation = axis == 0 ? Quaternion.Euler(0, 90, 0) :
+            axis == 1 ? Quaternion.Euler(90, 0, 0) : Quaternion.identity;
+        if (Vector3.Dot(rim.transform.TransformVector(rotation * Vector3.forward), car.transform.right) < 0)
+            rotation *= Quaternion.Euler(0, 180, 0);
+        Vector3 scale = axis == 0 ? new Vector3(size.z * .5f, size.y * .5f, size.x) :
+            axis == 1 ? new Vector3(size.x * .5f, size.z * .5f, size.y) :
+            new Vector3(size.x * .5f, size.y * .5f, size.z);
+        Matrix4x4 toCanonical = Matrix4x4.TRS(bounds.center, rotation, scale).inverse;
+        var sourceVertices = source.vertices;
+        var sourceNormals = source.normals;
+        var sourceUV = source.uv;
+        var canonical = new Vector3[sourceVertices.Length];
+        for (int i = 0; i < canonical.Length; i++) canonical[i] = toCanonical.MultiplyPoint3x4(sourceVertices[i]);
+        float MeasuredPlane(float target)
+        {
+            float nearest = canonical[0].z;
+            foreach (var p in canonical)
+                if (Mathf.Abs(p.z - target) < Mathf.Abs(nearest - target)) nearest = p.z;
+            return nearest;
+        }
+        // Select the measured spoke-to-barrel join, not the most outward bead
+        // flange. The two source wheels have different authored seat depths.
+        var connection = new List<Vector3>();
+        foreach (var v in canonical)
+        {
+            float radius = new Vector2(v.x, v.y).magnitude;
+            if (Mathf.Abs(v.z - connectionZ) < .001f && Mathf.Abs(radius - connectionRadius) < .005f)
+                connection.Add(v);
+        }
+        if (connection.Count == 0) throw new InvalidOperationException("Factory spoke join not found: " + name);
+        float measuredPlane = 0, measuredRadius = 0;
+        foreach (var v in connection) { measuredPlane += v.z; measuredRadius += new Vector2(v.x, v.y).magnitude; }
+        measuredPlane /= connection.Count;
+        measuredRadius /= connection.Count;
+        float outerOpeningRadius = float.PositiveInfinity;
+        foreach (var p in canonical)
+        {
+            float radius = new Vector2(p.x, p.y).magnitude;
+            if (p.z > .43f && radius > .85f) outerOpeningRadius = Mathf.Min(outerOpeningRadius, radius);
+        }
+        if (float.IsPositiveInfinity(outerOpeningRadius))
+            throw new InvalidOperationException("Factory outer lip opening not found: " + name);
+        var vertices = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var uv = new List<Vector2>();
+        var map = new Dictionary<int, int>();
+        int Add(int sourceIndex)
+        {
+            if (map.TryGetValue(sourceIndex, out int index)) return index;
+            index = vertices.Count;
+            map.Add(sourceIndex, index);
+            vertices.Add(canonical[sourceIndex]);
+            normals.Add(toCanonical.inverse.transpose.MultiplyVector(sourceNormals[sourceIndex]).normalized);
+            uv.Add(sourceUV[sourceIndex]);
+            return index;
+        }
+        var indices = new List<int>[source.subMeshCount];
+        var shellMask = FactoryShellMask(source, canonical, minimumRadius);
+        int triangleOffset = 0;
+        for (int sub = 0; sub < indices.Length; sub++)
+        {
+            indices[sub] = new List<int>();
+            var triangles = source.GetTriangles(sub);
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                if (!shellMask[triangleOffset++]) continue;
+                for (int j = 0; j < 3; j++) indices[sub].Add(Add(triangles[t + j]));
+            }
+        }
+        var barrel = new Mesh { name = name + " - original lip and shaded barrel" };
+        barrel.SetVertices(vertices);
+        barrel.SetNormals(normals);
+        barrel.SetUVs(0, uv);
+        barrel.subMeshCount = indices.Length;
+        for (int sub = 0; sub < indices.Length; sub++) barrel.SetTriangles(indices[sub], sub);
+        barrel.RecalculateBounds();
+        string path = Folder + "/Factory - " + name + " barrel.asset";
+        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (existing)
+        {
+            CopyMesh(barrel, existing);
+            UnityEngine.Object.DestroyImmediate(barrel);
+            barrel = existing;
+        }
+        else AssetDatabase.CreateAsset(barrel, path);
+        return new DriftWheelDefinition.FactoryFit {
+            sourceRim = source, barrel = barrel, center = bounds.center, rotation = rotation, scale = scale,
+            faceRadiusScale = measuredRadius / .92f, connectionPlane = measuredPlane,
+            outerFaceRadiusScale = outerOpeningRadius / .92f,
+            hubPlane = MeasuredPlane(hubPlane), minimumHubPlane = MeasuredPlane(minimumHubPlane),
+            maximumConnectionPlane = MeasuredPlane(maximumConnectionPlane)
+        };
+    }
+
+    private static bool[] FactoryShellMask(Mesh source, Vector3[] positions, float minimumRadius)
+    {
+        var triangles = source.triangles;
+        var uv = source.uv;
+        int count = triangles.Length / 3;
+        var parents = new int[count];
+        int Root(int n)
+        {
+            while (parents[n] != n) { parents[n] = parents[parents[n]]; n = parents[n]; }
+            return n;
+        }
+        for (int i = 0; i < count; i++) parents[i] = i;
+        // Original spoke sides have tips inside the barrel. Reject their entire
+        // UV islands, not just their inner triangles, to avoid leftover spokes.
+        var edges = new Dictionary<(int, int, int, int), int>();
+        if (minimumRadius < .8f)
+            for (int t = 0; t < count; t++)
+                for (int edge = 0; edge < 3; edge++)
+                {
+                    Vector2 a = uv[triangles[t * 3 + edge]], b = uv[triangles[t * 3 + (edge + 1) % 3]];
+                    int ax = Mathf.RoundToInt(a.x * 100000), ay = Mathf.RoundToInt(a.y * 100000);
+                    int bx = Mathf.RoundToInt(b.x * 100000), by = Mathf.RoundToInt(b.y * 100000);
+                    if (ax > bx || (ax == bx && ay > by)) { (ax, bx) = (bx, ax); (ay, by) = (by, ay); }
+                    var key = (ax, ay, bx, by);
+                    if (edges.TryGetValue(key, out int other)) parents[Root(t)] = Root(other);
+                    else edges.Add(key, t);
+                }
+        var minima = new float[count];
+        for (int i = 0; i < count; i++) minima[i] = float.PositiveInfinity;
+        for (int t = 0; t < count; t++)
+        {
+            int root = Root(t);
+            for (int j = 0; j < 3; j++)
+            {
+                var p = positions[triangles[t * 3 + j]];
+                minima[root] = Mathf.Min(minima[root], new Vector2(p.x, p.y).magnitude);
+            }
+        }
+        var mask = new bool[count];
+        for (int t = 0; t < count; t++) mask[t] = minima[Root(t)] >= minimumRadius;
+        return mask;
     }
 
     [MenuItem("Tools/Chasing Horizon/Export Drift Wheel OBJ Models")]
@@ -212,7 +367,7 @@ public static class DriftWheelAuthoring
                             radial * .52f + tangent * .09f,
                             radial * .27f + tangent * .09f
                         }, p => Mathf.Lerp(.5f - .13f, .48f, Mathf.InverseLerp(.29f, .92f, p.magnitude)),
-                            .08f, side, 0);
+                            .14f, side, 0);
                     }
                     break;
                 case 6:
@@ -238,11 +393,11 @@ public static class DriftWheelAuthoring
                             widths[j] = Mathf.Lerp(.18f, .27f, t) / 2;
                             depths[j] = Mathf.Lerp(.5f - .12f, .48f, t);
                         }
-                        b.Loft(centers, tangents, widths, depths, .08f);
+                        b.Loft(centers, tangents, widths, depths, .14f);
                     }
                     break;
             }
-            float hubZ = .5f - new[] { .14f, .28f, .12f, .08f, .13f, .10f, .18f, .12f }[option - 1];
+            float hubZ = .5f - GarageWheels.HubRecess(option);
             b.Hub(hubZ);
         }
         return b.Mesh(GarageWheels.Name(option));
@@ -268,7 +423,7 @@ public static class DriftWheelAuthoring
                 concave ? new[] { tangent, tangent, tangent } : new[] { tangent, tangent },
                 concave ? new[] { innerWidth, Mathf.Lerp(innerWidth, outerWidth, t), outerWidth } :
                     new[] { innerWidth, outerWidth },
-                concave ? new[] { hubZ, Mathf.Lerp(hubZ, outerZ, t * t), outerZ } : new[] { hubZ, outerZ }, .08f);
+                concave ? new[] { hubZ, Mathf.Lerp(hubZ, outerZ, t * t), outerZ } : new[] { hubZ, outerZ }, .14f);
         }
     }
 
@@ -415,7 +570,7 @@ public static class DriftWheelAuthoring
 
         public void Dish()
         {
-            const float innerZ = .318f, outerZ = .46f, thickness = .08f;
+            const float innerZ = .318f, outerZ = .46f, thickness = .14f;
             for (int slot = 0; slot < 8; slot++)
             {
                 float start = slot * 45, end = start + 26;
@@ -463,7 +618,7 @@ public static class DriftWheelAuthoring
             Vector2 tangent = new Vector2(-(b - a).y, (b - a).x).normalized;
             if (tipWidth < 0) tipWidth = width;
             Loft(new[] { a, b }, new[] { tangent, tangent }, new[] { width, tipWidth },
-                new[] { nearZ, farZ }, .065f);
+                new[] { nearZ, farZ }, .10f);
         }
 
         public void Loft(Vector2[] centers, Vector2[] tangents, float[] widths, float[] depths, float thickness)

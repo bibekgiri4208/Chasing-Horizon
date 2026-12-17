@@ -33,6 +33,7 @@ public static class UnityDriftWheelValidation
             DriftWheelAuthoring.Build();
             ValidateFitment();
             UnityDriftWheelDepthValidation.CaptureCurrent();
+            UnityFactoryWheelInspection.Run();
             CaptureModels();
             File.WriteAllLines("DriftWheelFitment.result", results);
             GarageChoice.Equip(GarageCar.RedCoupe);
@@ -111,27 +112,52 @@ public static class UnityDriftWheelValidation
                             Require(tireFilters[i].sharedMesh == tireMeshes[i] &&
                                 tireFilters[i].GetComponent<Renderer>().enabled, "Original tire retained");
                             var fitted = rims[i].transform.Find("Equipped drift rim").GetComponent<MeshFilter>();
+                            var barrel = rims[i].transform.Find("Factory rim barrel").GetComponent<MeshFilter>();
+                            var visual = car.GetComponent<DriftWheelVisual>();
+                            var profile = visual.FactoryProfile(i);
                             Bounds expected = rims[i].sharedMesh.bounds;
                             var points = fitted.sharedMesh.vertices.Select(v =>
                                 rims[i].transform.InverseTransformPoint(fitted.transform.TransformPoint(v))).ToArray();
                             var actual = new Bounds(points[0], Vector3.zero);
                             foreach (var point in points) actual.Encapsulate(point);
+                            foreach (var point in barrel.sharedMesh.vertices)
+                                actual.Encapsulate(rims[i].transform.InverseTransformPoint(barrel.transform.TransformPoint(point)));
                             Require(Vector3.Distance(actual.min, expected.min) < .0001f &&
                                 Vector3.Distance(actual.max, expected.max) < .0001f,
-                                type + " / " + kit + " / " + option + " exact original rim envelope");
+                                type + " / " + kit + " / " + option + " exact original rim envelope including retained barrel");
+                            Require(barrel.sharedMesh == profile.barrel && barrel.gameObject.activeSelf &&
+                                barrel.GetComponent<MeshRenderer>().sharedMaterials.SequenceEqual(rims[i].GetComponent<MeshRenderer>().sharedMaterials),
+                                "Factory tire-contact lip, thickness, original UVs and inner shading retained");
+                            Require(fitted.sharedMesh.GetIndexCount(3) == 0, "No generic barrel overlaid on the factory shell");
+                            Require(Quaternion.Angle(fitted.transform.localRotation, profile.rotation) < .01f,
+                                "Factory profile and outward face use the same import frame");
                             Require(!rims[i].GetComponent<Renderer>().enabled && fitted.gameObject.activeSelf,
                                 "No overlapping factory rim");
+                            float fittedHub = visual.FittedHubPlane(i);
+                            int hub = Array.FindIndex(fitted.sharedMesh.vertices, v => Mathf.Abs(v.x) < .00001f &&
+                                Mathf.Abs(v.y) < .00001f && Mathf.Abs(v.z - fittedHub) < .00001f);
+                            Require(hub >= 0, "Separate hub exists at the specified recess");
+                            Require(fittedHub >= profile.minimumHubPlane - .0001f &&
+                                fittedHub < .5f && fittedHub > 0,
+                                "Hub remains safely within the rim, not behind the wheel center");
                             Mesh template = option == 8 && i % 2 == 1 ?
                                 definition.mirroredTurbine : definition.designs[option - 1];
-                            int hub = Array.FindIndex(template.vertices, v => Mathf.Abs(v.x) < .00001f &&
-                                Mathf.Abs(v.y) < .00001f && Mathf.Abs(v.z - (.5f - Depths[option - 1])) < .00001f);
-                            Require(hub >= 0, "Separate hub exists at the specified recess");
-                            float worldRecess = (.5f - fitted.sharedMesh.vertices[hub].z) *
-                                fitted.transform.TransformVector(Vector3.forward).magnitude;
-                            float worldRadius = (fitted.transform.TransformVector(Vector3.right).magnitude +
-                                fitted.transform.TransformVector(Vector3.up).magnitude) * .5f;
-                            Require(Mathf.Abs(worldRecess - Depths[option - 1] * worldRadius) < .0001f,
-                                "Dish recess follows R, not barrel width");
+                            var templatePositions = template.vertices;
+                            var templateAnchors = template.uv2;
+                            float tip = templatePositions.Where((v, index) => templateAnchors[index].x > .5f).Max(v => v.z);
+                            float outwardJoin = .5f - (.5f - tip) * visual.FittedAxialScale(i);
+                            Require(Mathf.Abs(fitted.sharedMesh.vertices.Max(v => v.z) - outwardJoin) < .0001f,
+                                type + "/" + kit + "/" + option + ": original outward join restored without altering design depth or thickness");
+                            float radius = (fitted.transform.TransformVector(Vector3.right).magnitude +
+                                fitted.transform.TransformVector(Vector3.up).magnitude) * .5f * profile.faceRadiusScale;
+                            float width = fitted.transform.TransformVector(Vector3.forward).magnitude;
+                            float expectedScale = Mathf.Min(radius / width,
+                                (profile.maximumConnectionPlane - profile.minimumHubPlane) / (Depths[option - 1] - .02f));
+                            Require(Mathf.Abs(visual.FittedAxialScale(i) - expectedScale) < .0001f,
+                                "Approved axial design proportions and structural thickness unchanged");
+                            Require(Mathf.Abs(FrontDepth(fitted.sharedMesh, Vector2.zero) -
+                                fittedHub - .025f * visual.FittedAxialScale(i)) < .0001f,
+                                "Raised cap and physical face depth survive factory seating");
                             Require(Vector3.Dot(fitted.transform.TransformVector(Vector3.forward),
                                 car.transform.right * (i % 2 == 0 ? -1 : 1)) > 0, "Face points outwards");
                             Require(fitted.GetComponent<Renderer>().sharedMaterials.All(m => m && m.shader &&
@@ -143,12 +169,13 @@ public static class UnityDriftWheelValidation
                     GarageWheels.Apply(car.transform, 0);
                     foreach (var rim in rims)
                         Require(rim.GetComponent<Renderer>().enabled &&
-                            !rim.transform.Find("Equipped drift rim").gameObject.activeSelf, "Factory restores exactly");
+                            !rim.transform.Find("Equipped drift rim").gameObject.activeSelf &&
+                            !rim.transform.Find("Factory rim barrel").gameObject.activeSelf, "Factory restores exactly");
                 }
                 // Repeated application never allocates additional model instances.
                 Require(car.GetComponentsInChildren<MeshFilter>(true).Count(f => f.name == "Equipped drift rim") == 4,
                     "Exactly four persistent rim instances");
-                results.Add("PASS: " + type + ": all designs, all kits, exact rim bounds, original tires and stance.");
+                results.Add("PASS: " + type + ": all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.");
             }
             finally { Object.DestroyImmediate(car); }
         }

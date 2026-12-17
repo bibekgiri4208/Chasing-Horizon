@@ -1,0 +1,356 @@
+
+Red Coupe: Assets/3D Models/madbul-wheels/source/wheels.fbx / RIM_RR
+Material: Assets/UI/MainMenu/Countryside/Faceted/Cast alloy.mat | shader Chasing Horizon/Matte Facets Ink | tint RGBA(0.616, 0.643, 0.635, 1.000) | palette Assets/3D Models/madbul-wheels/textures/rim_ao.png
+RIM RIM_RR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.16, 0.16) vertices 2182
+  z/W=-0.500: r/R=0.9185..0.9866, count=164
+  z/W=-0.462: r/R=0.9989..1.0000, count=41
+  z/W=-0.113: r/R=0.2977..0.2977, count=10
+  z/W=-0.112: r/R=0.0000..0.0000, count=1
+  z/W=-0.042: r/R=0.8050..0.8058, count=90
+  z/W=-0.011: r/R=0.1961..0.2737, count=65
+  z/W=-0.003: r/R=0.1906..0.2818, count=125
+  z/W=-0.001: r/R=0.3428..0.3428, count=20
+  z/W=0.000: r/R=0.3543..0.3543, count=40
+  z/W=0.004: r/R=0.3769..0.3769, count=40
+  z/W=0.026: r/R=0.0000..0.2140, count=91
+  z/W=0.040: r/R=0.9169..0.9179, count=91
+  z/W=0.043: r/R=0.2405..0.2405, count=20
+  z/W=0.056: r/R=0.2667..0.2667, count=20
+  z/W=0.066: r/R=0.2841..0.9140, count=249
+  z/W=0.069: r/R=0.8027..0.9113, count=120
+  z/W=0.072: r/R=0.1961..0.2737, count=125
+  z/W=0.077: r/R=0.3045..0.3068, count=40
+  z/W=0.078: r/R=0.2037..0.9120, count=235
+  z/W=0.079: r/R=0.3163..0.3173, count=60
+  z/W=0.081: r/R=0.3443..0.3444, count=30
+  z/W=0.085: r/R=0.3557..0.3557, count=40
+  z/W=0.089: r/R=0.3773..0.3773, count=40
+  z/W=0.149: r/R=0.8019..0.8019, count=40
+  z/W=0.176: r/R=0.7905..0.7905, count=40
+  z/W=0.193: r/R=0.7231..0.7604, count=80
+  z/W=0.300: r/R=0.9120..0.9120, count=60
+  z/W=0.436: r/R=0.9929..0.9939, count=41
+  z/W=0.493: r/R=0.9169..0.9939, count=82
+  z/W=0.500: r/R=0.9303..0.9781, count=82
+TIRE FR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.20, 0.20) vertices 796
+  z/W=-0.498: r/R=0.9992..1.0002, count=80
+  z/W=-0.466: r/R=0.9454..1.0002, count=80
+  z/W=-0.418: r/R=1.1748..1.1760, count=84
+  z/W=-0.404: r/R=1.2190..1.2203, count=44
+  z/W=-0.367: r/R=1.2384..1.2397, count=44
+  z/W=-0.257: r/R=1.2580..1.2593, count=44
+  z/W=0.250: r/R=1.2580..1.2593, count=44
+  z/W=0.359: r/R=1.2384..1.2397, count=44
+  z/W=0.396: r/R=1.2190..1.2203, count=44
+  z/W=0.413: r/R=1.1629..1.1759, count=128
+  z/W=0.459: r/R=0.9454..1.0002, count=80
+  z/W=0.476: r/R=1.0218..1.0229, count=40
+  z/W=0.490: r/R=0.9992..1.0002, count=40
+
+Tofu86: Assets/3D Models/Cars/Tofu cars/Meshes/Wheels/WheelsBase.fbx / baseWheel
+Material: Assets/UI/MainMenu/Tofu86/Eight six alloy.mat | shader Chasing Horizon/Matte Facets Ink | tint RGBA(0.690, 0.710, 0.690, 1.000) | palette Assets/3D Models/Cars/Tofu cars/Textures/WheelsTex/WheelsTexture_001.png
+RIM WheelsBase bounds Center: (0.00, 0.00, 0.00), Extents: (0.15, 0.10, 0.15) vertices 312
+  z/W=-0.500: r/R=0.9452..0.9998, count=72
+  z/W=0.276: r/R=0.7200..0.7200, count=48
+  z/W=0.388: r/R=0.3021..0.3021, count=48
+  z/W=0.425: r/R=0.9000..0.9000, count=48
+  z/W=0.500: r/R=0.9452..1.0000, count=96
+TIRE TireBase bounds Center: (0.00, 0.00, 0.00), Extents: (0.20, 0.10, 0.20) vertices 420
+  z/W=-0.526: r/R=1.0651..1.0651, count=40
+  z/W=-0.492: r/R=0.9712..1.0304, count=60
+  z/W=-0.446: r/R=1.2478..1.2478, count=40
+  z/W=-0.402: r/R=1.2906..1.2906, count=40
+  z/W=-0.176: r/R=1.3351..1.3351, count=40
+  z/W=0.176: r/R=1.3351..1.3351, count=20
+  z/W=0.402: r/R=1.2906..1.2906, count=40
+  z/W=0.446: r/R=1.2478..1.2478, count=40
+  z/W=0.492: r/R=0.9712..1.0304, count=60
+  z/W=0.526: r/R=1.0651..1.0651, count=40
+
+BMW M3: Assets/3D Models/madbul-wheels/source/wheels.fbx / RIM_RR
+Material: Assets/UI/MainMenu/Countryside/Faceted/Cast alloy.mat | shader Chasing Horizon/Matte Facets Ink | tint RGBA(0.616, 0.643, 0.635, 1.000) | palette Assets/3D Models/madbul-wheels/textures/rim_ao.png
+RIM RIM_RR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.16, 0.16) vertices 2182
+  z/W=-0.500: r/R=0.9185..0.9866, count=164
+  z/W=-0.462: r/R=0.9989..1.0000, count=41
+  z/W=-0.113: r/R=0.2977..0.2977, count=10
+  z/W=-0.112: r/R=0.0000..0.0000, count=1
+  z/W=-0.042: r/R=0.8050..0.8058, count=90
+  z/W=-0.011: r/R=0.1961..0.2737, count=65
+  z/W=-0.003: r/R=0.1906..0.2818, count=125
+  z/W=-0.001: r/R=0.3428..0.3428, count=20
+  z/W=0.000: r/R=0.3543..0.3543, count=40
+  z/W=0.004: r/R=0.3769..0.3769, count=40
+  z/W=0.026: r/R=0.0000..0.2140, count=91
+  z/W=0.040: r/R=0.9169..0.9179, count=91
+  z/W=0.043: r/R=0.2405..0.2405, count=20
+  z/W=0.056: r/R=0.2667..0.2667, count=20
+  z/W=0.066: r/R=0.2841..0.9140, count=249
+  z/W=0.069: r/R=0.8027..0.9113, count=120
+  z/W=0.072: r/R=0.1961..0.2737, count=125
+  z/W=0.077: r/R=0.3045..0.3068, count=40
+  z/W=0.078: r/R=0.2037..0.9120, count=235
+  z/W=0.079: r/R=0.3163..0.3173, count=60
+  z/W=0.081: r/R=0.3443..0.3444, count=30
+  z/W=0.085: r/R=0.3557..0.3557, count=40
+  z/W=0.089: r/R=0.3773..0.3773, count=40
+  z/W=0.149: r/R=0.8019..0.8019, count=40
+  z/W=0.176: r/R=0.7905..0.7905, count=40
+  z/W=0.193: r/R=0.7231..0.7604, count=80
+  z/W=0.300: r/R=0.9120..0.9120, count=60
+  z/W=0.436: r/R=0.9929..0.9939, count=41
+  z/W=0.493: r/R=0.9169..0.9939, count=82
+  z/W=0.500: r/R=0.9303..0.9781, count=82
+TIRE FR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.20, 0.20) vertices 796
+  z/W=-0.498: r/R=0.9992..1.0002, count=80
+  z/W=-0.466: r/R=0.9454..1.0002, count=80
+  z/W=-0.418: r/R=1.1748..1.1760, count=84
+  z/W=-0.404: r/R=1.2190..1.2203, count=44
+  z/W=-0.367: r/R=1.2384..1.2397, count=44
+  z/W=-0.257: r/R=1.2580..1.2593, count=44
+  z/W=0.250: r/R=1.2580..1.2593, count=44
+  z/W=0.359: r/R=1.2384..1.2397, count=44
+  z/W=0.396: r/R=1.2190..1.2203, count=44
+  z/W=0.413: r/R=1.1629..1.1759, count=128
+  z/W=0.459: r/R=0.9454..1.0002, count=80
+  z/W=0.476: r/R=1.0218..1.0229, count=40
+  z/W=0.490: r/R=0.9992..1.0002, count=40
+
+Roadster: Assets/3D Models/madbul-wheels/source/wheels.fbx / RIM_RR
+Material: Assets/UI/MainMenu/Countryside/Faceted/Cast alloy.mat | shader Chasing Horizon/Matte Facets Ink | tint RGBA(0.616, 0.643, 0.635, 1.000) | palette Assets/3D Models/madbul-wheels/textures/rim_ao.png
+RIM RIM_RR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.16, 0.16) vertices 2182
+  z/W=-0.500: r/R=0.9185..0.9866, count=164
+  z/W=-0.462: r/R=0.9989..1.0000, count=41
+  z/W=-0.113: r/R=0.2977..0.2977, count=10
+  z/W=-0.112: r/R=0.0000..0.0000, count=1
+  z/W=-0.042: r/R=0.8050..0.8058, count=90
+  z/W=-0.011: r/R=0.1961..0.2737, count=65
+  z/W=-0.003: r/R=0.1906..0.2818, count=125
+  z/W=-0.001: r/R=0.3428..0.3428, count=20
+  z/W=0.000: r/R=0.3543..0.3543, count=40
+  z/W=0.004: r/R=0.3769..0.3769, count=40
+  z/W=0.026: r/R=0.0000..0.2140, count=91
+  z/W=0.040: r/R=0.9169..0.9179, count=91
+  z/W=0.043: r/R=0.2405..0.2405, count=20
+  z/W=0.056: r/R=0.2667..0.2667, count=20
+  z/W=0.066: r/R=0.2841..0.9140, count=249
+  z/W=0.069: r/R=0.8027..0.9113, count=120
+  z/W=0.072: r/R=0.1961..0.2737, count=125
+  z/W=0.077: r/R=0.3045..0.3068, count=40
+  z/W=0.078: r/R=0.2037..0.9120, count=235
+  z/W=0.079: r/R=0.3163..0.3173, count=60
+  z/W=0.081: r/R=0.3443..0.3444, count=30
+  z/W=0.085: r/R=0.3557..0.3557, count=40
+  z/W=0.089: r/R=0.3773..0.3773, count=40
+  z/W=0.149: r/R=0.8019..0.8019, count=40
+  z/W=0.176: r/R=0.7905..0.7905, count=40
+  z/W=0.193: r/R=0.7231..0.7604, count=80
+  z/W=0.300: r/R=0.9120..0.9120, count=60
+  z/W=0.436: r/R=0.9929..0.9939, count=41
+  z/W=0.493: r/R=0.9169..0.9939, count=82
+  z/W=0.500: r/R=0.9303..0.9781, count=82
+TIRE FR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.20, 0.20) vertices 796
+  z/W=-0.498: r/R=0.9992..1.0002, count=80
+  z/W=-0.466: r/R=0.9454..1.0002, count=80
+  z/W=-0.418: r/R=1.1748..1.1760, count=84
+  z/W=-0.404: r/R=1.2190..1.2203, count=44
+  z/W=-0.367: r/R=1.2384..1.2397, count=44
+  z/W=-0.257: r/R=1.2580..1.2593, count=44
+  z/W=0.250: r/R=1.2580..1.2593, count=44
+  z/W=0.359: r/R=1.2384..1.2397, count=44
+  z/W=0.396: r/R=1.2190..1.2203, count=44
+  z/W=0.413: r/R=1.1629..1.1759, count=128
+  z/W=0.459: r/R=0.9454..1.0002, count=80
+  z/W=0.476: r/R=1.0218..1.0229, count=40
+  z/W=0.490: r/R=0.9992..1.0002, count=40
+
+Lancer_Evo: Assets/3D Models/madbul-wheels/source/wheels.fbx / RIM_RR
+Material: Assets/UI/MainMenu/Countryside/Faceted/Cast alloy.mat | shader Chasing Horizon/Matte Facets Ink | tint RGBA(0.616, 0.643, 0.635, 1.000) | palette Assets/3D Models/madbul-wheels/textures/rim_ao.png
+RIM RIM_RR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.16, 0.16) vertices 2182
+  z/W=-0.500: r/R=0.9185..0.9866, count=164
+  z/W=-0.462: r/R=0.9989..1.0000, count=41
+  z/W=-0.113: r/R=0.2977..0.2977, count=10
+  z/W=-0.112: r/R=0.0000..0.0000, count=1
+  z/W=-0.042: r/R=0.8050..0.8058, count=90
+  z/W=-0.011: r/R=0.1961..0.2737, count=65
+  z/W=-0.003: r/R=0.1906..0.2818, count=125
+  z/W=-0.001: r/R=0.3428..0.3428, count=20
+  z/W=0.000: r/R=0.3543..0.3543, count=40
+  z/W=0.004: r/R=0.3769..0.3769, count=40
+  z/W=0.026: r/R=0.0000..0.2140, count=91
+  z/W=0.040: r/R=0.9169..0.9179, count=91
+  z/W=0.043: r/R=0.2405..0.2405, count=20
+  z/W=0.056: r/R=0.2667..0.2667, count=20
+  z/W=0.066: r/R=0.2841..0.9140, count=249
+  z/W=0.069: r/R=0.8027..0.9113, count=120
+  z/W=0.072: r/R=0.1961..0.2737, count=125
+  z/W=0.077: r/R=0.3045..0.3068, count=40
+  z/W=0.078: r/R=0.2037..0.9120, count=235
+  z/W=0.079: r/R=0.3163..0.3173, count=60
+  z/W=0.081: r/R=0.3443..0.3444, count=30
+  z/W=0.085: r/R=0.3557..0.3557, count=40
+  z/W=0.089: r/R=0.3773..0.3773, count=40
+  z/W=0.149: r/R=0.8019..0.8019, count=40
+  z/W=0.176: r/R=0.7905..0.7905, count=40
+  z/W=0.193: r/R=0.7231..0.7604, count=80
+  z/W=0.300: r/R=0.9120..0.9120, count=60
+  z/W=0.436: r/R=0.9929..0.9939, count=41
+  z/W=0.493: r/R=0.9169..0.9939, count=82
+  z/W=0.500: r/R=0.9303..0.9781, count=82
+TIRE FR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.20, 0.20) vertices 796
+  z/W=-0.498: r/R=0.9992..1.0002, count=80
+  z/W=-0.466: r/R=0.9454..1.0002, count=80
+  z/W=-0.418: r/R=1.1748..1.1760, count=84
+  z/W=-0.404: r/R=1.2190..1.2203, count=44
+  z/W=-0.367: r/R=1.2384..1.2397, count=44
+  z/W=-0.257: r/R=1.2580..1.2593, count=44
+  z/W=0.250: r/R=1.2580..1.2593, count=44
+  z/W=0.359: r/R=1.2384..1.2397, count=44
+  z/W=0.396: r/R=1.2190..1.2203, count=44
+  z/W=0.413: r/R=1.1629..1.1759, count=128
+  z/W=0.459: r/R=0.9454..1.0002, count=80
+  z/W=0.476: r/R=1.0218..1.0229, count=40
+  z/W=0.490: r/R=0.9992..1.0002, count=40
+
+Skyline: Assets/3D Models/madbul-wheels/source/wheels.fbx / RIM_RR
+Material: Assets/UI/MainMenu/Countryside/Faceted/Cast alloy.mat | shader Chasing Horizon/Matte Facets Ink | tint RGBA(0.616, 0.643, 0.635, 1.000) | palette Assets/3D Models/madbul-wheels/textures/rim_ao.png
+RIM RIM_RR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.16, 0.16) vertices 2182
+  z/W=-0.500: r/R=0.9185..0.9866, count=164
+  z/W=-0.462: r/R=0.9989..1.0000, count=41
+  z/W=-0.113: r/R=0.2977..0.2977, count=10
+  z/W=-0.112: r/R=0.0000..0.0000, count=1
+  z/W=-0.042: r/R=0.8050..0.8058, count=90
+  z/W=-0.011: r/R=0.1961..0.2737, count=65
+  z/W=-0.003: r/R=0.1906..0.2818, count=125
+  z/W=-0.001: r/R=0.3428..0.3428, count=20
+  z/W=0.000: r/R=0.3543..0.3543, count=40
+  z/W=0.004: r/R=0.3769..0.3769, count=40
+  z/W=0.026: r/R=0.0000..0.2140, count=91
+  z/W=0.040: r/R=0.9169..0.9179, count=91
+  z/W=0.043: r/R=0.2405..0.2405, count=20
+  z/W=0.056: r/R=0.2667..0.2667, count=20
+  z/W=0.066: r/R=0.2841..0.9140, count=249
+  z/W=0.069: r/R=0.8027..0.9113, count=120
+  z/W=0.072: r/R=0.1961..0.2737, count=125
+  z/W=0.077: r/R=0.3045..0.3068, count=40
+  z/W=0.078: r/R=0.2037..0.9120, count=235
+  z/W=0.079: r/R=0.3163..0.3173, count=60
+  z/W=0.081: r/R=0.3443..0.3444, count=30
+  z/W=0.085: r/R=0.3557..0.3557, count=40
+  z/W=0.089: r/R=0.3773..0.3773, count=40
+  z/W=0.149: r/R=0.8019..0.8019, count=40
+  z/W=0.176: r/R=0.7905..0.7905, count=40
+  z/W=0.193: r/R=0.7231..0.7604, count=80
+  z/W=0.300: r/R=0.9120..0.9120, count=60
+  z/W=0.436: r/R=0.9929..0.9939, count=41
+  z/W=0.493: r/R=0.9169..0.9939, count=82
+  z/W=0.500: r/R=0.9303..0.9781, count=82
+TIRE FR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.20, 0.20) vertices 796
+  z/W=-0.498: r/R=0.9992..1.0002, count=80
+  z/W=-0.466: r/R=0.9454..1.0002, count=80
+  z/W=-0.418: r/R=1.1748..1.1760, count=84
+  z/W=-0.404: r/R=1.2190..1.2203, count=44
+  z/W=-0.367: r/R=1.2384..1.2397, count=44
+  z/W=-0.257: r/R=1.2580..1.2593, count=44
+  z/W=0.250: r/R=1.2580..1.2593, count=44
+  z/W=0.359: r/R=1.2384..1.2397, count=44
+  z/W=0.396: r/R=1.2190..1.2203, count=44
+  z/W=0.413: r/R=1.1629..1.1759, count=128
+  z/W=0.459: r/R=0.9454..1.0002, count=80
+  z/W=0.476: r/R=1.0218..1.0229, count=40
+  z/W=0.490: r/R=0.9992..1.0002, count=40
+
+Syclone: Assets/3D Models/madbul-wheels/source/wheels.fbx / RIM_RR
+Material: Assets/UI/MainMenu/Countryside/Faceted/Cast alloy.mat | shader Chasing Horizon/Matte Facets Ink | tint RGBA(0.616, 0.643, 0.635, 1.000) | palette Assets/3D Models/madbul-wheels/textures/rim_ao.png
+RIM RIM_RR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.16, 0.16) vertices 2182
+  z/W=-0.500: r/R=0.9185..0.9866, count=164
+  z/W=-0.462: r/R=0.9989..1.0000, count=41
+  z/W=-0.113: r/R=0.2977..0.2977, count=10
+  z/W=-0.112: r/R=0.0000..0.0000, count=1
+  z/W=-0.042: r/R=0.8050..0.8058, count=90
+  z/W=-0.011: r/R=0.1961..0.2737, count=65
+  z/W=-0.003: r/R=0.1906..0.2818, count=125
+  z/W=-0.001: r/R=0.3428..0.3428, count=20
+  z/W=0.000: r/R=0.3543..0.3543, count=40
+  z/W=0.004: r/R=0.3769..0.3769, count=40
+  z/W=0.026: r/R=0.0000..0.2140, count=91
+  z/W=0.040: r/R=0.9169..0.9179, count=91
+  z/W=0.043: r/R=0.2405..0.2405, count=20
+  z/W=0.056: r/R=0.2667..0.2667, count=20
+  z/W=0.066: r/R=0.2841..0.9140, count=249
+  z/W=0.069: r/R=0.8027..0.9113, count=120
+  z/W=0.072: r/R=0.1961..0.2737, count=125
+  z/W=0.077: r/R=0.3045..0.3068, count=40
+  z/W=0.078: r/R=0.2037..0.9120, count=235
+  z/W=0.079: r/R=0.3163..0.3173, count=60
+  z/W=0.081: r/R=0.3443..0.3444, count=30
+  z/W=0.085: r/R=0.3557..0.3557, count=40
+  z/W=0.089: r/R=0.3773..0.3773, count=40
+  z/W=0.149: r/R=0.8019..0.8019, count=40
+  z/W=0.176: r/R=0.7905..0.7905, count=40
+  z/W=0.193: r/R=0.7231..0.7604, count=80
+  z/W=0.300: r/R=0.9120..0.9120, count=60
+  z/W=0.436: r/R=0.9929..0.9939, count=41
+  z/W=0.493: r/R=0.9169..0.9939, count=82
+  z/W=0.500: r/R=0.9303..0.9781, count=82
+TIRE FR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.20, 0.20) vertices 796
+  z/W=-0.498: r/R=0.9992..1.0002, count=80
+  z/W=-0.466: r/R=0.9454..1.0002, count=80
+  z/W=-0.418: r/R=1.1748..1.1760, count=84
+  z/W=-0.404: r/R=1.2190..1.2203, count=44
+  z/W=-0.367: r/R=1.2384..1.2397, count=44
+  z/W=-0.257: r/R=1.2580..1.2593, count=44
+  z/W=0.250: r/R=1.2580..1.2593, count=44
+  z/W=0.359: r/R=1.2384..1.2397, count=44
+  z/W=0.396: r/R=1.2190..1.2203, count=44
+  z/W=0.413: r/R=1.1629..1.1759, count=128
+  z/W=0.459: r/R=0.9454..1.0002, count=80
+  z/W=0.476: r/R=1.0218..1.0229, count=40
+  z/W=0.490: r/R=0.9992..1.0002, count=40
+
+Peugeot: Assets/3D Models/madbul-wheels/source/wheels.fbx / RIM_RR
+Material: Assets/UI/MainMenu/Countryside/Faceted/Cast alloy.mat | shader Chasing Horizon/Matte Facets Ink | tint RGBA(0.616, 0.643, 0.635, 1.000) | palette Assets/3D Models/madbul-wheels/textures/rim_ao.png
+RIM RIM_RR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.16, 0.16) vertices 2182
+  z/W=-0.500: r/R=0.9185..0.9866, count=164
+  z/W=-0.462: r/R=0.9989..1.0000, count=41
+  z/W=-0.113: r/R=0.2977..0.2977, count=10
+  z/W=-0.112: r/R=0.0000..0.0000, count=1
+  z/W=-0.042: r/R=0.8050..0.8058, count=90
+  z/W=-0.011: r/R=0.1961..0.2737, count=65
+  z/W=-0.003: r/R=0.1906..0.2818, count=125
+  z/W=-0.001: r/R=0.3428..0.3428, count=20
+  z/W=0.000: r/R=0.3543..0.3543, count=40
+  z/W=0.004: r/R=0.3769..0.3769, count=40
+  z/W=0.026: r/R=0.0000..0.2140, count=91
+  z/W=0.040: r/R=0.9169..0.9179, count=91
+  z/W=0.043: r/R=0.2405..0.2405, count=20
+  z/W=0.056: r/R=0.2667..0.2667, count=20
+  z/W=0.066: r/R=0.2841..0.9140, count=249
+  z/W=0.069: r/R=0.8027..0.9113, count=120
+  z/W=0.072: r/R=0.1961..0.2737, count=125
+  z/W=0.077: r/R=0.3045..0.3068, count=40
+  z/W=0.078: r/R=0.2037..0.9120, count=235
+  z/W=0.079: r/R=0.3163..0.3173, count=60
+  z/W=0.081: r/R=0.3443..0.3444, count=30
+  z/W=0.085: r/R=0.3557..0.3557, count=40
+  z/W=0.089: r/R=0.3773..0.3773, count=40
+  z/W=0.149: r/R=0.8019..0.8019, count=40
+  z/W=0.176: r/R=0.7905..0.7905, count=40
+  z/W=0.193: r/R=0.7231..0.7604, count=80
+  z/W=0.300: r/R=0.9120..0.9120, count=60
+  z/W=0.436: r/R=0.9929..0.9939, count=41
+  z/W=0.493: r/R=0.9169..0.9939, count=82
+  z/W=0.500: r/R=0.9303..0.9781, count=82
+TIRE FR bounds Center: (0.00, 0.00, 0.00), Extents: (0.10, 0.20, 0.20) vertices 796
+  z/W=-0.498: r/R=0.9992..1.0002, count=80
+  z/W=-0.466: r/R=0.9454..1.0002, count=80
+  z/W=-0.418: r/R=1.1748..1.1760, count=84
+  z/W=-0.404: r/R=1.2190..1.2203, count=44
+  z/W=-0.367: r/R=1.2384..1.2397, count=44
+  z/W=-0.257: r/R=1.2580..1.2593, count=44
+  z/W=0.250: r/R=1.2580..1.2593, count=44
+  z/W=0.359: r/R=1.2384..1.2397, count=44
+  z/W=0.396: r/R=1.2190..1.2203, count=44
+  z/W=0.413: r/R=1.1629..1.1759, count=128
+  z/W=0.459: r/R=0.9454..1.0002, count=80
+  z/W=0.476: r/R=1.0218..1.0229, count=40
+  z/W=0.490: r/R=0.9992..1.0002, count=40

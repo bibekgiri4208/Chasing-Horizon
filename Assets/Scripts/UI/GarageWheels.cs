@@ -11,9 +11,11 @@ public static class GarageWheels
         "Y-SPOKE", "8-SPOKE", "DISH", "TURBINE"
     };
     private static DriftWheelDefinition definition;
+    private static readonly float[] Recesses = { 0, .14f, .28f, .12f, .08f, .13f, .10f, .18f, .12f };
 
     public static int Clamp(int option) => Mathf.Clamp(option, 0, Count - 1);
     public static string Name(int option) => Names[Clamp(option)];
+    public static float HubRecess(int option) => Recesses[Clamp(option)];
     public static int Get(GarageCar car) => Clamp(PlayerPrefs.GetInt(Prefix + car, Factory));
 
     public static void Save(GarageCar car, int option)
