@@ -280,17 +280,16 @@ public sealed partial class AlpineEndlessRoad
     }
 
     private void BridgeStructure(AlpineMesh mesh, Vector3 a, Vector3 b,
-        AlpineRoadPath.Sample sa, AlpineRoadPath.Sample sb)
+        AlpineRoadPath.Sample sa, AlpineRoadPath.Sample sb, bool capStart, bool capEnd)
     {
-        Vector3 direction = (b - a).normalized, right = Vector3.Lerp(sa.Right, sb.Right, .5f).normalized;
-        float length = Vector3.Distance(a, b);
         Color timber = new Color(.39f, .26f, .15f);
-        mesh.Box((a + b) * .5f + Vector3.up * (AsphaltHeight - .12f), right, direction,
-            new Vector3((roadHalfWidth + ShoulderWidth) * 2, .18f, length + .012f), timber);
+        mesh.RibbonBox(a, b, sa.Right, sb.Right, roadHalfWidth + ShoulderWidth,
+            AsphaltHeight - .21f, AsphaltHeight, timber, capStart, capEnd, false);
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector3 p = (a + b) * .5f + right * (side * (roadHalfWidth + .30f));
-            mesh.Box(p - Vector3.up * .20f, right, direction, new Vector3(.23f, .42f, length + .02f), timber);
+            float offset = side * (roadHalfWidth + .30f);
+            mesh.RibbonBox(a + sa.Right * offset, b + sb.Right * offset, sa.Right, sb.Right,
+                .115f, -.41f, .01f, timber, capStart, capEnd);
             if ((int)(sa.distance / 3.7) != (int)(sb.distance / 3.7))
             {
                 Vector3 post = a + sa.Right * (side * (roadHalfWidth + .30f));
@@ -299,7 +298,7 @@ public sealed partial class AlpineEndlessRoad
                     sa.position.z + originZ + sa.Right.z * side * (roadHalfWidth + .30f));
                 float height = Mathf.Max(.5f, sa.position.y - Mathf.Min(bed, water.level - 2));
                 mesh.Box(post - Vector3.up * height * .5f, sa.Right, sa.forward,
-                    new Vector3(.32f, height, .32f), timber * .87f);
+                    new Vector3(.32f, height, .32f), timber * .87f, true, false);
             }
         }
     }

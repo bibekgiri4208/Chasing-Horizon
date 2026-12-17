@@ -1,0 +1,2 @@
+Asset: 0.320s mono; peak 0.800; RMS 0.139; silent endpoints; scene reference assigned.
+PASS: real car hit starts one non-looping spatial impact; repeated contact does not retrigger; gain/pitch and master-volume/pause routing correct; sound stays at strike and cleans up after playback. Audio engine playback checked with the isolated listener muted, not a subjective listening review.

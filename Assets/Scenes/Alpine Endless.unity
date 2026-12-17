@@ -432,6 +432,7 @@ MonoBehaviour:
   stonesPerTile: 26
   layoutRevision: 4
   streamingBudgetMilliseconds: 1.5
+  poleImpactSound: {fileID: 8300000, guid: 59c1562977754566bc5275f9639ad81b, type: 3}
 --- !u!4 &141386822
 Transform:
   m_ObjectHideFlags: 0

@@ -1,5 +1,11 @@
 # Alpine Endless
 
+## Roadside posts and timber bridge toon treatment
+
+See [RoadsideProps.md](RoadsideProps.md) for silhouette-only black post ink,
+breakaway physics, continuous outlined bridge beams, and isolated visual/physics
+validation.
+
 ## Startup and loading progress
 
 Normal startup now prepares the road, nine nearby terrain tiles and three

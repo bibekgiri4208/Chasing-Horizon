@@ -1,0 +1,1 @@
+PASS: reproduced solid-post obstruction that previously shortened the arm to 0.336m; fixed arm stays at 3.650m with solid/trigger posts, child colliders, 120 moving/tumbling chase updates and 60 free-look updates. Real static/dynamic walls still retract to 2.100m and recover normally. Post colliders/rigidbody physics remain enabled.

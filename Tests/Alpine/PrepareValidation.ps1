@@ -26,6 +26,9 @@ Copy-Item "$root/Assets/Editor/AlpineRoadCollisionValidation.cs*" "$Destination/
 Copy-Item "$PSScriptRoot/AlpineBatchValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineStreamingPerformance.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineStartupValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpineRoadsidePropsValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpinePostCameraValidation.cs" "$Destination/Assets/Editor/"
+Copy-Item "$PSScriptRoot/AlpinePoleAudioValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestCoverageValidation.cs" "$Destination/Assets/Editor/"
 Copy-Item "$PSScriptRoot/AlpineForestMotionValidation.cs" "$Destination/Assets/Editor/"
@@ -53,6 +56,7 @@ foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
     if ($text -match '(?m)^guid: ([0-9a-f]{32})') { $index[$Matches[1]] = $meta.FullName.Substring(0, $meta.FullName.Length - 5) }
 }
 $queue = [Collections.Generic.Queue[string]]::new()
+$queue.Enqueue((Join-Path $root 'Assets/Audio/Pole Impact.wav'))
 if ($IncludeMainMenu) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Main menu.unity')) }
 if ($IncludeTrackScene) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Track.unity')) }
 if ($IncludeAlpineScene) { $queue.Enqueue((Join-Path $root 'Assets/Scenes/Alpine Endless.unity')) }

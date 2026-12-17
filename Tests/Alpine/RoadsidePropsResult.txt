@@ -1,0 +1,2 @@
+Editor: 204 posts / one 84-vertex mesh; no internal edge geometry; 1 bridge decks preserve original collision; welded silhouette normals; post/bridge captures and exterior-only post pixel check passed; shared-mesh retirement safe.
+PASS: real moving-car trigger knocks posts into tumbling, collidable debris without blocking the car; untouched posts stay planted; floating-origin shift, timed debris expiry, shared-mesh lifetime and course cleanup pass.

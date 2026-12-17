@@ -18,6 +18,7 @@ Shader "Chasing Horizon/Alpine Surface"
         _FoliageLight ("Pine golden sunlight", Color) = (.68,.68,.33,1)
         _OutlineColor ("Toon silhouette ink", Color) = (.045,.065,.045,1)
         _OutlinePixels ("Toon outline (display pixels)", Range(0,3)) = 1.4
+        _TimberDeck ("Timber deck plank detail", Range(0,1)) = 1
         [HideInInspector] _Backdrop ("Landscape backdrop", Float) = 0
         [HideInInspector] _DetailedGround ("Detailed landscape window", Float) = 0
         [HideInInspector] _ForestFloorData ("Baked forest-floor shading", Float) = 0
@@ -54,6 +55,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _ShadowTint;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
+                float _TimberDeck;
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
                 float _TerrainTextureStrength, _TerrainTiling;
@@ -289,33 +291,46 @@ Shader "Chasing Horizon/Alpine Surface"
                 }
                 else if (_SurfaceType > 6.5)
                 {
-                    // Deck UV.x is across the road; UV.y is continuous route
-                    // distance. Broad transverse boards, not a flat brown fill.
-                    const float boardWidth=.62;
-                    float boardUV=i.uv.y/boardWidth;
-                    float board=floor(boardUV), plank=frac(boardUV);
-                    float footprint=fwidth(boardUV);
-                    float detailFade=1-smoothstep(.18,.65,footprint);
-                    float aa=max(footprint,.006);
-                    float edge=min(plank,1-plank);
-                    float seam=1-smoothstep(.012,.028+aa,edge);
-                    float bevel=(1-smoothstep(.025,.085+aa,edge))*(1-seam);
-                    seam=lerp(.04,seam,detailFade);
-                    bevel*=detailFade;
-                    float variation=lerp(.5,hash(float2(board,17)),detailFade);
-                    float grainWarp=filteredNoise(float2(i.uv.x*.7,board*2.7))*.55;
-                    float grain=filteredNoise(float2(i.uv.x*1.4,plank*14+grainWarp));
-                    float knotX=lerp(-1.9,1.9,hash(float2(board,51)));
-                    float2 knot=float2((i.uv.x-knotX)*.7,(plank-.5)*3);
-                    float knotRadius=length(knot);
-                    float rings=sin(knotRadius*26+grainWarp*2)*exp(-knotRadius*5);
-                    pigment*=.80+variation*.32+((grain-.5)*.20+rings*.08)*detailFade;
-                    pigment=lerp(pigment,pigment*half3(1.16,1.13,1.06),bevel*.55);
-                    pigment=lerp(pigment,pigment*.25,seam*.85);
-                    // Two restrained dark fasteners near board ends.
-                    float nail=length(float2((abs(i.uv.x)-2.16)*1.2,(plank-.5)*boardWidth));
-                    pigment*=1-(1-smoothstep(.017,.027+fwidth(nail),nail))*.58*detailFade;
-                    light=lerp(half3(.57,.65,.69),half3(1.03,1,.89),band*shadow);
+                    if (_TimberDeck > .5)
+                    {
+                        // Deck UV.x is across the road; UV.y is continuous route
+                        // distance. Broad transverse boards, not a flat brown fill.
+                        const float boardWidth=.62;
+                        float boardUV=i.uv.y/boardWidth;
+                        float board=floor(boardUV), plank=frac(boardUV);
+                        float footprint=fwidth(boardUV);
+                        float detailFade=1-smoothstep(.18,.65,footprint);
+                        float aa=max(footprint,.006);
+                        float edge=min(plank,1-plank);
+                        float seam=1-smoothstep(.012,.028+aa,edge);
+                        float bevel=(1-smoothstep(.025,.085+aa,edge))*(1-seam);
+                        seam=lerp(.04,seam,detailFade);
+                        bevel*=detailFade;
+                        float variation=lerp(.5,hash(float2(board,17)),detailFade);
+                        float grainWarp=filteredNoise(float2(i.uv.x*.7,board*2.7))*.55;
+                        float grain=filteredNoise(float2(i.uv.x*1.4,plank*14+grainWarp));
+                        float knotX=lerp(-1.9,1.9,hash(float2(board,51)));
+                        float2 knot=float2((i.uv.x-knotX)*.7,(plank-.5)*3);
+                        float knotRadius=length(knot);
+                        float rings=sin(knotRadius*26+grainWarp*2)*exp(-knotRadius*5);
+                        pigment*=.88+variation*.22+((grain-.5)*.12+rings*.04)*detailFade*_DetailStrength;
+                        pigment=lerp(pigment,pigment*half3(1.16,1.13,1.06),bevel*.55);
+                        pigment=lerp(pigment,pigment*.45,seam*.65);
+                        // Two restrained dark fasteners near board ends.
+                        float nail=length(float2((abs(i.uv.x)-2.16)*1.2,(plank-.5)*boardWidth));
+                        pigment*=1-(1-smoothstep(.017,.027+fwidth(nail),nail))*.58*detailFade;
+                    }
+                    else
+                    {
+                        // Beams/piles have broad wood pigment, not deck seams
+                        // or fasteners repeated across every small spline span.
+                        float grain=filteredNoise(float2(i.uv.x*1.4+i.uv.y*.9,i.height*.18));
+                        pigment*=.96+(grain-.5)*.10*_DetailStrength;
+                    }
+                    half key=ndl*shadow;
+                    half3 timberLight=lerp(half3(.38,.43,.48),half3(.77,.73,.64),smoothstep(.22,.29,key));
+                    timberLight=lerp(timberLight,half3(1.12,1.04,.88),smoothstep(.61,.68,key));
+                    light=lerp(light,timberLight,_ToonStrength);
                 }
                 else if (_SurfaceType > 3.5 && _SurfaceType < 4.5) light=half3(.78,.84,.82);
                 else pigment*=.98+filteredNoise(i.uv*2.4)*.04;
@@ -353,6 +368,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _ShadowTint;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
+                float _TimberDeck;
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
                 float _TerrainTextureStrength, _TerrainTiling;
@@ -361,7 +377,7 @@ Shader "Chasing Horizon/Alpine Surface"
             OutlineV PineOutlineVert(float3 p:POSITION, float3 n:NORMAL, float3 shell:TEXCOORD1)
             {
                 OutlineV o;
-                if ((abs(_SurfaceType-3)>.49 && abs(_SurfaceType-5)>.49) || _OutlinePixels<.001)
+                if ((abs(_SurfaceType-3)>.49 && abs(_SurfaceType-5)>.49 && abs(_SurfaceType-7)>.49) || _OutlinePixels<.001)
                 {
                     // Other Alpine surfaces share the shader, but should not
                     // rasterize or pay for a silhouette shell.
@@ -388,7 +404,7 @@ Shader "Chasing Horizon/Alpine Surface"
             half4 PineOutlineFrag(OutlineV i):SV_Target
             {
                 AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
-                clip(max(.49-abs(_SurfaceType-3),.49-abs(_SurfaceType-5)));
+                clip(max(max(.49-abs(_SurfaceType-3),.49-abs(_SurfaceType-5)),.49-abs(_SurfaceType-7)));
                 clip(_OutlinePixels-.001);
                 return half4(MixFog(_OutlineColor.rgb,i.fog),1);
             }
@@ -411,6 +427,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 half4 _ShadowTint;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight, _OutlineColor;
                 float _OutlinePixels;
+                float _TimberDeck;
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
                 float _TerrainTextureStrength, _TerrainTiling;

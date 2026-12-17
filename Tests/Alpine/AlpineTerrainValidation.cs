@@ -102,8 +102,8 @@ public static class AlpineTerrainValidation
             float reach = Mathf.Max(1.7f, stoneBounds.size.magnitude * 1.8f);
             View(stoneBounds.center + new Vector3(reach * .65f, reach * .45f, -reach),
                 stoneBounds.center, "ToonStone");
-            var poles = filters.First(f => f.name == "Bend Chevrons and Reflectors");
-            Vector3 pole = FirstBounds(poles, 36).center;
+            var poles = filters.First(f => f.GetComponent<AlpineRoadsidePost>());
+            Vector3 pole = poles.GetComponent<MeshRenderer>().bounds.center;
             View(pole + new Vector3(.8f,.25f,-1.5f), pole, "ToonPole");
 
             var path = new AlpineRoadPath(course.seed);

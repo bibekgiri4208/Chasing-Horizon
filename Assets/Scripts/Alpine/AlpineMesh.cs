@@ -229,7 +229,8 @@ public sealed class AlpineMesh
         uv[first + 5] = new Vector2(endUV.x, startUV.y);
     }
 
-    public void Box(Vector3 center, Vector3 right, Vector3 forward, Vector3 size, Color color, bool outlined = false)
+    public void Box(Vector3 center, Vector3 right, Vector3 forward, Vector3 size, Color color,
+        bool outlined = false, bool inkEdges = true)
     {
         if (outlined) EnsureOutlineNormals();
         int begin = vertices.Count;
@@ -246,7 +247,7 @@ public sealed class AlpineMesh
             boxCorners[2] = center+r-u+f; boxCorners[3] = center-r-u+f;
             for (int i = 0; i < 4; i++) boxCorners[i + 4] = boxCorners[i] + u * 2;
             Color pen = new Color(.025f, .032f, .028f);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; inkEdges && i < 4; i++)
             {
                 int next = (i + 1) % 4;
                 InkEdge(boxCorners[i], boxCorners[next], .003f, pen);
@@ -264,6 +265,75 @@ public sealed class AlpineMesh
                 Vector3 corner = new Vector3(Mathf.Sign(local.x), Mathf.Sign(local.y), Mathf.Sign(local.z));
                 outlineNormals[i] = normalTransform.MultiplyVector(corner).normalized;
             }
+        }
+    }
+
+    // One closed post with a painted band, not stacked outlined boxes. All
+    // colour splits share shell normals; no cap/ink line crosses a side face.
+    public void ReflectorPost()
+    {
+        EnsureOutlineNormals();
+        int begin = vertices.Count;
+        const float half = .05f, height = .82f;
+        Color paint = new Color(.94f, .925f, .81f), band = new Color(.075f, .10f, .09f);
+        for (int side = 0; side < 4; side++)
+        {
+            Vector3 a = side == 0 ? new Vector3(-half, 0, -half) :
+                side == 1 ? new Vector3(half, 0, -half) :
+                side == 2 ? new Vector3(half, 0, half) : new Vector3(-half, 0, half);
+            Vector3 b = side == 0 ? new Vector3(half, 0, -half) :
+                side == 1 ? new Vector3(half, 0, half) :
+                side == 2 ? new Vector3(-half, 0, half) : new Vector3(-half, 0, -half);
+            Face(0, .6375f, paint);
+            Face(.6375f, .7225f, band);
+            Face(.7225f, height, paint);
+            void Face(float bottom, float top, Color color) =>
+                Quad(a + Vector3.up * bottom, a + Vector3.up * top,
+                    b + Vector3.up * top, b + Vector3.up * bottom, color);
+        }
+        Quad(new Vector3(-half, height, -half), new Vector3(-half, height, half),
+            new Vector3(half, height, half), new Vector3(half, height, -half), paint);
+        Quad(new Vector3(-half, 0, half), new Vector3(-half, 0, -half),
+            new Vector3(half, 0, -half), new Vector3(half, 0, half), paint);
+        for (int i = begin; i < vertices.Count; i++)
+        {
+            Vector3 p = vertices[i];
+            // Continuous along each upright edge, including the band joins.
+            outlineNormals[i] = new Vector3(Mathf.Sign(p.x),
+                Mathf.Lerp(-1, 1, p.y / height), Mathf.Sign(p.z)).normalized;
+        }
+    }
+
+    // Continuous bridge volume: no end caps or ink strokes at tessellation/
+    // road-chunk joins. Independent shell normals weld the curved silhouette.
+    public void RibbonBox(Vector3 a, Vector3 b, Vector3 ar, Vector3 br,
+        float halfWidth, float bottom, float top, Color color,
+        bool capStart, bool capEnd, bool topFace = true)
+    {
+        EnsureOutlineNormals();
+        Vector3 al = a - ar * halfWidth + Vector3.up * bottom;
+        Vector3 bl = b - br * halfWidth + Vector3.up * bottom;
+        Vector3 cr = b + br * halfWidth + Vector3.up * bottom;
+        Vector3 dr = a + ar * halfWidth + Vector3.up * bottom;
+        Vector3 rise = Vector3.up * (top - bottom), forward = (b - a).normalized;
+        Vector3 start = capStart ? -forward : Vector3.zero, end = capEnd ? forward : Vector3.zero;
+        Vector3 aln = (-ar - Vector3.up + start).normalized, bln = (-br - Vector3.up + end).normalized;
+        Vector3 crn = (br - Vector3.up + end).normalized, drn = (ar - Vector3.up + start).normalized;
+        Vector3 alt = (-ar + Vector3.up + start).normalized, blt = (-br + Vector3.up + end).normalized;
+        Vector3 crt = (br + Vector3.up + end).normalized, drt = (ar + Vector3.up + start).normalized;
+        Face(al, bl, bl + rise, al + rise, aln, bln, blt, alt);
+        Face(dr, dr + rise, cr + rise, cr, drn, drt, crt, crn);
+        Face(al, dr, cr, bl, aln, drn, crn, bln);
+        if (topFace) Face(al + rise, bl + rise, cr + rise, dr + rise, alt, blt, crt, drt);
+        if (capStart) Face(al, al + rise, dr + rise, dr, aln, alt, drt, drn);
+        if (capEnd) Face(cr, cr + rise, bl + rise, bl, crn, crt, blt, bln);
+
+        void Face(Vector3 p, Vector3 q, Vector3 r, Vector3 s, Vector3 pn, Vector3 qn, Vector3 rn, Vector3 sn)
+        {
+            int first = vertices.Count;
+            Quad(p, q, r, s, color);
+            outlineNormals[first] = pn; outlineNormals[first + 1] = qn; outlineNormals[first + 2] = rn;
+            outlineNormals[first + 3] = pn; outlineNormals[first + 4] = rn; outlineNormals[first + 5] = sn;
         }
     }
 
@@ -467,7 +537,7 @@ public sealed class AlpineMesh
         hasOutlineNormals = true;
     }
 
-    public GameObject Bake(string name, Transform parent, Material material, bool collider = false, bool shadows = true)
+    public Mesh ToMesh(string name)
     {
         if (vertices.Count == 0) return null;
         var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
@@ -475,6 +545,13 @@ public sealed class AlpineMesh
         mesh.SetUVs(0, uv); mesh.SetTriangles(triangles, 0, false); mesh.RecalculateBounds();
         if (hasFlowUV) mesh.SetUVs(1,flowUV);
         else if (hasOutlineNormals) mesh.SetUVs(1, outlineNormals);
+        return mesh;
+    }
+
+    public GameObject Bake(string name, Transform parent, Material material, bool collider = false, bool shadows = true)
+    {
+        var mesh = ToMesh(name);
+        if (!mesh) return null;
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -610,7 +687,7 @@ public sealed class AlpineMesh
     {
         if (!root) return;
         foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
-            if (filter.sharedMesh) Destroy(filter.sharedMesh);
+            if (filter.sharedMesh && !SharedPostMesh(filter, filter.sharedMesh)) Destroy(filter.sharedMesh);
         Destroy(root);
     }
 
@@ -623,11 +700,16 @@ public sealed class AlpineMesh
             Mesh mesh = filter.sharedMesh;
             filter.sharedMesh = null;
             if (filter.TryGetComponent(out MeshCollider collider)) collider.sharedMesh = null;
-            Destroy(mesh);
+            if (!SharedPostMesh(filter, mesh)) Destroy(mesh);
             yield return null;
         }
         if (root) Destroy(root);
     }
+
+    // Reflectors lease one course-owned mesh. Chunk/debris destruction must not
+    // invalidate the geometry of the other live chunks.
+    private static bool SharedPostMesh(MeshFilter filter, Mesh mesh) =>
+        filter.TryGetComponent<AlpineRoadsidePost>(out var post) && post.UsesSharedMesh(mesh);
 
     private static void Destroy(Object value)
     {

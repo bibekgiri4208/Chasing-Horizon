@@ -409,7 +409,10 @@ public sealed class RacingChaseCamera : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Collider obstacle = obstacleHits[i].collider;
-            if (obstacle.transform.IsChildOf(target.transform))
+            // A struck reflector becomes solid debris. It must still hit the
+            // ground, but must not collapse the camera arm into the car.
+            if (obstacle.transform.IsChildOf(target.transform) ||
+                obstacle.GetComponentInParent<AlpineRoadsidePost>())
                 continue;
             safeDistance = Mathf.Min(safeDistance, Mathf.Max(0.05f, obstacleHits[i].distance - 0.1f));
         }

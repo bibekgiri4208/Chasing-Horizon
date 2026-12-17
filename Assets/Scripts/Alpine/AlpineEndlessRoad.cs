@@ -450,6 +450,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         surfaceContactNormals.Clear();
         System.Threading.Interlocked.Exchange(ref correctedSurfaceEdges, 0);
         if (generated) AlpineMesh.Release(generated.gameObject);
+        ClearRoadsideProps();
         generated = null; path = null;
         roads.Clear(); tiles.Clear(); ridges.Clear(); forestRidges.Clear(); roadIndex.Clear();
         ClearGradingCache();

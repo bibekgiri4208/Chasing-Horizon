@@ -50,7 +50,14 @@ public sealed partial class AlpineEndlessRoad
                 Color pavement = bridge ? new Color(.63f, .45f, .27f) : asphalt;
                 int asphaltBegin = road.VertexCount;
                 RoadSurface(surface,ap,bp,ar,br,a,b,-half,half,pavement,bridge);
-                if (bridge) BridgeStructure(bridgeSides, ap, bp, a, b);
+                if (bridge)
+                {
+                    bool capStart = section % subdivisions == 0 &&
+                        (i == 0 || !IsBridge(path.Samples[i - 1], path.Samples[i]));
+                    bool capEnd = section % subdivisions == subdivisions - 1 &&
+                        (i + 2 >= path.Samples.Count || !IsBridge(path.Samples[i + 1], path.Samples[i + 2]));
+                    BridgeStructure(bridgeSides, ap, bp, a, b, capStart, capEnd);
+                }
                 yield return null;
                 for (int sideIndex = 0; sideIndex < 2; sideIndex++)
                 {
@@ -87,9 +94,7 @@ public sealed partial class AlpineEndlessRoad
                     Vector3 up = Vector3.up;
                     if (!bridge && (int)(a.distance / 18f) != (int)(b.distance / 18f))
                     {
-                        Vector3 post = ap + ar * (half + .58f) * side + up * .42f;
-                        signs.Box(post, ar, a.forward, new Vector3(.10f, .82f, .10f), ivory, true);
-                        signs.Box(post + up * .27f, ar, a.forward, new Vector3(.108f, .085f, .108f), ink, true);
+                        BuildRoadsidePost(root.transform, ap + ar * (half + .58f) * side + up * .01f, a.forward);
                     }
                     if (!bridge && (int)(a.distance / 2f) != (int)(b.distance / 2f))
                         for (int tuft = 0; tuft < 3; tuft++)
@@ -139,6 +144,10 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(road.BakeSteps("Alpine Asphalt", root.transform, asphaltMaterial, true, true, background))) yield return step;
             foreach (var step in Steps(deck.BakeSteps("Wooden Bridge Deck", root.transform, BridgeMaterial, true, true, background))) yield return step;
             foreach (var step in Steps(bridgeSides.BakeSteps("Timber Bridge Underside Supports", root.transform, BridgeMaterial))) yield return step;
+            // The closed slab/sides supply the bridge silhouette. Do not expand
+            // an additional open top-surface shell over the drivable planks.
+            SetFlag(root.transform.Find("Wooden Bridge Deck"), "_OutlinePixels", 0);
+            SetFlag(root.transform.Find("Timber Bridge Underside Supports"), "_TimberDeck", 0);
             foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, MeadowMaterial, true, false, background))) yield return step;
             foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;

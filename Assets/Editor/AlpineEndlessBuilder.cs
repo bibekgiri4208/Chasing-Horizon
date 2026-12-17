@@ -237,8 +237,11 @@ public static class AlpineEndlessBuilder
         course.propMaterial = Surface("Alpine Props Toon", 5, 1, 1);
         course.grassMaterial = Surface("Alpine Grass Blades", 6, 1, .6f);
         course.waterMaterial = Material("Alpine Toon Water", "Chasing Horizon/Alpine Toon Water");
-        course.bridgeMaterial = Surface("Alpine Bridge Timber", 7, .5f, .8f);
-        course.bridgeMaterial.SetFloat("_OutlinePixels", 0);
+        course.bridgeMaterial = Surface("Alpine Bridge Timber", 7, .35f, 1);
+        course.bridgeMaterial.SetFloat("_OutlinePixels", 1.5f);
+        course.bridgeMaterial.SetColor("_OutlineColor", Color.black);
+        course.bridgeMaterial.SetFloat("_TimberDeck", 1);
+        course.poleImpactSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Pole Impact.wav");
         var meadowMap = AssetDatabase.LoadAssetAtPath<Texture2D>(AlpineGroundTextureBaker.MeadowPath);
         var dirtMap = AssetDatabase.LoadAssetAtPath<Texture2D>(AlpineGroundTextureBaker.DirtPath);
         var asphaltMap = AssetDatabase.LoadAssetAtPath<Texture2D>(AlpineGroundTextureBaker.AsphaltPath);
