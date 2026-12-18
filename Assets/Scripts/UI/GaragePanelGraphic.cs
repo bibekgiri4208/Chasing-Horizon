@@ -5,7 +5,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class GaragePanelGraphic : MaskableGraphic
 {
-    public enum Profile { Garage = 0, Customize = 1, Recess = 2, Swatch = 4, Dot = 7, Rule = 8 }
+    public enum Profile { Garage = 0, Customize = 1, Recess = 2, Swatch = 4, Dot = 7, Rule = 8, ScrollRail = 9 }
     public Profile profile;
     private Color paint = Color.white;
     private bool pandaPaint;
@@ -52,6 +52,9 @@ public sealed class GaragePanelGraphic : MaskableGraphic
             case Profile.Rule:
                 Layer(vh, Square, 1, 1, 0f, color, color);
                 break;
+            case Profile.ScrollRail:
+                ScrollRail(vh);
+                break;
             default:
                 Layer(vh, Tile, 56, 54, 0f, color, color);
                 Layer(vh, Tile, 56, 54, 3.5f, paint, paint);
@@ -60,6 +63,27 @@ public sealed class GaragePanelGraphic : MaskableGraphic
                         new Color32(45, 49, 53, 255), true);
                 break;
         }
+    }
+
+    private void ScrollRail(VertexHelper vh)
+    {
+        Rect r = rectTransform.rect;
+        float radius = Mathf.Min(r.width, r.height) * .5f;
+        var outline = new Vector2[26];
+        for (int i = 0; i <= 12; i++)
+        {
+            float angle = i * Mathf.PI / 12f;
+            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            outline[i] = new Vector2(r.center.x, r.yMax - radius) + offset;
+            outline[i + 13] = new Vector2(r.center.x, r.yMin + radius) - offset;
+        }
+        vh.AddVert(r.center, color, Vector2.zero);
+        foreach (Vector2 point in outline) vh.AddVert(point, color, Vector2.zero);
+        for (int i = 0; i < outline.Length; i++)
+            vh.AddTriangle(0, i + 1, (i + 1) % outline.Length + 1);
+        var colors = new Color[outline.Length];
+        for (int i = 0; i < colors.Length; i++) colors[i] = color;
+        MenuEdge.Fringe(vh, outline, colors, MenuEdge.Coverage(this));
     }
 
     private void Frame(VertexHelper vh, Vector2[] points, float width, float height)

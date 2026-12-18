@@ -5,7 +5,7 @@ using TMPro;
 
 [DisallowMultipleComponent]
 public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPointerDownHandler,
-    IPointerUpHandler
+    IPointerUpHandler, ISelectHandler, IDeselectHandler
 {
     private RectTransform rect;
     private Selectable selectable;
@@ -15,6 +15,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
     public Color focusOutlineColor;
     public bool suppressCardFocus;
     public bool hoverPrimaryCard;
+    public bool immediateFocus;
     public Color hoverGraphicColor = Color.clear;
     private bool hoverGraphicApplied;
     private Color baseGraphicColor;
@@ -98,7 +99,8 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
             float scale = Mathf.SmoothDamp(rect.localScale.x, targetScale, ref scaleVelocity, .1f, 6f, delta);
             rect.localScale = Vector3.one * scale;
         }
-        focus = Mathf.SmoothDamp(focus, targetFocus, ref focusVelocity, .11f, 8f, delta);
+        focus = immediateFocus ? targetFocus :
+            Mathf.SmoothDamp(focus, targetFocus, ref focusVelocity, .11f, 8f, delta);
         if (card)
         {
             card.SetFocus(suppressCardFocus ? 0f : focus);
@@ -170,6 +172,21 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
         rect.localScale = Vector3.one;
     }
 
+    private void SetImmediateFocus(bool active)
+    {
+        if (!immediateFocus) return;
+        focus = active ? 1f : 0f;
+        focusVelocity = 0f;
+        if (card) card.SetFocus(suppressCardFocus ? 0f : focus);
+        else if (outline)
+        {
+            if (focusOutlineColor.a > 0f) outline.SetInsideColor(focusOutlineColor);
+            outline.SetIntensity(focus);
+        }
+    }
+
+    public void OnSelect(BaseEventData e) => SetImmediateFocus(CanFocus);
+    public void OnDeselect(BaseEventData e) => SetImmediateFocus(false);
     public void OnPointerExit(PointerEventData e) => pressed = false;
     public void OnPointerDown(PointerEventData e) => pressed = true;
     public void OnPointerUp(PointerEventData e) => pressed = false;

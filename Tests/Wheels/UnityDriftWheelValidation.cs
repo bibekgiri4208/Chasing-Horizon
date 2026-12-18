@@ -323,6 +323,7 @@ public static class UnityDriftWheelValidation
                     Require(scroll && scroll.vertical && !scroll.horizontal && scroll.verticalScrollbar,
                         "Wheel choices use a single scrollable vertical list");
                     Require(!wheelRoot.GetComponentInChildren<GridLayoutGroup>(), "No wheel grid remains");
+                    Require(!menu.customizeOption.gameObject.activeSelf, "No duplicate wheel name below the list");
                     ValidateRedHover(menu, options);
                     for (int i = 0; i < options.Length; i++)
                     {
@@ -336,6 +337,8 @@ public static class UnityDriftWheelValidation
                     for (int i = 0; i < options.Length; i++)
                     {
                         options[i].onClick.Invoke();
+                        Require(!menu.customizeOption.gameObject.activeSelf && menu.customizeOption.text == string.Empty,
+                            "Wheel equip does not restore the redundant footer text");
                         Require(GarageWheels.Get(GarageCar.RedCoupe) == i, "Click equips and saves " + i);
                         Require(i == 0 || menu.displayCar.GetComponent<DriftWheelVisual>().Option == i, "Live rim swaps");
                         var label = options[i].GetComponentInChildren<TMP_Text>();
@@ -359,8 +362,9 @@ public static class UnityDriftWheelValidation
                     }
                     Require(scroll.content.anchoredPosition.y > 200, "Bottom designs scroll into view");
                     menu.MoveSelection(false);
-                    Require(EventSystem.current.currentSelectedGameObject == menu.customizeApply.gameObject,
-                        "Last row navigates down to Apply");
+                    FocusWheel(options[0], scroll, "Last row wraps down within the wheel list");
+                    menu.MoveSelection(true);
+                    FocusWheel(options[8], scroll, "First row wraps up within the wheel list");
                     menu.NavigateHorizontal(false);
                     FocusWheel(options[7], scroll, "Left navigates back to the previous rim");
                     menu.NavigateHorizontal(true);
@@ -375,15 +379,28 @@ public static class UnityDriftWheelValidation
                     menu.NavigateHorizontal(true);
                     FocusWheel(options[0], scroll, "Wrapping to Stock scrolls to the top");
                     menu.MoveSelection(true);
-                    Require(EventSystem.current.currentSelectedGameObject == menu.customizeCategories[MainMenuController.WheelsCategory].gameObject,
-                        "First row navigates up to Wheels category");
+                    FocusWheel(options[8], scroll, "Up cannot escape to the Wheels category");
+                    menu.MoveSelection(false);
+                    ValidateListNavigation(menu, options);
+                    Require(menu.ReturnToCategories() &&
+                        EventSystem.current.currentSelectedGameObject == menu.customizeCategories[MainMenuController.WheelsCategory].gameObject,
+                        "Back explicitly returns to the Wheels category");
+                    ValidateLockedPreview(menu, MainMenuController.WheelsCategory);
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
                     menu.PreviewWheels(3);
                     Require(GarageWheels.Get(GarageCar.RedCoupe) == 8, "Preview does not save");
                     menu.ApplyCustomize();
                     Require(GarageWheels.Get(GarageCar.RedCoupe) == 3, "Apply equips preview");
                     menu.ChooseCategory(MainMenuController.BodyKitCategory);
-                    ValidateRedHover(menu, menu.customizePanel.transform.Find("Body Kit Options").GetComponentsInChildren<Button>());
+                    Require(menu.customizeOption.gameObject.activeSelf, "Body Kit retains its shared description label");
+                    var kitRows = menu.customizePanel.transform.Find("Body Kit Options").GetComponentsInChildren<Button>();
+                    ValidateRedHover(menu, kitRows);
+                    ValidateListNavigation(menu, kitRows);
+                    Require(menu.ReturnToCategories() &&
+                        EventSystem.current.currentSelectedGameObject == menu.customizeCategories[MainMenuController.BodyKitCategory].gameObject,
+                        "Back explicitly returns to the Body Kit category");
+                    ValidateLockedPreview(menu, MainMenuController.BodyKitCategory);
+                    menu.ChooseCategory(MainMenuController.BodyKitCategory);
                     menu.ChooseBodyKit(1);
                     Require(menu.displayCar.GetComponent<DriftWheelVisual>().Option == 3, "Kit change preserves rim design");
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
@@ -402,6 +419,10 @@ public static class UnityDriftWheelValidation
                     menu.CloseCustomize();
                     Require(menu.displayCar.GetComponent<DriftWheelVisual>().Option == 3, "Closing discards unsaved preview");
                     menu.OpenCustomize();
+                    menu.ChooseCategory(0);
+                    ValidateLiveryFocus(menu);
+                    Require(menu.ReturnToCategories(), "Back returns from Livery to categories");
+                    ValidateLockedPreview(menu, 0);
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
                     Require(EventSystem.current.currentSelectedGameObject == options[3].gameObject, "Reopen focuses saved rim");
                     FocusWheel(options[3], scroll, "Reopening reveals the equipped row");
@@ -416,17 +437,33 @@ public static class UnityDriftWheelValidation
                     stage = 1; frames = 0;
                     break;
                 case 10:
+                    var chromeScroll = menu.customizePanel.transform.Find("Wheel Options/Wheel List").GetComponent<ScrollRect>();
+                    foreach (float value in new[] { 0f, .5f, 1f })
+                    {
+                        chromeScroll.verticalScrollbar.value = value;
+                        Canvas.ForceUpdateCanvases();
+                        Require(Mathf.Abs(chromeScroll.verticalNormalizedPosition - value) < .01f,
+                            "Wider scrollbar drag target controls the list");
+                        ValidateWheelChrome(menu, chromeScroll);
+                    }
                     CaptureMenu("DriftWheelMenu.png");
                     for (int i = 0; i < 8; i++) menu.NavigateHorizontal(true);
                     stage = 11; frames = 0;
                     break;
                 case 11:
+                    ValidateWheelChrome(menu, menu.customizePanel.transform.Find("Wheel Options/Wheel List").GetComponent<ScrollRect>());
                     CaptureMenu("DriftWheelMenu-Scrolled.png");
                     menu.ChooseCategory(MainMenuController.BodyKitCategory);
                     stage = 12; frames = 0;
                     break;
                 case 12:
                     CaptureMenu("DriftBodyKitMenu.png");
+                    menu.ReturnToCategories();
+                    stage = 13; frames = 0;
+                    break;
+                case 13:
+                    ValidateLockedPreview(menu, MainMenuController.BodyKitCategory);
+                    CaptureMenu("DriftSubmenuPreview.png");
                     menu.CloseCustomize();
                     SceneManager.LoadScene("Track");
                     stage = 1; frames = 0;
@@ -445,12 +482,122 @@ public static class UnityDriftWheelValidation
                     if (!road || !road.StartupReady) return;
                     Require(road.driver && road.driver.GetComponent<DriftWheelVisual>().Option == 3,
                         "Saved rims on Alpine Endless");
-                    Finish(true, "PASS: wheel list, short labels, monochrome design icons, scrolling, focus/navigation, previews, equip/save, body kits and both driving modes.");
+                    Finish(true, "PASS: wheel list, short labels, icons, red-only hover, scrolling, confined list navigation, immediate livery focus, previews, equip/save, body kits and both driving modes.");
                     break;
             }
         }
         catch (Exception error) { Finish(false, error.ToString()); }
     }
+
+    private static void ValidateLockedPreview(MainMenuController menu, int category)
+    {
+        Require(menu.customizeHeading.text == new[] { "LIVERY", "WHEELS", "BODY KIT" }[category],
+            "Returning retains the previous submenu heading");
+        Require(menu.customizeOption.text != "CHOOSE A CATEGORY ABOVE", "No empty category placeholder after Back");
+        Require(!menu.customizeApply.interactable, "Apply stays locked until the category is entered again");
+        foreach (var group in menu.customizeSubmenuGroups)
+            if (group && group.gameObject.activeInHierarchy)
+                Require(!group.interactable && !group.blocksRaycasts && Mathf.Abs(group.alpha - .42f) < .01f,
+                    "Visible submenu previews are greyed out and non-interactive");
+        Require(menu.customizePanel.transform.Find("Wheel Options").gameObject.activeSelf ==
+            (category == MainMenuController.WheelsCategory), "Wheel list stays visible only for its preview category");
+        Require(menu.customizePanel.transform.Find("Body Kit Options").gameObject.activeSelf ==
+            (category == MainMenuController.BodyKitCategory), "Body Kit list stays visible only for its preview category");
+        Require(menu.liveryOptions.All(row => row.gameObject.activeSelf == (category == 0)),
+            "Livery palette stays visible only for its preview category");
+        int saved = GarageWheels.Get(GarageCar.RedCoupe);
+        menu.ApplyCustomize();
+        Require(GarageWheels.Get(GarageCar.RedCoupe) == saved, "Disabled preview cannot equip a wheel");
+    }
+
+    private static void ValidateListNavigation(MainMenuController menu, Button[] rows)
+    {
+        int index = Array.FindIndex(rows, row => row.gameObject == EventSystem.current.currentSelectedGameObject);
+        Require(index >= 0, "Navigation starts inside the active list");
+        // Repeated wraps must never land on categories, Apply, Back or hidden rows.
+        for (int i = 0; i < rows.Length * 2; i++)
+        {
+            foreach (bool up in new[] { false, true })
+            {
+                menu.MoveSelection(up);
+                index = (index + (up ? rows.Length - 1 : 1)) % rows.Length;
+                Require(EventSystem.current.currentSelectedGameObject == rows[index].gameObject,
+                    "Vertical navigation stays in active list order");
+            }
+            foreach (int direction in new[] { 1, -1 })
+            {
+                menu.CycleFocus(direction);
+                index = (index + rows.Length + direction) % rows.Length;
+                Require(EventSystem.current.currentSelectedGameObject == rows[index].gameObject,
+                    "Tab and Shift-Tab cannot escape the active list");
+            }
+            menu.MoveSelection(false);
+            index = (index + 1) % rows.Length;
+        }
+        foreach (var row in rows)
+            Require(rows.Contains(row.navigation.selectOnUp as Button) &&
+                rows.Contains(row.navigation.selectOnDown as Button),
+                "Explicit row links also stay inside the active list");
+    }
+
+    private static void ValidateLiveryFocus(MainMenuController menu)
+    {
+        Require(menu.customizeOption.gameObject.activeSelf, "Livery retains its shared description label");
+        for (int i = 0; i < menu.liveryOptions.Length * 2; i++)
+        {
+            var previous = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
+            menu.NavigateHorizontal(i % 2 == 0);
+            var selected = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
+            Require(selected != previous && menu.liveryOptions.Contains(selected), "Livery selection changes immediately");
+            Require(previous.GetComponent<MenuComicOutline>().Intensity == 0,
+                "Previous livery highlight clears on deselect without waiting for a frame");
+            Require(selected.GetComponent<MenuButtonMotion>().immediateFocus &&
+                selected.GetComponent<MenuComicOutline>().Intensity == 1,
+                "New livery highlight appears on select without waiting for a frame");
+        }
+    }
+
+    private static void ValidateWheelChrome(MainMenuController menu, ScrollRect scroll)
+    {
+        Require(!menu.customizeOption.gameObject.activeSelf, "Wheel list has no duplicate footer label");
+        var track = (RectTransform)scroll.verticalScrollbar.transform;
+        var rail = track.Find("Rail").GetComponent<GaragePanelGraphic>();
+        var thumb = scroll.verticalScrollbar.targetGraphic;
+        Require(track.rect.width >= 12 && rail.profile == GaragePanelGraphic.Profile.ScrollRail &&
+            thumb is GaragePanelGraphic, "Slim rounded scrollbar has a comfortable drag target");
+        var well = menu.customizePanel.transform.Find("Option well").GetComponent<GaragePanelGraphic>();
+        Canvas.ForceUpdateCanvases();
+        var mesh = well.canvasRenderer.GetMesh();
+        var vertices = mesh.vertices;
+        var triangles = mesh.triangles;
+        var colors = mesh.colors32;
+        foreach (var graphic in new Graphic[] { rail, thumb })
+        {
+            var corners = new Vector3[4];
+            graphic.rectTransform.GetWorldCorners(corners);
+            foreach (Vector3 corner in corners)
+                foreach (var padding in new[] { Vector2.left * 4, Vector2.right * 4, Vector2.up * 4, Vector2.down * 4 })
+                {
+                    Vector2 point = (Vector2)well.transform.InverseTransformPoint(corner) + padding;
+                    bool inside = false;
+                    for (int i = 0; i < triangles.Length && !inside; i += 3)
+                    {
+                        int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+                        if (colors[a].a < 200 || colors[b].a < 200 || colors[c].a < 200) continue;
+                        Vector2 v0 = vertices[a], v1 = vertices[b], v2 = vertices[c];
+                        if (Mathf.Abs(Cross2D(v1 - v0, v2 - v0)) < .001f) continue;
+                        float x = Cross2D(v1 - v0, point - v0), y = Cross2D(v2 - v1, point - v1),
+                            z = Cross2D(v0 - v2, point - v2);
+                        inside = (x >= 0 && y >= 0 && z >= 0) || (x <= 0 && y <= 0 && z <= 0);
+                    }
+                    Require(inside, graphic.name + " stays padded inside the well's actual sloped border");
+                }
+        }
+        Require(Mathf.Abs(scroll.verticalScrollbar.size - scroll.viewport.rect.height / scroll.content.rect.height) < .02f,
+            "Thumb length represents the visible fraction of the wheel list");
+    }
+
+    private static float Cross2D(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
 
     private static void ValidateRedHover(MainMenuController menu, Button[] rows)
     {

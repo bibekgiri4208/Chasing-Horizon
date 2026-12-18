@@ -310,15 +310,16 @@ public sealed class MainMenuController : MonoBehaviour
         var options = ActiveSubmenuOptions();
         if (options.Count == 0)
             return IsCustomizeFooter(current) ? null : next;
-        if (IsSubmenuOption(current, options))
+        if (category == WheelsCategory || category == BodyKitCategory)
         {
-            // Wheel rows have explicit list order. Animated horizontal focus
-            // offsets must not make the old grid heuristic skip nearby rows.
-            if (category == WheelsCategory) return next;
-            var option = NearestVerticalOption(current, options, down);
-            return option || (category != BodyKitCategory && category != WheelsCategory) ? option :
-                down ? (Selectable)customizeApply : customizeCategories[category];
+            int index = options.IndexOf(current);
+            // Once entered, arrows and Tab stay in this list. Back/Cancel
+            // explicitly returns to category navigation; mouse clicks still work.
+            return index < 0 ? FirstSubmenuSelection() :
+                options[(index + (down ? 1 : options.Count - 1)) % options.Count];
         }
+        if (IsSubmenuOption(current, options))
+            return NearestVerticalOption(current, options, down);
         if (IsCustomizeFooter(current))
             return down ? options[0] : options[options.Count - 1];
         return next;
@@ -663,6 +664,9 @@ public sealed class MainMenuController : MonoBehaviour
         foreach (Button option in liveryOptions)
         {
             if (!option) continue;
+            var motion = option.GetComponent<MenuButtonMotion>();
+            if (!motion) motion = option.gameObject.AddComponent<MenuButtonMotion>();
+            motion.immediateFocus = true;
             var nav = option.navigation;
             nav.selectOnUp = customizeCategories[customizeCategories.Length - 1];
             option.navigation = nav;
@@ -705,8 +709,8 @@ public sealed class MainMenuController : MonoBehaviour
         for (int i = 0; i < bodyKitOptions.Length; i++)
             bodyKitOptions[i].navigation = new Navigation {
                 mode = Navigation.Mode.Explicit,
-                selectOnUp = i == 0 ? customizeCategories[BodyKitCategory] : bodyKitOptions[i - 1],
-                selectOnDown = i == bodyKitOptions.Length - 1 ? customizeApply : bodyKitOptions[i + 1]
+                selectOnUp = bodyKitOptions[(i + bodyKitOptions.Length - 1) % bodyKitOptions.Length],
+                selectOnDown = bodyKitOptions[(i + 1) % bodyKitOptions.Length]
             };
         bodyKitOptionsRoot.SetActive(false);
     }
@@ -732,28 +736,33 @@ public sealed class MainMenuController : MonoBehaviour
         wheelScroll.movementType = ScrollRect.MovementType.Clamped;
         wheelScroll.scrollSensitivity = 34f;
         wheelScroll.inertia = true;
-        var track = SettingsAt(root, "Wheel Scrollbar", 698, 480, 4, 204);
-        track.gameObject.AddComponent<Image>().color = RallyMenuTheme.Control;
-        var handle = SettingsAt(track, "Handle", 0, 0, 4, 70);
+        // Inset from the well's sloped right edge, with a wider invisible
+        // drag target around the slim rounded rail.
+        var track = SettingsAt(root, "Wheel Scrollbar", 682, 488, 14, 192);
+        track.gameObject.AddComponent<Image>().color = Color.clear;
+        SettingsShape(track, "Rail", 4, 0, 6, 192, GaragePanelGraphic.Profile.ScrollRail, RallyMenuTheme.Control);
+        var handle = SettingsAt(track, "Handle", 0, 0, 14, 70);
         SettingsStretch(handle, Vector2.zero, Vector2.zero);
-        var handleGraphic = handle.gameObject.AddComponent<Image>();
-        handleGraphic.color = RallyMenuTheme.Accent;
+        var handleGraphic = SettingsShape(handle, "Thumb", 0, 0, 0, 0,
+            GaragePanelGraphic.Profile.ScrollRail, RallyMenuTheme.Accent);
+        SettingsStretch(handleGraphic.rectTransform, new Vector2(4, 2), new Vector2(-4, -2));
         var scrollbar = track.gameObject.AddComponent<Scrollbar>();
         scrollbar.direction = Scrollbar.Direction.BottomToTop;
         scrollbar.handleRect = handle;
         scrollbar.targetGraphic = handleGraphic;
+        scrollbar.transition = Selectable.Transition.None;
         scrollbar.navigation = new Navigation { mode = Navigation.Mode.None };
         wheelScroll.verticalScrollbar = scrollbar;
         wheelOptions = new Button[GarageWheels.Count];
         for (int i = 0; i < wheelOptions.Length; i++)
         {
             int option = i;
-            var rect = SettingsAt(content, GarageWheels.Name(i), 16, 16 + i * 54, 264, 42);
+            var rect = SettingsAt(content, GarageWheels.Name(i), 16, 16 + i * 54, 254, 42);
             var button = RallyMenuTheme.AddCardButton(rect, i == 0);
             ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
             button.onClick.AddListener(() => ChooseWheels(option));
             SettingsIcon(rect, WheelIcon(i), 16, 5, 32, RallyMenuTheme.Ink);
-            var label = SettingsLabel(rect, "Label", GarageWheels.Label(i), 61, 0, 183, 42, 25,
+            var label = SettingsLabel(rect, "Label", GarageWheels.Label(i), 61, 0, 173, 42, 25,
                 RallyMenuTheme.Ink, customizeOption.font);
             label.alignment = TextAlignmentOptions.Left;
             button.GetComponent<MenuButtonMotion>().UseRedHover();
@@ -762,8 +771,8 @@ public sealed class MainMenuController : MonoBehaviour
         for (int i = 0; i < wheelOptions.Length; i++)
             wheelOptions[i].navigation = new Navigation {
                 mode = Navigation.Mode.Explicit,
-                selectOnUp = i == 0 ? customizeCategories[WheelsCategory] : wheelOptions[i - 1],
-                selectOnDown = i == wheelOptions.Length - 1 ? customizeApply : wheelOptions[i + 1],
+                selectOnUp = wheelOptions[(i + wheelOptions.Length - 1) % wheelOptions.Length],
+                selectOnDown = wheelOptions[(i + 1) % wheelOptions.Length],
                 selectOnLeft = wheelOptions[(i + GarageWheels.Count - 1) % GarageWheels.Count],
                 selectOnRight = wheelOptions[(i + 1) % GarageWheels.Count]
             };
@@ -975,9 +984,11 @@ public sealed class MainMenuController : MonoBehaviour
     public bool ReturnToCategories()
     {
         if (!customizePanel || !customizePanel.activeSelf || !HasCategory) return false;
+        // Leave the current submenu visible as a disabled preview, just like
+        // focusing a category before entering it.
+        previewCategory = category;
         category = -1;
         appliedUntil = 0f;
-        previewCategory = -1;
         RefreshCustomizeView();
         if (customizeCategories.Length > 0)
             Select(customizeCategories[Mathf.Clamp(lastCategory, 0, customizeCategories.Length - 1)]);
@@ -1083,6 +1094,9 @@ public sealed class MainMenuController : MonoBehaviour
         bool livery = shown == 0;
         bool wheels = shown == WheelsCategory;
         bool bodyKit = shown == BodyKitCategory && GarageBodyKit.Supports(preview);
+        // Wheel names already live in the rows; retain the shared label only
+        // for livery/body-kit descriptions and their feedback.
+        customizeOption.gameObject.SetActive(!wheels);
         // Cards already provide direct selection; reserve carousel arrows for paint.
         customizePrevious.gameObject.SetActive(livery);
         customizeNext.gameObject.SetActive(livery);
@@ -1117,7 +1131,8 @@ public sealed class MainMenuController : MonoBehaviour
             button.gameObject.SetActive(available);
             if (!available) continue;
             var navigation = button.navigation;
-            navigation.selectOnDown = i == kitCount - 1 ? customizeApply : bodyKitOptions[i + 1];
+            navigation.selectOnUp = bodyKitOptions[(i + kitCount - 1) % kitCount];
+            navigation.selectOnDown = bodyKitOptions[(i + 1) % kitCount];
             navigation.selectOnLeft = bodyKitOptions[(i + kitCount - 1) % kitCount];
             navigation.selectOnRight = bodyKitOptions[(i + 1) % kitCount];
             button.navigation = navigation;
@@ -1142,7 +1157,7 @@ public sealed class MainMenuController : MonoBehaviour
         {
             customizeOption.text = shown < 0 ? "CHOOSE A CATEGORY ABOVE" :
                 livery ? GarageLivery.Name(draftLivery) :
-                wheels ? GarageWheels.Label(draftWheels) :
+                wheels ? string.Empty :
                 shown == BodyKitCategory ? bodyKit ? GarageBodyKit.Name(preview, draftBodyKit) : "NO KIT FOR THIS CAR" :
                 "FACTORY FITTED\nNO ALTERNATE PARTS";
             customizeOption.color = RallyMenuTheme.Paper;
@@ -1154,7 +1169,7 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void ShowApplied(string message)
     {
-        if (!customizeOption) return;
+        if (!customizeOption || DisplayCategory == WheelsCategory) return;
         customizeOption.text = message;
         customizeOption.color = RallyMenuTheme.Focus;
         appliedUntil = Time.unscaledTime + 1.15f;

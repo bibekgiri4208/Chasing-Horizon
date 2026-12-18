@@ -690,7 +690,11 @@ public static class MainMenuBuilder
         {
             EnsureMotion(swatch);
             var motion = swatch.GetComponent<MenuButtonMotion>();
-            if (motion) motion.focusOutlineColor = Color.white;
+            if (motion)
+            {
+                motion.focusOutlineColor = Color.white;
+                motion.immediateFocus = true;
+            }
         }
         EnsureSubmenuGroups(c);
 

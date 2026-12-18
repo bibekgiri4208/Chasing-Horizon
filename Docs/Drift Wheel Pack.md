@@ -37,6 +37,12 @@ retained instead of flattening these details to meet those estimates.
 - Short labels and single-color rim-design icons match the category buttons;
   no model thumbnails are loaded by the menu. Keyboard/gamepad focus scrolls
   each selected row into view.
+- Names appear only on the wheel buttons, not repeated below the box. The
+  rounded scroll rail/thumb sit inside the sloped border with a wider drag
+  target; thumb length reflects the visible portion of the list.
+- Wheels and Body Kit navigation wraps within the active list, including Tab
+  and Shift-Tab. Enter/gamepad confirm equips the focused row; Escape/gamepad
+  cancel returns to categories. Mouse category and footer buttons still work.
 - Saves are independent per car. Both driving scenes load the selected rims.
 - The four existing alloy meshes define each fit, not a generic wheel diameter.
   Original tires, brake children, pivots, axle transforms, camber, suspension
