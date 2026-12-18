@@ -6222,10 +6222,10 @@ MonoBehaviour:
   driftExtraDistance: 0.45
   velocityLookAhead: 0.09
   motionStrength: 1
-  cornerBank: 2.4
+  cornerBank: 0.5
   driftBank: 3.6
-  maximumBank: 6
-  bankSmoothTime: 0.24
+  maximumBank: 2
+  bankSmoothTime: 0.3
   accelerationPitch: 1.6
   accelerationMovement: 0.45
   baseFieldOfView: 60

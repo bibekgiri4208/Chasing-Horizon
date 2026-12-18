@@ -11,7 +11,9 @@ controllers share the same inputs and automatically target the Main Camera.
   During the slide the view should follow the direction of
   travel while showing the car's sideways attitude, not lock to its rear bumper.
 - Link left/right drifts: side sway and roll should transfer smoothly, with roll
-  capped at 6 degrees. Braking adds a small forward pitch; acceleration pulls back.
+  capped at 2 degrees before Motion Strength (0.9 degrees on Alpine/Desert).
+  Normal cornering has only a faint tilt. Framing, distance, FOV and follow behavior
+  retain their original scene settings. Braking adds a small forward pitch; acceleration pulls back.
 - The red coupe tops out at 54 km/h and settles near 32 km/h in a powered, full-lock drift.
   The 90 km/h Tofu86 can reach the camera's full 75-degree FOV (60 at rest). Falling vertically
   should not increase the speed effect. Reverse should not orbit to the front.

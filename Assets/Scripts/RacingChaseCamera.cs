@@ -29,10 +29,10 @@ public sealed class RacingChaseCamera : MonoBehaviour
     [SerializeField, Min(0f)] private float velocityLookAhead = 0.055f;
     [Tooltip("Overall strength of roll, pitch and sideways sway. Zero keeps a level horizon.")]
     [SerializeField, Range(0f, 1f)] private float motionStrength = 1f;
-    [SerializeField, Range(0f, 6f)] private float cornerBank = 2.4f;
+    [SerializeField, Range(0f, 6f)] private float cornerBank = 0.5f;
     [SerializeField, Range(0f, 8f)] private float driftBank = 3.6f;
-    [SerializeField, Range(0f, 10f)] private float maximumBank = 6f;
-    [SerializeField, Min(0.01f)] private float bankSmoothTime = 0.24f;
+    [SerializeField, Range(0f, 10f)] private float maximumBank = 2f;
+    [SerializeField, Min(0.01f)] private float bankSmoothTime = 0.3f;
     [SerializeField, Range(0f, 3f)] private float accelerationPitch = 1.6f;
     [SerializeField, Range(0f, 1f)] private float accelerationMovement = 0.45f;
     [Header("Sense of speed")]
