@@ -1,0 +1,7 @@
+99 vehicle/color combinations: conforming geometry, exact colors, shader compilation, self-filtering, Off, reuse, airborne, inverted, unchanged physics.
+NOTE: Unity editor Search index startup exception (not a runtime rendering error).
+Garage: all eleven cars, locked previews, ten swatches, live preview/cancel/apply/click, two-row navigation, wrap, independent paint/body kits, persistence.
+Track: saved underglow loaded on active driving car.
+Alpine Endless: saved underglow loaded on active driving car.
+Desert Dune: saved underglow loaded on active driving car.
+PASS: All underglow checks passed.

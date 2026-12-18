@@ -262,11 +262,12 @@ public static class MainMenuValidation
                 var (car, index, captureOption, capture) = entry;
                 menu.PreviewGarageIndex(index);
                 menu.OpenCustomize();
-                Require(menu.customizeCategories.Length == 3 &&
+                Require(menu.customizeCategories.Length == 4 &&
                     menu.customizeCategories[0].name == "LIVERY" &&
                     menu.customizeCategories[1].name == "WHEELS" &&
-                    menu.customizeCategories[MainMenuController.BodyKitCategory].name == "BODY KIT",
-                    "Customization contains only Livery, Wheels and Body Kit.");
+                    menu.customizeCategories[MainMenuController.BodyKitCategory].name == "BODY KIT" &&
+                    menu.customizeCategories[MainMenuController.UnderglowCategory].name == "UNDERGLOW",
+                    "Customization contains Livery, Wheels, Body Kit and Underglow.");
                 Require(menu.liveryOptions.Length == palette.Length && palette.Length == 8 &&
                     menu.customizePanel.GetComponentInChildren<RawImage>(true) == null,
                     "Customize shows two equal rows of solid colors");

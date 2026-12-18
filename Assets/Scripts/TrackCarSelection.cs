@@ -56,6 +56,7 @@ public sealed class TrackCarSelection : MonoBehaviour
             GarageWheels.Apply(chosen.transform, GarageWheels.Get(car));
             chosen.SetActive(true);
             GarageLivery.Apply(chosen.transform, car, GarageLivery.Get(car));
+            GarageUnderglow.Apply(chosen.transform, GarageUnderglow.Get(car));
         }
     }
 }

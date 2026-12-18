@@ -9,11 +9,21 @@ public sealed class GaragePanelGraphic : MaskableGraphic
     public Profile profile;
     private Color paint = Color.white;
     private bool pandaPaint;
+    private bool offSwatch;
+
+    public void SetUnderglowSwatch(int option)
+    {
+        paint = GarageUnderglow.ColorFor(option);
+        pandaPaint = false;
+        offSwatch = option == GarageUnderglow.Off;
+        SetVerticesDirty();
+    }
 
     public void SetLiverySwatch(GarageCar car, int option)
     {
         paint = GarageLivery.ColorFor(car, option);
         pandaPaint = option == GarageLivery.Factory && car == GarageCar.Tofu86;
+        offSwatch = false;
         SetVerticesDirty();
     }
 
@@ -32,6 +42,7 @@ public sealed class GaragePanelGraphic : MaskableGraphic
         303,193, 17,193, 6,189, 0,177, 0,163, 9,26, 12,11);
     private static readonly Vector2[] Tile = Rounded(10f, 0,0, 56,0, 56,54, 0,54);
     private static readonly Vector2[] Panda = Rounded(5f, 0,2, 56,2, 56,12, 0,12);
+    private static readonly Vector2[] OffSlash = { new(8, 44), new(13, 47), new(48, 10), new(43, 7) };
     private static readonly Vector2[] Square = { new(0, 0), new(1, 0), new(1, 1), new(0, 1) };
     private static readonly Vector2[] Circle = MakeCircle();
 
@@ -61,6 +72,8 @@ public sealed class GaragePanelGraphic : MaskableGraphic
                 if (pandaPaint)
                     Layer(vh, Panda, 56, 54, 4.5f, new Color32(45, 49, 53, 255),
                         new Color32(45, 49, 53, 255), true);
+                if (offSwatch)
+                    Layer(vh, OffSlash, 56, 54, 9f, RallyMenuTheme.Paper, RallyMenuTheme.Paper);
                 break;
         }
     }

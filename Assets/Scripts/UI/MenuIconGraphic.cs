@@ -7,7 +7,7 @@ public sealed class MenuIconGraphic : MaskableGraphic
 {
     public enum Symbol {
         Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Wheel, Pause, BodyKit,
-        RimSix, RimDeep, RimMesh, RimForged, RimSplit, RimEight, RimDish, RimTurbine
+        RimSix, RimDeep, RimMesh, RimForged, RimSplit, RimEight, RimDish, RimTurbine, Underglow
     }
     public Symbol symbol;
     private float meshScale;
@@ -81,6 +81,17 @@ public sealed class MenuIconGraphic : MaskableGraphic
                 Polygon(vh, new Vector2(19,35), new Vector2(45,15), new Vector2(81,57), new Vector2(60,77));
                 Line(vh, new(10,20), new(28,34), 10);
                 Line(vh, new(72,68), new(89,85), 10);
+                break;
+            case Symbol.Underglow:
+                Line(vh, new(18, 50), new(28, 70), 6);
+                Line(vh, new(28, 70), new(72, 70), 6);
+                Line(vh, new(72, 70), new(82, 50), 6);
+                Quad(vh, 12, 38, 76, 15);
+                Quad(vh, 18, 30, 12, 12);
+                Quad(vh, 70, 30, 12, 12);
+                Line(vh, new(23, 23), new(13, 10), 5);
+                Line(vh, new(50, 24), new(50, 7), 5);
+                Line(vh, new(77, 23), new(87, 10), 5);
                 break;
             case Symbol.Hood:
                 Polygon(vh, new Vector2(7,25), new Vector2(93,25), new Vector2(78,76), new Vector2(22,76));
