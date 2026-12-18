@@ -3,6 +3,7 @@ PASS: explicit list navigation keeps adjacent rows in order during focus animati
 PASS: Wheels and Body Kit rows use red-only category-style hover, readable white content, and no white focus outline.
 PASS: repeated Up/Down and Tab/Shift-Tab wraps stay inside the active Wheels/Body Kit list; Cancel returns to its category.
 PASS: livery select/deselect events immediately transfer the highlight, with no frame delay or trailing outline.
+PASS: main-menu outlines transfer immediately on keyboard/Tab and pointer selection; previous outlines clear without waiting for an animation frame.
 PASS: no duplicate wheel-name/footer text after preview or equip; Body Kit and Livery descriptions remain available.
 PASS: rounded scrollbar rail and thumb retain padding inside the actual sloped menu border at top/middle/bottom; proportional thumb and wider drag target work.
 PASS: returning from Wheels, Body Kit or Livery retains that submenu as a greyed-out, non-interactive preview until its category is entered again; no category placeholder.

@@ -654,6 +654,8 @@ public static class MainMenuBuilder
         if (!c) throw new InvalidOperationException("Main menu controller is missing.");
 
         VerticalNavigation(c.navigation.GetComponentsInChildren<Button>(true));
+        foreach (var motion in c.navigation.GetComponentsInChildren<MenuButtonMotion>(true))
+            motion.immediateFocus = true;
         if (c.gameModePanel) VerticalNavigation(c.alpineButton, c.trainingButton, c.gameModeBack);
 
         Link(c.garagePrevious, c.garageBack, c.garageCustomize, c.garageNext, c.garageSlider);

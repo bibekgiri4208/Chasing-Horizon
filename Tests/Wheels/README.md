@@ -36,7 +36,7 @@ unchanged tire meshes and stance, Factory restore, instance reuse, per-car
 saves, short menu labels, vector rim icons, preview/apply, list scrolling,
 keyboard list navigation, red-only hover without focus outlines on Wheels and
 Body Kit rows, confined/wrapping list navigation with explicit cancel-to-category,
-immediate livery focus transfer without lingering highlights, no duplicate wheel
+immediate main-menu and livery focus transfer without lingering highlights, no duplicate wheel
 footer text, padded rounded-scrollbar containment at top/middle/bottom, disabled
 submenu previews after returning to categories, and both maps.
 Writes `DriftWheelFitment.result`, `DriftWheelValidation.result`,

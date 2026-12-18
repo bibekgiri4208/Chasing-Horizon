@@ -313,6 +313,7 @@ public static class UnityDriftWheelValidation
             switch (stage)
             {
                 case 0:
+                    ValidateMainMenuFocus(menu);
                     menu.OpenGarage();
                     menu.OpenCustomize();
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
@@ -488,6 +489,36 @@ public static class UnityDriftWheelValidation
         }
         catch (Exception error) { Finish(false, error.ToString()); }
     }
+
+    private static void ValidateMainMenuFocus(MainMenuController menu)
+    {
+        var rows = menu.navigation.GetComponentsInChildren<Button>();
+        Require(rows.Length > 1 && rows.All(row => row.GetComponent<MenuButtonMotion>().immediateFocus),
+            "Main menu buttons use immediate focus transfer");
+        for (int i = 0; i < rows.Length * 3; i++)
+        {
+            var previous = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
+            if (i % 2 == 0) menu.MoveSelection(false);
+            else menu.CycleFocus(-1);
+            var selected = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
+            Require(selected != previous && rows.Contains(selected), "Main menu navigation changes focus");
+            Canvas.ForceUpdateCanvases();
+            Require(!HasWhiteFocus(previous), "Previous main menu outline clears without waiting for a frame");
+            Require(HasWhiteFocus(selected), "New main menu outline appears without waiting for a frame");
+        }
+        // Pointer selection uses the same select/deselect path.
+        foreach (var row in rows)
+        {
+            var previous = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
+            EventSystem.current.SetSelectedGameObject(row.gameObject);
+            Canvas.ForceUpdateCanvases();
+            Require(HasWhiteFocus(row) && (previous == row || !HasWhiteFocus(previous)),
+                "Pointer focus does not leave an outline on the previous main menu button");
+        }
+    }
+
+    private static bool HasWhiteFocus(Button row) => row.targetGraphic.canvasRenderer.GetMesh().colors32
+        .Any(c => c.r == 255 && c.g == 255 && c.b == 255 && c.a > 20);
 
     private static void ValidateLockedPreview(MainMenuController menu, int category)
     {

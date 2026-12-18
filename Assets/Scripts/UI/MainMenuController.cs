@@ -123,6 +123,9 @@ public sealed class MainMenuController : MonoBehaviour
         fullscreen.onValueChanged.AddListener(SetFullscreen);
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
+        if (navigation)
+            foreach (var motion in navigation.GetComponentsInChildren<MenuButtonMotion>(true))
+                motion.immediateFocus = true;
         // Hover Play as soon as the menu appears, including when it reloads
         // from a drive, so the first confirm press opens the game modes.
         Select(playButton);
