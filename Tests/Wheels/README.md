@@ -33,12 +33,19 @@ Unity.exe -batchmode -projectPath "<copy>" -executeMethod UnityDriftWheelValidat
 Do not add `-quit`. The runner exits itself. `-nographics` skips images.
 Checks every car/body-kit/design combination, exact original rim envelopes,
 unchanged tire meshes and stance, Factory restore, instance reuse, per-car
-saves, menu labels, preview/apply, keyboard grid navigation and both maps.
+saves, short menu labels, vector rim icons, preview/apply, list scrolling,
+keyboard list navigation and both maps.
 Writes `DriftWheelFitment.result`, `DriftWheelValidation.result`,
-`DriftWheelModels.png`, `DriftWheelCars.png`, and `DriftWheelMenu.png`.
+`DriftWheelModels.png`, `DriftWheelCars.png`, `DriftWheelMenu.png`, and
+`DriftWheelMenu-Scrolled.png`.
+
+For UI changes, use `-executeMethod UnityDriftWheelValidation.RunMenu` instead:
+this checks the existing pack's fitment, menu and both maps without rebuilding
+the approved models or materials.
 
 Checked-in results: `FitmentValidation.txt`, `GarageAndDrivingValidation.txt`.
-Screenshots: `Models.png`, `Cars.png`, `Customization.png`.
+Screenshots: `Models.png`, `Cars.png`, `Customization.png`,
+`Customization-Scrolled.png`.
 The runner also requires untextured design-face materials, substantial 3D depth,
 raised cap geometry, actual recessed lug hardware, the unchanged factory barrel
 material and UVs, the outward lip attachment, and unchanged axial proportions. The written design
@@ -54,7 +61,7 @@ Checked-in depth captures are in `Depth/`. The revised solid geometry passes
 all 160 fitment combinations and the garage/driving tests; design templates
 contain 770–1,058 triangles before substituting the retained factory barrel.
 Editable OBJ versions are in
-`ArtSource/DriftWheels`; only the menu thumbnails are 2D graphics.
+`ArtSource/DriftWheels`; only the menu pictograms are 2D graphics.
 
 `FactoryWheelComparison` output compares Factory / 6-Spoke / 5-Spoke Deep from
 identical front, 35° and 65° camera poses. This checks tire-contact position,

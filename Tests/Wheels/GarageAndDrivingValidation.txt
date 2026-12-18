@@ -1,1 +1,3 @@
-PASS: all fitments, menu, previews, equip, save, grid navigation, body kits, both driving modes.
+PASS: wheel list, short labels, monochrome design icons, scrolling, focus/navigation, previews, equip/save, body kits and both driving modes.
+PASS: explicit list navigation keeps adjacent rows in order during focus animation.
+NOTE: Unity Editor Search startup indexing logged an ArgumentOutOfRangeException; all runtime assertions passed and Unity exited with code 0.

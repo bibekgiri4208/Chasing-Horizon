@@ -31,8 +31,12 @@ retained instead of flattening these details to meet those estimates.
 
 ## Fitting and equipping
 
-- **Garage > Customize > Wheels**: preview with directional controls;
-  click a card or **Apply** to equip. **Factory** restores the original rims.
+- **Garage > Customize > Wheels**: scroll the single-column list or preview
+  with directional controls; click a row or **Apply** to equip.
+  **Stock** restores the original rims (the saved Factory option).
+- Short labels and single-color rim-design icons match the category buttons;
+  no model thumbnails are loaded by the menu. Keyboard/gamepad focus scrolls
+  each selected row into view.
 - Saves are independent per car. Both driving scenes load the selected rims.
 - The four existing alloy meshes define each fit, not a generic wheel diameter.
   Original tires, brake children, pivots, axle transforms, camber, suspension

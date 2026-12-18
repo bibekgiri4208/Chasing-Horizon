@@ -5,7 +5,10 @@ using UnityEngine.UI;
 [ExecuteAlways, RequireComponent(typeof(CanvasRenderer))]
 public sealed class MenuIconGraphic : MaskableGraphic
 {
-    public enum Symbol { Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Wheel, Pause, BodyKit }
+    public enum Symbol {
+        Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Wheel, Pause, BodyKit,
+        RimSix, RimDeep, RimMesh, RimForged, RimSplit, RimEight, RimDish, RimTurbine
+    }
     public Symbol symbol;
     private float meshScale;
 
@@ -119,10 +122,124 @@ public sealed class MenuIconGraphic : MaskableGraphic
                 Quad(vh, 0, 15, 100, 6);
                 Line(vh, new(25, 53), new(75, 53), 6);
                 break;
+            case Symbol.RimSix:
+            case Symbol.RimDeep:
+            case Symbol.RimMesh:
+            case Symbol.RimForged:
+            case Symbol.RimSplit:
+            case Symbol.RimEight:
+            case Symbol.RimDish:
+            case Symbol.RimTurbine:
+                Rim(vh);
+                break;
             case Symbol.Pause:
                 Quad(vh, 27, 16, 17, 68);
                 Quad(vh, 56, 16, 17, 68);
                 break;
+        }
+    }
+
+    // Flat, single-color menu pictograms. These do not read model meshes,
+    // textures or rendered wheel thumbnails.
+    private void Rim(VertexHelper vh)
+    {
+        Ring(vh, 32, 40);
+        switch (symbol)
+        {
+            case Symbol.RimDeep:
+                Ring(vh, 27, 29);
+                RimSpokes(vh, 5, 10, 29, 7, 90);
+                break;
+            case Symbol.RimSix:
+                RimSpokes(vh, 6, 9, 34, 6, 0);
+                break;
+            case Symbol.RimEight:
+                RimSpokes(vh, 8, 9, 34, 4, 0);
+                break;
+            case Symbol.RimForged:
+                for (int i = 0; i < 6; i++)
+                {
+                    Vector2 radial = Direction(15 + i * 60), tangent = new Vector2(-radial.y, radial.x);
+                    Vector2 a = new Vector2(50, 50) + radial * 9;
+                    Vector2 b = new Vector2(50, 50) + radial * 34;
+                    Polygon(vh, a - tangent * 5, b - tangent * 3.5f,
+                        b + tangent * 3.5f, a + tangent * 5);
+                }
+                break;
+            case Symbol.RimMesh:
+                for (int i = 0; i < 10; i++)
+                    for (int side = -1; side <= 1; side += 2)
+                        Line(vh, new Vector2(50, 50) + Direction(i * 36) * 10,
+                            new Vector2(50, 50) + Direction(i * 36 + side * 36) * 34, 2.5f);
+                break;
+            case Symbol.RimSplit:
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = 90 + i * 60;
+                    Vector2 root = new Vector2(50, 50) + Direction(a) * 10;
+                    Vector2 split = new Vector2(50, 50) + Direction(a) * 20;
+                    Line(vh, root, split, 5);
+                    Line(vh, split, new Vector2(50, 50) + Direction(a - 13) * 34, 3);
+                    Line(vh, split, new Vector2(50, 50) + Direction(a + 13) * 34, 3);
+                }
+                break;
+            case Symbol.RimDish:
+                Ring(vh, 9, 26);
+                RimSpokes(vh, 8, 24, 34, 6, 0);
+                break;
+            case Symbol.RimTurbine:
+                for (int i = 0; i < 5; i++)
+                {
+                    var points = new Vector2[10];
+                    for (int j = 0; j < 5; j++)
+                    {
+                        float t = j / 4f, a = i * 72 + 48 * t * t;
+                        Vector2 center = new Vector2(50, 50) + Direction(a) * Mathf.Lerp(9, 34, t);
+                        Vector2 tangent = Direction(a + 90) * Mathf.Lerp(3, 5, t);
+                        points[j] = center - tangent;
+                        points[9 - j] = center + tangent;
+                    }
+                    Polygon(vh, points);
+                }
+                break;
+        }
+        Disc(vh, new Vector2(50, 50), 9, color);
+    }
+
+    private static Vector2 Direction(float degrees)
+    {
+        float a = degrees * Mathf.Deg2Rad;
+        return new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+    }
+
+    private void Ring(VertexHelper vh, float inner, float outer)
+    {
+        const int count = 40;
+        int start = vh.currentVertCount;
+        var outside = new Vector2[count];
+        var inside = new Vector2[count];
+        for (int i = 0; i <= count; i++)
+        {
+            Vector2 direction = Direction(i * 360f / count), center = new Vector2(50, 50);
+            Vector2 a = center + direction * outer, b = center + direction * inner;
+            if (i < count) { outside[i] = a; inside[i] = b; }
+            vh.AddVert(Point(a), color, Vector2.zero);
+            vh.AddVert(Point(b), color, Vector2.zero);
+            if (i == 0) continue;
+            int previous = start + (i - 1) * 2, current = start + i * 2;
+            vh.AddTriangle(previous, current, previous + 1);
+            vh.AddTriangle(previous + 1, current, current + 1);
+        }
+        Feather(vh, outside, true, color);
+        Feather(vh, inside, false, color);
+    }
+
+    private void RimSpokes(VertexHelper vh, int count, float inner, float outer, float width, float phase)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 radial = Direction(phase + i * 360f / count);
+            Line(vh, new Vector2(50, 50) + radial * inner, new Vector2(50, 50) + radial * outer, width);
         }
     }
 

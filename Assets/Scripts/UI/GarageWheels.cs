@@ -10,11 +10,17 @@ public static class GarageWheels
         "FACTORY", "6-SPOKE", "5-SPOKE DEEP", "MESH", "TE37 STYLE",
         "Y-SPOKE", "8-SPOKE", "DISH", "TURBINE"
     };
+    // Compact UI labels do not rename model assets or change saved option IDs.
+    private static readonly string[] Labels = {
+        "STOCK", "6-SPOKE", "DEEP 5", "MESH", "TE37",
+        "SPLIT Y", "8-SPOKE", "DISH", "TURBINE"
+    };
     private static DriftWheelDefinition definition;
     private static readonly float[] Recesses = { 0, .14f, .28f, .12f, .08f, .13f, .10f, .18f, .12f };
 
     public static int Clamp(int option) => Mathf.Clamp(option, 0, Count - 1);
     public static string Name(int option) => Names[Clamp(option)];
+    public static string Label(int option) => Labels[Clamp(option)];
     public static float HubRecess(int option) => Recesses[Clamp(option)];
     public static int Get(GarageCar car) => Clamp(PlayerPrefs.GetInt(Prefix + car, Factory));
 

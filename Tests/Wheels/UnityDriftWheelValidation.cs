@@ -36,17 +36,36 @@ public static class UnityDriftWheelValidation
             UnityFactoryWheelInspection.Run();
             CaptureModels();
             File.WriteAllLines("DriftWheelFitment.result", results);
-            GarageChoice.Equip(GarageCar.RedCoupe);
-            foreach (GarageCar car in Enum.GetValues(typeof(GarageCar)))
-            {
-                GarageWheels.Save(car, 0);
-                GarageBodyKit.Save(car, 0);
-            }
-            EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
-            SessionState.SetBool(Running, true);
-            EditorApplication.EnterPlaymode();
+            EnterMenu();
         }
         catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    // Validate the existing pack without regenerating approved models/materials.
+    public static void RunMenu()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Use a disposable batch project.");
+        try
+        {
+            PlayerSettings.companyName = "Chasing Horizon Drift Wheel Validation";
+            ValidateFitment();
+            File.WriteAllLines("DriftWheelFitment.result", results);
+            EnterMenu();
+        }
+        catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    private static void EnterMenu()
+    {
+        GarageChoice.Equip(GarageCar.RedCoupe);
+        foreach (GarageCar car in Enum.GetValues(typeof(GarageCar)))
+        {
+            GarageWheels.Save(car, 0);
+            GarageBodyKit.Save(car, 0);
+        }
+        EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
+        SessionState.SetBool(Running, true);
+        EditorApplication.EnterPlaymode();
     }
 
     private static void Require(bool condition, string message)
@@ -299,24 +318,66 @@ public static class UnityDriftWheelValidation
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
                     var options = menu.customizePanel.transform.Find("Wheel Options").GetComponentsInChildren<Button>();
                     Require(options.Length == 9, "Nine accessible options including Factory");
+                    var wheelRoot = menu.customizePanel.transform.Find("Wheel Options");
+                    var scroll = wheelRoot.Find("Wheel List").GetComponent<ScrollRect>();
+                    Require(scroll && scroll.vertical && !scroll.horizontal && scroll.verticalScrollbar,
+                        "Wheel choices use a single scrollable vertical list");
+                    Require(!wheelRoot.GetComponentInChildren<GridLayoutGroup>(), "No wheel grid remains");
+                    for (int i = 0; i < options.Length; i++)
+                    {
+                        var rect = (RectTransform)options[i].transform;
+                        Require(rect.parent == scroll.content && Mathf.Abs(rect.anchoredPosition.x - 16) < 8,
+                            "Rows share a single left-aligned column");
+                        Require(rect.rect.width >= 250 && rect.rect.height >= 40, "Comfortable full-width list rows");
+                        if (i > 0) Require(((RectTransform)options[i - 1].transform).anchoredPosition.y -
+                            rect.anchoredPosition.y >= 50, "List rows keep generous spacing");
+                    }
                     for (int i = 0; i < options.Length; i++)
                     {
                         options[i].onClick.Invoke();
                         Require(GarageWheels.Get(GarageCar.RedCoupe) == i, "Click equips and saves " + i);
                         Require(i == 0 || menu.displayCar.GetComponent<DriftWheelVisual>().Option == i, "Live rim swaps");
                         var label = options[i].GetComponentInChildren<TMP_Text>();
+                        Require(label.text == GarageWheels.Label(i) && label.text.Length <= 7, "Compact wheel labels");
                         label.ForceMeshUpdate();
                         Require(label.preferredWidth <= label.rectTransform.rect.width + 1, label.text + " label fits");
                     }
-                    menu.PreviewWheels(3);
-                    Canvas.ForceUpdateCanvases();
-                    foreach (var option in options)
+                    for (int i = 0; i < options.Length; i++)
                     {
-                        var icon = option.GetComponentInChildren<WheelDesignGraphic>();
-                        Require(icon && icon.GetComponent<CanvasRenderer>(), "Wheel thumbnail has a renderer");
+                        menu.NavigateHorizontal(true);
+                        FocusWheel(options[i], scroll, "Directional selection reveals wheel " + i);
+                        var icon = options[i].GetComponentInChildren<MenuIconGraphic>();
+                        Require(icon && icon.GetComponent<CanvasRenderer>(), "Wheel uses the existing menu icon graphic");
+                        Require(!options[i].GetComponentInChildren<RawImage>() &&
+                            options[i].GetComponentsInChildren<Image>().Length == 0, "No image previews in a wheel row");
                         var graphicMesh = icon.canvasRenderer.GetMesh();
-                        Require(graphicMesh && graphicMesh.vertexCount > 100, "Wheel thumbnail contains actual model geometry");
+                        Require(graphicMesh && graphicMesh.vertexCount > 20, "Vector rim-design icon renders");
+                        var colors = graphicMesh.colors32;
+                        Require(colors.All(c => c.r == colors[0].r && c.g == colors[0].g && c.b == colors[0].b),
+                            "Rim pictograms use a single menu tint, not shaded thumbnails");
                     }
+                    Require(scroll.content.anchoredPosition.y > 200, "Bottom designs scroll into view");
+                    menu.MoveSelection(false);
+                    Require(EventSystem.current.currentSelectedGameObject == menu.customizeApply.gameObject,
+                        "Last row navigates down to Apply");
+                    menu.NavigateHorizontal(false);
+                    FocusWheel(options[7], scroll, "Left navigates back to the previous rim");
+                    menu.NavigateHorizontal(true);
+                    FocusWheel(options[8], scroll, "Right navigates back to the last rim");
+                    // Mouse scrolling must not snap back to the focused row.
+                    scroll.verticalNormalizedPosition = 1;
+                    menu.SendMessage("KeepWheelSelectionInView");
+                    Canvas.ForceUpdateCanvases();
+                    Require(scroll.content.anchoredPosition.y < 1, "List can also be scrolled independently of selection");
+                    scroll.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = new Vector2(0, -2) });
+                    Require(scroll.content.anchoredPosition.y > 40, "Mouse wheel scrolls the list");
+                    menu.NavigateHorizontal(true);
+                    FocusWheel(options[0], scroll, "Wrapping to Stock scrolls to the top");
+                    menu.MoveSelection(true);
+                    Require(EventSystem.current.currentSelectedGameObject == menu.customizeCategories[MainMenuController.WheelsCategory].gameObject,
+                        "First row navigates up to Wheels category");
+                    menu.ChooseCategory(MainMenuController.WheelsCategory);
+                    menu.PreviewWheels(3);
                     Require(GarageWheels.Get(GarageCar.RedCoupe) == 8, "Preview does not save");
                     menu.ApplyCustomize();
                     Require(GarageWheels.Get(GarageCar.RedCoupe) == 3, "Apply equips preview");
@@ -326,19 +387,39 @@ public static class UnityDriftWheelValidation
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
                     menu.NavigateHorizontal(true);
                     Require(EventSystem.current.currentSelectedGameObject == options[4].gameObject, "Right changes wheel");
+                    var animatedRow = (RectTransform)options[5].transform;
+                    Vector2 rowOrigin = animatedRow.anchoredPosition;
+                    animatedRow.anchoredPosition += Vector2.right * 7;
                     menu.MoveSelection(false);
-                    Require(EventSystem.current.currentSelectedGameObject == options[7].gameObject, "Down follows wheel grid");
+                    FocusWheel(options[5], scroll, "Down follows list order even during focus motion");
+                    animatedRow.anchoredPosition = rowOrigin;
+                    menu.MoveSelection(true);
+                    FocusWheel(options[4], scroll, "Up follows the previous list row");
+                    menu.CycleFocus(1);
+                    FocusWheel(options[5], scroll, "Tab follows the vertical list");
                     menu.CloseCustomize();
                     Require(menu.displayCar.GetComponent<DriftWheelVisual>().Option == 3, "Closing discards unsaved preview");
                     menu.OpenCustomize();
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
                     Require(EventSystem.current.currentSelectedGameObject == options[3].gameObject, "Reopen focuses saved rim");
+                    FocusWheel(options[3], scroll, "Reopening reveals the equipped row");
                     if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                     {
-                        MainMenuBuilder.CapturePreview();
-                        File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
-                            "DriftWheelMenu.png", true);
+                        for (int i = 0; i < 3; i++) menu.NavigateHorizontal(false);
+                        stage = 10; frames = 0;
+                        break;
                     }
+                    menu.CloseCustomize();
+                    SceneManager.LoadScene("Track");
+                    stage = 1; frames = 0;
+                    break;
+                case 10:
+                    CaptureMenu("DriftWheelMenu.png");
+                    for (int i = 0; i < 8; i++) menu.NavigateHorizontal(true);
+                    stage = 11; frames = 0;
+                    break;
+                case 11:
+                    CaptureMenu("DriftWheelMenu-Scrolled.png");
                     menu.CloseCustomize();
                     SceneManager.LoadScene("Track");
                     stage = 1; frames = 0;
@@ -357,11 +438,30 @@ public static class UnityDriftWheelValidation
                     if (!road || !road.StartupReady) return;
                     Require(road.driver && road.driver.GetComponent<DriftWheelVisual>().Option == 3,
                         "Saved rims on Alpine Endless");
-                    Finish(true, "PASS: all fitments, menu, previews, equip, save, grid navigation, body kits, both driving modes.");
+                    Finish(true, "PASS: wheel list, short labels, monochrome design icons, scrolling, focus/navigation, previews, equip/save, body kits and both driving modes.");
                     break;
             }
         }
         catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    private static void FocusWheel(Button option, ScrollRect scroll, string message)
+    {
+        Canvas.ForceUpdateCanvases();
+        Require(EventSystem.current.currentSelectedGameObject == option.gameObject, message);
+        var rect = (RectTransform)option.transform;
+        var corners = new Vector3[4];
+        rect.GetWorldCorners(corners);
+        float bottom = scroll.viewport.InverseTransformPoint(corners[0]).y;
+        float top = scroll.viewport.InverseTransformPoint(corners[1]).y;
+        Require(top <= scroll.viewport.rect.yMax + 1 && bottom >= scroll.viewport.rect.yMin - 1,
+            message + " stays fully visible");
+    }
+
+    private static void CaptureMenu(string path)
+    {
+        MainMenuBuilder.CapturePreview();
+        File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"), path, true);
     }
 
     private static void Finish(bool success, string result)
