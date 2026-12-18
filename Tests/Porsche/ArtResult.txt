@@ -1,0 +1,25 @@
+PASS: 21 persistent part prefabs; mesh data, materials, saved definition; four tyre clearances, road clearance and six previews.
+- Porsche Front Left Riveted Fender: 4,504 vertices, 2,080 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Rear Left Riveted Fender: 4,493 vertices, 2,080 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Left Striped Side Skirt: 136 vertices, 60 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Left Stacked Canards: 56 vertices, 24 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Left Quarter Cooling Louvers: 268 vertices, 108 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Front Right Riveted Fender: 4,488 vertices, 2,080 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Rear Right Riveted Fender: 4,482 vertices, 2,080 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Right Striped Side Skirt: 136 vertices, 60 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Right Stacked Canards: 56 vertices, 24 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche Right Quarter Cooling Louvers: 268 vertices, 108 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Front Bumper: 1,850 vertices, 678 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Braced Front Splitter: 844 vertices, 384 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Vented Hood: 4,879 vertices, 2,156 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Rear Bumper and Red Rain Light: 984 vertices, 440 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Five Fin Diffuser: 238 vertices, 130 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Cambered Wing: 72 vertices, 32 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Open Truss Wing Stands: 584 vertices, 240 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Striped Wing Endplates: 168 vertices, 72 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Red Tow Hook: 408 vertices, 204 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Optional Roof Vent: 96 vertices, 48 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+- Porsche GT Dual Rear Exhaust: 2,024 vertices, 960 triangles; normals, winding, UV0/UV1 and finite-data checks passed.
+
+- Fit checks: 21 parts; all part triangles clear four conservative tyre cylinders (2 mm tolerance); minimum measured radial margin 0.01964.
+- Minimum kit-to-road clearance: 0.03000 units; tyre contact patches remain the lowest geometry.

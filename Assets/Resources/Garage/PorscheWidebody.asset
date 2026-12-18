@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a9b49ffbd8c4753b36b892748210d98, type: 3}
+  m_Name: PorscheWidebody
+  m_EditorClassIdentifier: Assembly-CSharp::PorscheBodyKitDefinition
+  kitPrefab: {fileID: 8726762284862696651, guid: 656a019650ef8ce43b97a9adbbf5f9c6, type: 3}
+  body: {fileID: 4300000, guid: 4e7ed2b10be7b9244927f594a1728bec, type: 2}
+  bodyInk: {fileID: 4300000, guid: 4da331dced38ed142a3d81557a831d9a, type: 2}
+  coachwork: {fileID: 2100000, guid: d0118b4375e50b8478213b7130dddc35, type: 2}
+  wheelOffsets:
+  - {x: -0.04893747, y: 0, z: 0}
+  - {x: 0.0489375, y: 0, z: 0}
+  - {x: -0.0629375, y: 0, z: 0}
+  - {x: 0.0629375, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1.13, y: 1, z: 1}
+  - {x: 1.13, y: 1, z: 1}
+  - {x: 1.13, y: 1, z: 1}
+  - {x: 1.13, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.34, y: 0.112, z: -1.414}
+  - {x: 0.34, y: 0.112, z: -1.414}

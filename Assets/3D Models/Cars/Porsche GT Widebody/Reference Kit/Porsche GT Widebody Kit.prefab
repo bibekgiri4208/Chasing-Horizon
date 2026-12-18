@@ -1,0 +1,1360 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8726762284862696651
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8261628262390494390}
+  m_Layer: 0
+  m_Name: Porsche GT Widebody Kit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8261628262390494390
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8726762284862696651}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3858956246239646765}
+  - {fileID: 5971625260162158689}
+  - {fileID: 3162409840841724002}
+  - {fileID: 3073409576809230780}
+  - {fileID: 2522184844410860700}
+  - {fileID: 1261822935392911718}
+  - {fileID: 6096624132386162573}
+  - {fileID: 8528899285596893885}
+  - {fileID: 2433273685182707142}
+  - {fileID: 2828188680058598212}
+  - {fileID: 2807016711200024902}
+  - {fileID: 4463240381874719469}
+  - {fileID: 1899417353250879961}
+  - {fileID: 5740596725403126029}
+  - {fileID: 7407588815514455178}
+  - {fileID: 1260851679246706646}
+  - {fileID: 6059081715510068787}
+  - {fileID: 206643756285973469}
+  - {fileID: 1319643263823534523}
+  - {fileID: 720991596456336613}
+  - {fileID: 5736496463125200274}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &25108323000628296
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3881766686954087944, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Cambered Wing
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+--- !u!4 &1260851679246706646 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1235747780063908766, guid: 9e7208f836932a94ea854635386537cf, type: 3}
+  m_PrefabInstance: {fileID: 25108323000628296}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1031845885151851881
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3139413317754020899, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Vented Hood
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+--- !u!4 &1899417353250879961 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1445035740157676720, guid: ef1820e4a06c50940aa68b47ceddbcb5, type: 3}
+  m_PrefabInstance: {fileID: 1031845885151851881}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1439634994138940325
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3882203677982065877, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Striped Wing Endplates
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+--- !u!4 &206643756285973469 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1235315609733288056, guid: 43062f3989aa17a4da7a9ff16b501f4d, type: 3}
+  m_PrefabInstance: {fileID: 1439634994138940325}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1475536089260876484
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8109425656282145456, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Red Tow Hook
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+--- !u!4 &1319643263823534523 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 444300347592784767, guid: fca4890f9d7e8434ca772172e5b32e0a, type: 3}
+  m_PrefabInstance: {fileID: 1475536089260876484}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1486495533703114703
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 8147659576887182345, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Five Fin Diffuser
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+--- !u!4 &7407588815514455178 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8244996938818216773, guid: 01ed11d7afcb6e942a6c93f6646166ad, type: 3}
+  m_PrefabInstance: {fileID: 1486495533703114703}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1546520125587720412
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8103915041269635178, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+      propertyPath: m_Name
+      value: Porsche Left Striped Side Skirt
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+--- !u!4 &3162409840841724002 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4509639395035584702, guid: c19333207695bd546bdbabe63a8c4ed8, type: 3}
+  m_PrefabInstance: {fileID: 1546520125587720412}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1643586039915313828
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 2458972695915637253, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Front Bumper
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+--- !u!4 &2807016711200024902 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3475571751899419618, guid: dc12983b211e2d74ba5e7581e7b3c3d9, type: 3}
+  m_PrefabInstance: {fileID: 1643586039915313828}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1956722846293508715
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9181457434447437737, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+      propertyPath: m_Name
+      value: Porsche Rear Right Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+--- !u!4 &6096624132386162573 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5745504982124512742, guid: 8dc47988dbb53ae4292ac490fb8a426c, type: 3}
+  m_PrefabInstance: {fileID: 1956722846293508715}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2114656368374151920
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 4789397719459581227, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Open Truss Wing Stands
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+--- !u!4 &6059081715510068787 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5282417199523282115, guid: c67fe84f17313bf41a8abde06007d82d, type: 3}
+  m_PrefabInstance: {fileID: 2114656368374151920}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2519583377695586027
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3627593259417352306, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Optional Roof Vent
+      objectReference: {fileID: 0}
+    - target: {fileID: 3627593259417352306, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+--- !u!4 &720991596456336613 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2951583658090457614, guid: a7d283b262b07c040a8988a7e108f5dd, type: 3}
+  m_PrefabInstance: {fileID: 2519583377695586027}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3605275216098976741
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4562306490097647694, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+      propertyPath: m_Name
+      value: Porsche Front Left Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+--- !u!4 &3858956246239646765 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 541917359959111624, guid: 44dcade6a006aa94fbbaa2ff2025fd0b, type: 3}
+  m_PrefabInstance: {fileID: 3605275216098976741}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &4141054479030604356
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 920143274703436149, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_Name
+      value: Porsche Right Stacked Canards
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+--- !u!4 &2433273685182707142 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1779839522179524482, guid: b369953fcab33d64db9b7bdcff2e33bf, type: 3}
+  m_PrefabInstance: {fileID: 4141054479030604356}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &4954849034372638672
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 2571626480690426065, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Braced Front Splitter
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4e75709b27d969344965855549af6b18, type: 3}
+--- !u!4 &4463240381874719469 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8733523711101349181, guid: 4e75709b27d969344965855549af6b18, type: 3}
+  m_PrefabInstance: {fileID: 4954849034372638672}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5132360991719270663
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 5385975463504277904, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_Name
+      value: Porsche Front Right Riveted Fender
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+--- !u!4 &1261822935392911718 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6249635530111625313, guid: 4c10968974aee634291ef1050e2b5892, type: 3}
+  m_PrefabInstance: {fileID: 5132360991719270663}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5259885143994036770
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 1291547266137582431, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_Name
+      value: Porsche Right Striped Side Skirt
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+--- !u!4 &8528899285596893885 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4513276557183910047, guid: 06ef41b06e38d1e4b8e5c1a1f8927895, type: 3}
+  m_PrefabInstance: {fileID: 5259885143994036770}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5347325083761419300
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6121179358513937743, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Rear Bumper and Red Rain Light
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+--- !u!4 &5740596725403126029 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 405097035898694953, guid: 61a52eaee4c76d04b9693e13673be8b2, type: 3}
+  m_PrefabInstance: {fileID: 5347325083761419300}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5772616986535757172
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3470472651523457379, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+      propertyPath: m_Name
+      value: Porsche GT Dual Rear Exhaust
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+--- !u!4 &5736496463125200274 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2269908440975751398, guid: 1c8ef259a3ad20149bf3b88476e31c4f, type: 3}
+  m_PrefabInstance: {fileID: 5772616986535757172}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6519213453043657776
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879621481491946276, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+      propertyPath: m_Name
+      value: Porsche Rear Left Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+--- !u!4 &5971625260162158689 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 623642516791131217, guid: 5548497e0331c3e49838592aa739fdbc, type: 3}
+  m_PrefabInstance: {fileID: 6519213453043657776}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6805905053854426500
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 3165536752272756673, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_Name
+      value: Porsche Left Stacked Canards
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+--- !u!4 &3073409576809230780 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8418810105553228856, guid: 70348d4c9b868154795b70dd824a9d8d, type: 3}
+  m_PrefabInstance: {fileID: 6805905053854426500}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8207828114973857318
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 3209441492610628390, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_Name
+      value: Porsche Left Quarter Cooling Louvers
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+--- !u!4 &2522184844410860700 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5974176568493253306, guid: ccf365c436ab8474596f3a8d352c9fff, type: 3}
+  m_PrefabInstance: {fileID: 8207828114973857318}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8972679189813968639
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8261628262390494390}
+    m_Modifications:
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8205169054786265944, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+      propertyPath: m_Name
+      value: Porsche Right Quarter Cooling Louvers
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+--- !u!4 &2828188680058598212 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6609844656459664827, guid: 8f2f2df584fb6d64a99743bbe0e97657, type: 3}
+  m_PrefabInstance: {fileID: 8972679189813968639}
+  m_PrefabAsset: {fileID: 0}

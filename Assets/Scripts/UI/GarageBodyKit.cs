@@ -24,11 +24,13 @@ public static class GarageBodyKit
     private static PeugeotBodyKitDefinition peugeotDragDefinition;
     private static DodgeViperBodyKitDefinition dodgeViperDefinition;
     private static WranglerBodyKitDefinition wranglerDefinition;
+    private static PorscheBodyKitDefinition porscheDefinition;
 
     public static bool Supports(GarageCar car) =>
         car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Roadster ||
         car == GarageCar.BmwM3 || car == GarageCar.Tofu86 || car == GarageCar.LancerEvo ||
-        car == GarageCar.Syclone || car == GarageCar.Peugeot || car == GarageCar.DodgeViper || car == GarageCar.Wrangler;
+        car == GarageCar.Syclone || car == GarageCar.Peugeot || car == GarageCar.DodgeViper || car == GarageCar.Wrangler ||
+        car == GarageCar.Porsche911;
     public static int CountFor(GarageCar car) =>
         car == GarageCar.Skyline || car == GarageCar.Syclone || car == GarageCar.Peugeot || car == GarageCar.BmwM3 ? Count : Supports(car) ? 2 : 1;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, DragSpec);
@@ -36,6 +38,7 @@ public static class GarageBodyKit
     public static string Name(int option) => Clamp(option) == DragSpec ? "DRAG SPEC" :
         Clamp(option) == Widebody ? "RIVETED WIDEBODY" : "FACTORY";
     public static string Name(GarageCar car, int option) =>
+        car == GarageCar.Porsche911 && Clamp(car, option) == Widebody ? "GT WIDEBODY" :
         car == GarageCar.Skyline && Clamp(car, option) == AeroStyle ? "AERO STYLE" : Name(Clamp(car, option));
     public static int Get(GarageCar car) => Supports(car) ? Clamp(car, PlayerPrefs.GetInt(Prefix + car, Factory)) : Factory;
 
@@ -59,6 +62,7 @@ public static class GarageBodyKit
         if (type == GarageCar.Peugeot) return ApplyPeugeot(car, option);
         if (type == GarageCar.DodgeViper) return ApplyDodgeViper(car, option);
         if (type == GarageCar.Wrangler) return ApplyWrangler(car, option);
+        if (type == GarageCar.Porsche911) return ApplyPorsche(car, option);
         var visual = car.GetComponent<RedCoupeBodyKitVisual>();
         if (!visual && option == Factory) return true;
         if (!visual)
@@ -330,9 +334,39 @@ public static class GarageBodyKit
         return true;
     }
 
+    private static bool ApplyPorsche(Transform car, int option)
+    {
+        var visual = car.GetComponent<PorscheBodyKitVisual>();
+        if (!visual && option == Factory) return true;
+        if (!visual)
+        {
+            const string resource = "Garage/PorscheWidebody";
+            if (!porscheDefinition) porscheDefinition = Resources.Load<PorscheBodyKitDefinition>(resource);
+            if (!porscheDefinition)
+            {
+                Debug.LogError("Porsche body kit definition is missing: Resources/" + resource, car);
+                return false;
+            }
+            visual = car.gameObject.AddComponent<PorscheBodyKitVisual>();
+            if (!visual.Initialize(porscheDefinition))
+            {
+                Object.Destroy(visual);
+                return false;
+            }
+        }
+        if (!visual.IsInitialized) return false;
+        visual.SetWidebody(option == Widebody);
+        return true;
+    }
+
     public static IReadOnlyList<MeshRenderer> PaintRenderers(Transform car, GarageCar type)
     {
         if (!car) return null;
+        if (type == GarageCar.Porsche911)
+        {
+            var visual = car.GetComponent<PorscheBodyKitVisual>();
+            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+        }
         if (type == GarageCar.Wrangler)
         {
             var visual = car.GetComponent<WranglerBodyKitVisual>();

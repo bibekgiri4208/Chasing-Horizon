@@ -1,0 +1,2 @@
+PASS: bumper has exclusive fascia/indicator/intake surfaces; complete original windshield glazing; no hood glass in paint slot; two open rear exhausts and matching afterfire outlets.
+Checked 494 front-facing triangles for pairwise projected-area overlap.

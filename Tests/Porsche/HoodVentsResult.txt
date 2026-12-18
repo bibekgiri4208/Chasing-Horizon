@@ -1,0 +1,1 @@
+PASS: zero overlapping coplanar hood triangles; three separate vent wells; nonoverlapping, closed-thickness louvers; single-owner rim returns. Existing hood mesh GUID retained.
