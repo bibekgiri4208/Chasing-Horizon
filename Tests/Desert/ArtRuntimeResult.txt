@@ -1,0 +1,1 @@
+PASS: illustrated materials rendered in real play mode; selected Wrangler grounded; project audio disabled.

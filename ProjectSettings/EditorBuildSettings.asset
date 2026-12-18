@@ -14,5 +14,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Alpine Endless.unity
     guid: c7b2e29e81e52fb43b0a1de6a246a182
+  - enabled: 1
+    path: Assets/Scenes/Desert Dune.unity
+    guid: 583ca51374b882b43af14423cef7560e
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

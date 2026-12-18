@@ -70,7 +70,7 @@ public sealed partial class AlpineEndlessRoad
             roadPlane=Mathf.Lerp(roadPlane,blended,influence);
             channel=Mathf.Lerp(channel,blendedChannel,influence);
         }
-        float natural = AlpineLandscape.BaseHeight(x,z,seed);
+        float natural = LandscapeHeight(x,z);
         float graded = natural;
         if(roadDistance<74)
         {
@@ -84,7 +84,7 @@ public sealed partial class AlpineEndlessRoad
             graded = Mathf.Lerp(relaxed,natural,Mathf.SmoothStep(0,1,Mathf.InverseLerp(40,74,roadDistance)));
         }
         float ground = Mathf.Lerp(roadPlane, graded, verge);
-        var water = AlpineLandscape.SampleWater(x, z, seed);
+        var water = LandscapeWater(x, z);
         // Riverbanks continue under bridges; lakes retain a dry road embankment.
         float carved = AlpineLandscape.CarveWater(ground, water);
         float carve=Mathf.SmoothStep(0,1,(roadDistance-roadHalfWidth-VergeWidth)/12f);
@@ -230,7 +230,7 @@ public sealed partial class AlpineEndlessRoad
                 float height = TileHeight(x, z);
                 Vector3 p = new Vector3(x, height, z);
                 if (distance < roadHalfWidth + 1f) continue;
-                var water = AlpineLandscape.SampleWater(xBase + x, zBase + z, seed);
+                var water = LandscapeWater(xBase + x, zBase + z);
                 bool stoneCandidate = i >= pinesPerTile && i < pinesPerTile + stonesPerTile;
                 // Some boulders sit partly submerged; foliage never grows in
                 // water. Their real opaque geometry supplies foam intersections.
@@ -241,6 +241,25 @@ public sealed partial class AlpineEndlessRoad
                 float clearing = Mathf.PerlinNoise((float)((xBase + x) * .006) + 117, (float)((zBase + z) * .006) + 27);
                 var setting = AlpineLandscape.SettingAt(zBase + z, seed);
                 float slope = normals[Mathf.Min(resolution, (int)(x / spacing)), Mathf.Min(resolution, (int)(z / spacing))].y;
+                if (desertBiome)
+                {
+                    if (slope < .72f || distance < roadHalfWidth + 2) continue;
+                    if (i < pinesPerTile)
+                    {
+                        if (Next() > .7f || distance < roadHalfWidth + 3.4f) continue;
+                        DesertPlant(pines, p, 2.3f + Next() * 3.1f, Next() * Mathf.PI * 2, i);
+                    }
+                    else if (i < pinesPerTile + stonesPerTile)
+                    {
+                        float size = .35f + Next() * 1.9f;
+                        if (distance < roadHalfWidth + 2 + size) continue;
+                        rocks.Limestone(p - Vector3.up * size * .2f, size, Next() * 6.28f,
+                            Color.Lerp(new Color(.60f,.38f,.25f), new Color(.82f,.62f,.43f), Next()), true);
+                    }
+                    else if (Next() < .28f)
+                        DesertDuneProps.Yucca(grass, p, .35f + Next() * .55f, Next() * 6.28f);
+                    continue;
+                }
                 if (i < pinesPerTile)
                 {
                     if (distance < roadHalfWidth + 3.4f) continue;
@@ -291,7 +310,7 @@ public sealed partial class AlpineEndlessRoad
                 }
             }
             foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background,
-                tireSurface: TireEffectSurface.Kind.Grass))) yield return step;
+                tireSurface: desertBiome ? TireEffectSurface.Kind.Gravel : TireEffectSurface.Kind.Grass))) yield return step;
             SetFlag(root.transform.Find("Faceted Meadow"),"_DetailedGround",1);
             SetFlag(root.transform.Find("Faceted Meadow"),"_ForestFloorData",UnifiedForestEnabled?1:0);
             foreach (var step in Steps(waterMesh.BakeSteps("Turquoise Alpine Water", root.transform, waterMaterial, false, false))) yield return step;
@@ -303,7 +322,8 @@ public sealed partial class AlpineEndlessRoad
                 bounds.Expand(new Vector3(0, .3f, 0)); // Shader wave displacement.
                 mesh.bounds = bounds;
             }
-            foreach (var step in Steps(pines.BakeSteps("Angular Alpine Pines", root.transform, FoliageMaterial))) yield return step;
+            foreach (var step in Steps(pines.BakeSteps(desertBiome ? "Desert cacti and leafless trees" : "Angular Alpine Pines",
+                root.transform, FoliageMaterial))) yield return step;
             foreach (var step in Steps(pineInk.BakeSteps("Drawn Branch Edges", root.transform, InkMaterial, false, false))) yield return step;
             foreach (var step in Steps(rocks.BakeSteps("Scattered Limestone", root.transform, PropMaterial))) yield return step;
             SetStoneOutline(root.transform.Find("Scattered Limestone"));
@@ -446,6 +466,7 @@ public sealed partial class AlpineEndlessRoad
 
     private IEnumerator BuildRidgeForestSteps(int band, Transform parent)
     {
+        if (desertBiome) yield break;
         forestGroundHeights.Clear();
         double zBase = (double)band * 512;
         if(ForestMaterial)
@@ -476,8 +497,9 @@ public sealed partial class AlpineEndlessRoad
         // mountain wall. The soft cap avoids a flattened/clipped crest.
         float relief=105f*(float)Math.Tanh((level*peak+folded)*.28f/105f);
         double logicalX=24+width*side;
-        float height=AlpineRoadPath.RoadHeight(logicalZ)+relief;
-        var water=AlpineLandscape.SampleWater(logicalX,logicalZ,seed);
+        float height=desertBiome ? DesertDuneLandscape.MassifHeight(logicalX, logicalZ, seed) :
+            AlpineRoadPath.RoadHeight(logicalZ)+relief;
+        var water=LandscapeWater(logicalX,logicalZ);
         if(water.shoreDistance<MountainValleyReach)
         {
             // Ridges used to span straight over the river's carved bed. Open

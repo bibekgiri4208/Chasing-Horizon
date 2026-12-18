@@ -271,15 +271,17 @@ public static class MainMenuBuilder
         c.gameModePanel = panel.gameObject;
         GarageHeader(panel, "GAME MODE", MenuIconGraphic.Symbol.Play);
         panel.Find("GAME MODE header/Heading").GetComponent<TMP_Text>().fontSize = 55;
-        Shape(panel, "Mode surround", 50, 288, 722, 512, GaragePanelGraphic.Profile.Customize);
+        Shape(panel, "Mode surround", 50, 288, 722, 584, GaragePanelGraphic.Profile.Customize);
         c.alpineButton = GarageButton(panel, "Alpine Endless", "ALPINE ENDLESS", new Vector2(111, 400),
-            new Vector2(500, 100), true, c.PlayAlpineEndless, 46);
-        c.trainingButton = GarageButton(panel, "Training Track", "TRAINING TRACK", new Vector2(111, 532),
-            new Vector2(500, 100), false, c.PlayTrainingTrack, 46);
+            new Vector2(500, 88), true, c.PlayAlpineEndless, 46);
+        c.desertButton = GarageButton(panel, "Desert Dune", "DESERT DUNE", new Vector2(111, 512),
+            new Vector2(500, 88), false, c.PlayDesertDune, 46);
+        c.trainingButton = GarageButton(panel, "Training Track", "TRAINING TRACK", new Vector2(111, 624),
+            new Vector2(500, 88), false, c.PlayTrainingTrack, 46);
         c.gameModeStatus = Label(panel, "Mode Status", "", new Vector2(127, 350), new Vector2(475, 32), 23, Paper);
-        c.gameModeBack = GarageButton(panel, "Mode Back", "BACK", new Vector2(111, 681),
+        c.gameModeBack = GarageButton(panel, "Mode Back", "BACK", new Vector2(111, 737),
             new Vector2(500, 70), false, c.Back, 39);
-        VerticalNavigation(c.alpineButton, c.trainingButton, c.gameModeBack);
+        VerticalNavigation(c.alpineButton, c.desertButton, c.trainingButton, c.gameModeBack);
         panel.gameObject.SetActive(false);
     }
 
@@ -656,7 +658,7 @@ public static class MainMenuBuilder
         VerticalNavigation(c.navigation.GetComponentsInChildren<Button>(true));
         foreach (var motion in c.navigation.GetComponentsInChildren<MenuButtonMotion>(true))
             motion.immediateFocus = true;
-        if (c.gameModePanel) VerticalNavigation(c.alpineButton, c.trainingButton, c.gameModeBack);
+        if (c.gameModePanel) VerticalNavigation(c.alpineButton, c.desertButton, c.trainingButton, c.gameModeBack);
 
         Link(c.garagePrevious, c.garageBack, c.garageCustomize, c.garageNext, c.garageSlider);
         Link(c.garageSlider, c.garageBack, c.garageCustomize, c.garagePrevious, c.garageNext);
@@ -776,7 +778,7 @@ public static class MainMenuBuilder
         if (c.displayCar == null || c.menuCamera == null || c.navigation == null || c.customizePanel == null ||
             c.settingsPanel == null || c.garagePanel == null || c.volume == null || c.fullscreen == null ||
             c.garageSlider == null || c.garagePrevious == null || c.garageNext == null ||
-            c.gameModePanel == null || c.alpineButton == null || c.trainingButton == null ||
+            c.gameModePanel == null || c.alpineButton == null || c.desertButton == null || c.trainingButton == null ||
             c.gameModeBack == null || c.gameModeStatus == null)
             throw new InvalidOperationException("Main menu has an unassigned scene reference.");
         if (c.navigation.GetComponentsInChildren<Button>().Length != 4)

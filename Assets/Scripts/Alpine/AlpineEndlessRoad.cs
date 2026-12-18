@@ -180,14 +180,14 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         Clear();
         if (layoutRevision < 4)
         {
-            roadHalfWidth = 2.4f;
+            roadHalfWidth = desertBiome ? 2.65f : 2.4f;
             layoutRevision = 4;
         }
         StartupProgress = 0;
         if (!surfaceMaterial || !asphaltMaterial || !paintMaterial) yield break;
         originX = originZ = progress = nextRoadDistance = 0;
         OriginShifts = 0;
-        path = new AlpineRoadPath(seed);
+        path = new AlpineRoadPath(seed, desertBiome);
         path.EnsureAhead(Mathf.Max(roadAhead+1600f,LandscapeRoadAhead));
         Reindex();
         UpdateRoadCoverage(Vector3.zero);

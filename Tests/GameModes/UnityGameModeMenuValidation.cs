@@ -41,9 +41,10 @@ public static class UnityGameModeMenuValidation
     private static void ValidateLayout(MainMenuController menu)
     {
         var first = (RectTransform)menu.alpineButton.transform;
+        var desert = (RectTransform)menu.desertButton.transform;
         var second = (RectTransform)menu.trainingButton.transform;
         var back = (RectTransform)menu.gameModeBack.transform;
-        foreach (var rect in new[] { second, back })
+        foreach (var rect in new[] { desert, second, back })
         {
             Require(Mathf.Approximately(rect.anchoredPosition.x, first.anchoredPosition.x),
                 rect.name + " shares the left alignment");
@@ -51,14 +52,15 @@ public static class UnityGameModeMenuValidation
                 rect.name + " shares the same width");
         }
         Require(Mathf.Approximately(first.sizeDelta.y, second.sizeDelta.y), "Map buttons have equal height");
-        Require(first.anchoredPosition.y - first.sizeDelta.y - second.anchoredPosition.y >= 24,
+        Require(first.anchoredPosition.y - first.sizeDelta.y - desert.anchoredPosition.y >= 24 &&
+            desert.anchoredPosition.y - desert.sizeDelta.y - second.anchoredPosition.y >= 24,
             "Map buttons leave room for focus outlines");
         Require(second.anchoredPosition.y - second.sizeDelta.y - back.anchoredPosition.y >= 24,
             "Back is separated from the map choices");
         var surround = (RectTransform)menu.gameModePanel.transform.Find("Mode surround");
         var outline = (Vector2[])typeof(GaragePanelGraphic).GetField("Customize",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
-        foreach (var rect in new[] { first, second, back })
+        foreach (var rect in new[] { first, desert, second, back })
         {
             // Include the focused button's rightward motion, 1.018 scale,
             // white outline and shadow, rather than checking only its hit box.
@@ -82,7 +84,7 @@ public static class UnityGameModeMenuValidation
         int visibleLabels = 0;
         foreach (var text in menu.gameModePanel.GetComponentsInChildren<TMP_Text>())
             if (!string.IsNullOrWhiteSpace(text.text)) visibleLabels++;
-        Require(visibleLabels == 4, "Only the title, two map names and Back have visible text");
+        Require(visibleLabels == 5, "Only the title, three map names and Back have visible text");
     }
 
     [InitializeOnLoadMethod]
@@ -117,13 +119,16 @@ public static class UnityGameModeMenuValidation
                     Require(menu && menu.navigation.activeSelf && !menu.gameModePanel.activeSelf,
                         "Main menu starts with game modes hidden");
                     Require(Application.CanStreamedLevelBeLoaded("Track") &&
-                        Application.CanStreamedLevelBeLoaded("Alpine Endless"), "Both destinations are in the build");
+                        Application.CanStreamedLevelBeLoaded("Alpine Endless") &&
+                        Application.CanStreamedLevelBeLoaded("Desert Dune"), "All destinations are in the build");
                     menu.playButton.onClick.Invoke();
                     Require(menu.gameModePanel.activeSelf && !menu.navigation.activeSelf &&
                         !menu.garagePanel.activeSelf && !menu.settingsPanel.activeSelf,
                         "Play opens only the game mode panel without loading");
                     FocusIs(menu.alpineButton, "Alpine Endless is focused first");
                     ValidateLayout(menu);
+                    menu.MoveSelection(false);
+                    FocusIs(menu.desertButton, "Down focuses Desert Dune");
                     menu.MoveSelection(false);
                     FocusIs(menu.trainingButton, "Down focuses Training Track");
                     menu.CycleFocus(1);
@@ -201,7 +206,23 @@ public static class UnityGameModeMenuValidation
                     var course = UnityEngine.Object.FindAnyObjectByType<AlpineEndlessRoad>();
                     if (!course || !course.StartupReady) return;
                     Require(course.driver, "Alpine Endless loads and follows the playable car");
-                    Finish(true, "PASS: Play selection, both maps, labels, focus, wrap, Back, cancel and return.");
+                    SceneManager.LoadScene("Main menu");
+                    stage = 4;
+                    frames = 0;
+                    break;
+                case 4:
+                    if (!menu || SceneManager.GetActiveScene().name != "Main menu") return;
+                    menu.Play();
+                    menu.desertButton.onClick.Invoke();
+                    stage = 5;
+                    frames = 0;
+                    break;
+                case 5:
+                    if (SceneManager.GetActiveScene().name != "Desert Dune" || TrackSceneLoader.IsLoading) return;
+                    var desertCourse = UnityEngine.Object.FindAnyObjectByType<DesertDuneEndless>();
+                    if (!desertCourse || !desertCourse.StartupReady) return;
+                    Require(desertCourse.driver && desertCourse.driver.enabled, "Desert Dune loads and releases the selected car");
+                    Finish(true, "PASS: Play selection, all three destinations, labels, focus, wrap, Back, cancel and return.");
                     break;
             }
         }

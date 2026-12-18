@@ -22,6 +22,7 @@ public sealed class MainMenuController : MonoBehaviour
     [Header("Game modes")]
     public GameObject gameModePanel;
     public Button alpineButton;
+    public Button desertButton;
     public Button trainingButton;
     public Button gameModeBack;
     public TMP_Text gameModeStatus;
@@ -476,6 +477,7 @@ public sealed class MainMenuController : MonoBehaviour
     }
 
     public void PlayAlpineEndless() => LoadTrack(raceScene);
+    public void PlayDesertDune() => LoadTrack("Desert Dune");
     public void PlayTrainingTrack() => LoadTrack("Track");
 
     private void LoadTrack(string scene)

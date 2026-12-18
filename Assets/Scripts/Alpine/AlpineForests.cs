@@ -10,7 +10,7 @@ public sealed partial class AlpineEndlessRoad
     [Range(0,1)] public float hillForestDensity=.94f;
     private Material runtimeForestMaterial;
     private readonly Dictionary<(double,double),float> forestGroundHeights=new Dictionary<(double,double),float>(32768);
-    private bool UnifiedForestEnabled => forestMaterial&&hillForestDensity>0;
+    private bool UnifiedForestEnabled => !desertBiome&&forestMaterial&&hillForestDensity>0;
     private struct ForestShadow
     {
         public Vector2 center;

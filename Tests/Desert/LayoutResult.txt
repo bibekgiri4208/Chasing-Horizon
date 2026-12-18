@@ -1,0 +1,1 @@
+PASS: 12 seeded courses; full returning hairpins; maximum low-curvature transfer 1.43m, with no inserted straight connectors.

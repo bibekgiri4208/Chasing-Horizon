@@ -145,8 +145,8 @@ public sealed partial class AlpineEndlessRoad
         if(System.Math.Abs(x)<192)height=GridHeight(key.x,key.y);
         else
         {
-            var water=AlpineLandscape.SampleWater(x,z,seed);
-            height=AlpineLandscape.CarveWater(AlpineLandscape.BaseHeight(x,z,seed),water);
+            var water=LandscapeWater(x,z);
+            height=AlpineLandscape.CarveWater(LandscapeHeight(x,z),water);
         }
         backdropHeights[key]=height;
         return height;

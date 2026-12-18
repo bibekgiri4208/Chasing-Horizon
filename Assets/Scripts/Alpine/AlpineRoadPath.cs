@@ -37,12 +37,13 @@ public sealed class AlpineRoadPath
 
     public readonly List<Sample> Samples = new List<Sample>();
     private readonly int seed;
+    private readonly bool desert;
     private int nextCell;
     private double nextCellZ;
     private double distance;
     private double originX, originZ;
 
-    public AlpineRoadPath(int seed) { this.seed = seed; }
+    public AlpineRoadPath(int seed, bool desert = false) { this.seed = seed; this.desert = desert; }
 
     public static float RoadHeight(double z)
     {
@@ -56,6 +57,14 @@ public sealed class AlpineRoadPath
     {
         double zBase = nextCellZ;
         var points = HorizontalCell(seed, nextCell, out float advance);
+        if (desert)
+        {
+            // Slightly more slide room, NOT long straight connectors. Preserve
+            // the linked opposite-lock entries and both full 180-degree turns.
+            const float scale = 1.14f;
+            for (int i = 0; i < points.Count; i++) points[i] *= scale;
+            advance *= scale;
+        }
         nextCellZ += advance;
         AppendSamples(points, zBase);
         nextCell++;
@@ -128,7 +137,7 @@ public sealed class AlpineRoadPath
         {
             Vector2 p = points[i];
             double z = zBase + p.y;
-            float y = AlpineLandscape.RouteHeight(p.x, z, seed);
+            float y = Height(p.x, z);
             positions[i] = new Vector3((float)(p.x - originX), y, (float)(z - originZ));
         }
         int first = Samples.Count;
@@ -140,8 +149,7 @@ public sealed class AlpineRoadPath
             var position = positions[i];
             if (Samples.Count > 0) distance += Vector3.Distance(Samples[Samples.Count - 1].position, position);
             Vector3 tangent = i == 0 || i == points.Count - 1
-                ? new Vector3(0, AlpineLandscape.RouteHeight(p.x,z+.5,seed) -
-                    AlpineLandscape.RouteHeight(p.x,z-.5,seed), 1).normalized
+                ? new Vector3(0, Height(p.x,z+.5) - Height(p.x,z-.5), 1).normalized
                 : (positions[i + 1] - positions[i - 1]).normalized;
             float crossfall = 0f;
             if (i > 1 && i + 2 < points.Count)
@@ -154,7 +162,8 @@ public sealed class AlpineRoadPath
                 // saturation made the edge heave sharply at opposite-lock joins.
                 crossfall = Mathf.Clamp(-turn * .12f, -.045f, .045f);
             }
-            var water = AlpineLandscape.SampleWater(p.x,z,seed);
+            var water = desert ? new AlpineLandscape.Water { shoreDistance = float.MaxValue } :
+                AlpineLandscape.SampleWater(p.x,z,seed);
             // The rendered span also includes the first adjacent land sample.
             // Flatten banking before that entire span, not just flagged samples.
             float approach = water.river ? 1-Ease(Mathf.InverseLerp(
@@ -173,6 +182,10 @@ public sealed class AlpineRoadPath
             });
         }
     }
+
+    private float Height(double x, double z) => desert
+        ? DesertDuneLandscape.RouteHeight(x, z)
+        : AlpineLandscape.RouteHeight(x, z, seed);
 
     private static float Ease(float t) => t * t * t * (t * (t * 6 - 15) + 10);
 
