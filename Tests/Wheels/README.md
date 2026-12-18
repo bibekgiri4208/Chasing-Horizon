@@ -34,10 +34,11 @@ Do not add `-quit`. The runner exits itself. `-nographics` skips images.
 Checks every car/body-kit/design combination, exact original rim envelopes,
 unchanged tire meshes and stance, Factory restore, instance reuse, per-car
 saves, short menu labels, vector rim icons, preview/apply, list scrolling,
-keyboard list navigation and both maps.
+keyboard list navigation, red-only hover without focus outlines on Wheels and
+Body Kit rows, and both maps.
 Writes `DriftWheelFitment.result`, `DriftWheelValidation.result`,
-`DriftWheelModels.png`, `DriftWheelCars.png`, `DriftWheelMenu.png`, and
-`DriftWheelMenu-Scrolled.png`.
+`DriftWheelModels.png`, `DriftWheelCars.png`, `DriftWheelMenu.png`,
+`DriftWheelMenu-Scrolled.png`, and `DriftBodyKitMenu.png`.
 
 For UI changes, use `-executeMethod UnityDriftWheelValidation.RunMenu` instead:
 this checks the existing pack's fitment, menu and both maps without rebuilding
@@ -45,7 +46,7 @@ the approved models or materials.
 
 Checked-in results: `FitmentValidation.txt`, `GarageAndDrivingValidation.txt`.
 Screenshots: `Models.png`, `Cars.png`, `Customization.png`,
-`Customization-Scrolled.png`.
+`Customization-Scrolled.png`, `BodyKit.png`.
 The runner also requires untextured design-face materials, substantial 3D depth,
 raised cap geometry, actual recessed lug hardware, the unchanged factory barrel
 material and UVs, the outward lip attachment, and unchanged axial proportions. The written design

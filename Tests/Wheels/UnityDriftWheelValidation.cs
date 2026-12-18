@@ -323,6 +323,7 @@ public static class UnityDriftWheelValidation
                     Require(scroll && scroll.vertical && !scroll.horizontal && scroll.verticalScrollbar,
                         "Wheel choices use a single scrollable vertical list");
                     Require(!wheelRoot.GetComponentInChildren<GridLayoutGroup>(), "No wheel grid remains");
+                    ValidateRedHover(menu, options);
                     for (int i = 0; i < options.Length; i++)
                     {
                         var rect = (RectTransform)options[i].transform;
@@ -382,6 +383,7 @@ public static class UnityDriftWheelValidation
                     menu.ApplyCustomize();
                     Require(GarageWheels.Get(GarageCar.RedCoupe) == 3, "Apply equips preview");
                     menu.ChooseCategory(MainMenuController.BodyKitCategory);
+                    ValidateRedHover(menu, menu.customizePanel.transform.Find("Body Kit Options").GetComponentsInChildren<Button>());
                     menu.ChooseBodyKit(1);
                     Require(menu.displayCar.GetComponent<DriftWheelVisual>().Option == 3, "Kit change preserves rim design");
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
@@ -420,6 +422,11 @@ public static class UnityDriftWheelValidation
                     break;
                 case 11:
                     CaptureMenu("DriftWheelMenu-Scrolled.png");
+                    menu.ChooseCategory(MainMenuController.BodyKitCategory);
+                    stage = 12; frames = 0;
+                    break;
+                case 12:
+                    CaptureMenu("DriftBodyKitMenu.png");
                     menu.CloseCustomize();
                     SceneManager.LoadScene("Track");
                     stage = 1; frames = 0;
@@ -443,6 +450,29 @@ public static class UnityDriftWheelValidation
             }
         }
         catch (Exception error) { Finish(false, error.ToString()); }
+    }
+
+    private static void ValidateRedHover(MainMenuController menu, Button[] rows)
+    {
+        foreach (var row in rows)
+        {
+            var motion = row.GetComponent<MenuButtonMotion>();
+            Require(motion && motion.suppressCardFocus && motion.hoverPrimaryCard,
+                row.name + " matches category red-only hover");
+            EventSystem.current.SetSelectedGameObject(row.gameObject);
+            menu.SendMessage("KeepWheelSelectionInView");
+            motion.SendMessage("LateUpdate");
+            Canvas.ForceUpdateCanvases();
+            var colors = row.targetGraphic.canvasRenderer.GetMesh().colors32;
+            Require(colors.Any(c => c.r > 180 && c.g < 70 && c.b < 100 && c.a > 200),
+                row.name + " has a red hover background");
+            Require(!colors.Any(c => c.r > 245 && c.g > 245 && c.b > 245 && c.a > 0),
+                row.name + " has no white focus outline");
+            Require(row.GetComponentInChildren<TMP_Text>().color == Color.white,
+                row.name + " hover label remains readable");
+            var icon = row.GetComponentInChildren<MenuIconGraphic>();
+            Require(!icon || icon.color == Color.white, row.name + " hover icon remains readable");
+        }
     }
 
     private static void FocusWheel(Button option, ScrollRect scroll, string message)

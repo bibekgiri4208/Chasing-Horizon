@@ -691,7 +691,7 @@ public sealed class MainMenuController : MonoBehaviour
         for (int i = 0; i < bodyKitOptions.Length; i++)
         {
             int option = i;
-            // Leave space for each card's shadow and animated focus outline.
+            // Keep the category list's spacing and red-only focus treatment.
             var rect = SettingsAt(root, GarageBodyKit.Name(i), 425, 480 + 72 * i, 230, 44);
             var button = RallyMenuTheme.AddCardButton(rect, i == 0);
             ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
@@ -699,6 +699,7 @@ public sealed class MainMenuController : MonoBehaviour
             var label = SettingsLabel(rect, "Label", GarageBodyKit.Name(i), 0, 0, 230, 44, 23,
                 i == 0 ? Color.white : RallyMenuTheme.Ink, customizeOption.font);
             label.alignment = TextAlignmentOptions.Center;
+            button.GetComponent<MenuButtonMotion>().UseRedHover();
             bodyKitOptions[i] = button;
         }
         for (int i = 0; i < bodyKitOptions.Length; i++)
@@ -755,6 +756,7 @@ public sealed class MainMenuController : MonoBehaviour
             var label = SettingsLabel(rect, "Label", GarageWheels.Label(i), 61, 0, 183, 42, 25,
                 RallyMenuTheme.Ink, customizeOption.font);
             label.alignment = TextAlignmentOptions.Left;
+            button.GetComponent<MenuButtonMotion>().UseRedHover();
             wheelOptions[i] = button;
         }
         for (int i = 0; i < wheelOptions.Length; i++)

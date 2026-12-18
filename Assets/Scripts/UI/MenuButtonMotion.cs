@@ -27,6 +27,17 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
         if (!hoverGraphicApplied && selectable && selectable.targetGraphic)
             selectable.targetGraphic.color = color;
     }
+
+    // Runtime-built rows add their content after this component's Awake.
+    public void UseRedHover()
+    {
+        suppressCardFocus = true;
+        hoverPrimaryCard = true;
+        hoverGraphicColor = Color.clear;
+        hoverLabels = GetComponentsInChildren<TMP_Text>(true);
+        hoverIcons = GetComponentsInChildren<MenuIconGraphic>(true);
+    }
+
     private Vector2 origin;
     private Vector2 offsetVelocity;
     private float scaleVelocity;

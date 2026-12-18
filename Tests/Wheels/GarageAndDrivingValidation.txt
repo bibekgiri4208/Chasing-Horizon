@@ -1,3 +1,4 @@
 PASS: wheel list, short labels, monochrome design icons, scrolling, focus/navigation, previews, equip/save, body kits and both driving modes.
 PASS: explicit list navigation keeps adjacent rows in order during focus animation.
+PASS: Wheels and Body Kit rows use red-only category-style hover, readable white content, and no white focus outline.
 NOTE: Unity Editor Search startup indexing logged an ArgumentOutOfRangeException; all runtime assertions passed and Unity exited with code 0.
