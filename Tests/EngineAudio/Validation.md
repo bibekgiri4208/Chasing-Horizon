@@ -1,24 +1,34 @@
-# Validation — 2026-12-15
+# Recording-based correction — 2026-12-18
 
-- **88/88** generated PCM assets passed format, RMS/headroom, DC, boundary/
-  endpoint, SHA-256 and non-duplication checks.
-- All **8** prefabs reference the intended unique profiles. Spectral checks
-  distinguish the bass-heavy V6, smoother turbo six, brighter racing six,
-  rally turbo and the three naturally aspirated four-cylinder treatments.
-- Isolated **Unity 6000.7.0f1** batch-editor run passed **3746 assertions**:
-  profile imports, decompressed clip access, idle, stationary free rev, RPM
-  sweeps, matched pitches, shift smoothing/cuts, turbo-only pressure release,
-  bounded lift exhaust, coast retention, throttle cancellation, reset,
-  pause/resume, stop/restart, legacy fallback and emitter cleanup.
-- No C# compiler errors or exceptions in the final isolated Unity log.
-- Existing drivetrain checks passed at **10, 20 and 33.3 ms** steps.
-- Git comparison confirmed no changes to the controller, drivetrain, original
-  recordings or original audio importer settings. Prefab diffs add only the
-  audio-profile references.
+The rejected synthesized banks and synthesis tools have been removed. All 88
+vehicle WAVs, their importers, the eight profiles, authoring generator and
+source/rights notes have been restored to their pre-synthesis Git versions.
+No new timbre, EQ, cylinder synthesis or source-recording replacement is applied.
 
-The Unity runner injects telemetry to test audio behaviour; it does not drive
-the cars or capture the live game's output. **A final in-game listening pass
-has not been performed.** Technical checks are not a claim of exact-model
-acoustic fidelity or a guarantee against clipping when other scene audio sums.
+Playback changes retained:
 
-Run commands and the listening checklist are in `README.md` in this directory.
+- Compressor follows boost buildup/acceleration and fades at settled RPM,
+  rather than droning whenever pressure is held.
+- Equal-power idle/RPM crossfades are restored for independent recordings.
+  Loaded/coast derivatives still use their original linear crossfade.
+- Recording pitch is calibrated before scheduled playback starts.
+- Only a 3 ms region on either side of a loop seam is gently smoothed in
+  memory. No samples are deleted, pitch calibration is unchanged, the original
+  WAVs remain untouched, and the rest of the recording is copied exactly.
+
+Validation of this corrected, recording-based version:
+
+- `git diff --exit-code` confirms the entire `Assets/Audio/VehicleEngines`
+  directory and recording-based generator match their pre-synthesis versions.
+- All **88/88** original assets pass the original asset/hash/integration checks.
+- Isolated Unity 6000.7.0f1 checks pass **3894 assertions**, including original
+  clip imports, recording-body preservation, equal-power crossfades, held-boost
+  spool fadeout, stereo-safe seam smoothing, pause/reset and emitter cleanup.
+- `git diff --check` passes.
+
+Result: `%LOCALAPPDATA%/Temp/opencode/engine-audio-20261218-140111/EngineAudioResult.txt`.
+Log: the same directory's `validation-recordings.log`.
+Previous synthesis test results do not establish this version's sound quality.
+
+**An in-game listening pass is still required.** Numeric checks do not prove
+good sound or exact-model fidelity, and cannot replace the user's judgement.

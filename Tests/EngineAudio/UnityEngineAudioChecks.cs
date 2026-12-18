@@ -36,6 +36,7 @@ public static class UnityEngineAudioChecks
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             foreach (string name in Names) Profile(name);
+            LoopSeam();
             Legacy();
             Check(Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 0,
                 "All owned emitters released after destruction");
@@ -75,6 +76,28 @@ public static class UnityEngineAudioChecks
             var engines = Get<AudioSource[]>(audio, "engine");
             var coasts = Get<AudioSource[]>(audio, "coast");
             var idle = Get<AudioSource>(audio, "idleSource");
+            var spool = Get<AudioSource>(audio, "spoolSource");
+            Check(Mathf.Abs(engines[0].pitch * profile.recordingRpm.x
+                - idle.pitch * profile.idleRpm) < .1f, name + " scheduled sources start pitch-calibrated");
+            var recordings = new[] { profile.low, profile.mid, profile.high, profile.coastLow,
+                profile.coastMid, profile.coastHigh, profile.idle };
+            var playback = new[] { engines[0].clip, engines[1].clip, engines[2].clip,
+                coasts[0].clip, coasts[1].clip, coasts[2].clip, idle.clip };
+            for (int i = 0; i < recordings.Length; i++)
+            {
+                Check(playback[i].samples == recordings[i].samples
+                    && playback[i].frequency == recordings[i].frequency,
+                    name + " seam repair preserves recording length/pitch " + i);
+                var original = new float[recordings[i].samples];
+                var repaired = new float[playback[i].samples];
+                recordings[i].GetData(original, 0);
+                playback[i].GetData(repaired, 0);
+                int edge = Mathf.CeilToInt(recordings[i].frequency * .003f);
+                bool untouched = true;
+                for (int j = edge; j < original.Length - edge; j++)
+                    if (original[j] != repaired[j]) { untouched = false; break; }
+                Check(untouched, name + " recording body unchanged outside seam " + i);
+            }
             // Idle, stationary free rev, progressive launch, gear drop, coast.
             Sample(car, powertrain, 1800, 0, 0, false);
             Tick(audio, 100);
@@ -102,6 +125,27 @@ public static class UnityEngineAudioChecks
                     && velocity == car.Body.linearVelocity, name + " audio does not write drivetrain/velocity");
             }
             Check(profile.turbocharged ? audio.Boost > .5f : audio.Boost < .001f, name + " correct induction type");
+            if (spool != null)
+            {
+                Check(spool.volume > .0001f, name + " accelerating engine has a quiet spool accent");
+                Sample(car, powertrain, 6200, 1, 65, false);
+                Tick(audio, 250);
+                Check(audio.Boost > .9f && spool.volume < .00001f,
+                    name + " held boost/RPM does not drone a looping compressor");
+                Sample(car, powertrain, 6200, 0, 65, false);
+                Tick(audio, 100);
+                Check(spool.volume < .00001f, name + " lift silences spool");
+                Sample(car, powertrain, 6200, 1, 65, false);
+                Tick(audio, 10);
+                Check(spool.volume > .0001f, name + " pressure rebuild rearms spool");
+                // Reset before the existing shift/lift scenarios.
+                Call(audio, "ResetSoundState");
+                Tick(audio, 100);
+            }
+            float[] weights = Get<float[]>(audio, "bandWeights");
+            Check(Mathf.Abs(weights[0]*weights[0] + weights[1]*weights[1]
+                + weights[2]*weights[2] - 1f) < .0001f,
+                name + " recorded RPM bands retain equal-power blending");
             float pitchBefore = engines[2].pitch;
             Sample(car, powertrain, 4200, 1, 65, false);
             Call(audio, "UpdateSound", .02f);
@@ -134,7 +178,9 @@ public static class UnityEngineAudioChecks
             Check(Get<int>(audio, "pendingPops") == 0, name + " throttle cancels queued overrun");
             Sample(car, powertrain, 1800, 0, 0, false);
             Call(audio, "ResetSoundState");
-            Check(audio.Boost == 0 && Get<int>(audio, "pendingPops") == 0 && voices.TrueForAll(s => s.volume == 0), name + " reset clears state/volumes");
+            Check(audio.Boost == 0 && Get<float>(audio, "spoolActivity") == 0
+                && Get<int>(audio, "pendingPops") == 0 && voices.TrueForAll(s => s.volume == 0),
+                name + " reset clears state/volumes");
             Time.timeScale = 0;
             Call(audio, "Update");
             Check(Get<bool>(audio, "paused"), name + " pause applied to audio");
@@ -171,6 +217,42 @@ public static class UnityEngineAudioChecks
     private static void Tick(CarEngineAudio audio, int ticks)
     {
         for (int i = 0; i < ticks; i++) Call(audio, "UpdateSound", .02f);
+    }
+
+    private static void LoopSeam()
+    {
+        var go = new GameObject("Seam repair");
+        var clip = AudioClip.Create("Recorded seam fixture", 1024, 2, 44100, false);
+        try
+        {
+            go.AddComponent<ArcadeCarController>();
+            var audio = go.AddComponent<CarEngineAudio>();
+            Call(audio, "Awake");
+            var original = new float[2048];
+            for (int i = 0; i < 1024; i++)
+            {
+                original[i*2] = i < 512 ? -.5f : .5f;
+                original[i*2+1] = -original[i*2];
+            }
+            clip.SetData(original, 0);
+            var repairedClip = (AudioClip)typeof(CarEngineAudio).GetMethod("PrepareLoop", Private)
+                .Invoke(audio, new object[] { clip });
+            var repaired = new float[2048];
+            repairedClip.GetData(repaired, 0);
+            Check(repairedClip.samples == clip.samples && repairedClip.channels == 2,
+                "Boundary smoothing retains frame count and stereo channels");
+            float before = Mathf.Abs(original[2046] - 2*original[0] + original[2]);
+            float after = Mathf.Abs(repaired[2046] - 2*repaired[0] + repaired[2]);
+            Check(after < before * .2f, "Boundary smoothing reduces abrupt seam curvature");
+            bool bounded = true;
+            for (int i = 0; i < repaired.Length; i += 2)
+                if (Mathf.Abs(repaired[i]) > .5f || repaired[i] != -repaired[i+1]) bounded = false;
+            Check(bounded, "Seam repair does not overshoot or mix stereo channels");
+            Check(repaired[400] == original[400] && repaired[1600] == original[1600],
+                "Seam repair leaves the recording interior untouched");
+            Call(audio, "OnDestroy");
+        }
+        finally { Object.DestroyImmediate(go); Object.DestroyImmediate(clip); }
     }
 
     private static void Legacy()

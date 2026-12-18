@@ -56,7 +56,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float idleVolume = 0.48f;
     [Tooltip("Unloaded revs should not have the full driving-load roar.")]
     [SerializeField, Range(0f, 1f)] private float unloadedVolume = 0.65f;
-    [Tooltip("Loop-boundary overlap in milliseconds. Original WAVs are unchanged.")]
+    [Tooltip("Gentle smoothing near loop boundaries in milliseconds. Length, pitch calibration and original WAVs are preserved.")]
     [SerializeField, Range(0f, 10f)] private float loopCrossfadeMs = 3f;
 
     [Header("Player-car presence")]
@@ -101,6 +101,8 @@ public sealed class CarEngineAudio : MonoBehaviour
     private float idleBlend;
     private float audioLoad;
     private AudioSource spoolSource;
+    private float spoolActivity;
+    private float previousSpoolRpm;
     private AudioSource popSource;
     private bool profiled;
     private float audibleRpm;
@@ -137,7 +139,7 @@ public sealed class CarEngineAudio : MonoBehaviour
             : new[] { frontLow, frontMid, frontHigh };
         for (int i = 0; i < engine.Length; i++)
         {
-            engine[i] = CreateSource("Engine " + i, clips[i], true, !profiled);
+            engine[i] = CreateSource("Engine " + i, clips[i], true);
             if (tailpipeLoop != null || profiled)
             {
                 exhaustFilters[i] = engine[i].gameObject.AddComponent<AudioLowPassFilter>();
@@ -149,7 +151,7 @@ public sealed class CarEngineAudio : MonoBehaviour
         {
             AudioClip[] coastClips = { engineProfile.coastLow, engineProfile.coastMid, engineProfile.coastHigh };
             for (int i = 0; i < coast.Length; i++)
-                coast[i] = CreateSource("Engine coast " + i, coastClips[i], true, false);
+                coast[i] = CreateSource("Engine coast " + i, coastClips[i], true);
             if (engineProfile.turbocharged)
                 spoolSource = CreateSource("Turbo compressor", engineProfile.turboSpool, true, false);
             popSource = CreateSource("Exhaust overrun", null, false);
@@ -160,7 +162,7 @@ public sealed class CarEngineAudio : MonoBehaviour
             tailpipeSource = CreateSource("Tailpipe pulse", tailpipeLoop, true, false);
         if (handbrakeDetonation != null)
             handbrakeDetonationSource = CreateSource("Drift handbrake detonation", handbrakeDetonation, false);
-        idleSource = CreateSource("Race idle", idleLoop, true, !profiled);
+        idleSource = CreateSource("Race idle", idleLoop, true);
         idleFilter = idleSource.gameObject.AddComponent<AudioHighPassFilter>();
         idleFilter.cutoffFrequency = idleHighPassHz;
         idleFilter.highpassResonanceQ = 0.707f;
@@ -270,6 +272,7 @@ public sealed class CarEngineAudio : MonoBehaviour
             return prepared;
         if (original.loadState != AudioDataLoadState.Loaded)
             original.LoadAudioData();
+        if (original.samples < 4) return original;
         int overlap = Mathf.Clamp(Mathf.RoundToInt(original.frequency * loopCrossfadeMs * 0.001f), 1, original.samples / 4);
         float[] input = new float[original.samples * original.channels];
         if (!original.GetData(input, 0))
@@ -277,20 +280,35 @@ public sealed class CarEngineAudio : MonoBehaviour
             Debug.LogWarning("Cannot prepare engine loop: " + original.name + ". Use Decompress On Load.", this);
             return original;
         }
-        int frames = original.samples - overlap;
-        float[] output = new float[frames * original.channels];
-        System.Array.Copy(input, overlap * original.channels, output, 0, output.Length);
-        for (int frame = 0; frame < overlap; frame++)
+        // Treat the seam as a circular neighbourhood. Smooth only a few
+        // milliseconds on each side; never shorten a calibrated recording or
+        // replace its combustion texture with a generated waveform.
+        int frames = original.samples;
+        float[] output = (float[])input.Clone();
+        for (int pass = 0; pass < 4; pass++)
         {
-            float blend = frame / (float)Mathf.Max(1, overlap - 1);
-            for (int channel = 0; channel < original.channels; channel++)
+            for (int side = 0; side < 2; side++)
             {
-                int target = (frames - overlap + frame) * original.channels + channel;
-                output[target] = Mathf.Lerp(output[target], input[frame * original.channels + channel], blend);
+                for (int edge = 0; edge < overlap; edge++)
+                {
+                    int frame = side == 0 ? edge : frames - 1 - edge;
+                    float strength = 1f - Mathf.SmoothStep(0f, 1f, edge / (float)overlap);
+                    for (int channel = 0; channel < original.channels; channel++)
+                    {
+                        int index = frame * original.channels + channel;
+                        int before = ((frame + frames - 1) % frames) * original.channels + channel;
+                        int after = ((frame + 1) % frames) * original.channels + channel;
+                        float smoothed = .25f * input[before] + .5f * input[index] + .25f * input[after];
+                        output[index] = Mathf.Lerp(input[index], smoothed, strength);
+                    }
+                }
             }
+            float[] swap = input;
+            input = output;
+            output = swap;
         }
-        prepared = AudioClip.Create(original.name + " (seamless)", frames, original.channels, original.frequency, false);
-        prepared.SetData(output, 0);
+        prepared = AudioClip.Create(original.name + " (smoothed seam)", frames, original.channels, original.frequency, false);
+        prepared.SetData(input, 0);
         loopClips.Add(original, prepared);
         return prepared;
     }
@@ -308,17 +326,30 @@ public sealed class CarEngineAudio : MonoBehaviour
         double startTime = AudioSettings.dspTime + 0.05;
         foreach (AudioSource source in sources)
             if (source.loop && source.clip != null)
+            {
+                source.timeSamples = 0;
                 source.PlayScheduled(startTime);
+            }
         started = true;
     }
 
     private void ResetSoundState()
     {
-        Boost = lastDemand = chatterCooldown = 0f;
+        Boost = lastDemand = chatterCooldown = spoolActivity = 0f;
         audioLoad = EnginePresence = 0f;
         exhaustOpening = poweredSlide = shiftCut = 0f;
         releaseArmed = false;
         audibleRpm = Rpm;
+        previousSpoolRpm = Rpm;
+        // Establish calibrated recording pitches before scheduled playback,
+        // even if the first frame stalls.
+        Vector3 nativeRpm = useRearBank ? rearSampleRpm : frontSampleRpm;
+        for (int i = 0; i < engine.Length; i++)
+        {
+            engine[i].pitch = Mathf.Clamp(audibleRpm / Mathf.Max(500f, nativeRpm[i]), .15f, 3f);
+            if (coast[i] != null) coast[i].pitch = engine[i].pitch;
+        }
+        idleSource.pitch = Mathf.Clamp(audibleRpm / Mathf.Max(500f, idleSampleRpm), .15f, 3f);
         coastBlend = 1f;
         popDelay = popCooldown = 0f;
         pendingPops = popSequence = 0;
@@ -415,6 +446,8 @@ public sealed class CarEngineAudio : MonoBehaviour
             lowToMid = Mathf.SmoothStep(0f, 1f, lowToMid);
             midToHigh = Mathf.SmoothStep(0f, 1f, midToHigh);
         }
+        // Separate RPM recordings are not phase-locked. Equal-power blending
+        // retains their natural grain without dipping at crossover centres.
         bandWeights[0] = Mathf.Sqrt(1f - lowToMid);
         bandWeights[1] = Mathf.Sqrt(lowToMid * (1f - midToHigh));
         bandWeights[2] = Mathf.Sqrt(midToHigh);
@@ -496,7 +529,8 @@ public sealed class CarEngineAudio : MonoBehaviour
             if (profiled)
                 SetVoice(coast[i], volume * coastBlend * engineProfile.coastGain, pitch, dt);
         }
-        SetVoice(idleSource, amplitude * idleGain * Mathf.Sqrt(idleBlend), voiceRpm / Mathf.Max(500f, idleSampleRpm), dt);
+        SetVoice(idleSource, amplitude * idleGain * Mathf.Sqrt(idleBlend),
+            voiceRpm / Mathf.Max(500f, idleSampleRpm), dt);
         if (idleFilter.cutoffFrequency != idleHighPassHz)
             idleFilter.cutoffFrequency = idleHighPassHz;
 
@@ -565,11 +599,24 @@ public sealed class CarEngineAudio : MonoBehaviour
         float target = engineProfile.turbocharged && loaded
             ? boostDrive * Mathf.InverseLerp(engineProfile.boostRpm.x, engineProfile.boostRpm.y, Rpm)
                 * Mathf.InverseLerp(3f, 12f, speed) : 0f;
+        float previousBoost = Boost;
         Boost = Follow(Boost, target, 1f / Mathf.Max(.05f,
             target > Boost ? engineProfile.spoolSeconds : engineProfile.bleedSeconds), dt);
         if (spoolSource != null)
-            SetVoice(spoolSource, engineProfile.spoolVolume * Boost * Mathf.Sqrt(Mathf.Max(0f, demand)),
+        {
+            // Pressure is not spool activity. A held boost value used to leave
+            // the compressor recording looping over the entire run. Only a
+            // pressure rise or accelerating engine excites this quiet layer.
+            float pressureRise = Mathf.Max(0f, Boost - previousBoost) / Mathf.Max(.001f, dt);
+            float rpmRise = Mathf.Max(0f, audibleRpm - previousSpoolRpm) / Mathf.Max(.001f, dt);
+            float activity = loaded && !car.IsShifting && demand > .2f
+                ? Mathf.Clamp01(pressureRise * 1.5f + rpmRise / 5000f) : 0f;
+            spoolActivity = Follow(spoolActivity, activity, activity > spoolActivity ? 14f : 8f, dt);
+            if (activity == 0f && spoolActivity < .001f) spoolActivity = 0f;
+            SetVoice(spoolSource, engineProfile.spoolVolume * Boost * spoolActivity * demand,
                 Mathf.Lerp(.74f, 1.4f, Boost), dt);
+        }
+        previousSpoolRpm = audibleRpm;
         previousGear = Gear;
     }
 

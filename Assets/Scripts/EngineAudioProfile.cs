@@ -32,6 +32,7 @@ public sealed class EngineAudioProfile : ScriptableObject
     public Vector2 boostRpm = new Vector2(2500f, 5400f);
     [Min(.05f)] public float spoolSeconds = .42f;
     [Min(.05f)] public float bleedSeconds = .14f;
+    [Tooltip("Compressor accent during pressure buildup/acceleration, silent at settled RPM.")]
     [Range(0f, .3f)] public float spoolVolume = .075f;
     [Range(0f, 1f)] public float releaseVolume = .3f;
     [Header("Short, recorded exhaust transients")]

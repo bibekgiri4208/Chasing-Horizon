@@ -5,6 +5,7 @@ Technical asset checks:
 ```
 uv run --no-project --with numpy --with scipy python Tests/EngineAudio/check_assets.py
 dotnet run --project Tests/Powertrain/Powertrain.Checks.csproj
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools/EngineAudio/run_unity_checks.ps1
 ```
 
 `UnityEngineAudioChecks.cs` is an isolated batch-editor test. Copy it into an
@@ -14,6 +15,12 @@ UnityEngineAudioChecks.Run`. Do not install this runner in the live project.
 It imports all profile banks, exercises actual Unity AudioSources/filters and
 injects controller telemetry by reflection; it does not claim to be a road test.
 The result is `EngineAudioResult.txt` in the isolated project.
+
+The Unity checks also cover compressor fadeout under held full boost,
+lift/rebuild, pitch-calibrated starts, equal-power recording crossovers and
+boundary smoothing. Smoothing must preserve frame count/pitch calibration,
+leave the recording body unchanged outside the 3 ms edge regions, and avoid
+overshoot or stereo-channel mixing.
 
 ## Listening/Play Mode acceptance (not automated)
 
@@ -27,9 +34,13 @@ Use headphones and speakers at a safe volume, with unchanged master gain:
    scream, smoother Skyline, bass-heavy Syclone, and the distinct four-cylinders.
 3. Hold a steady RPM, then lift gradually and abruptly. Coast remains audible
    but darker/quieter; the note must not drop merely because the pedal closed.
+   Slowly sweep both ways through 1900–2850, 2400–3900 and 4300–6000 RPM.
+   Return to idle after redline: no abrupt idle/driving recording switch.
 4. Turbo cars: load the engine above 4000 RPM while moving, then lift. Hear
    restrained spool/release, Lancer flutter + a short anti-lag packet. Hold
-   the coast: no repeating release. Reapply throttle: no queued pop burst.
+   full throttle at a steady high RPM for 10 seconds: spool fades, even with
+   boost held. Hold the coast: no repeating release. Reapply throttle: a brief
+   pressure-build accent, not a queued pop burst.
 5. NA cars: no turbo hiss/valve release. Check low-body/light intake differences
    between Tofu86, Peugeot and Roadster, not just loudness or pitch differences.
 6. Free rev stationary, land from a jump, reverse, brake, sustain/link drifts,
@@ -39,5 +50,7 @@ Use headphones and speakers at a safe volume, with unchanged master gain:
    gains are conservative but individual WAV headroom does not guarantee the
    sum of all scene audio cannot clip. Adjust master/profile gains if necessary.
 
-Subjective realism and the final in-game mix need listening; passing format,
-state and spectral checks alone is not proof of believable exact-model sound.
+The original recording-based banks are retained, not replaced with synthetic
+engine voices. They are designed characters, not exact-model recordings.
+The final in-game mix needs listening; passing format/state checks alone is
+not proof of subjective sound quality.

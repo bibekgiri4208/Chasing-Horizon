@@ -12,6 +12,7 @@ New-Item -ItemType Directory -Path "$Destination\Assets\Scripts", "$Destination\
 foreach ($name in @("CarEngineAudio", "EngineAudioProfile", "ArcadeCarController", "ArcadePowertrain", "RacingChaseCamera", "TireSkidMarks")) {
     Copy-Item "$root\Assets\Scripts\$name.cs*" "$Destination\Assets\Scripts"
 }
+Copy-Item "$root\Assets\Scripts\Alpine\AlpineRoadsidePost.cs*" "$Destination\Assets\Scripts"
 Copy-Item "$root\Assets\Audio" "$Destination\Assets" -Recurse
 Copy-Item "$root\Tests\EngineAudio\UnityEngineAudioChecks.cs" "$Destination\Assets\Editor"
 Copy-Item "$root\Assets\Editor\EngineAudioAuthoring.cs*" "$Destination\Assets\Editor"
