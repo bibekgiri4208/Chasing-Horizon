@@ -22,11 +22,12 @@ public static class GarageBodyKit
     private static SycloneBodyKitDefinition sycloneDragDefinition;
     private static PeugeotBodyKitDefinition peugeotDefinition;
     private static PeugeotBodyKitDefinition peugeotDragDefinition;
+    private static DodgeViperBodyKitDefinition dodgeViperDefinition;
 
     public static bool Supports(GarageCar car) =>
         car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Roadster ||
         car == GarageCar.BmwM3 || car == GarageCar.Tofu86 || car == GarageCar.LancerEvo ||
-        car == GarageCar.Syclone || car == GarageCar.Peugeot;
+        car == GarageCar.Syclone || car == GarageCar.Peugeot || car == GarageCar.DodgeViper;
     public static int CountFor(GarageCar car) =>
         car == GarageCar.Skyline || car == GarageCar.Syclone || car == GarageCar.Peugeot || car == GarageCar.BmwM3 ? Count : Supports(car) ? 2 : 1;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, DragSpec);
@@ -55,6 +56,7 @@ public static class GarageBodyKit
         if (type == GarageCar.LancerEvo) return ApplyLancerEvo(car, option);
         if (type == GarageCar.Syclone) return ApplySyclone(car, option);
         if (type == GarageCar.Peugeot) return ApplyPeugeot(car, option);
+        if (type == GarageCar.DodgeViper) return ApplyDodgeViper(car, option);
         var visual = car.GetComponent<RedCoupeBodyKitVisual>();
         if (!visual && option == Factory) return true;
         if (!visual)
@@ -276,9 +278,39 @@ public static class GarageBodyKit
         return true;
     }
 
+    private static bool ApplyDodgeViper(Transform car, int option)
+    {
+        var visual = car.GetComponent<DodgeViperBodyKitVisual>();
+        if (!visual && option == Factory) return true;
+        if (!visual)
+        {
+            const string resource = "Garage/DodgeViperWidebody";
+            if (!dodgeViperDefinition) dodgeViperDefinition = Resources.Load<DodgeViperBodyKitDefinition>(resource);
+            if (!dodgeViperDefinition)
+            {
+                Debug.LogError("Dodge Viper body kit definition is missing: Resources/" + resource, car);
+                return false;
+            }
+            visual = car.gameObject.AddComponent<DodgeViperBodyKitVisual>();
+            if (!visual.Initialize(dodgeViperDefinition))
+            {
+                Object.Destroy(visual);
+                return false;
+            }
+        }
+        if (!visual.IsInitialized) return false;
+        visual.SetWidebody(option == Widebody);
+        return true;
+    }
+
     public static IReadOnlyList<MeshRenderer> PaintRenderers(Transform car, GarageCar type)
     {
         if (!car) return null;
+        if (type == GarageCar.DodgeViper)
+        {
+            var visual = car.GetComponent<DodgeViperBodyKitVisual>();
+            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+        }
         if (type == GarageCar.Peugeot)
         {
             var visual = car.GetComponent<PeugeotBodyKitVisual>();

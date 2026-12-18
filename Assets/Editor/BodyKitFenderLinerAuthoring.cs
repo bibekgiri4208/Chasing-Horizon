@@ -75,7 +75,7 @@ public static class BodyKitFenderLinerAuthoring
     private static string Source(GarageCar car)
     {
         string name = car == GarageCar.RedCoupe ? "Red Coupe" : car == GarageCar.BmwM3 ? "BMW M3" :
-            car == GarageCar.LancerEvo ? "Lancer_Evo" : car.ToString();
+            car == GarageCar.LancerEvo ? "Lancer_Evo" : car == GarageCar.DodgeViper ? "Dodge Viper" : car.ToString();
         return "Assets/Prefab/Cars/" + name + ".prefab";
     }
 
@@ -328,7 +328,7 @@ public static class BodyKitFenderLinerAuthoring
         }
     }
 
-    private static void ValidateCoverage(Mesh mesh, Vector3 wheel, float radius, int sign)
+    internal static void ValidateCoverage(Mesh mesh, Vector3 wheel, float radius, int sign)
     {
         float lip = mesh.vertices.Max(p => sign * p.x);
         var surface = new CoupeSurface(mesh, lip);

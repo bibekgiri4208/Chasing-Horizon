@@ -1,0 +1,978 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5120785286302856526
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1864192072071178802}
+  m_Layer: 0
+  m_Name: Dodge Viper Widebody Kit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1864192072071178802
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5120785286302856526}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8894869051490398189}
+  - {fileID: 3621233554926539776}
+  - {fileID: 6041027691139097955}
+  - {fileID: 3539427036994513656}
+  - {fileID: 3796035300999739373}
+  - {fileID: 8868639671002010762}
+  - {fileID: 7668058151490485274}
+  - {fileID: 6513763215934071802}
+  - {fileID: 7042113241891736562}
+  - {fileID: 4018811412642796218}
+  - {fileID: 5395496199020016230}
+  - {fileID: 391884617933425558}
+  - {fileID: 2077135879697190768}
+  - {fileID: 4508929209467407272}
+  - {fileID: 3545840504455593736}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &74911975209938812
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7852170035766742647, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+      propertyPath: m_Name
+      value: Viper Twin Louver Vented Hood
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+--- !u!4 &4018811412642796218 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3949528937034661318, guid: 1426e25299497f945bddf51f8730da64, type: 3}
+  m_PrefabInstance: {fileID: 74911975209938812}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &819401941424690179
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 3205641151156572430, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_Name
+      value: Viper Rear Window Louvers
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+--- !u!4 &3545840504455593736 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4209250055026518795, guid: d9a43554b0d415f49932477e6f077a12, type: 3}
+  m_PrefabInstance: {fileID: 819401941424690179}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1971833043964635562
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 3045342038378662373, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_Name
+      value: Left Viper Front Riveted Fender
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+--- !u!4 &8894869051490398189 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6930397654628222535, guid: cd6e91bac382ceb40a47312f9c84e25c, type: 3}
+  m_PrefabInstance: {fileID: 1971833043964635562}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2614794132894661218
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 3408270652262493169, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_Name
+      value: Right Viper Aero Side Skirt
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+--- !u!4 &8868639671002010762 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6870841161527144168, guid: 3f6a88db27597ce40aabb7e5de00027f, type: 3}
+  m_PrefabInstance: {fileID: 2614794132894661218}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3030872484403533950
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 4439505126963997996, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_Name
+      value: Viper Front Splitter
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+--- !u!4 &6513763215934071802 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8100387301695257476, guid: 67388e4219bc9bb419753bef981d0911, type: 3}
+  m_PrefabInstance: {fileID: 3030872484403533950}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3036282274006171911
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7549250153512537681, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+      propertyPath: m_Name
+      value: Right Viper Rear Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+--- !u!4 &3796035300999739373 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2201472256056145642, guid: fe6979d1b2e01d1478c42100f98f5b0b, type: 3}
+  m_PrefabInstance: {fileID: 3036282274006171911}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &4198554459988744366
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7769366878193046767, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+      propertyPath: m_Name
+      value: Viper Alloy Splitter Stays
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+--- !u!4 &7042113241891736562 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6628981612552573788, guid: 583de85c43430274ba3be6dec46a0205, type: 3}
+  m_PrefabInstance: {fileID: 4198554459988744366}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5310440579715671450
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7380550970518728003, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+      propertyPath: m_Name
+      value: Viper Split Grille Aero Front Bumper
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+--- !u!4 &7668058151490485274 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2582836173565417856, guid: a8dfb15fb7da0f14388a203d02ca43e4, type: 3}
+  m_PrefabInstance: {fileID: 5310440579715671450}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5795001572227990336
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7532641865884453031, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+      propertyPath: m_Name
+      value: Right Viper Front Riveted Fender
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+--- !u!4 &3539427036994513656 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7022634751005714872, guid: 17b9d24b249d7cd4dba7aa97d5ceea35, type: 3}
+  m_PrefabInstance: {fileID: 5795001572227990336}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6080918023806939429
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 535430386771317535, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_Name
+      value: Viper GT Wing V2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+--- !u!4 &4508929209467407272 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7705990480134699661, guid: 78f32b7c544e2464ea66710f6a498cdd, type: 3}
+  m_PrefabInstance: {fileID: 6080918023806939429}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6202616341216537813
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7308640970987529108, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+      propertyPath: m_Name
+      value: Viper Twin Centre Hollow Exhausts
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+--- !u!4 &2077135879697190768 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5388388319835939749, guid: afdd6c8c5d5b2dc4bb510aa212883021, type: 3}
+  m_PrefabInstance: {fileID: 6202616341216537813}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7541693714219343935
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8548013620601754386, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+      propertyPath: m_Name
+      value: Left Viper Aero Side Skirt
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+--- !u!4 &6041027691139097955 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4287269426391401820, guid: 8b4e91052b5a836409d16f17b5b61c10, type: 3}
+  m_PrefabInstance: {fileID: 7541693714219343935}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7833173305025360699
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 5715290335595942105, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_Name
+      value: Viper Five Fin Rear Diffuser V2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+--- !u!4 &391884617933425558 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7621574247219427501, guid: 0a7b7ca7f3abb6549ab4b3712e78e8c5, type: 3}
+  m_PrefabInstance: {fileID: 7833173305025360699}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7876972252533101069
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 3447528103147028780, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_Name
+      value: Left Viper Rear Riveted Fender
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+--- !u!4 &3621233554926539776 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6850419497716090381, guid: d52e13a0946127b41855c860bdf65e1b, type: 3}
+  m_PrefabInstance: {fileID: 7876972252533101069}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &9190708326257611888
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1864192072071178802}
+    m_Modifications:
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4534526126205874446, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+      propertyPath: m_Name
+      value: Viper Rear Aero Bumper
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+--- !u!4 &5395496199020016230 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3849262338628757014, guid: 3a1d2a693d0cba24e92c365d1759a378, type: 3}
+  m_PrefabInstance: {fileID: 9190708326257611888}
+  m_PrefabAsset: {fileID: 0}

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79928551f1ee7354e8182288271e446b, type: 3}
+  m_Name: DodgeViperWidebody
+  m_EditorClassIdentifier: Assembly-CSharp::DodgeViperBodyKitDefinition
+  kitPrefab: {fileID: 5120785286302856526, guid: 36513c3fdbdf4b64698b7ae2a50a394e, type: 3}
+  body: {fileID: 4300000, guid: 32880b0304156074bb06d530d45aa210, type: 2}
+  bodyInk: {fileID: 4300000, guid: ef717bbc8254db640b49d6f5dd8d5bae, type: 2}
+  wheelOffsets:
+  - {x: -0.084315956, y: 0, z: 0}
+  - {x: 0.084315956, y: 0, z: 0}
+  - {x: -0.09931594, y: 0, z: 0}
+  - {x: 0.09931594, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  - {x: 1.1, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.072, y: 0.161, z: -1.4300001}
+  - {x: 0.072, y: 0.161, z: -1.4300001}
