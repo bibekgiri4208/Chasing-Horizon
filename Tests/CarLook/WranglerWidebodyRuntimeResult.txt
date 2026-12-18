@@ -1,0 +1,1 @@
+PASS: three exact Factory/Widebody round trips; unchanged lamps, spare, wheel meshes, collision and handling; eight paints; fixed graphite fenders/aero/rack/wing and colored hardware/stripes; twin left afterfire; independent saves; garage preview/cancel/apply/cards/keyboard; Factory/Widebody Track spawns and saved Widebody on Alpine Endless.
