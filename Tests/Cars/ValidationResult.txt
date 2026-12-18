@@ -1,0 +1,11 @@
+Wrangler: FBX import 0.6, matching prefab length 2.576, default wheels, all rim designs, paint, effects and saved selection PASS
+Porsche 911: FBX import 0.6, matching prefab length 2.580, default wheels, all rim designs, paint, effects and saved selection PASS
+Dodge Viper: FBX import 0.6, matching prefab length 2.679, default wheels, all rim designs, paint, effects and saved selection PASS
+Garage: eleven cars, three working previews and navigation PASS
+Wrangler / Track: activation, suspension, chase camera and W acceleration PASS (39.3 km/h)
+Porsche 911 / Track: activation, suspension, chase camera and W acceleration PASS (40.8 km/h)
+Dodge Viper / Track: activation, suspension, chase camera and W acceleration PASS (40.7 km/h)
+Wrangler / Alpine Endless: activation, suspension, chase camera and W acceleration PASS (31.6 km/h)
+Porsche 911 / Alpine Endless: activation, suspension, chase camera and W acceleration PASS (33.2 km/h)
+Dodge Viper / Alpine Endless: activation, suspension, chase camera and W acceleration PASS (33.1 km/h)
+PASS: All three cars validated on both maps.

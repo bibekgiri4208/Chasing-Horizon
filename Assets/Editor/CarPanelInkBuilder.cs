@@ -13,7 +13,8 @@ public static class CarPanelInkBuilder
 {
     private const string Folder = "Assets/Effects/Car Panel Ink";
     private const string ChildName = "Toon Panel Lines";
-    private static readonly string[] Cars = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot" };
+    private static readonly string[] Cars = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot",
+        "Wrangler", "Porsche 911", "Dodge Viper" };
 
     private sealed class Edge
     {

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Stable IDs rather than a scene object name or a hierarchy index.
-public enum GarageCar { RedCoupe, Tofu86, BmwM3, Roadster, LancerEvo, Skyline, Syclone, Peugeot }
+public enum GarageCar { RedCoupe, Tofu86, BmwM3, Roadster, LancerEvo, Skyline, Syclone, Peugeot, Wrangler, Porsche911, DodgeViper }
 
 public static class GarageChoice
 {
@@ -15,6 +15,9 @@ public static class GarageChoice
         "skyline" => GarageCar.Skyline,
         "syclone" => GarageCar.Syclone,
         "peugeot" => GarageCar.Peugeot,
+        "wrangler" => GarageCar.Wrangler,
+        "porsche-911" => GarageCar.Porsche911,
+        "dodge-viper" => GarageCar.DodgeViper,
         _ => GarageCar.RedCoupe
     };
 
@@ -29,6 +32,9 @@ public static class GarageChoice
             GarageCar.Skyline => "skyline",
             GarageCar.Syclone => "syclone",
             GarageCar.Peugeot => "peugeot",
+            GarageCar.Wrangler => "wrangler",
+            GarageCar.Porsche911 => "porsche-911",
+            GarageCar.DodgeViper => "dodge-viper",
             _ => "red-coupe"
         });
         PlayerPrefs.Save();

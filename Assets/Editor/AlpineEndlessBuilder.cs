@@ -70,7 +70,8 @@ public static class AlpineEndlessBuilder
             ConfigureCamera(camera);
 
             var selection = new GameObject("Garage Car Selection").AddComponent<TrackCarSelection>();
-            string[] names = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot" };
+            string[] names = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot",
+                "Wrangler", "Porsche 911", "Dodge Viper" };
             var cars = new GameObject[names.Length];
             for (int i = 0; i < cars.Length; i++)
             {
@@ -83,6 +84,7 @@ public static class AlpineEndlessBuilder
             selection.redCoupe = cars[0]; selection.tofu86 = cars[1]; selection.bmwM3 = cars[2];
             selection.roadster = cars[3]; selection.lancerEvo = cars[4]; selection.skyline = cars[5];
             selection.syclone = cars[6]; selection.peugeot = cars[7];
+            selection.wrangler = cars[8]; selection.porsche911 = cars[9]; selection.dodgeViper = cars[10];
 
             var course = new GameObject("Alpine Endless - Seeded Drift Course").AddComponent<AlpineEndlessRoad>();
             course.surfaceMaterial = Material("Alpine Matte", "Chasing Horizon/Alpine Surface");

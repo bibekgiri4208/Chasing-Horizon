@@ -106,7 +106,7 @@ public static class MainMenuValidation
                 Require(block.GetFloat(GarageLivery.Enabled) == 1f &&
                     SameColor(block.GetColor(GarageLivery.PaintColor), GarageLivery.ColorFor(GarageCar.Skyline, 3)),
                     "Alpine applies the saved Skyline red paint");
-                Finish(true, "PASS: Eight-car Garage carousel with in-selector car names, solid paint swatches, " +
+                Finish(true, "PASS: Eleven-car Garage carousel with in-selector car names, solid paint swatches, " +
                     "locked Customize submenu until a category is clicked, selected-swatch instant apply, " +
                     "preview/cancel/apply, Skyline paint on Alpine, gamepad/keyboard/mouse " +
                     "focus, buttery UI motion, showcase sway, settings, and 4:3/16:9/21:9 framing.");
@@ -146,7 +146,10 @@ public static class MainMenuValidation
                 menu.skylineShowcase && menu.skylineShowcase.GetComponent<ArcadeCarController>() == null &&
                 menu.skylineShowcase.GetComponent<FrontTireSparks>() == null &&
                 menu.sycloneShowcase && menu.sycloneShowcase.GetComponentsInChildren<MonoBehaviour>(true).Length == 0 &&
-                menu.peugeotShowcase && menu.peugeotShowcase.GetComponentsInChildren<MonoBehaviour>(true).Length == 0,
+                menu.peugeotShowcase && menu.peugeotShowcase.GetComponentsInChildren<MonoBehaviour>(true).Length == 0 &&
+                menu.wranglerShowcase && menu.wranglerShowcase.GetComponentsInChildren<MonoBehaviour>(true).Length == 0 &&
+                menu.porsche911Showcase && menu.porsche911Showcase.GetComponentsInChildren<MonoBehaviour>(true).Length == 0 &&
+                menu.dodgeViperShowcase && menu.dodgeViperShowcase.GetComponentsInChildren<MonoBehaviour>(true).Length == 0,
                 "Showcase cars do not inherit driving controllers or tire sparks");
             Require(menu.menuCamera.GetComponent<RacingChaseCamera>() == null, "No chase camera is spawned");
             RequireFrontShowcaseView(menu);
@@ -214,12 +217,12 @@ public static class MainMenuValidation
             menu.MoveSelection(false);
             Require(EventSystem.current.currentSelectedGameObject == menu.garageUse.gameObject,
                 "Garage focus returns to Use Car");
-            Require(slider && slider.wholeNumbers && slider.minValue == 0f && slider.maxValue == 7f,
+            Require(slider && slider.wholeNumbers && slider.minValue == 0f && slider.maxValue == 10f,
                 "Garage slider has one stop per available car");
             float equippedIndex = slider.value;
             menu.garageNext.onClick.Invoke();
             Require(menu.displayCar != equippedCar && GarageChoice.Selected == equipped, "Browsing previews without equipping");
-            Require(slider.value == (equippedIndex + 1f) % 8f, "Next arrow also moves the slider");
+            Require(slider.value == (equippedIndex + 1f) % 11f, "Next arrow also moves the slider");
             RequireFrontShowcaseView(menu);
             Canvas.ForceUpdateCanvases();
             var handleArea = (RectTransform)slider.handleRect.parent;
@@ -229,15 +232,15 @@ public static class MainMenuValidation
             var drag = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left,
                 position = SliderPoint(slider.normalizedValue) };
             slider.OnPointerDown(drag);
-            drag.position = SliderPoint(2f / 7f);
+            drag.position = SliderPoint(2f / 10f);
             slider.OnDrag(drag);
             slider.OnPointerUp(drag);
-            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 08") &&
+            Require(menu.displayCar == menu.bmwShowcase && menu.garageInfo.text.StartsWith("03 / 11") &&
                 menu.garageName.text == "BMW M3", "Dragging to the third slider stop previews the BMW");
             RequireFrontShowcaseView(menu);
             menu.garageNext.onClick.Invoke();
             Require(slider.value == 3f && menu.displayCar == menu.roadsterShowcase &&
-                menu.garageInfo.text.StartsWith("04 / 08") && menu.garageName.text == "ROADSTER",
+                menu.garageInfo.text.StartsWith("04 / 11") && menu.garageName.text == "ROADSTER",
                 "Garage cycles from BMW to Roadster");
             RequireFrontShowcaseView(menu);
             MainMenuBuilder.CapturePreview();
@@ -408,7 +411,7 @@ public static class MainMenuValidation
             GarageLivery.Save(GarageCar.LancerEvo, saved);
             menu.garageNext.onClick.Invoke();
             Require(slider.value == 5f && menu.displayCar == menu.skylineShowcase &&
-                menu.garageInfo.text.StartsWith("06 / 08") && menu.garageName.text == "SKYLINE",
+                menu.garageInfo.text.StartsWith("06 / 11") && menu.garageName.text == "SKYLINE",
                 "Garage cycles from Lancer Evo to Skyline");
             menu.garageNext.onClick.Invoke();
             Require(slider.value == 6f && menu.displayCar == menu.sycloneShowcase && menu.garageName.text == "SYCLONE",
@@ -419,14 +422,20 @@ public static class MainMenuValidation
                 "Garage cycles from Syclone to Peugeot");
             RequireFrontShowcaseView(menu);
             menu.garageNext.onClick.Invoke();
-            Require(slider.value == 0f && menu.displayCar == menu.redShowcase, "Next wraps from Peugeot to Red Coupe");
+            Require(slider.value == 8f && menu.displayCar == menu.wranglerShowcase, "Garage cycles from Peugeot to Wrangler");
+            menu.garageNext.onClick.Invoke();
+            Require(slider.value == 9f && menu.displayCar == menu.porsche911Showcase, "Garage cycles from Wrangler to Porsche 911");
+            menu.garageNext.onClick.Invoke();
+            Require(slider.value == 10f && menu.displayCar == menu.dodgeViperShowcase, "Garage cycles from Porsche 911 to Dodge Viper");
+            menu.garageNext.onClick.Invoke();
+            Require(slider.value == 0f && menu.displayCar == menu.redShowcase, "Next wraps from Dodge Viper to Red Coupe");
             menu.garagePrevious.onClick.Invoke();
-            Require(slider.value == 7f && menu.displayCar == menu.peugeotShowcase, "Previous wraps from Red Coupe to Peugeot");
+            Require(slider.value == 10f && menu.displayCar == menu.dodgeViperShowcase, "Previous wraps from Red Coupe to Dodge Viper");
             menu.garageBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.garagePanel.activeSelf, "Garage Back returns");
             Require(menu.displayCar == equippedCar && slider.value == equippedIndex, "Back restores the equipped showcase car and slider");
             menu.OpenGarage();
-            slider.value = (equippedIndex + 2f) % 8f;
+            slider.value = (equippedIndex + 2f) % 11f;
             var chosenPreview = menu.displayCar;
             menu.garageUse.onClick.Invoke();
             Require(GarageChoice.Selected != equipped && menu.displayCar == chosenPreview && menu.navigation.activeSelf,

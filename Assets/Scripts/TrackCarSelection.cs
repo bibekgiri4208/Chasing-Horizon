@@ -12,6 +12,9 @@ public sealed class TrackCarSelection : MonoBehaviour
     public GameObject skyline;
     public GameObject syclone;
     public GameObject peugeot;
+    public GameObject wrangler;
+    public GameObject porsche911;
+    public GameObject dodgeViper;
 
     private void Awake()
     {
@@ -24,6 +27,9 @@ public sealed class TrackCarSelection : MonoBehaviour
             GarageCar.Skyline => skyline,
             GarageCar.Syclone => syclone,
             GarageCar.Peugeot => peugeot,
+            GarageCar.Wrangler => wrangler,
+            GarageCar.Porsche911 => porsche911,
+            GarageCar.DodgeViper => dodgeViper,
             _ => redCoupe
         };
         if (!chosen) chosen = redCoupe;
@@ -35,9 +41,13 @@ public sealed class TrackCarSelection : MonoBehaviour
         if (skyline && skyline != chosen) skyline.SetActive(false);
         if (syclone && syclone != chosen) syclone.SetActive(false);
         if (peugeot && peugeot != chosen) peugeot.SetActive(false);
+        if (wrangler && wrangler != chosen) wrangler.SetActive(false);
+        if (porsche911 && porsche911 != chosen) porsche911.SetActive(false);
+        if (dodgeViper && dodgeViper != chosen) dodgeViper.SetActive(false);
         if (chosen)
         {
-            var car = chosen == peugeot ? GarageCar.Peugeot : chosen == syclone ? GarageCar.Syclone :
+            var car = chosen == dodgeViper ? GarageCar.DodgeViper : chosen == porsche911 ? GarageCar.Porsche911 :
+                chosen == wrangler ? GarageCar.Wrangler : chosen == peugeot ? GarageCar.Peugeot : chosen == syclone ? GarageCar.Syclone :
                 chosen == skyline ? GarageCar.Skyline : chosen == lancerEvo ? GarageCar.LancerEvo :
                 chosen == roadster ? GarageCar.Roadster : chosen == bmwM3 ? GarageCar.BmwM3 :
                 chosen == tofu86 ? GarageCar.Tofu86 : GarageCar.RedCoupe;

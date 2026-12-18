@@ -138,6 +138,12 @@ public static class GarageAuthoring
             menu.sycloneShowcase = BuildVisualShowcase(menu, SyclonePeugeotAuthoring.SyclonePath, "Syclone - showcase");
         if (AssetDatabase.LoadAssetAtPath<GameObject>(SyclonePeugeotAuthoring.PeugeotPath))
             menu.peugeotShowcase = BuildVisualShowcase(menu, SyclonePeugeotAuthoring.PeugeotPath, "Peugeot - showcase");
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(NewCarsAuthoring.WranglerPath))
+            menu.wranglerShowcase = BuildVisualShowcase(menu, NewCarsAuthoring.WranglerPath, "Wrangler - showcase");
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(NewCarsAuthoring.PorschePath))
+            menu.porsche911Showcase = BuildVisualShowcase(menu, NewCarsAuthoring.PorschePath, "Porsche 911 - showcase");
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(NewCarsAuthoring.ViperPath))
+            menu.dodgeViperShowcase = BuildVisualShowcase(menu, NewCarsAuthoring.ViperPath, "Dodge Viper - showcase");
     }
 
     internal static Transform BuildVisualShowcase(MainMenuController menu, string prefabPath, string previewName)
