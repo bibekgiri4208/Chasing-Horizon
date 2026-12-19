@@ -1,5 +1,4 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
 
 // Opt-in fixed course over Alpine's shared rendering/collision infrastructure.
@@ -15,31 +14,47 @@ public sealed partial class AlpineEndlessRoad
     {
         float px = (float)x, pz = (float)z;
         TougeLakeBanks(px, out float nearBank, out float farBank);
+        var lake = TougeWater(x, z);
+        if (lake.shoreDistance < 0)
+            return 34.85f - 24 * (1 - Mathf.Exp(lake.shoreDistance / 65));
         if (pz <= nearBank)
         {
-            // One continuous mainland slope: uphill behind/right, lake below
-            // the left-hand drop. No radial cone peaks or isolated road island.
             float inland = nearBank - pz;
-            float rise = inland <= 1000 ? inland * .19f :
-                190 + 80 * (1 - Mathf.Exp(-(inland - 1000) / 421));
-            float shoreFade = Mathf.SmoothStep(0, 1, inland / 180);
-            float rolls = (Mathf.PerlinNoise(px * .0022f + 17, pz * .0022f + 53) - .5f) * 25 +
-                Mathf.Sin(px * .0032f) * 11;
-            return 35 + rise + rolls * shoreFade;
+            // Fit the mainland to the route's overall slope, NOT to the wavy
+            // shoreline. The latter made every road bend sit on its own mound.
+            float slope = 178.2f - pz * .1564f - px * .0041f;
+            float relief = Mathf.PerlinNoise(px * .0028f + 17, pz * .0028f + 53) - .5f;
+            float away = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(110, 500, Mathf.Abs(px)));
+            slope += relief * Mathf.Lerp(3, 28, away);
+            float meadowFold = (Mathf.PerlinNoise(px * .012f + 73, pz * .008f + 29) - .5f) * 5 +
+                Mathf.Sin(px * .025f + pz * .011f) * 1.2f;
+            slope += meadowFold;
+            if (slope > 300) slope = 300 + 100 * (1 - Mathf.Exp(-(slope - 300) / 100));
+            float coast = 35 + Mathf.Max(inland, lake.shoreDistance) * .12f;
+            return Mathf.Lerp(coast, Mathf.Max(coast, slope),
+                Mathf.SmoothStep(0, 1, inland / 230));
         }
-        if (pz < farBank) return 31.5f;
-        // Broad overlapping WOODED ridges, rather than a row of snow cones.
+        if (pz < farBank) return 35 + lake.shoreDistance * .12f;
+        // Independent, overlapping ridge axes with uneven crests and valleys.
+        // No summed Gaussian humps and no single straight green horizon wall.
         float beyond = pz - farBank;
-        float shoreLift = 65 * (1 - Mathf.Exp(-beyond / 220));
-        float firstAxis = 440 + 110 * Mathf.Sin(px * .0016f + .8f);
-        float secondAxis = 1240 + 180 * Mathf.Sin(px * .0011f - .7f);
-        float first = 120 * Mathf.Exp(-Mathf.Pow((beyond - firstAxis) / 370, 2));
-        float ridgeHeight = 300 + 140 * Mathf.PerlinNoise(px * .0014f + 41, 7);
-        float second = ridgeHeight * Mathf.Exp(-Mathf.Pow((beyond - secondAxis) / 580, 2));
-        float folds = 12 * (Mathf.PerlinNoise(px * .004f + 91, pz * .004f + 17) - .5f);
-        float landFade = 1 - Mathf.Exp(-beyond / 160);
-        return 35 + shoreLift + (first + second) * landFade +
-            folds * Mathf.SmoothStep(0, 1, beyond / 120);
+        float first = Ridge(210, 380, 75, 110, 17);
+        float second = Ridge(800, 690, 90, 360, 71);
+        float third = Ridge(1650, 1000, 110, 490, 137);
+        float sideCoast = Mathf.Max(0, Mathf.Abs(px) - 1950) * .12f;
+        float shelf = 22 * (1 - Mathf.Exp(-beyond / 120));
+        return 35 + Mathf.Max(sideCoast, shelf +
+            Mathf.Max(first, Mathf.Max(second, third)) * Mathf.SmoothStep(0, 1, beyond / 95));
+
+        float Ridge(float axis, float width, float low, float variation, float phase)
+        {
+            float crest = Mathf.PerlinNoise(px * .0012f + phase, phase) * .65f +
+                Mathf.PerlinNoise(px * .0037f + phase, phase + 11) * .25f +
+                Mathf.PerlinNoise(px * .011f + phase, phase + 31) * .10f;
+            float bend = (Mathf.PerlinNoise(px * .0019f + phase, 91) - .5f) * width * .65f;
+            float profile = Mathf.Max(0, 1 - Mathf.Abs(beyond - axis - bend) / width);
+            return (low + variation * crest) * Mathf.Pow(profile, 1.25f);
+        }
     }
 
     private static void TougeLakeBanks(float x, out float near, out float far)
@@ -48,6 +63,12 @@ public sealed partial class AlpineEndlessRoad
         float bay = Mathf.Sqrt(Mathf.Max(0, 1 - u * u));
         near = 1440 - 680 * bay + 70 * Mathf.Sin(x * .0019f) + 25 * Mathf.Sin(x * .0047f);
         far = 1440 + 680 * bay + 90 * Mathf.Sin(x * .0013f + .5f) + 30 * Mathf.Sin(x * .0042f + 2);
+        // Readable coves and projecting headlands, rather than one nearly
+        // straight far-bank contour when seen from the road across the lake.
+        far += bay * (240 * Mathf.Exp(-Mathf.Pow((x + 100) / 260, 2)) +
+            180 * Mathf.Exp(-Mathf.Pow((x - 1300) / 260, 2)) -
+            340 * Mathf.Exp(-Mathf.Pow((x + 850) / 280, 2)) -
+            430 * Mathf.Exp(-Mathf.Pow((x - 500) / 400, 2)));
     }
 
     private AlpineLandscape.Water TougeWater(double x, double z)
@@ -55,21 +76,19 @@ public sealed partial class AlpineEndlessRoad
         float px = (float)x, pz = (float)z;
         TougeLakeBanks(px, out float near, out float far);
         float shore = Mathf.Max(Mathf.Max(near - pz, pz - far), Mathf.Abs(px) - 1950);
-        // Match Alpine lake flow and longitudinal/across-wave coordinates.
-        // Zero stream UVs made the previous lake one flat, frozen colour.
         return new AlpineLandscape.Water { level = 35, river = false, shoreDistance = shore,
             flow = new Vector2(.8f, .6f), streamUV = new Vector2(px * .8f + pz * .6f, -px * .6f + pz * .8f) };
     }
 
     private IEnumerator BuildTougeFurnitureSteps(bool background)
     {
-        var root = new GameObject("Touge - Start Finish and Guardrails").transform;
+        var root = new GameObject("Touge - Road Safety Rails").transform;
         root.SetParent(generated, false);
         var rails = RentMesh();
-        var frames = RentMesh();
-        var paint = RentMesh();
-        var clouds = RentMesh();
-        var flowers = RentMesh();
+        var railInk = RentMesh();
+        var wall = RentMesh();
+        var apron = RentMesh();
+        Color ink = new Color(.045f, .060f, .065f);
         try
         {
             // Cullable batches, shared materials, no per-post MonoBehaviours or
@@ -86,152 +105,72 @@ public sealed partial class AlpineEndlessRoad
                     Vector3 q = b.position + b.Right * (side * (roadHalfWidth + .85f));
                     bool outside = Mathf.Abs(a.forward.z) > .65f ? side == -Mathf.Sign(bend) : side == downhillEdge;
                     if (!outside) continue;
-                    rails.RibbonBox(p, q, a.Right, b.Right, .07f, .52f, .81f,
-                        new Color(.80f, .83f, .82f), true, true);
+                    TougeRailContact(wall, apron, d, side);
+                    // Narrow folded steel rail, not a thick concrete-looking slab.
+                    rails.RibbonBox(p, q, a.Right, b.Right, .035f, .53f, .68f,
+                        new Color(.52f, .57f, .58f), true, true);
+                    rails.RibbonBox(p, q, a.Right, b.Right, .055f, .49f, .53f,
+                        new Color(.68f, .72f, .71f), true, true);
+                    rails.RibbonBox(p, q, a.Right, b.Right, .055f, .68f, .72f,
+                        new Color(.76f, .79f, .77f), true, true);
+                    foreach (float edge in new[] { -.055f, .055f })
+                        foreach (float y in new[] { .49f, .72f })
+                            InkPrism(railInk, p + a.Right * edge + Vector3.up * y,
+                                q + b.Right * edge + Vector3.up * y, .016f, ink);
                     if ((int)(d / 2.5) % 2 == 0)
                     {
-                        rails.Box(p + Vector3.up * .38f, a.Right, a.forward,
-                            new Vector3(.10f, .88f, .12f), new Color(.38f, .43f, .41f));
-                        rails.Box(p + Vector3.up * .85f, a.Right, a.forward,
-                            new Vector3(.09f, .08f, .09f), new Color(.97f, .83f, .12f));
-                    }
-                }
-                // Short uphill stone retaining walls, not a second continuous
-                // racing fence. Valleyside views stay unobstructed.
-                if ((int)(d / 26) % 4 == 1 && Mathf.Abs(a.forward.x) > .65f)
-                {
-                    float side = -downhillEdge;
-                    Vector3 p = a.position + a.Right * (side * (roadHalfWidth + 1.1f));
-                    Vector3 q = b.position + b.Right * (side * (roadHalfWidth + 1.1f));
-                    for (int layer = 0; layer < 4; layer++)
-                    {
-                        Color stone = Color.Lerp(new Color(.43f, .45f, .44f), new Color(.64f, .65f, .60f),
-                            Mathf.Abs(Mathf.Sin((float)d * .31f + layer * 2)));
-                        rails.RibbonBox(p, q, a.Right, b.Right, .24f, layer * .43f,
-                            layer * .43f + .39f, stone, true, true);
+                        rails.Box(p + Vector3.up * .32f, a.Right, a.forward,
+                            new Vector3(.065f, .78f, .085f), new Color(.33f, .38f, .38f));
+                        for (int sx = -1; sx <= 1; sx += 2)
+                            for (int sz = -1; sz <= 1; sz += 2)
+                            {
+                                Vector3 edge = p + a.Right * (sx * .0325f) + a.forward * (sz * .0425f);
+                                InkPrism(railInk, edge - Vector3.up * .07f, edge + Vector3.up * .71f, .010f, ink);
+                            }
                     }
                 }
                 if ((int)(d / 2.5) % 40 == 39)
                 {
                     foreach (var step in Steps(rails.BakeSteps("Touge Safety Rail " + (int)d,
-                        root, PropMaterial, true, false, background))) yield return step;
+                        root, PropMaterial, false, false))) yield return step;
                     rails.Reuse(default);
+                    foreach (var step in Steps(railInk.BakeSteps("Touge Rail Ink " + (int)d,
+                        root, InkMaterial, false, false))) yield return step;
+                    SetFlag(root.Find("Touge Rail Ink " + (int)d), "_SceneUnlit", 1);
+                    railInk.Reuse(default);
+                    foreach (var step in Steps(BakeTougeRailContactSteps(null, apron, root,
+                        ((int)d).ToString(), background))) yield return step;
+                    apron.Reuse(default);
                 }
                 yield return null;
             }
             var end = SampleAtDistance(CourseLength);
-            rails.Box(end.position + Vector3.up * .65f, end.Right, end.forward,
-                new Vector3(roadHalfWidth * 2 + 1.8f, 1.2f, .35f), new Color(.72f, .12f, .11f));
+            rails.Box(end.position + Vector3.up * .60f, end.Right, end.forward,
+                new Vector3(roadHalfWidth * 2 + 1.8f, .23f, .11f), new Color(.58f, .63f, .63f));
+            wall.Box(end.position + Vector3.up * .275f, end.Right, end.forward,
+                new Vector3(roadHalfWidth * 2 + 1.8f, 1.45f, .22f), Color.white);
             foreach (var step in Steps(rails.BakeSteps("Touge Runoff End Barrier",
-                root, PropMaterial, true, false, background))) yield return step;
-            Gate(18, "TOUGE DOWNHILL", "SUMMIT / START");
-            Gate(FinishDistance, "FINISH", "VALLEY / FINISH");
-            TougeLookout(root, frames, clouds);
-            for (double d = 32; d < CourseLength - 20; d += 27)
-            {
-                var s = SampleAtDistance(d);
-                float angle = Vector3.SignedAngle(SampleAtDistance(d - 3).forward,
-                    SampleAtDistance(d + 3).forward, Vector3.up);
-                if (Mathf.Abs(angle) < 8) continue;
-                float size = .7f + .8f * Mathf.Abs(Mathf.Sin((float)d * .17f));
-                Vector3 p = s.position + s.Right * Mathf.Sign(angle) * (roadHalfWidth + 3.5f + size);
-                Nearest(p, out float clearance, out _, false);
-                if (clearance < roadHalfWidth + 2 + size) continue;
-                p.y = TerrainMeshHeight(p.x, p.z) - size * .2f;
-                frames.Limestone(p, size, (float)d, new Color(.58f, .59f, .54f));
-            }
-            for (double d = 9; d < CourseLength; d += 8)
-            {
-                var s = SampleAtDistance(d);
-                float phase = (float)d * 1.317f;
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Vector3 site = s.position + s.Right * side * (roadHalfWidth + 2.4f + Mathf.Abs(Mathf.Sin(phase)) * 4);
-                    Nearest(site, out float clearance, out _, false);
-                    if (clearance < roadHalfWidth + 2) continue;
-                    site.y = TerrainMeshHeight(site.x, site.z);
-                    for (int bloom = 0; bloom < 5; bloom++)
-                    {
-                        Vector3 mid = site + new Vector3(Mathf.Sin(phase + bloom) * .65f, .18f,
-                            Mathf.Cos(phase * 2 + bloom) * .65f);
-                        float radius = .075f + .025f * Mathf.Abs(Mathf.Sin(bloom + phase));
-                        for (int petal = 0; petal < 5; petal++)
-                        {
-                            float angle = petal * Mathf.PI * .4f;
-                            Vector3 outwards = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * radius;
-                            Vector3 width = new Vector3(outwards.z, 0, -outwards.x) * .40f;
-                            flowers.Quad(mid - width, mid + outwards - width, mid + outwards + width, mid + width,
-                                new Color(.96f, .95f, .78f));
-                        }
-                    }
-                }
-                yield return null;
-            }
-            foreach (var step in Steps(frames.BakeSteps("Touge Timing Gates", root, PropMaterial))) yield return step;
-            foreach (var step in Steps(paint.BakeSteps("Touge Checkered Lines", root, paintMaterial, false, false))) yield return step;
-            foreach (var step in Steps(clouds.BakeSteps("Touge Illustrated Cloud Banks", root, paintMaterial, false, false))) yield return step;
-            SetFlag(root.Find("Touge Illustrated Cloud Banks"), "_SceneUnlit", 1);
-            foreach (var step in Steps(flowers.BakeSteps("Touge Meadow Wildflowers", root, paintMaterial, false, false))) yield return step;
+                root, PropMaterial, false, false))) yield return step;
+            foreach (var step in Steps(BakeTougeRailContactSteps(wall, apron, root,
+                "Final", background))) yield return step;
+            foreach (var step in Steps(railInk.BakeSteps("Touge Rail Ink Final", root, InkMaterial, false, false))) yield return step;
+            SetFlag(root.Find("Touge Rail Ink Final"), "_SceneUnlit", 1);
+            SetFlag(root, "_OutlinePixels", 0);
+            foreach (var step in Steps(RegisterSurfaceContactSteps(root.gameObject))) yield return step;
         }
-        finally { ReturnMesh(flowers); ReturnMesh(clouds); ReturnMesh(paint); ReturnMesh(frames); ReturnMesh(rails); }
+        finally { ReturnMesh(apron); ReturnMesh(wall); ReturnMesh(railInk); ReturnMesh(rails); }
+    }
 
-        void Gate(double distance, string title, string subtitle)
-        {
-            var s = SampleAtDistance(distance);
-            Color ink = new Color(.065f, .08f, .085f), red = new Color(.83f, .10f, .12f);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var p = s.position + s.Right * (side * (roadHalfWidth + 1.25f));
-                frames.Box(p + Vector3.up * 2.8f, s.Right, s.forward,
-                    new Vector3(.40f, 5.6f, .45f), ink, true);
-                frames.Box(p + Vector3.up * .45f, s.Right, s.forward,
-                    new Vector3(.9f, .9f, .9f), new Color(.65f, .65f, .59f), true);
-                var flag = p + s.Right * side * 1.5f;
-                frames.Box(flag + Vector3.up * 2, s.Right, s.forward,
-                    new Vector3(.06f, 4, .06f), ink);
-                frames.Box(flag + Vector3.up * 2.7f, s.Right, s.forward,
-                    new Vector3(.7f, 2.1f, .04f), red);
-                for (int stripe = -1; stripe <= 1; stripe++)
-                    Stripe(flag + Vector3.up * (2.7f + stripe * .22f) - s.forward * .023f,
-                        .52f, .30f, new Color(.96f, .96f, .92f));
-            }
-            frames.Box(s.position + Vector3.up * 5.3f, s.Right, s.forward,
-                new Vector3(roadHalfWidth * 2 + 2.9f, 1.05f, .48f), ink, true);
-            for (int side = -1; side <= 1; side += 2)
-                for (int stripe = -1; stripe <= 1; stripe++)
-                    Stripe(s.position + Vector3.up * 5.3f - s.forward * .245f +
-                        s.Right * (side * (roadHalfWidth + .55f) + stripe * .23f), .18f, .52f, red);
-            for (int row = 0; row < 2; row++)
-                for (int col = 0; col < 12; col++)
-                {
-                    float left = Mathf.Lerp(-roadHalfWidth, roadHalfWidth, col / 12f);
-                    float right = Mathf.Lerp(-roadHalfWidth, roadHalfWidth, (col + 1f) / 12);
-                    var a = SampleAtDistance(distance + row * .45f);
-                    var b = SampleAtDistance(distance + (row + 1) * .45f);
-                    Vector3 up = Vector3.up * (AsphaltHeight + .012f);
-                    paint.Quad(a.position + a.Right * left + up, b.position + b.Right * left + up,
-                        b.position + b.Right * right + up, a.position + a.Right * right + up,
-                        (row + col) % 2 == 0 ? Color.white : ink);
-                }
-            var run = GetComponent<TougeDownhillRun>();
-            var label = new GameObject(subtitle).AddComponent<TextMeshPro>();
-            label.transform.SetParent(root, false);
-            label.transform.SetPositionAndRotation(s.position + Vector3.up * 5.3f - s.forward * .26f,
-                Quaternion.LookRotation(s.forward));
-            if (run && run.labelFont) label.font = run.labelFont;
-            label.text = title;
-            label.fontSize = 6.5f;
-            label.alignment = TextAlignmentOptions.Center;
-            label.rectTransform.sizeDelta = new Vector2(roadHalfWidth * 2 + 1.8f, .8f);
-            label.color = Color.white;
-
-            void Stripe(Vector3 p, float width, float height, Color colour)
-            {
-                Vector3 diagonal = s.Right * (width * .42f) + Vector3.up * (height * .5f);
-                Vector3 thickness = s.Right * (width * .20f);
-                frames.Quad(p - diagonal - thickness, p + diagonal - thickness,
-                    p + diagonal + thickness, p - diagonal + thickness, colour);
-            }
-        }
+    private static void InkPrism(AlpineMesh mesh, Vector3 a, Vector3 b, float radius, Color color)
+    {
+        Vector3 axis = (b - a).normalized;
+        Vector3 u = Vector3.Cross(axis, Mathf.Abs(axis.y) > .9f ? Vector3.right : Vector3.up).normalized * radius;
+        Vector3 v = Vector3.Cross(axis, u).normalized * radius;
+        mesh.Quad(a - u - v, a + u - v, b + u - v, b - u - v, color);
+        mesh.Quad(a + u - v, a + u + v, b + u + v, b + u - v, color);
+        mesh.Quad(a + u + v, a - u + v, b - u + v, b + u + v, color);
+        mesh.Quad(a - u + v, a - u - v, b - u - v, b - u + v, color);
+        mesh.Quad(a - u + v, a + u + v, a + u - v, a - u - v, color);
+        mesh.Quad(b - u - v, b + u - v, b + u + v, b - u + v, color);
     }
 }

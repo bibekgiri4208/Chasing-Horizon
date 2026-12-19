@@ -42,12 +42,109 @@ public static class TougeDownhillValidation
                 course.waterMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Toon Water.mat"),
                 "Road/water must use the actual shared Alpine materials.");
             Require(!course.waterMaterial.HasProperty("_TougeVista"), "Touge-specific water shading still exists.");
+            foreach (var renderer in course.GetComponentsInChildren<MeshRenderer>())
+                if (renderer.sharedMaterial == course.asphaltMaterial)
+                {
+                    var properties = new MaterialPropertyBlock();
+                    renderer.GetPropertyBlock(properties);
+                    Require(properties.GetTexture("_AsphaltMap") == null &&
+                        properties.GetTexture("_RoadNormalMap") == null &&
+                        properties.GetFloat("_RoadRelief") == 0,
+                        "Road must use Alpine's actual texture and shader path, without overrides.");
+                }
+            int billboardCount = course.TougeBillboardRoots.Count;
+            int meshTreeCount = course.TougeMeshTreeRoots.Count;
+            Require(billboardCount > 786 && billboardCount < 1800,
+                "Road-visible billboard population is outside its budget: " + billboardCount);
+            Require(course.TougeMeshTreeRoots.Count > 0 && course.TougeMeshTreeRoots.Count < 256,
+                "Mesh-tree population is outside its roadside budget: " + course.TougeMeshTreeRoots.Count);
+            Require(billboardCount == course.GetComponentsInChildren<AlpineForestPatch>().Sum(p => p.TreeCount),
+                "Unexpected additional forest population exists.");
+            foreach (Vector3 root in course.TougeBillboardRoots)
+                Require(course.TougeForestRoadClearance(root) <= 176 && root.z < 900,
+                    "Distant or far-shore tree survived the visibility bake: " + root);
+            foreach (Vector3 root in course.TougeMeshTreeRoots)
+                Require(course.TougeForestRoadClearance(root) <= 34,
+                    "Full tree mesh exists away from the road: " + root);
+            int maximumBakedTrees = Enumerable.Range(0, course.TougeForestViewCount)
+                .Max(v => course.TougeVisibleForestCount(v));
+            Require(maximumBakedTrees < 384, "Baked forest front exceeds its density budget: " + maximumBakedTrees);
+            int nearBillboards = course.TougeBillboardRoots.Count(p => course.TougeForestRoadClearance(p) < 80);
+            Require(nearBillboards > 100 && course.TougeBillboardRoots.All(p => course.TougeForestRoadClearance(p) >= 41),
+                "Denser nearby billboard belt is missing or overlaps mesh trees.");
+            var descendants = course.GetComponentsInChildren<Transform>(true);
+            foreach (string rejected in new[] { "Touge Timing Gates", "Touge Checkered Lines",
+                "SUMMIT / START", "VALLEY / FINISH", "Bend Chevrons and Reflectors",
+                "Outlined Verge Stones", "Scattered Limestone" })
+                Require(!descendants.Any(t => t.name == rejected), "Rejected scenery still generated: " + rejected);
+            Require(course.GetComponentsInChildren<AlpineRoadsidePost>(true).Length == 0,
+                "Roadside delineator poles still generated.");
+            foreach (var filter in course.GetComponentsInChildren<MeshFilter>())
+                if (filter.name == "Ivory Lane Paint")
+                    Require(!filter.sharedMesh.colors.Any(c => c.r > c.g * 1.5f),
+                        "Red/white race kerbs are still generated.");
+            int lakeParts = 0;
+            double waterArea = 0;
+            foreach (var renderer in course.GetComponentsInChildren<MeshRenderer>())
+                if (renderer.sharedMaterial == course.waterMaterial)
+                {
+                    var properties = new MaterialPropertyBlock();
+                    renderer.GetPropertyBlock(properties);
+                    Require(properties.GetFloat("_LakeSurface") > .5f, "Open-lake shading missing from a water partition.");
+                    var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                    Require(mesh.uv2.Length == mesh.vertexCount, "Water partition lost its wave UVs.");
+                    var vertices = mesh.vertices;
+                    var triangles = mesh.triangles;
+                    bool distant = properties.GetFloat("_DistantWater") > .5f;
+                    for (int t = 0; t < triangles.Length; t += 3)
+                    {
+                        Vector3 a = renderer.transform.TransformPoint(vertices[triangles[t]]);
+                        Vector3 b = renderer.transform.TransformPoint(vertices[triangles[t + 1]]);
+                        Vector3 c = renderer.transform.TransformPoint(vertices[triangles[t + 2]]);
+                        Vector3 middle = (a + b + c) / 3;
+                        bool inside = middle.x > -256 && middle.x < 256 && middle.z > -128 && middle.z < 768;
+                        if (distant == inside) continue;
+                        float area = Vector3.Cross(b - a, c - a).y * .5f;
+                        Require(area > 0, "Lake surface contains a back-facing or degenerate triangle.");
+                        waterArea += area;
+                    }
+                    lakeParts++;
+                }
+            Require(lakeParts > 0, "Lake has no surface renderers.");
+            Require(waterArea > 3800000 && waterArea < 4500000,
+                "Lake surface is incomplete or overlaps itself: " + waterArea + " square metres.");
+            var air = course.GetComponent<AlpineAtmosphere>();
+            Require(!air.lightweightMist && air.mistDensity >= .001f && air.sunShadows &&
+                air.mistBaseHeight > 100 && air.mistHeight >= 50, "Fog volume is below the forest/course.");
+            Require(RenderSettings.sun && RenderSettings.sun.enabled &&
+                RenderSettings.sun.color.r > RenderSettings.sun.color.b * 1.1f &&
+                Quaternion.Angle(RenderSettings.sun.transform.rotation,
+                    new Quaternion(.11020905f, .887355f, -.34953842f, .279782f)) < .1f,
+                "Warm directional sunlight is missing.");
+            float maximumTreeShade = 0;
+            foreach (var renderer in course.GetComponentsInChildren<MeshRenderer>())
+            {
+                var properties = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(properties);
+                if (renderer.sharedMaterial == course.foliageMaterial)
+                    Require(properties.GetFloat("_TougeToon") == 0 &&
+                        properties.GetVector("_FoliageShadow") == Vector4.zero,
+                        "Alpine tree appearance is still overridden.");
+                if (renderer.sharedMaterial == course.meadowMaterial)
+                    Require(properties.GetFloat("_TougeToon") == 0,
+                        "The flat meadow replacement is still active.");
+                if (renderer.sharedMaterial == course.meadowMaterial)
+                    foreach (var color in renderer.GetComponent<MeshFilter>().sharedMesh.colors)
+                        maximumTreeShade = Mathf.Max(maximumTreeShade, color.b);
+            }
+            Require(maximumTreeShade > .3f, "Actual tree positions did not produce baked contact/cast shadows.");
             foreach (var filter in course.GetComponentsInChildren<MeshFilter>())
                 if (filter.name == "Alpine Asphalt")
                     foreach (var c in filter.sharedMesh.colors.Take(16))
                         Require(Mathf.Abs(c.r - .46f) < .001f && Mathf.Abs(c.g - .465f) < .001f &&
                             Mathf.Abs(c.b - .48f) < .001f, "Asphalt vertex tint differs from Alpine.");
             Physics.SyncTransforms();
+            int railProbes = ValidateRailSupport(course);
             int rays = 0;
             for (double d = 4; d < course.CourseLength - 3; d += 4.7)
             {
@@ -83,6 +180,18 @@ public static class TougeDownhillValidation
             Require(Vector2.Distance(Water(0, 1300).streamUV, Water(100, 1300).streamUV) > 90,
                 "Water stream UVs are constant, so Alpine's surface cannot ripple normally.");
             var heightQuery = typeof(AlpineEndlessRoad).GetMethod("TougeGroundHeight", BindingFlags.NonPublic | BindingFlags.Instance);
+            var banksQuery = typeof(AlpineEndlessRoad).GetMethod("TougeLakeBanks", BindingFlags.NonPublic | BindingFlags.Static);
+            float FarBank(float x)
+            {
+                object[] args = { x, 0f, 0f };
+                banksQuery.Invoke(null, args);
+                return (float)args[2];
+            }
+            Require(FarBank(-100) > (FarBank(-500) + FarBank(300)) * .5f + 80 &&
+                FarBank(500) < (FarBank(100) + FarBank(900)) * .5f - 80,
+                "The far shoreline has lost its cove and projecting headland.");
+            Require((float)heightQuery.Invoke(course, new object[] { 0d, 1300d }) < 15,
+                "The broad lake is still using a shallow flat riverbed.");
             foreach (double x in new[] { -900d, 0, 900 })
             {
                 double low = 1500, high = 2800;
@@ -129,6 +238,7 @@ public static class TougeDownhillValidation
             }
             File.WriteAllText("TougeSightlines.txt", sightlines.ToString());
             Directory.CreateDirectory("Captures");
+            int maximumSubmittedTrees = 0;
             foreach (double d in new[] { 7d, 50d, 95d, 160d, 280d, 500d, 900d, course.FinishDistance - 12 })
             {
                 var s = course.SampleAtDistance(d);
@@ -137,7 +247,38 @@ public static class TougeDownhillValidation
                 camera.GetComponent<RacingChaseCamera>().SetTarget(course.driver);
                 camera.GetComponent<RacingChaseCamera>().SnapToTarget();
                 Capture(camera, "Captures/Touge-" + (int)d + ".png");
+                maximumSubmittedTrees = Mathf.Max(maximumSubmittedTrees, AlpineForestPatch.LastCameraTrees);
             }
+            Require(maximumSubmittedTrees < 1024, "Stable-union tree submission budget exceeded: " + maximumSubmittedTrees);
+            ValidateForestContinuity(course, camera);
+            File.WriteAllText("TougeForestOptimization.txt", "retainedBillboards=" + billboardCount +
+                "\nmeshTrees=" + course.TougeMeshTreeRoots.Count + "\ncandidates=" + course.TougeForestCandidates +
+                "\nmaximumBakedView=" + maximumBakedTrees + "\nmaximumSubmitted=" + maximumSubmittedTrees +
+                "\nnearBillboards=" + nearBillboards + "\nruntimeRoadMasks=disabled\n");
+            // Render ablations, not just enabled-setting assertions. Both ink
+            // geometry and height-localized mist must visibly affect the image.
+            var ablationPose = course.SampleAtDistance(7);
+            course.driver.transform.SetPositionAndRotation(ablationPose.position + Vector3.up * .35f,
+                Quaternion.LookRotation(ablationPose.forward));
+            camera.GetComponent<RacingChaseCamera>().SnapToTarget();
+            var complete = Capture(camera, "Captures/Touge-render-effects.png");
+            var inkRenderers = course.GetComponentsInChildren<MeshRenderer>()
+                .Where(r => r.name.StartsWith("Touge Rail Ink")).ToArray();
+            Require(inkRenderers.Length > 0, "Rails still depend on an unrendered extra shader pass.");
+            foreach (var renderer in inkRenderers) renderer.enabled = false;
+            var noInk = Capture(camera, "Captures/Touge-without-rail-ink.png");
+            foreach (var renderer in inkRenderers) renderer.enabled = true;
+            int inkPixels = Enumerable.Range(0, complete.Length).Count(i =>
+                noInk[i].r + noInk[i].g + noInk[i].b - complete[i].r - complete[i].g - complete[i].b > 35);
+            Require(inkPixels > 450, "Rail ink is not visibly rendering: " + inkPixels + " affected pixels.");
+            float mistDensity = air.mistDensity;
+            air.mistDensity = 0;
+            var noMist = Capture(camera, "Captures/Touge-without-volume.png");
+            air.mistDensity = mistDensity;
+            int volumePixels = Enumerable.Range(0, complete.Length).Count(i =>
+                Math.Abs(noMist[i].r - complete[i].r) + Math.Abs(noMist[i].g - complete[i].g) +
+                Math.Abs(noMist[i].b - complete[i].b) > 15);
+            Require(volumePixels > 8000, "Volumetric mist is not visible from the driving camera: " + volumePixels);
             camera.GetComponent<RacingChaseCamera>().enabled = false;
             camera.transform.position = new Vector3(-125, 265, -65);
             camera.transform.LookAt(new Vector3(0, 140, 400));
@@ -145,11 +286,25 @@ public static class TougeDownhillValidation
             camera.transform.position = new Vector3(-65, 215, -35);
             camera.transform.LookAt(new Vector3(80, 145, 310));
             Capture(camera, "Captures/Touge-reference-panorama.png");
+            camera.transform.position = new Vector3(-100, 100, 700);
+            camera.transform.LookAt(new Vector3(100, 35, 1350));
+            Capture(camera, "Captures/Touge-lake.png");
             // A one-sided mountainside naturally faces uphill in some corners.
             // Count actual close-camera frustum views, not rays from a raised
             // 3.5m observer to points that might not even be on the water.
             Require(vistaPositions >= positions * .4f,
                 "Lake not visible often enough from the actual close camera: " + vistaPositions + "/" + positions);
+            // Capture the original authored Alpine scene, without saving it.
+            // The same close chase lens exposes material/tree-style mismatches.
+            EditorSceneManager.OpenScene("Assets/Scenes/Alpine Endless.unity");
+            var alpine = Object.FindAnyObjectByType<AlpineEndlessRoad>();
+            var alpinePose = alpine.SampleAtDistance(7);
+            alpine.driver.transform.SetPositionAndRotation(alpinePose.position + Vector3.up * .35f,
+                Quaternion.LookRotation(alpinePose.forward));
+            var alpineCamera = Camera.main;
+            alpineCamera.GetComponent<RacingChaseCamera>().SetTarget(alpine.driver);
+            alpineCamera.GetComponent<RacingChaseCamera>().SnapToTarget();
+            Capture(alpineCamera, "Captures/Alpine-original-close.png");
             EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
             var menu = Object.FindAnyObjectByType<MainMenuController>();
             Require(menu.tougeButton && menu.tougeButton.onClick.GetPersistentMethodName(0) ==
@@ -158,12 +313,222 @@ public static class TougeDownhillValidation
                 menu.tougeButton.navigation.selectOnDown == menu.desertButton, "Menu navigation missing.");
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
                 " centre/left/right collision rays over the entire finite route; no terrain covers asphalt; " +
-                "11 garage cars; exact narrow Alpine asphalt/material/water; no snow peaks; " +
+                "11 garage cars; exact Alpine asphalt texture/shader; original Alpine tree rendering/sun direction; " +
+                billboardCount + " retained roadside billboards; " + meshTreeCount + " near-road mesh trees; " +
+                maximumSubmittedTrees + " maximum submitted billboards; coves/headlands; no far-shore trees; " +
+                railProbes + " supported rail-verge probes; " +
+                "stable forest across road-cell changes; continuous billboard depth colour; " +
+                inkPixels + " visible rail-ink pixels; " + volumePixels + " visible volumetric-mist pixels; " +
+                "baked tree contact/cast shadows and open-lake shading; " +
+                "no gates/banners/stone blocks/chevrons/kerbs/delineators or snow peaks; " +
                 vistaPositions + "/" + positions + " actual close-camera poses with visible lake; " +
                 vistas + "/" + probes + " clear in-frustum water probes; captures.");
             EditorApplication.Exit(0);
         }
         catch (Exception e) { File.WriteAllText("TougeAuthoringResult.txt", e.ToString()); Debug.LogException(e); EditorApplication.Exit(1); }
+    }
+
+    private static bool HasRail(AlpineEndlessRoad course, double distance, float side)
+    {
+        if (distance < 0 || distance >= course.CourseLength) return false;
+        double start = Math.Floor(distance / 2.5) * 2.5;
+        var a = course.SampleAtDistance(start);
+        var b = course.SampleAtDistance(Math.Min(start + 2.5, course.CourseLength));
+        float bend = Vector3.SignedAngle(a.forward, b.forward, Vector3.up);
+        return Mathf.Abs(a.forward.z) > .65f ? side == -Mathf.Sign(bend) : side == (a.Right.z >= 0 ? 1 : -1);
+    }
+
+    private static int ValidateRailSupport(AlpineEndlessRoad course)
+    {
+        var colliders = course.GetComponentsInChildren<MeshCollider>();
+        Require(!colliders.Any(c => c.name.StartsWith("Touge Safety Rail") ||
+            c.name == "Touge Runoff End Barrier"), "Decorative rail posts/beam ends still have collision.");
+        var walls = colliders.Where(c => c.name.StartsWith("Touge Sliding Rail")).ToArray();
+        Require(walls.Length == 1, "Rail must use one continuous collision mesh without artificial batch seams.");
+        foreach (var wall in walls)
+            Require(wall.sharedMaterial && wall.sharedMaterial.dynamicFriction == 0 &&
+                wall.sharedMaterial.staticFriction == 0 &&
+                wall.sharedMaterial.frictionCombine == PhysicsMaterialCombine.Minimum &&
+                !wall.GetComponent<MeshRenderer>().enabled, "Rail contact is not separate and low-friction.");
+        int probes = 0;
+        for (double d = 1.25; d < course.CourseLength - 2; d += 2.5)
+            foreach (float side in new[] { -1f, 1f })
+            {
+                if (!HasRail(course, d, side)) continue;
+                var s = course.SampleAtDistance(d);
+                foreach (float width in new[] { .59f, .69f, .72f })
+                {
+                    Vector3 p = s.position + s.Right * (side * (course.roadHalfWidth + width));
+                    var hits = Physics.RaycastAll(p + Vector3.up * 2, Vector3.down, 4)
+                        .Where(h => h.collider.name.StartsWith("Touge Rail Verge")).ToArray();
+                    Require(hits.Length > 0 && hits.Any(h => Mathf.Abs(h.point.y - p.y - .085f) < .025f),
+                        "Unsupported wheel gap beside rail at " + d + "/" + side + "/" + width);
+                    probes++;
+                }
+                // The collision curtain must reach below wheel/chassis height.
+                Vector3 from = s.position + s.Right * (side * (course.roadHalfWidth + .5f)) + Vector3.up * .22f;
+                Require(Physics.RaycastAll(from, s.Right * side, .7f)
+                    .Any(h => h.collider.name.StartsWith("Touge Sliding Rail")),
+                    "Car can get underneath a rail at " + d + "/" + side);
+            }
+        return probes;
+    }
+
+    private static int ValidateRailSliding(AlpineEndlessRoad course)
+    {
+        var testScene = UnityEngine.SceneManagement.SceneManager.CreateScene("Touge rail physics test",
+            new UnityEngine.SceneManagement.CreateSceneParameters(UnityEngine.SceneManagement.LocalPhysicsMode.Physics3D));
+        int tested = 0;
+        Physics.ContactEventDelegate onContact = null;
+        try
+        {
+            var physics = testScene.GetPhysicsScene();
+            var cars = course.gameObject.scene.GetRootGameObjects()
+                .SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)).ToArray();
+            Require(cars.Length == 11, "Rail test must cover every garage chassis, including inactive cars.");
+            foreach (var source in course.GetComponentsInChildren<MeshCollider>()
+                .Where(c => c.name.StartsWith("Touge Sliding Rail")))
+            {
+                var copy = new GameObject(source.name);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(copy, testScene);
+                copy.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
+                copy.transform.localScale = source.transform.lossyScale;
+                var collider = copy.AddComponent<MeshCollider>();
+                collider.cookingOptions = source.cookingOptions;
+                collider.sharedMesh = source.sharedMesh;
+                collider.sharedMaterial = source.sharedMaterial;
+                collider.contactOffset = source.contactOffset;
+            }
+            var chassis = new GameObject("Garage chassis slide probe");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(chassis, testScene);
+            var box = chassis.AddComponent<BoxCollider>();
+            box.providesContacts = true;
+            var body = chassis.AddComponent<Rigidbody>();
+            body.useGravity = false;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.linearDamping = 0;
+            bool touched = false;
+            var contactDetails = new System.Text.StringBuilder();
+            onContact = (scene, headers) => {
+                foreach (var header in headers)
+                    if (header.body == body || header.otherBody == body)
+                        for (int pair = 0; pair < header.pairCount; pair++)
+                        {
+                            var contact = header.GetContactPair(pair);
+                            touched |= contact.contactCount > 0;
+                            if (contact.contactCount > 0 && contactDetails.Length < 4000)
+                                contactDetails.AppendLine(contact.otherCollider.name + "/" +
+                                    contact.GetContactPointFaceIndex(0) + " " + contact.GetContactPoint(0).normal +
+                                    " impulse=" + contact.impulseSum);
+                        }
+            };
+            Physics.ContactEvent += onContact;
+            int locations = 0;
+            // Cross former 100m collision-batch joins, in both directions.
+            for (double seam = 100; seam < course.CourseLength - 15 && locations < 4; seam += 100)
+            {
+                var middle = course.SampleAtDistance(seam);
+                if (Vector3.Angle(course.SampleAtDistance(seam - 3).forward,
+                    course.SampleAtDistance(seam + 3).forward) > 30) continue;
+                float side = HasRail(course, seam, -1) ? -1 : 1;
+                if (Enumerable.Range(-2, 5).Any(i => !HasRail(course, seam + i * 2.5, side))) continue;
+                locations++;
+                foreach (var car in cars)
+                    foreach (float travel in new[] { -1f, 1f })
+                    {
+                        var source = car.GetComponent<BoxCollider>();
+                        box.size = Vector3.Scale(source.size, source.transform.lossyScale);
+                        box.center = Vector3.zero;
+                        box.sharedMaterial = source.sharedMaterial;
+                        var sample = course.SampleAtDistance(seam - travel * 1.6);
+                        body.constraints = RigidbodyConstraints.None;
+                        body.position = sample.position + sample.Right * (side *
+                            (course.roadHalfWidth + .85f - .11f - box.size.x * .5f - .08f)) + Vector3.up * .55f;
+                        body.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(sample.forward, Vector3.up));
+                        chassis.transform.SetPositionAndRotation(body.position, body.rotation);
+                        Physics.SyncTransforms();
+                        body.constraints = RigidbodyConstraints.FreezeRotation;
+                        Vector3 tangent = body.rotation * Vector3.forward * travel;
+                        Vector3 outward = sample.Right * side;
+                        Vector3 start = body.position;
+                        body.linearVelocity = tangent * 8 + outward * 2;
+                        body.angularVelocity = Vector3.zero;
+                        body.WakeUp();
+                        touched = false;
+                        contactDetails.Clear();
+                        for (int frame = 0; frame < 40; frame++)
+                        {
+                            physics.Simulate(.01f);
+                        }
+                        float speed = Vector3.Dot(body.linearVelocity, tangent);
+                        float moved = Vector3.Dot(body.position - start, tangent);
+                        Require(speed > 6 && moved > 2.4f,
+                            "Rail snag/stop: " + car.name + " seam=" + seam + " direction=" + travel +
+                            " speed=" + speed + " moved=" + moved + " tangent=" + tangent +
+                            " start=" + start + " end=" + body.position + "\n" + contactDetails);
+                        Require(touched,
+                            "Rail test missed collision: " + car.name + " at " + seam + "/" + travel +
+                            " side=" + side + " size=" + box.size + " start=" + start +
+                            " end=" + body.position + " velocity=" + body.linearVelocity);
+                        tested++;
+                    }
+            }
+            Require(locations >= 2, "Not enough former rail batch joins tested.");
+            Require(tested == locations * cars.Length * 2 && tested >= 44, "Incomplete garage rail-slide coverage.");
+        }
+        finally
+        {
+            if (onContact != null) Physics.ContactEvent -= onContact;
+            UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(testScene);
+        }
+        return tested;
+    }
+
+    private static void ValidateForestContinuity(AlpineEndlessRoad course, Camera camera)
+    {
+        var chase = camera.GetComponent<RacingChaseCamera>();
+        foreach (double center in new[] { 50d, 500d })
+        {
+            var pose = course.SampleAtDistance(center);
+            course.driver.transform.SetPositionAndRotation(pose.position + Vector3.up * .35f,
+                Quaternion.LookRotation(pose.forward));
+            chase.SnapToTarget();
+            Vector3 eye = camera.transform.position;
+            Quaternion rotation = camera.transform.rotation;
+            int submitted = -1;
+            foreach (int offset in new[] { -16, -8, 0, 8, 16 })
+            {
+                course.driver.transform.position = course.SampleAtDistance(center + offset).position + Vector3.up * .35f;
+                camera.transform.SetPositionAndRotation(eye, rotation);
+                Capture(camera, "Captures/Touge-stable-" + center + "-" + offset + ".png");
+                if (submitted < 0) submitted = AlpineForestPatch.LastCameraTrees;
+                Require(AlpineForestPatch.LastCameraTrees == submitted,
+                    "Trees changed visibility when only the driver's road cell changed.");
+            }
+            for (int offset = -4; offset <= 4; offset += 2)
+            {
+                var s = course.SampleAtDistance(center + offset);
+                course.driver.transform.SetPositionAndRotation(s.position + Vector3.up * .35f,
+                    Quaternion.LookRotation(s.forward));
+                chase.SnapToTarget();
+                Capture(camera, "Captures/Touge-sequence-" + (int)(center + offset) + ".png");
+            }
+        }
+        var material = (Material)typeof(AlpineEndlessRoad).GetProperty("ForestMaterial",
+            BindingFlags.NonPublic | BindingFlags.Instance).GetValue(course);
+        Require(material.GetFloat("_RoadsideDepth") == 1 && course.forestMaterial.GetFloat("_RoadsideDepth") == 0,
+            "Depth colouring is missing or changed Alpine's shared material.");
+        var depthPose = course.SampleAtDistance(50);
+        course.driver.transform.SetPositionAndRotation(depthPose.position + Vector3.up * .35f,
+            Quaternion.LookRotation(depthPose.forward));
+        chase.SnapToTarget();
+        var full = Capture(camera, "Captures/Touge-tree-depth.png");
+        material.SetFloat("_RoadsideDepth", 0);
+        var flat = Capture(camera, "Captures/Touge-without-tree-depth.png");
+        material.SetFloat("_RoadsideDepth", 1);
+        int changed = Enumerable.Range(0, full.Length).Count(i =>
+            Math.Abs(full[i].r - flat[i].r) + Math.Abs(full[i].g - flat[i].g) + Math.Abs(full[i].b - flat[i].b) > 5);
+        Require(changed > 100, "Billboard depth colouring has no visible effect: " + changed);
     }
 
     private static void ValidateLayout()
@@ -282,7 +647,7 @@ public static class TougeDownhillValidation
         Object.DestroyImmediate(image);
     }
 
-    private static void Capture(Camera camera, string path)
+    private static Color32[] Capture(Camera camera, string path)
     {
         var rt = new RenderTexture(1440, 810, 24);
         var previous = RenderTexture.active;
@@ -291,14 +656,16 @@ public static class TougeDownhillValidation
         RenderTexture.active = rt;
         var image = new Texture2D(1440, 810, TextureFormat.RGB24, false);
         image.ReadPixels(new Rect(0, 0, 1440, 810), 0, 0); image.Apply();
-        Require(image.GetPixels32().Count(p => p.r > 220 && p.g < 30 && p.b > 220) < 16,
+        var pixels = image.GetPixels32();
+        Require(pixels.Count(p => p.r > 220 && p.g < 30 && p.b > 220) < 16,
             "Error-shader magenta in " + path);
         File.WriteAllBytes(path, image.EncodeToPNG());
         camera.targetTexture = null; RenderTexture.active = previous;
         Object.DestroyImmediate(image); rt.Release(); Object.DestroyImmediate(rt);
+        return pixels;
     }
 
-    private static int stage, waits, checkpoint;
+    private static int stage, waits, checkpoint, railSlides;
     private static double deadline;
     private static TougeDownhillRun run;
     public static void Runtime()
@@ -348,6 +715,7 @@ public static class TougeDownhillValidation
                 Require(course.driver.enabled && !course.driver.Body.isKinematic, "Driver still held.");
                 Require(course.driver.GroundedFraction >= .5f, "Spawn is not grounded.");
                 Require(course.GetComponentsInChildren<Canvas>(true).Length == 0, "Timer/progress HUD exists at spawn.");
+                railSlides = ValidateRailSliding(course);
                 // A finish teleport without the ordered checkpoints must not win.
                 Place(course, course.FinishDistance - 1);
                 stage = 1; waits = 0; return;
@@ -386,7 +754,8 @@ public static class TougeDownhillValidation
                     run.CheckpointsPassed == 0 && course.driver.enabled && !course.driver.Body.isKinematic, "Restart failed.");
                 Require(Vector3.Distance(course.driver.Body.position, course.SampleAtDistance(7).position) < 2, "Restart spawn wrong.");
                 File.WriteAllText("TougeRuntimeResult.txt", "PASS: menu loading/progress, equipped Skyline, grounded summit spawn, " +
-                    "shortcut rejection, start crossing, ordered checkpoints, finish without a freeze or timer HUD, restart.");
+                    "shortcut rejection, start crossing, ordered checkpoints, finish without a freeze or timer HUD, restart; " +
+                    railSlides + " bidirectional garage-chassis rail-slide tests across former collision batch joins.");
                 SessionState.SetBool("TougeValidation", false);
                 EditorApplication.isPlaying = false; EditorApplication.Exit(0);
             }

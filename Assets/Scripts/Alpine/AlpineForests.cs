@@ -38,13 +38,7 @@ public sealed partial class AlpineEndlessRoad
                     runtimeForestMaterial.SetColor("_ForestMid",FoliageMaterial.GetColor("_FoliageMid"));
                     runtimeForestMaterial.SetColor("_ForestLight",FoliageMaterial.GetColor("_FoliageLight"));
                 }
-                if (tougeDownhill)
-                {
-                    runtimeForestMaterial.SetColor("_ForestShadow", new Color(.10f, .24f, .21f));
-                    runtimeForestMaterial.SetColor("_ForestMid", new Color(.16f, .33f, .25f));
-                    runtimeForestMaterial.SetColor("_ForestLight", new Color(.26f, .43f, .28f));
-                    runtimeForestMaterial.SetFloat("_ForestPaletteStrength", .85f);
-                }
+                if (tougeDownhill) runtimeForestMaterial.SetFloat("_RoadsideDepth", 1);
             }
             return runtimeForestMaterial;
         }

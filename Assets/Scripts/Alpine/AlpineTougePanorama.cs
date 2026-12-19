@@ -19,69 +19,6 @@ public sealed partial class AlpineEndlessRoad
         return coverage * (1 - corridor * .9f) * (1 - meadow * .85f);
     }
 
-    private static void TougeChevron(AlpineMesh mesh, Vector3 p, Vector3 forward, Vector3 right, float side, float offset)
-    {
-        Vector3 centre = p + right * (side * offset) + Vector3.up * 1.05f;
-        Color ink = new Color(.12f, .14f, .14f), white = new Color(.94f, .94f, .89f), red = new Color(.85f, .06f, .07f);
-        mesh.Box(centre - Vector3.up * .5f, right, forward, new Vector3(.07f, 1.2f, .07f), ink);
-        mesh.Box(centre, right, forward, new Vector3(1.15f, .64f, .06f), white, true);
-        Vector3 face = centre - forward * .034f;
-        for (int i = -1; i <= 1; i++)
-        {
-            Vector3 mid = face + right * (i * .32f - side * .10f);
-            Vector3 tip = mid - right * side * .18f;
-            Vector3 top = mid + Vector3.up * .23f, bottom = mid - Vector3.up * .23f;
-            Vector3 width = right * .065f;
-            mesh.Quad(top + width, tip + width, tip - width, top - width, red);
-            mesh.Quad(tip + width, bottom + width, bottom - width, tip - width, red);
-        }
-    }
-
-    private IEnumerator BuildTougeForestSteps(int band, Transform parent)
-    {
-        if (!forestMaterial) yield break;
-        for (int patchX = -14; patchX <= 13; patchX++)
-            for (int patchZ = 0; patchZ < 2; patchZ++)
-            {
-                float wx = patchX * 256, wz = band * 512 + patchZ * 256;
-                var trees = new List<Matrix4x4>();
-                var bounds = new Bounds();
-                const int cells = 22;
-                const float spacing = 256f / cells;
-                for (int x = 0; x < cells; x++)
-                    for (int z = 0; z < cells; z++)
-                    {
-                        uint hash = ForestHash(patchX * cells + x, (band * 2 + patchZ) * cells + z, seed);
-                        float px = wx + x * spacing + 1 + (hash & 255) / 255f * (spacing - 2);
-                        float pz = wz + z * spacing + 1 + ((hash >> 8) & 255) / 255f * (spacing - 2);
-                        float y = DistantGroundHeight(px, pz);
-                        var water = TougeWater(px, pz);
-                        if (water.shoreDistance < 10 || y < 40 || y > 600) continue;
-                        Nearest(new Vector3(px, 0, pz), out float clearance, out _, false);
-                        if (clearance < 80) continue; // Keep atlas cards out of the foreground.
-                        float grove = TougeForestCoverage(px, pz);
-                        if (((hash >> 16) & 255) / 255f > grove * .9f) continue;
-                        float age = ((hash >> 24) & 255) / 255f;
-                        float h = clearance < 180 ? 9 + age * 5 : 16 + age * 8;
-                        Vector3 p = new Vector3(px - wx, y - .2f, pz - wz);
-                        trees.Add(Matrix4x4.TRS(p, Quaternion.Euler(0, hash % 360, 0),
-                            new Vector3(h * .9f, h, h)));
-                        if (trees.Count == 1) bounds = new Bounds(p, Vector3.zero);
-                        bounds.Encapsulate(p - Vector3.one * h * .5f);
-                        bounds.Encapsulate(p + Vector3.one * h);
-                    }
-                if (trees.Count > 0)
-                {
-                    var root = new GameObject("Touge Hillside Pine Billboards").transform;
-                    root.SetParent(parent, false);
-                    root.position = new Vector3(wx, 0, wz);
-                    root.gameObject.AddComponent<AlpineForestPatch>().Initialize(trees, bounds, ForestMaterial, 0,
-                        maxDistance: 3300);
-                }
-                yield return null;
-            }
-    }
-
     private void TougeLookout(Transform root, AlpineMesh props, AlpineMesh clouds)
     {
         var perch = SampleAtDistance(8);

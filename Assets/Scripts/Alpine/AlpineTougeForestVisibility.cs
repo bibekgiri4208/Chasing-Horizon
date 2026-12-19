@@ -1,0 +1,206 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed partial class AlpineEndlessRoad
+{
+    private const float TougeForestReach = 175;
+    private const float TougeMeshTreeReach = 32;
+    private const float TougeForestViewSpacing = 8;
+    private const int ForestViewColumns = 96, ForestViewRows = 40;
+    private struct TougeForestView
+    {
+        public Vector3 road, eye, forward, right, up;
+    }
+    private sealed class TougeForestCandidate
+    {
+        public Vector3 root, scale;
+        public uint hash;
+        public ulong[] views;
+    }
+    private readonly List<TougeForestView> tougeForestViews = new List<TougeForestView>();
+    private readonly List<Vector3> tougeBillboardRoots = new List<Vector3>();
+    private readonly List<Vector3> tougeMeshTreeRoots = new List<Vector3>();
+    private readonly List<ulong[]> tougeForestMasks = new List<ulong[]>();
+    public int TougeForestCandidates { get; private set; }
+    public int TougeForestViewCount => tougeForestViews.Count;
+    public IReadOnlyList<Vector3> TougeBillboardRoots => tougeBillboardRoots;
+    public IReadOnlyList<Vector3> TougeMeshTreeRoots => tougeMeshTreeRoots;
+
+    private void PrepareTougeForestViews()
+    {
+        tougeForestViews.Clear();
+        tougeBillboardRoots.Clear();
+        tougeMeshTreeRoots.Clear();
+        tougeForestMasks.Clear();
+        TougeForestCandidates = 0;
+        for (double d = 0; d <= CourseLength; d += TougeForestViewSpacing)
+        {
+            var sample = SampleAtDistance(d);
+            Vector3 forward = (sample.forward * 5.4f - Vector3.up * .6f).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+            tougeForestViews.Add(new TougeForestView {
+                road = sample.position, eye = sample.position - sample.forward * 3.6f + Vector3.up * 1.45f,
+                forward = forward, right = right, up = Vector3.Cross(forward, right)
+            });
+        }
+    }
+
+    private void RegisterTougeMeshTree(Vector3 root, float height)
+    {
+        tougeMeshTreeRoots.Add(root);
+        AddTougeTreeShadow(root, height);
+    }
+
+    public int TougeVisibleForestCount(int view)
+    {
+        int count = 0;
+        foreach (var mask in tougeForestMasks)
+            if ((mask[view >> 6] & (1UL << (view & 63))) != 0) count++;
+        return count;
+    }
+
+    public float TougeForestRoadClearance(Vector3 point)
+    {
+        float squared = float.MaxValue;
+        foreach (var view in tougeForestViews)
+        {
+            float x = view.road.x - point.x, z = view.road.z - point.z;
+            squared = Mathf.Min(squared, x * x + z * z);
+        }
+        return Mathf.Sqrt(squared);
+    }
+
+    private IEnumerator BuildTougeVisibleForestSteps()
+    {
+        if (!ForestMaterial) yield break;
+        var candidates = new List<TougeForestCandidate>();
+        Vector3 min = tougeForestViews[0].road, max = min;
+        foreach (var view in tougeForestViews)
+        { min = Vector3.Min(min, view.road); max = Vector3.Max(max, view.road); }
+        const float spacing = 5.6f;
+        int words = (tougeForestViews.Count + 63) / 64;
+        for (int gx = Mathf.FloorToInt((min.x - TougeForestReach) / spacing);
+            gx <= Mathf.CeilToInt((max.x + TougeForestReach) / spacing); gx++)
+        {
+            for (int gz = Mathf.FloorToInt((min.z - TougeForestReach) / spacing);
+                gz <= Mathf.CeilToInt((max.z + TougeForestReach) / spacing); gz++)
+            {
+                uint hash = ForestHash(gx, gz, seed);
+                float x = gx * spacing + 1 + (hash & 255) / 255f * (spacing - 2);
+                float z = gz * spacing + 1 + ((hash >> 8) & 255) / 255f * (spacing - 2);
+                TougeLakeBanks(x, out float nearBank, out _);
+                if (z >= nearBank - 15) continue; // No far-shore or lake-side ridge trees.
+                var root = new Vector3(x, 0, z);
+                float clearance = TougeForestRoadClearance(root);
+                if (clearance < 42 || clearance > TougeForestReach) continue;
+                float nearFill = .10f * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(42, 95, clearance)));
+                if (((hash >> 16) & 255) / 255f > Mathf.Clamp01(TougeForestCoverage(x, z) * .9f + nearFill)) continue;
+                root.y = TerrainMeshHeight(x, z) - .2f;
+                float age = Mathf.PerlinNoise(x * .007f + seed % 97, z * .007f + 43);
+                float height = Mathf.Lerp(8, 13, age) + ((hash >> 16) & 255) / 255f * 1.5f - .75f;
+                if (((hash >> 24) & 7) == 0) height *= .78f;
+                int variant = ((int)(age * 3.99f) + (((hash >> 24) & 7) == 1 ? 1 : 0)) % 4;
+                candidates.Add(new TougeForestCandidate {
+                    root = root, hash = hash, views = new ulong[words],
+                    scale = new Vector3(height * (.78f + variant * .12f), height,
+                        height * (1.07f + ((hash >> 8) & 255) / 255f * .16f))
+                });
+            }
+            yield return null;
+        }
+        TougeForestCandidates = candidates.Count;
+        var depths = new float[ForestViewColumns * ForestViewRows];
+        var winners = new int[depths.Length];
+        // A conservative, low-resolution canopy depth buffer for every 8m of
+        // driving. Hidden forest interiors never become retained instances.
+        for (int viewIndex = 0; viewIndex < tougeForestViews.Count; viewIndex++)
+        {
+            streamingOperation = "Baking road-visible forest front";
+            var view = tougeForestViews[viewIndex];
+            for (int pixel = 0; pixel < depths.Length; pixel++)
+            { depths[pixel] = float.MaxValue; winners[pixel] = -1; }
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                var tree = candidates[i];
+                Vector3 crown = tree.root + Vector3.up * tree.scale.y * .62f;
+                Vector3 delta = crown - view.eye;
+                float depth = Vector3.Dot(delta, view.forward);
+                if (depth < 10 || depth > 220 || delta.sqrMagnitude > 240 * 240) continue;
+                // 130x84-degree coverage includes fast FOV, drift yaw and camera
+                // interpolation; actual runtime frustum culling remains tighter.
+                float horizontal = Vector3.Dot(delta, view.right) / (depth * 2.145f);
+                float vertical = Vector3.Dot(delta, view.up) / (depth * .9f);
+                float radiusX = tree.scale.z * .40f / (depth * 2.145f);
+                float radiusY = tree.scale.y * .48f / (depth * .9f);
+                if (Mathf.Abs(horizontal) > 1 + radiusX || Mathf.Abs(vertical) > 1 + radiusY) continue;
+                Vector3 top = tree.root + Vector3.up * tree.scale.y;
+                if (!TougeCrownClearsTerrain(view.eye, top)) continue;
+                int x0 = Mathf.Clamp(Mathf.FloorToInt((horizontal - radiusX + 1) * .5f * ForestViewColumns), 0, ForestViewColumns - 1);
+                int x1 = Mathf.Clamp(Mathf.CeilToInt((horizontal + radiusX + 1) * .5f * ForestViewColumns), 0, ForestViewColumns - 1);
+                int y0 = Mathf.Clamp(Mathf.FloorToInt((vertical - radiusY + 1) * .5f * ForestViewRows), 0, ForestViewRows - 1);
+                int y1 = Mathf.Clamp(Mathf.CeilToInt((vertical + radiusY + 1) * .5f * ForestViewRows), 0, ForestViewRows - 1);
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        int pixel = y * ForestViewColumns + x;
+                        if (depth >= depths[pixel]) continue;
+                        depths[pixel] = depth; winners[pixel] = i;
+                    }
+            }
+            foreach (int winner in winners)
+                if (winner >= 0)
+                    // Diagnostic coverage only; runtime draws the stable union.
+                    for (int adjacent = Mathf.Max(0, viewIndex - 2);
+                        adjacent <= Mathf.Min(tougeForestViews.Count - 1, viewIndex + 2); adjacent++)
+                        candidates[winner].views[adjacent >> 6] |= 1UL << (adjacent & 63);
+            yield return null;
+        }
+        var groups = new Dictionary<Vector2Int, List<TougeForestCandidate>>();
+        foreach (var tree in candidates)
+        {
+            bool seen = false;
+            foreach (ulong word in tree.views) if (word != 0) { seen = true; break; }
+            if (!seen) continue;
+            tougeBillboardRoots.Add(tree.root); tougeForestMasks.Add(tree.views);
+            AddTougeTreeShadow(tree.root, tree.scale.y);
+            var key = new Vector2Int(Mathf.FloorToInt(tree.root.x / 64), Mathf.FloorToInt(tree.root.z / 64));
+            if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<TougeForestCandidate>());
+            group.Add(tree);
+        }
+        foreach (var pair in groups)
+        {
+            Vector3 origin = new Vector3(pair.Key.x * 64, 0, pair.Key.y * 64);
+            var matrices = new List<Matrix4x4>(pair.Value.Count);
+            var bounds = new Bounds(pair.Value[0].root - origin, Vector3.zero);
+            for (int i = 0; i < pair.Value.Count; i++)
+            {
+                var tree = pair.Value[i];
+                matrices.Add(Matrix4x4.TRS(tree.root - origin, Quaternion.Euler(0, tree.hash % 360, 0), tree.scale));
+                bounds.Encapsulate(tree.root - origin - Vector3.one * tree.scale.y * .6f);
+                bounds.Encapsulate(tree.root - origin + Vector3.one * tree.scale.y * 1.2f);
+            }
+            var root = new GameObject("Touge Road-Visible Forest Edge").transform;
+            root.SetParent(generated, false); root.position = origin;
+            var patch = root.gameObject.AddComponent<AlpineForestPatch>();
+            // The bake already removed the hidden forest interior. Keep that
+            // small union resident: switching runtime road masks caused popping.
+            // This range exceeds every on-road camera/tree separation, so the
+            // only runtime gate is conservative off-screen frustum culling.
+            patch.Initialize(matrices, bounds, ForestMaterial, 0, maxDistance: 1200);
+            yield return null;
+        }
+    }
+
+    private bool TougeCrownClearsTerrain(Vector3 eye, Vector3 crown)
+    {
+        float horizontal = new Vector2(crown.x - eye.x, crown.z - eye.z).magnitude;
+        int steps = Mathf.CeilToInt(horizontal / 16);
+        for (int i = 1; i < steps; i++)
+        {
+            Vector3 point = Vector3.Lerp(eye, crown, i / (float)steps);
+            if (TerrainMeshHeight(point.x, point.z) > point.y + .35f) return false;
+        }
+        return true;
+    }
+}

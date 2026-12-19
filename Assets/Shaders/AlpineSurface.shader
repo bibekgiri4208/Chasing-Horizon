@@ -5,6 +5,7 @@ Shader "Chasing Horizon/Alpine Surface"
         _BaseColor ("Pigment", Color) = (1,1,1,1)
         _Asphalt ("Asphalt grain", Range(0,1)) = 0
         _AsphaltMap ("Weathered asphalt aggregate and cracks", 2D) = "gray" {}
+        [Normal] _RoadNormalMap ("Scene-local asphalt aggregate relief", 2D) = "bump" {}
         [Enum(AlpineSurfaceTreatment)] _SurfaceType ("Surface treatment", Float) = 0
         _MeadowMap ("Painted meadow albedo", 2D) = "white" {}
         _DirtMap ("Verge dirt and gravel albedo", 2D) = "white" {}
@@ -25,6 +26,9 @@ Shader "Chasing Horizon/Alpine Surface"
         [HideInInspector] _ElevationDatum ("Scene mountain altitude datum", Float) = 0
         [HideInInspector] _TougeVista ("Illustrated touge mountain palette", Float) = 0
         [HideInInspector] _SceneUnlit ("Scene-local unlit scenery", Float) = 0
+        [HideInInspector] _RoadRelief ("Scene-local asphalt relief", Range(0,1)) = 0
+        [HideInInspector] _WoodlandBackdrop ("Scene-local wooded ridges", Range(0,1)) = 0
+        [HideInInspector] _TougeToon ("Scene-local unified toon lighting", Range(0,1)) = 0
     }
     SubShader
     {
@@ -51,6 +55,7 @@ Shader "Chasing Horizon/Alpine Surface"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half _Asphalt;
@@ -63,11 +68,14 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
+                float _RoadRelief, _WoodlandBackdrop;
+                float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             TEXTURE2D(_MeadowMap); SAMPLER(sampler_MeadowMap);
             TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
             TEXTURE2D(_AsphaltMap); SAMPLER(sampler_AsphaltMap);
+            TEXTURE2D(_RoadNormalMap); SAMPLER(sampler_RoadNormalMap);
             struct A { float3 p:POSITION; float3 n:NORMAL; half4 color:COLOR; float2 uv:TEXCOORD0; };
             struct V { float4 p:SV_POSITION; float3 ws:TEXCOORD0; half3 n:TEXCOORD1; half4 color:COLOR; half fog:TEXCOORD2; float2 uv:TEXCOORD3; float height:TEXCOORD4; };
             V Vert(A i)
@@ -153,6 +161,19 @@ Shader "Chasing Horizon/Alpine Surface"
                 blend=smoothstep(.02,.98,blend);
                 return lerp(dirt,grass,blend)*_BaseColor.rgb;
             }
+            half3 TougeMeadowPigment(float2 world)
+            {
+                // Irregular meadow masses, not a uniform fill or tiled photo.
+                float2 warp=float2(filteredNoise(world*.012+19),filteredNoise(world*.012+71))-.5;
+                float2 p=world+warp*18;
+                float growth=filteredNoise(p*.012+31)*.65+filteredNoise(p*.038+71)*.35;
+                float dry=filteredNoise(p*.004+14);
+                half3 grass=lerp(half3(.13,.27,.055),half3(.27,.39,.085),smoothstep(.27,.69,growth));
+                grass=lerp(grass,half3(.37,.43,.14),smoothstep(.55,.77,dry)*.62);
+                float brush=filteredNoise(p*.48+37);
+                float fibres=filteredNoise(p*float2(1.8,4.3)+53);
+                return grass*(.92+brush*.12+(fibres-.5)*.07);
+            }
             half4 Frag(V i):SV_Target
             {
                 AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
@@ -172,6 +193,19 @@ Shader "Chasing Horizon/Alpine Surface"
                     shadow=lerp(sun.shadowAttenuation,1,shadowFade);
                 }
                 half3 normal=normalize(i.n);
+                if (_RoadRelief>.5 && _Asphalt>.5)
+                {
+                    // Real aggregate normal texture, not a smooth lattice-noise
+                    // height field that reads as a woven cloth in perspective.
+                    float3 px=ddx(i.ws),py=ddy(i.ws);
+                    float2 ux=ddx(i.uv),uy=ddy(i.uv);
+                    float orientation=sign(ux.x*uy.y-ux.y*uy.x);
+                    float3 tangent=normalize((px*uy.y-py*ux.y)*orientation);
+                    float3 bitangent=normalize((py*ux.x-px*uy.x)*orientation);
+                    half3 grain=UnpackNormalScale(SAMPLE_TEXTURE2D(_RoadNormalMap,
+                        sampler_RoadNormalMap,i.uv*.125),.12);
+                    normal=normalize(tangent*grain.x+bitangent*grain.y+normal*grain.z);
+                }
                 half ndl=saturate(dot(normal,sun.direction));
                 half band=.24+.36*smoothstep(.23,.28,ndl)+.40*smoothstep(.62,.68,ndl);
                 half diffuse=lerp(ndl,band,_ToonStrength);
@@ -191,8 +225,18 @@ Shader "Chasing Horizon/Alpine Surface"
                     // Restore asphalt detail independently of mesh smoothness.
                     // The old warped cracks/grit are baked once, not searched
                     // procedurally with two Voronoi loops per rendered pixel.
-                    half detail=SAMPLE_TEXTURE2D(_AsphaltMap,sampler_AsphaltMap,i.uv*.125).r*2;
-                    pigment*=lerp(1,detail,_DetailStrength);
+                    if (_RoadRelief>.5)
+                    {
+                        half aggregate=SAMPLE_TEXTURE2D(_AsphaltMap,sampler_AsphaltMap,i.uv*.125).r;
+                        // Uniform charcoal binder and fine mineral flecks.
+                        // No crack web, stretched noise or directional stripes.
+                        pigment=half3(.055,.061,.071)*(1+(aggregate-.5)*.70);
+                    }
+                    else
+                    {
+                        half detail=SAMPLE_TEXTURE2D(_AsphaltMap,sampler_AsphaltMap,i.uv*.125).r*2;
+                        pigment*=lerp(1,detail,_DetailStrength);
+                    }
                 }
                 else if (_SurfaceType > .5 && _SurfaceType < 2.5)
                 {
@@ -345,6 +389,17 @@ Shader "Chasing Horizon/Alpine Surface"
                 else if(_ForestFloorData>.5&&_SurfaceType>1.5&&_SurfaceType<2.5)
                     pigment*=saturate(i.color.b);
                 half3 result=pigment*light;
+                if (_WoodlandBackdrop>.5 && _TougeToon<.5 && _SurfaceType>.5 && _SurfaceType<1.5)
+                {
+                    float forest=smoothstep(1250,2150,i.ws.z);
+                    float stand=filteredNoise(i.uv*.0025+17);
+                    half3 woods=lerp(half3(.025,.075,.060),half3(.060,.140,.105),stand);
+                    woods*=.95+filteredNoise(i.uv*.04)*.10;
+                    woods*=.70+saturate(dot(normal,sun.direction))*.30;
+                    float distanceAir=1-exp(-max(0,distance(i.ws,_WorldSpaceCameraPos)-1100)*.00027);
+                    woods=lerp(woods,half3(.15,.28,.34),distanceAir);
+                    result=lerp(result,woods,forest);
+                }
                 if (_SurfaceType>1.5 && _SurfaceType<2.5 && i.color.r>.99)
                 {
                     float aerial=saturate(1-exp(-max(0,distance(i.ws,_WorldSpaceCameraPos)-250)*.00032));
@@ -375,6 +430,58 @@ Shader "Chasing Horizon/Alpine Surface"
                         result=SRGBToLinear(i.color.rgb)*_BaseColor.rgb;
                     #endif
                 }
+                if (_TougeToon>.5 && _Asphalt<.5)
+                {
+                    float key=dot(normal,sun.direction);
+                    float facing=smoothstep(.02,.08,key);
+                    float bright=smoothstep(.48,.55,key);
+                    half3 warmth=lerp(half3(1,1,1),sun.color/max(.001,max(sun.color.r,max(sun.color.g,sun.color.b))),.32);
+                    if (_SurfaceType>.5 && _SurfaceType<1.5)
+                    {
+                        float broad=filteredNoise(i.uv*.009+37);
+                        float shade=_ForestFloorData>.5?saturate(i.color.b):0;
+                        float meadowLight=smoothstep(.32,.70,key);
+                        half3 meadow=TougeMeadowPigment(i.ws.xz);
+                        half3 sunny=meadow*lerp(.78,1.12,meadowLight)*warmth;
+                        half3 turf=lerp(half3(.060,.135,.105),sunny,facing*shadow);
+                        // Tree roots, forest floor and open turf share one hue
+                        // ramp; the directional baked shadows tint, not blacken.
+                        turf=lerp(turf,half3(.075,.145,.105),saturate(shade*1.45));
+                        half3 earth=lerp(half3(.10,.14,.12),half3(.30,.265,.16)*warmth,facing*shadow);
+                        result=lerp(earth,turf,smoothstep(.02,.98,i.color.a));
+                        if (_WoodlandBackdrop>.5)
+                        {
+                            float forest=smoothstep(1250,2150,i.ws.z);
+                            half3 woods=lerp(half3(.035,.090,.080),half3(.10,.19,.105)*warmth,
+                                (.35+.65*bright)*facing);
+                            woods*=.88+broad*.24;
+                            woods=lerp(woods,half3(.075,.145,.105),saturate(shade));
+                            result=lerp(result,woods,forest);
+                        }
+                    }
+                    else if (_SurfaceType>2.5 && _SurfaceType<3.5)
+                    {
+                        bool needles=i.color.g>i.color.r*.96 && i.color.g>i.color.b*1.16;
+                        half3 crown=lerp(_FoliageShadow.rgb,_FoliageMid.rgb,facing*shadow);
+                        crown=lerp(crown,_FoliageLight.rgb*warmth,bright*shadow);
+                        float grove=filteredNoise(i.uv*.012+71);
+                        result=needles?crown*(.92+grove*.16):
+                            pigment*lerp(half3(.36,.46,.47),half3(1,.85,.62),facing*shadow);
+                    }
+                    else if (_SurfaceType>4.5 && _SurfaceType<5.5)
+                    {
+                        // Cool inked side face, muted midtone, warm cream top.
+                        half3 railLight=lerp(half3(.32,.45,.50),half3(.68,.73,.69),facing*shadow);
+                        railLight=lerp(railLight,half3(1.15,1.05,.81)*warmth,bright*shadow);
+                        result=pigment*railLight;
+                    }
+                    else if (_SurfaceType>5.5 && _SurfaceType<6.5)
+                    {
+                        half3 grass=TougeMeadowPigment(i.ws.xz);
+                        float wrap=.4+.6*saturate(key*.5+.5);
+                        result=lerp(grass*.55,grass*warmth,wrap*shadow);
+                    }
+                }
                 return half4(MixFog(result,i.fog),1);
             }
             ENDHLSL
@@ -402,6 +509,8 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
+                float _RoadRelief, _WoodlandBackdrop;
+                float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             struct OutlineV { float4 p:SV_POSITION; half fog:TEXCOORD0; float3 ws:TEXCOORD1; };
@@ -463,6 +572,8 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
+                float _RoadRelief, _WoodlandBackdrop;
+                float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             struct D { float4 p:SV_POSITION; float3 ws:TEXCOORD0; };

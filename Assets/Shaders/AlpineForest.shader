@@ -16,6 +16,8 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
         [HideInInspector] _ForestCanopy ("Continuous canopy", Float) = 0
         [HideInInspector] _ForestShadeStrength ("Baked directional canopy shade", Float) = 1
         [HideInInspector] _ForestPaletteStrength ("Distant grove palette coverage", Range(0,1)) = .30
+        [HideInInspector] _TougeToon ("Scene-local unified toon lighting", Range(0,1)) = 0
+        [HideInInspector] _RoadsideDepth ("Roadside crown and depth separation", Range(0,1)) = 0
     }
     SubShader
     {
@@ -31,6 +33,8 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             float _ForestWindow, _ForestCanopy,_ForestBillboard;
             float _ForestShadeStrength;
             float _ForestPaletteStrength;
+            float _TougeToon;
+            float _RoadsideDepth;
         CBUFFER_END
         TEXTURE2D(_TreeAtlas); SAMPLER(sampler_TreeAtlas);
         float4 _TreeAtlas_TexelSize;
@@ -182,14 +186,46 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
                     clip(original.a-.5);
                     float distance=length(input.rootWS-_WorldSpaceCameraPos);
                     half luma=dot(original.rgb,half3(.2126,.7152,.0722));
+                    if(_TougeToon>.5)
+                    {
+                        // Preserve the atlas' lit/shadow planes instead of
+                        // replacing every tree with one identical green fill.
+                        half foliage=step(original.r*.9,original.g)*step(original.b*1.12,original.g);
+                        half3 crown=lerp(_ForestShadow.rgb,_ForestMid.rgb,smoothstep(.07,.15,luma));
+                        Light sun=GetMainLight();
+                        half3 warmth=lerp(half3(1,1,1),sun.color/max(.001,max(sun.color.r,max(sun.color.g,sun.color.b))),.32);
+                        crown=lerp(crown,_ForestLight.rgb*warmth,smoothstep(.23,.34,luma));
+                        float grove=.5+.5*sin(input.rootWS.x*.011+sin(input.rootWS.z*.009)*2);
+                        crown*=.88+grove*.20;
+                        float crownY=frac(input.atlasUV.y*4);
+                        crown=lerp(_ForestShadow.rgb,crown,smoothstep(.02,.25,crownY));
+                        original.rgb=lerp(half3(.11,.070,.035),crown,foliage);
+                        return original;
+                    }
                     // Preserve ink/trunks and the original crown detail, but
                     // soften isolated bright/dark azimuths into one stand palette.
                     half foliage=step(original.r*.9,original.g)*step(original.b*1.12,original.g);
                     half3 common=lerp(_ForestShadow.rgb,_ForestMid.rgb,.72);
-                    float blend=smoothstep(160,800,distance)*_ForestPaletteStrength*foliage*smoothstep(.012,.06,luma);
+                    float palette=smoothstep(160,800,distance)*_ForestPaletteStrength;
+                    // Scene-local palettes must also match the nearby mesh trees.
+                    // The default Alpine strength (.30) keeps its original fade.
+                    if(_ForestPaletteStrength>.8)palette=.94;
+                    float blend=palette*foliage*smoothstep(.012,.06,luma);
                     original.rgb=lerp(original.rgb,common,blend);
                     float crownY=frac(input.atlasUV.y*4);
                     original.rgb*=lerp(.78,1,smoothstep(.25,.85,crownY));
+                    if (_RoadsideDepth>.5)
+                    {
+                        // Keep Alpine's authored lit planes, but add continuous
+                        // depth separation instead of changing whole-tree LODs.
+                        float depth=smoothstep(35,175,distance);
+                        half3 nearTint=half3(1.035,1.02,.96);
+                        half3 farTint=half3(.84,.94,1.055);
+                        original.rgb*=lerp(nearTint,farTint,depth);
+                        float across=frac(input.atlasUV.x*8)*2-1;
+                        original.rgb*=.94+.06*sqrt(saturate(1-across*across));
+                        original.rgb=lerp(original.rgb,_ForestHazeColor.rgb,depth*.075);
+                    }
                     float air=1-exp(-max(0,length(input.positionWS-_WorldSpaceCameraPos)-200)*_ForestHazeDensity*.7);
                     luma=dot(original.rgb,half3(.2126,.7152,.0722));
                     original.rgb=lerp(original.rgb,luma.xxx,air*.55);

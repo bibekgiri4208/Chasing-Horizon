@@ -11,9 +11,16 @@ Endless and Desert Dune remain endless.
   longer a shallow S-wiggle linking the ends of a traverse.
 - Approximately 1.83 km of downhill road, with a gentler ~101 m descent.
 - Continuously descending elevation, including around returning hairpins.
-- Alpine's exact narrow **4.8 m** road, shared asphalt material/texture and vertex
-  tint, inside-corner red/white kerbs (no prepainted parallel tyre stripes),
-  valley-edge guardrails, short stone walls, chevrons and checkered timing gates.
+- Alpine's narrow **4.8 m** road with its actual shared asphalt material,
+  weathered/cracked texture, UV scale, vertex tint and original shader path.
+  The custom fine-asphalt texture/normal override has been removed.
+- Plain edge lines and slim folded steel safety rails. No race gates, flags,
+  chevrons, red/white kerbs, delineator poles or roadside stone blocks.
+- Rails use separate continuous, low-friction collision curtains, not individual
+  post/beam collision. A collidable gravel verge supports wheels up to the rail,
+  closing the trap beneath the visible beam without widening the asphalt.
+  The finite course uses one rail collider: artificial collision-batch joins
+  produced false transverse normals that could stop a glancing car.
 - No timer, percentage, race-status or result HUD. Cross the summit line to begin;
   ordered invisible checkpoints prevent
   skipping directly to the finish. The valley finish completes the run and
@@ -24,50 +31,108 @@ Endless and Desert Dune remain endless.
 
 ## Alpine presentation and optimization
 
-The scene reuses Alpine's authored lighting, sky, atmosphere, grade,
-pause flow and all eleven garage car instances. It references the **same**
+The scene reuses Alpine's sky, atmosphere renderer, grade, pause flow and all
+eleven garage car instances. Sun rotation, colour, intensity and ambient colours
+match the authored Alpine scene; the height of the valley air fits this course.
+It references the **same**
 asphalt, meadow, pine, rock, prop, water and forest assets; it does not duplicate
 or change those materials or the car physics.
 The chase camera uses Alpine's close framing: 3.6 m distance, 1.1 m height and
 60–68° FOV. It must not be pulled back to conceal scenery-design problems.
 The latest reference replaces the island/snow-peak composition: one continuous
 grassy mountainside rises behind/right of the road, a broad irregular lake lies
-below the left-hand drop, and layered wooded ridges rise across the far shore.
-The near downhill face keeps meadow clearings toward the water; billboard trees
-start at least 80 m from the road, with overlapping forest stands farther away.
+below the left-hand drop, and layered fog-softened ridges rise across the far shore.
+The near downhill face keeps meadow clearings toward the water. Full tree meshes
+are restricted to 32 m from the road. A thin, road-visible forest edge uses
+billboards 42–175 m from the route, with tighter spacing and extra nearby fill.
+No trees are placed across the lake or on
+distant hills; those shapes are handled by terrain and atmospheric depth.
+The far bank has broad uneven coves and projecting headlands rather than one
+nearly straight shoreline.
 The snow-cone background and miniature villages are no longer generated.
-The lookout, retaining walls, red course banners, boulders and wildflowers remain.
-Water uses the **unchanged Alpine water shader and material**, including Alpine's
-flow direction and spatial stream UVs; there is no Touge-specific water palette.
+The primitive lookout, retaining walls, course banners and decorative clouds
+are no longer generated. The mainland follows the route's overall slope rather
+than the lake's wavy shoreline, avoiding separate earth mounds around every bend.
+Water still shares Alpine's material and shader, but opts into an open-lake
+treatment through renderer property blocks: a deeper basin, blue depth colour,
+sky-coloured reflection, wind bands, glints and subdued shore foam. The ordinary
+Alpine shader defaults and shared material files are not changed.
+
+### Alpine art parity, visible ink and atmospheric depth
+
+- The rejected flat-colour meadow replacement is disabled. Ground uses Alpine's
+  painted meadow/verge textures, with moderate toon-light bands, low rolling
+  folds, shorter grass clumps and baked tree shadows.
+- Tree palette overrides are removed. Near trees use the original pine/branch
+  meshes and materials; distant trees use Alpine's unchanged world-lit atlas,
+  original 8–14 m sizes and four crown variants rather than one enlarged shape.
+   The sun direction matches the atlas's baked light.
+- Touge billboards add continuous camera-depth colouring (warmer/darker nearby,
+  cooler and softly hazed farther away) and subtle crown-side shading. The original
+  atlas detail is retained; Alpine's shared material keeps its default appearance.
+- Asphalt has no scene-local texture, relief or colour override; it takes the
+  exact Alpine Endless appearance rather than a new approximation.
+- Every generated tree registers a contact/cast-shadow footprint, projected in
+  the sun's direction and baked into terrain vertices. This remains visible
+  beyond the real shadow cascades without per-tree projectors or shadow maps.
+- Valley air uses the existing 3D-noise ray marcher with 24 samples at one-third
+  resolution, height-dependent density, sun-shadow sampling and depth-aware
+  upsampling. Its base is 115 m with a 60 m falloff, rather than a thin layer
+  below the road. Higher forest rows and ridges blend into Alpine's sky haze.
+  Transparent lake shading receives the same atmosphere parameters.
+- Rails have explicit dark edge-prism meshes in a separate ink renderer. They
+  do not rely on URP drawing a second pass of the surface shader.
+- Render tests disable rail ink and volumetric mist separately, saving the
+  ablations and requiring visible pixel differences from the driving camera.
+  `Alpine-original-close.png` captures the unmodified Alpine scene for comparison.
 
 The fixed route is generated once, never extended, trimmed or origin-shifted.
 All switchbacks and the entire panorama are ready before the driver is released.
 The 28-tile detailed terrain corridor is generated once; it no longer hides lower
 road sections behind the endless map's moving LOD window. Distant scenery uses
-coarse non-collidable terrain and GPU-instanced pine billboards, with patch/instance
-frustum culling, a Touge-only 3.3 km range and no distant tree shadow casters.
-No terrain is built or retired during this finite descent. Rails, lookout props,
-wildflowers and clouds are batched meshes, not individually updating objects.
+coarse non-collidable terrain. Billboard placement is baked from close driving
+views every 8 m: terrain-blocked trees and forest interiors behind the visible
+front layer are discarded. The retained union stays resident: road-section masks
+are diagnostic bake data only, never runtime switches. The old 8 m mask changes
+could remove still-visible trees while drifting or crossing a hairpin.
+Small 64 m batches retain conservative frustum culling, with the distance cutoff
+beyond the finite course's viewing distances (1,200 m) and no billboard shadow casters.
+This deliberately submits more of the small retained forest than the previous
+per-section masks, rather than buying lower counts with visible popping.
+No terrain is built or retired during this finite descent. Rails and vegetation
+are batched meshes, not individually updating objects.
+Visibility/terrain queries run only during preparation, not per frame. Temporary
+tree-shadow bake data is released afterwards.
 
 ## Files and authoring
 
 - Scene: `Assets/Scenes/Touge Downhill.unity`.
 - Shared generator: `Assets/Scripts/Alpine/AlpineRoadPath.cs` (opt-in finite path)
-  and `AlpineTougeCourse.cs` (hillside, lake, gates and rails).
-- `AlpineTougePanorama.cs`: billboard groves, lookout and clouds.
+  and `AlpineTougeCourse.cs` (hillside, lake and rails).
+- `AlpineTougePanorama.cs`: forest coverage/clearing field.
+- `AlpineTougeForestVisibility.cs`: roadside population, terrain/front-layer bake
+  and diagnostic view coverage.
+- `AlpineTougeGuardrailPhysics.cs`: continuous rail collision and supported verge.
+- `AlpineTougeArt.cs`: tree-footprint shadow baking and terrain/rail treatment.
 - Run state/restart: `Assets/Scripts/Alpine/TougeDownhillRun.cs`.
 - Scene/menu authoring: `Assets/Editor/TougeDownhillBuilder.cs`.
 - Rebuild transient geometry using **Rebuild Alpine Preview** on the course.
   Rebuilding does not overwrite the scene's shared Alpine assets.
 - **Rebuild Reference Touge and Lake Panorama** updates this scene's spawn,
-  finite course, clear atmosphere and close Alpine chase-camera framing.
+  finite course, warm sun, valley atmosphere and close Alpine chase-camera framing.
 
 ## Validation
 
 `Tests/Touge/RunValidation.ps1` prepares a disposable dependency-only Unity
 project with project-level audio disabled. It checks finite generation,
 downhill grades, returning hairpins, straight-transfer length, route clearance,
-road collision across the full course, shared shaders/assets, all garage cars,
+road collision across the full course, shared shaders/assets, removal of rejected
+race props, lake area/winding/UV data and basin depth, original foliage treatment,
+visible rail ink and volumetric-mist ablations, bounded mesh/billboard populations,
+bounded stable-union submissions, road-cell continuity captures, depth-colour
+ablation, rail-verge support, bidirectional rail sliding across former collision batch
+joins with all eleven garage chassis sizes, no far-shore trees, irregular shoreline, warm sun
+and actual tree-shadow data, all garage cars,
 menu navigation, real close-camera lake visibility, loading, grounded spawn, no timer UI, finish and
 restart. It also saves rendered driving and overview views under
 `Tests/Touge/Captures`. It never launches a second editor on the working project.
@@ -78,3 +143,23 @@ requires at least sixteen sustained major bends within the central 60% of the
 course width, so edge hairpins alone cannot make a broad racing layout pass.
 `Touge-central-corners.png` and `Touge-road-layout.png` are geometry-only plans,
 not claims about environment-art quality.
+
+`TougeForestBaseline.txt` records the previous 246,254 billboard population and
+69,866 peak submitted instances in four sampled driving views.
+`TougeForestOptimization.txt` records the new retained population, near-road mesh
+count, baked per-view maximum and measured submissions. These are instance-count
+checks, not claims about measured FPS.
+The earlier mask-based bake retained 786 billboards and 160 near-road mesh trees,
+with 78 maximum sampled submissions. It is superseded by the denser stable-union
+bake: 1,029 retained billboards (405 within 80 m of the road), 160 mesh trees,
+200 maximum diagnostic baked-front coverage and 571 maximum sampled submissions.
+The full validation also passes 2,196 rail-verge support probes and 88
+bidirectional chassis-slide checks across former collision batch joins.
+
+For playtesting, drift through the forest-facing turns around 50 m and 500 m,
+including looking back/reversing: a road-section boundary must not toggle trees.
+Brush the guardrail with either side of the car and try steering back onto the
+road from the verge. Glancing contact should slide; a direct head-on impact still
+stops the car normally. Automated rail-slide probes use each garage chassis box
+against the actual generated collision meshes; they are not a full steering or
+player-input driving test.

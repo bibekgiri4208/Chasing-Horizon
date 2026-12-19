@@ -195,6 +195,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         generated.SetParent(transform, false);
         // Preview is reconstructed on scene load; never serialize transient meshes.
         generated.gameObject.hideFlags = HideFlags.DontSave;
+        if (tougeDownhill) BeginTougeArt();
         StartupProgress = .05f;
         yield return null;
         foreach (var step in Steps(GenerateRoadSteps(background))) yield return step;
@@ -219,6 +220,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
                 foreach (var step in Steps(BuildRidgeSteps(key, root => ridges.Add(key, root)))) yield return step;
                 StartupProgress = .74f + .25f * ridges.Count / 11;
             }
+            foreach (var step in Steps(BuildTougeVisibleForestSteps())) yield return step;
         }
         else if (completePreview) UpdateScenery(Vector3.zero, int.MaxValue);
         else
@@ -247,6 +249,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         waterWindow = Vector2Int.zero;
         waterWindowRadius = completePreview ? sceneryRadius : 1;
         PublishWaterWindow();
+        if (tougeDownhill)
+            foreach (var step in Steps(FinishTougeArtSteps())) yield return step;
         WarmStreaming();
         recoverySample = 0;
         StartupProgress = 1f;
@@ -477,6 +481,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         surfaceContactNormals.Clear();
         System.Threading.Interlocked.Exchange(ref correctedSurfaceEdges, 0);
         if (generated) AlpineMesh.Release(generated.gameObject);
+        ClearTougeRailPhysics();
         ClearRoadsideProps();
         generated = null; path = null;
         roads.Clear(); tiles.Clear(); ridges.Clear(); forestRidges.Clear(); roadIndex.Clear();

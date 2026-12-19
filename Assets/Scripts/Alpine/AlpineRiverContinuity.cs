@@ -18,7 +18,10 @@ public sealed partial class AlpineEndlessRoad
         // A narrow river can pass between ALL four coarse corners. Bound its
         // distance over the whole cell instead of checking only wet vertices.
         float radius = Mathf.Sqrt(width * width + 16 * 16) * .5f;
-        fine = LandscapeWater(x + width * .5, z + 8).shoreDistance < 12 + radius;
+        float shore = LandscapeWater(x + width * .5, z + 8).shoreDistance;
+        // The open lake's fragment normals do not need millions of tiny
+        // offshore triangles. Keep the fine lattice at its actual shoreline.
+        fine = tougeDownhill ? Mathf.Abs(shore) < 12 + radius : shore < 12 + radius;
         backdropWaterCells[key] = fine;
         return fine;
     }

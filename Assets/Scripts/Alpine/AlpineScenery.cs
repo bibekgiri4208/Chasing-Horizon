@@ -68,11 +68,9 @@ public sealed partial class AlpineEndlessRoad
             // terrain's 26 m flat apron blocked the lake from driver eye height.
             float naturalHeight = TougeGroundHeight(x, z);
             float bench = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(roadHalfWidth + .65f,
-                roadHalfWidth + (naturalHeight > roadPlane ? 5.5f : 8f), roadDistance));
+                roadHalfWidth + (naturalHeight > roadPlane ? 12f : 14f), roadDistance));
             float height = Mathf.Lerp(roadPlane, naturalHeight, bench);
-            var lake = TougeWater(x, z);
-            float waterBlend = Mathf.SmoothStep(0, 1, (roadDistance - roadHalfWidth - VergeWidth) / 12);
-            return Mathf.Lerp(height, AlpineLandscape.CarveWater(height, lake), waterBlend);
+            return height;
         }
         float channel=RoadChannel(nearestA,nearestB,along);
         if(roadDistance>roadHalfWidth+VergeWidth && roadDistance<74)
@@ -244,6 +242,7 @@ public sealed partial class AlpineEndlessRoad
                 if (distance < roadHalfWidth + 1f) continue;
                 var water = LandscapeWater(xBase + x, zBase + z);
                 bool stoneCandidate = i >= pinesPerTile && i < pinesPerTile + stonesPerTile;
+                if (tougeDownhill && stoneCandidate) continue;
                 // Some boulders sit partly submerged; foliage never grows in
                 // water. Their real opaque geometry supplies foam intersections.
                 if (water.shoreDistance < 1.5f && height < water.level + .5f &&
@@ -274,11 +273,13 @@ public sealed partial class AlpineEndlessRoad
                 }
                 if (i < pinesPerTile)
                 {
+                    if (tougeDownhill && distance > TougeMeshTreeReach) continue;
                     if (distance < roadHalfWidth + 3.4f) continue;
                     if(!water.river && water.shoreDistance<22) continue; // Keep lake reveals open.
                     if (slope < .69f || clearing < .22f ||
                         Next() > Mathf.SmoothStep(0, 1, (grove - .52f + setting.forest * .28f) / .24f)) continue;
                     float h = 2.8f + Next() * 4.8f;
+                    if (tougeDownhill) RegisterTougeMeshTree(new Vector3((float)xBase + x, height, (float)zBase + z), h);
                     Color green = Color.Lerp(new Color(.30f, .41f, .31f), new Color(.49f, .56f, .38f), Next());
                     float width=h*(.18f+Next()*.035f),angle=Next()*Mathf.PI;
                     // Preserve original roadside trees and their RNG sequence;
@@ -317,6 +318,7 @@ public sealed partial class AlpineEndlessRoad
                         continue;
                     }
                     float h = .23f + Next() * .36f;
+                    if (tougeDownhill) h *= .68f;
                     Color blade = Color.Lerp(new Color(.62f, .71f, .36f), new Color(.88f, .86f, .56f), Next());
                     grass.GrassClump(p, h, Next() * 6.28f, blade);
                 }
@@ -327,6 +329,7 @@ public sealed partial class AlpineEndlessRoad
             SetFlag(root.transform.Find("Faceted Meadow"),"_ForestFloorData",UnifiedForestEnabled?1:0);
             foreach (var step in Steps(waterMesh.BakeSteps("Turquoise Alpine Water", root.transform, waterMaterial, false, false))) yield return step;
             var waterSurface = root.transform.Find("Turquoise Alpine Water");
+            if (tougeDownhill) SetFlag(waterSurface, "_LakeSurface", 1);
             if (waterSurface&&waterSurface.TryGetComponent<MeshFilter>(out var waterFilter))
             {
                 var mesh = waterFilter.sharedMesh;
@@ -400,7 +403,6 @@ public sealed partial class AlpineEndlessRoad
             panorama.SetParent(generated, false);
             panorama.position = new Vector3(0, 0, band * 512);
             foreach (var step in Steps(GroundBackdrop(band, panorama))) yield return step;
-            foreach (var step in Steps(BuildTougeForestSteps(band, panorama))) yield return step;
             forestRidges.Add(band);
             complete(panorama.gameObject);
             yield break;

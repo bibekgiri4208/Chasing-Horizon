@@ -426,7 +426,7 @@ MonoBehaviour:
   grassMaterial: {fileID: 2100000, guid: d384f7fc24814d20bf184ad564112105, type: 2}
   sceneryRadius: 3
   pinesPerTile: 36
-  grassPerTile: 650
+  grassPerTile: 1100
   stonesPerTile: 26
   layoutRevision: 4
   forestMaterial: {fileID: 2100000, guid: db11bd9209d046d4bd7f33c8f49223e3, type: 2}
@@ -463,22 +463,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a17e0010199a471d846aacd40f311001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
-  hazeColor: {r: 0.42, g: 0.6, b: 0.69, a: 1}
-  hazeDensity: 0.00012
-  hazeHeight: 2000
+  hazeColor: {r: 0.69, g: 0.79, b: 0.85, a: 1}
+  hazeDensity: 0.00042
+  hazeHeight: 1100
   maximumDistance: 6200
-  mistColor: {r: 0.78, g: 0.83, b: 0.82, a: 1}
-  mistDensity: 0.00012
-  mistBaseHeight: 35
-  mistHeight: 22
-  mistDistance: 900
-  noiseRepeatDistance: 2000
-  patchiness: 0.75
+  mistColor: {r: 0.69, g: 0.79, b: 0.85, a: 1}
+  mistDensity: 0.001
+  mistBaseHeight: 115
+  mistHeight: 60
+  mistDistance: 3500
+  noiseRepeatDistance: 900
+  patchiness: 0.6
   wind: {x: 0.65, y: 0.22}
   clearDistance: 28
   nearFadeDistance: 85
   sunScattering: 0.45
-  lightweightMist: 1
+  lightweightMist: 0
   raySteps: 24
   downsample: 3
   sunShadows: 1

@@ -63,7 +63,14 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         private readonly CopyDepthPass depthCopy;
         private static readonly int AirDepthId = Shader.PropertyToID("_AirSceneDepth");
         private static readonly int WaterDepthId = Shader.PropertyToID("_AlpineWaterSceneDepth");
-        private sealed class PassData { public Material material; public TextureHandle source, depth; public int pass; }
+        private sealed class PassData
+        {
+            public Material material;
+            public TextureHandle source, depth;
+            public int pass;
+            public Vector4 waterHaze, waterMist;
+            public Color waterAirColor;
+        }
 
         public AtmospherePass(Material material, Shader copyShader)
         {
@@ -84,6 +91,12 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             // that can omit stylized materials without DepthNormals passes.
             RTHandle depth = data.depth;
             data.material.SetTexture(AirDepthId, depth.rt);
+            if (data.pass == 0)
+            {
+                context.cmd.SetGlobalVector("_AlpineOpenWaterHaze", data.waterHaze);
+                context.cmd.SetGlobalVector("_AlpineOpenWaterMist", data.waterMist);
+                context.cmd.SetGlobalVector("_AlpineOpenWaterAirColor", data.waterAirColor);
+            }
             Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.material, data.pass);
         }
 
@@ -133,6 +146,10 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             using (var builder = graph.AddRasterRenderPass<PassData>("Alpine volumetric integration", out var data))
             {
                 data.material = air; data.source = depth; data.depth = depth; data.pass = 0;
+                data.waterHaze = new Vector4(s.hazeDensity, s.hazeHeight, s.maximumDistance, s.clearDistance);
+                data.waterMist = new Vector4(s.mistDensity, s.mistBaseHeight, s.mistHeight, s.mistDistance);
+                data.waterAirColor = WorkingColor(s.hazeColor);
+                builder.AllowGlobalStateModification(true);
                 builder.UseTexture(data.source);
                 // Reuse this complete, resolved opaque depth for shoreline/rock
                 // foam. URP's SSAO prepass can omit our stylized surfaces.

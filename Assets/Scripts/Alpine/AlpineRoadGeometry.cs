@@ -43,8 +43,6 @@ public sealed partial class AlpineEndlessRoad
                 int i=section/subdivisions;
                 float t=(section%subdivisions)/(float)subdivisions;
                 var a = path.SmoothSample(i,t); var b = path.SmoothSample(i,t+1f/subdivisions);
-                float bend = Vector3.SignedAngle(a.forward, b.forward, Vector3.up);
-                float curvature = bend / Mathf.Max(.001f, (float)(b.distance - a.distance));
                 Vector3 ap = a.position - origin, bp = b.position - origin;
                 Vector3 ar = a.Right, br = b.Right;
                 float half = roadHalfWidth;
@@ -86,40 +84,18 @@ public sealed partial class AlpineEndlessRoad
                     }
                     Vector3 al = ap + ar * ((half - .215f) * side), bl = bp + br * ((half - .215f) * side);
                     Vector3 rr = bp + br * ((half - .125f) * side), lr = ap + ar * ((half - .125f) * side);
-                    bool kerbHere = tougeDownhill && Mathf.Abs(curvature) > 1.2f && side == Mathf.Sign(bend);
-                    if (!bridge && !desertBiome && !kerbHere && side > 0)
+                    if (!bridge && !desertBiome && side > 0)
                     {
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, bl, rr, ivory);
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, rr, lr, ivory);
                     }
-                    else if (!bridge && !desertBiome && !kerbHere)
+                    else if (!bridge && !desertBiome)
                     {
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, rr, bl, ivory);
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, lr, rr, ivory);
                     }
-                    if (kerbHere)
-                    {
-                        // Flush painted kerbs follow the exact road triangles;
-                        // no raised seam for the drift suspension to catch.
-                        Color kerb = (int)(a.distance / 2) % 2 == 0 ?
-                            new Color(.81f, .09f, .10f) : ivory;
-                        Vector3 k0 = ap + ar * (side * (half - .55f));
-                        Vector3 k1 = bp + br * (side * (half - .55f));
-                        Vector3 k2 = bp + br * (side * (half - .02f));
-                        Vector3 k3 = ap + ar * (side * (half - .02f));
-                        if (side > 0)
-                        {
-                            paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, k0, k1, k2, kerb);
-                            paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, k0, k2, k3, kerb);
-                        }
-                        else
-                        {
-                            paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, k0, k2, k1, kerb);
-                            paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, k0, k3, k2, kerb);
-                        }
-                    }
                     Vector3 up = Vector3.up;
-                    if (!bridge && (int)(a.distance / 18f) != (int)(b.distance / 18f))
+                    if (!tougeDownhill && !bridge && (int)(a.distance / 18f) != (int)(b.distance / 18f))
                     {
                         BuildRoadsidePost(root.transform, ap + ar * (half + .58f) * side + up * .01f, a.forward);
                     }
@@ -134,21 +110,20 @@ public sealed partial class AlpineEndlessRoad
                             p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
                             verge.GrassClump(p, .27f + .27f * Mathf.Abs(Mathf.Sin(phase)), phase,
                                 Color.Lerp(new Color(.63f, .71f, .36f), new Color(.88f, .86f, .56f), Mathf.Abs(Mathf.Cos(phase))));
-                            if (tuft == 2 && (int)(a.distance / 2) % 11 == 0)
+                            if (!tougeDownhill && tuft == 2 && (int)(a.distance / 2) % 11 == 0)
                                 vergeRocks.Limestone(p, .22f + .15f * Mathf.Abs(Mathf.Sin(phase)), phase, new Color(.65f, .64f, .54f));
                         }
                     yield return null;
                 }
                 // A single-lane drift pass: edge lines only, no highway lane divider.
                 // Direction boards on the outside of tighter bends.
-                if (!bridge && (int)(a.distance / 22f) != (int)(b.distance / 22f))
+                if (!tougeDownhill && !bridge && (int)(a.distance / 22f) != (int)(b.distance / 22f))
                 {
                     int look = Mathf.Min(i + 7, path.Samples.Count - 1);
                     float angle = Vector3.SignedAngle(a.forward, path.Samples[look].forward, Vector3.up);
                     if (Mathf.Abs(angle) > 18f)
                     {
-                        if (tougeDownhill) TougeChevron(signs, ap, a.forward, ar, -Mathf.Sign(angle), half + 1);
-                        else Chevron(signs, ap, a.forward, ar, -Mathf.Sign(angle), half + .62f, ink, ivory);
+                        Chevron(signs, ap, a.forward, ar, -Mathf.Sign(angle), half + .62f, ink, ivory);
                     }
                 }
                 float pineSpacing = tougeDownhill ? 31 : 13;
@@ -165,9 +140,11 @@ public sealed partial class AlpineEndlessRoad
                     {
                         p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
                         float h = 3.9f + variation * 2.4f;
+                        if (tougeDownhill) RegisterTougeMeshTree(p + origin, h);
                         if (desertBiome) DesertPlant(pines, p, h * .72f, slot * 1.9f, slot);
                         else pines.Pine(p, h, h * .19f, slot * 1.9f,
-                            Color.Lerp(new Color(.32f, .43f, .32f), new Color(.49f, .56f, .38f), variation), pineInk);
+                             Color.Lerp(new Color(.32f, .43f, .32f), new Color(.49f, .56f, .38f), variation),
+                             pineInk);
                     }
                 }
                 yield return null;

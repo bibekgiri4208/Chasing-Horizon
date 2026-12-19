@@ -117,6 +117,11 @@ public sealed partial class AlpineEndlessRoad
             SetFlag(parent.Find("Distant Ground Continuation"),"_Backdrop",1);
             SetFlag(parent.Find("Distant Ground Continuation"),"_ForestFloorData",tougeDownhill||UnifiedForestEnabled?1:0);
             SetFlag(parent.Find("Distant Water Continuation"),"_DistantWater",1);
+            if (tougeDownhill)
+            {
+                SetFlag(parent.Find("Distant Water Continuation"), "_LakeSurface", 1);
+                SetFlag(parent.Find("Distant Ground Continuation"), "_WoodlandBackdrop", 1);
+            }
 
             float X(int x) => x < 72 ? -3840 + x*32 : x <= 264 ? -1536 + (x-72)*16 : 1536 + (x-264)*32;
             Vector3 Point(float x,float z) => new Vector3(x,DistantGroundHeight(x,zBase+z),z);
@@ -125,7 +130,7 @@ public sealed partial class AlpineEndlessRoad
                 bank.SmoothTriangle(a,b,c,FieldNormal(a),FieldNormal(b),FieldNormal(c),
                     BackdropColor(a.x,zBase+a.z),BackdropColor(b.x,zBase+b.z),BackdropColor(c.x,zBase+c.z));
                 if(waterMaterial)WaterTriangle(water,a,b,c,0,zBase,
-                    Mathf.Min(Mathf.Abs(a.x),Mathf.Min(Mathf.Abs(b.x),Mathf.Abs(c.x)))<=1024,false);
+                    !tougeDownhill&&Mathf.Min(Mathf.Abs(a.x),Mathf.Min(Mathf.Abs(b.x),Mathf.Abs(c.x)))<=1024,false);
             }
             Vector3 FieldNormal(Vector3 p)
             {
@@ -151,7 +156,7 @@ public sealed partial class AlpineEndlessRoad
         else
         {
             var water=LandscapeWater(x,z);
-            height=AlpineLandscape.CarveWater(LandscapeHeight(x,z),water);
+            height=tougeDownhill?TougeGroundHeight(x,z):AlpineLandscape.CarveWater(LandscapeHeight(x,z),water);
         }
         backdropHeights[key]=height;
         return height;

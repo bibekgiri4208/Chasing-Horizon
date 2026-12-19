@@ -38,13 +38,14 @@ public static class TougeDownhillBuilder
             var run = course.gameObject.AddComponent<TougeDownhillRun>();
             run.labelFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
                 "Assets/UI/MainMenu/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+            var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
+            ConfigureRoadAssets(course);
+            ConfigureVista(course, camera);
             course.Rebuild();
             var sample = course.SampleAtDistance(7);
             foreach (var car in roots.SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)))
                 car.transform.SetPositionAndRotation(sample.position + Vector3.up * .35f,
                     Quaternion.LookRotation(sample.forward));
-            var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
-            ConfigureVista(course, camera);
             camera.GetComponent<RacingChaseCamera>().SetTarget(course.driver);
             camera.GetComponent<RacingChaseCamera>().SnapToTarget();
             EditorSceneManager.SaveScene(scene);
@@ -77,10 +78,8 @@ public static class TougeDownhillBuilder
             var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
             course.roadHalfWidth = 2.4f;
             course.pinesPerTile = 36;
-            course.grassPerTile = 650;
-            // References, not lookalike copies or material colour overrides.
-            course.asphaltMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat");
-            course.waterMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Toon Water.mat");
+            course.grassPerTile = 1100;
+            ConfigureRoadAssets(course);
             ConfigureVista(course, camera);
             course.Rebuild();
             var spawn = course.SampleAtDistance(7);
@@ -98,6 +97,12 @@ public static class TougeDownhillBuilder
         }
     }
 
+    private static void ConfigureRoadAssets(AlpineEndlessRoad course)
+    {
+        course.asphaltMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat");
+        course.waterMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Toon Water.mat");
+    }
+
     private static void ConfigureVista(AlpineEndlessRoad course, Camera camera)
     {
         camera.farClipPlane = 6200;
@@ -113,14 +118,36 @@ public static class TougeDownhillBuilder
         chase.FindProperty("motionStrength").floatValue = .45f;
         chase.ApplyModifiedPropertiesWithoutUndo();
         var air = course.GetComponent<AlpineAtmosphere>();
-        air.hazeDensity = .00012f;
-        air.hazeColor = new Color(.42f, .60f, .69f);
-        air.hazeHeight = 2000;
+        air.hazeDensity = .00042f;
+        air.hazeColor = new Color(.69f, .79f, .85f);
+        air.hazeHeight = 1100;
         air.maximumDistance = 6200;
-        air.mistDensity = .00012f;
-        air.mistBaseHeight = 35;
-        air.mistHeight = 22;
-        air.mistDistance = 900;
+        air.mistDensity = .001f;
+        air.mistColor = new Color(.69f, .79f, .85f);
+        air.mistBaseHeight = 115;
+        air.mistHeight = 60;
+        air.mistDistance = 3500;
+        air.noiseRepeatDistance = 900;
+        air.patchiness = .6f;
+        air.lightweightMist = false;
+        air.raySteps = 24;
+        air.downsample = 3;
+        air.sunShadows = true;
+        air.sunScattering = .45f;
+        var sun = course.gameObject.scene.GetRootGameObjects()
+            .SelectMany(g => g.GetComponentsInChildren<Light>(true))
+            .First(l => l.type == LightType.Directional);
+        sun.enabled = true;
+        // The tree atlas is baked in this authored Alpine world-light direction.
+        sun.transform.rotation = new Quaternion(.11020905f, .887355f, -.34953842f, .279782f);
+        sun.color = new Color(1, .96f, .86f);
+        sun.intensity = 2;
+        sun.shadows = LightShadows.Soft;
+        sun.shadowStrength = .82f;
+        RenderSettings.sun = sun;
+        RenderSettings.ambientSkyColor = new Color(.62f, .75f, .89f);
+        RenderSettings.ambientEquatorColor = new Color(.63f, .67f, .65f);
+        RenderSettings.ambientGroundColor = new Color(.36f, .39f, .32f);
     }
 
     [MenuItem("Tools/Chasing Horizon/Add Touge Downhill Menu Choice")]

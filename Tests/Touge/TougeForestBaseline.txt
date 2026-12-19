@@ -1,0 +1,5 @@
+Before roadside visibility optimization:
+billboards=246254
+maximumSubmitted=69866
+Measured from driving poses at route distances 7, 50, 500 and 900 metres.
+These are instance counts, not an FPS or GPU-timing measurement.
