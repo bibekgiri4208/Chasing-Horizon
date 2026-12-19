@@ -8,6 +8,11 @@ Leaving Customize discards unsaved previews. Saved colors load in all three driv
 The additive URP glow uses broad, smooth light diffusion with a fully feathered
 boundary, no narrow HDR cores or dithering, and luminance-balanced colors so
 white/cyan/gold/green do not overpower the other options.
+The broader illuminated shoulder boosts visible daylight spill without a harsh center.
+It composites onto the ground before the car's screen-space ink pass, preserving
+black body/tire outlines instead of painting a colored rim over them.
+The surface sits only 2 mm above the road without a camera-facing depth bias,
+so it does not cut colored stripes through the tires' contact patches.
 A reusable ground-conforming mesh follows road slopes, ignores the car's
 own colliders and triggers, fades when airborne, and switches off when inverted.
 Off allocates nothing on stock cars and disables rendering/updates on equipped cars.
@@ -29,4 +34,6 @@ Unity.exe -batchmode -noaudio -projectPath "<copy>" -executeMethod UnityUnderglo
 Do not add `-quit`; the runner exits itself. Checks eleven cars/nine colors,
 shader support, surface fit, Off, reuse, saves, garage input/preview/apply/cancel,
 and loading in Track, Alpine Endless and Desert Dune. Writes
-`UnderglowValidation.result` and White/Cyan/Pink/Gold/Green preview PNGs.
+`UnderglowValidation.result` and Off/White/Cyan/Pink/Gold/Green preview PNGs.
+Off-versus-color pixel checks verify that black car/tire ink stays black while
+the surrounding ground visibly receives the colored light.

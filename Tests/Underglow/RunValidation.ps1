@@ -15,6 +15,6 @@ $process = Start-Process -FilePath $Unity -ArgumentList $arguments -Wait -PassTh
 if ($process.ExitCode -ne 0) { throw "Validation failed; see $Destination/Validation.log" }
 Get-Content "$Destination/UnderglowValidation.result"
 Copy-Item "$Destination/UnderglowValidation.result" "$PSScriptRoot/ValidationResult.txt" -Force
-foreach ($color in @('White', 'Cyan', 'Pink', 'Gold', 'Green')) {
+foreach ($color in @('Off', 'White', 'Cyan', 'Pink', 'Gold', 'Green')) {
     Copy-Item "$Destination/Underglow-$color.png" "$PSScriptRoot/Underglow-$color.png" -Force
 }

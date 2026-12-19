@@ -73,11 +73,13 @@ public static class UnityUnderglowValidation
                     Require(block.GetColor("_GlowColor") == GarageUnderglow.ColorFor(option), "Exact selected hue.");
                     Require(renderer.sharedMaterial.shader.isSupported, "Shader supported.");
                     Require(!ShaderUtil.ShaderHasError(renderer.sharedMaterial.shader), "Shader compiles.");
+                    Require(renderer.sharedMaterial.renderQueue >= 2450 && renderer.sharedMaterial.renderQueue <= 2500,
+                        "Ground light draws after scenery but before the screen-space car ink, never over black outlines.");
                     var filter = renderer.GetComponent<MeshFilter>();
                     foreach (var vertex in filter.sharedMesh.vertices)
                     {
                         float height = renderer.transform.TransformPoint(vertex).y;
-                        Require(Mathf.Abs(height - .018f) < .002f, path + ": follows floor, ignores own colliders.");
+                        Require(Mathf.Abs(height - .002f) < .0005f, path + ": follows floor at decal height, ignores own colliders.");
                     }
                     combinations++;
                 }
@@ -93,7 +95,7 @@ public static class UnityUnderglowValidation
                 GarageUnderglow.Apply(car.transform, 2);
                 Vector3 plane = ground.transform.TransformPoint(Vector3.up * .5f);
                 foreach (Vector3 vertex in first.GetComponent<MeshFilter>().sharedMesh.vertices)
-                    Require(Mathf.Abs(Vector3.Dot(first.TransformPoint(vertex) - plane, ground.transform.up) - .018f) < .002f,
+                    Require(Mathf.Abs(Vector3.Dot(first.TransformPoint(vertex) - plane, ground.transform.up) - .002f) < .0005f,
                         "Mesh conforms to road slope without floating or clipping.");
                 ground.transform.rotation = Quaternion.identity;
                 car.transform.position += Vector3.up * 8;
@@ -214,12 +216,17 @@ public static class UnityUnderglowValidation
                 menu.PreviewGarageIndex(0);
                 menu.OpenCustomize();
                 menu.ChooseCategory(3);
+                menu.PreviewUnderglow(0);
+                MainMenuBuilder.CapturePreview();
+                string preview = Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png");
+                File.Copy(preview, "Underglow-Off.png", true);
+                Color32[] unlit = ReadPixels(preview);
                 foreach (var sample in new[] { (1, "White"), (2, "Cyan"), (5, "Pink"), (8, "Gold"), (9, "Green") })
                 {
                     menu.PreviewUnderglow(sample.Item1);
                     MainMenuBuilder.CapturePreview();
-                    File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
-                        "Underglow-" + sample.Item2 + ".png", true);
+                    File.Copy(preview, "Underglow-" + sample.Item2 + ".png", true);
+                    ValidateBlackInk(unlit, ReadPixels(preview), sample.Item2);
                 }
                 GarageChoice.Equip(GarageCar.RedCoupe);
                 stage = 1; frames = 0;
@@ -253,6 +260,54 @@ public static class UnityUnderglowValidation
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static Color32[] ReadPixels(string path)
+    {
+        var texture = new Texture2D(2, 2, TextureFormat.RGB24, false);
+        try
+        {
+            Require(texture.LoadImage(File.ReadAllBytes(path)), "Preview PNG loads.");
+            Require(texture.width == 1672 && texture.height == 941, "Consistent outline comparison resolution.");
+            return texture.GetPixels32();
+        }
+        finally { Object.DestroyImmediate(texture); }
+    }
+
+    private static void ValidateBlackInk(Color32[] unlit, Color32[] lit, string color)
+    {
+        int ink = 0, tinted = 0, illuminatedGround = 0;
+        // Car-only region, excluding the UI and sky. Texture pixels are bottom-up.
+        for (int y = 210; y < 560; y++)
+        for (int x = 780; x < 1460; x++)
+        {
+            int index = y * 1672 + x;
+            Color32 before = unlit[index], after = lit[index];
+            int increase = Mathf.Max(after.r - before.r, Mathf.Max(after.g - before.g, after.b - before.b));
+            if (Mathf.Max(before.r, Mathf.Max(before.g, before.b)) < 40)
+            {
+                // Compare the solid ink, not its one-pixel antialiased fringe:
+                // fringe pixels legitimately blend black with the lit ground.
+                // The previous 18 mm tire-intersection bug also changed these
+                // solid interior pixels, so this still catches that regression.
+                bool solid = true;
+                for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    Color32 neighbor = unlit[index + dy * 1672 + dx];
+                    solid &= Mathf.Max(neighbor.r, Mathf.Max(neighbor.g, neighbor.b)) < 40;
+                }
+                if (!solid) continue;
+                ink++;
+                // Small tolerance for antialiasing / postprocessing at fringes.
+                if (increase > 12) tinted++;
+            }
+            else if (y < 335 && increase > 8) illuminatedGround++;
+        }
+        Require(ink > 300, "Enough black car/tire outline pixels for regression test.");
+        Require(tinted < ink * .002f, color + ": black outlines stay black (tinted " + tinted + "/" + ink + ").");
+        Require(illuminatedGround > 500, color + ": light visibly illuminates the ground, not just a car edge.");
+        results.Add(color + ": preserves " + (ink - tinted) + "/" + ink + " black pixels; lights " + illuminatedGround + " ground pixels.");
     }
 
     private static void Finish(bool success, string message)

@@ -142,7 +142,9 @@ public sealed class CarUnderglow : MonoBehaviour
             if (best >= 0)
             {
                 var hit = hits[best];
-                position = hit.point + hit.normal * .018f;
+                // A decal-sized lift avoids z-fighting without slicing into
+                // tire contact patches and drawing luminous lines on the tires.
+                position = hit.point + hit.normal * .002f;
                 // Softly extinguish when airborne; no halo hovering over gaps.
                 float clearance = Mathf.Max(0, source.y - hit.point.y);
                 alpha = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.65f, 1.5f, clearance));

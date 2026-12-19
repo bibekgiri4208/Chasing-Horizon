@@ -6,6 +6,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SHADER = (ROOT / "Assets/Resources/Garage/Underglow.shader").read_text()
 PALETTE = (ROOT / "Assets/Scripts/UI/GarageUnderglow.cs").read_text()
+VISUAL = (ROOT / "Assets/Scripts/CarUnderglow.cs").read_text()
+assert '"Queue"="AlphaTest+49"' in SHADER, "Ground glow must composite before car ink, not tint it afterward."
+assert not re.search(r"^\s*Offset\s", SHADER, re.MULTILINE), "No depth bias that pulls glow through tires."
+lift = re.search(r"position = hit.point \+ hit.normal \* ([\d.]+)f", VISUAL)
+assert lift and 0 < float(lift.group(1)) <= .003, "Keep the pool within 3 mm of the road."
 
 
 def values(pattern):
@@ -55,7 +60,14 @@ for edge in (-1, 1):
     for step in range(-100, 101):
         t = step / 100
         assert energy(edge, t) == energy(t, edge) == 0, "All boundaries fully transparent."
-        assert energy(edge * .999, t) < 1e-6 and energy(t, edge * .999) < 1e-6
-assert energy(.95, 0) < .0005 and energy(0, .95) < .002, "Tail fades before the mesh edge."
+        assert energy(edge * .999, t) < energy(0, 0) * 2e-6 and energy(t, edge * .999) < energy(0, 0) * 2e-6
+assert max(energy(.95, 0), energy(0, .95)) < energy(0, 0) * .005, "Tail fades before the mesh edge."
+# The visible shoulder should be stronger, not just the center hidden by the car.
+shoulder_x = 1 / EXTENT_X
+previous_shoulder = (2 ** -1.7 * .60 + 2 ** -.85 * .32) * (
+    1 - smoothstep(FEATHER_START, FEATHER_END, shoulder_x)
+)
+assert energy(shoulder_x, 0) >= previous_shoulder * 1.4, "Daylight spill is visibly stronger."
+assert energy(0, 0) <= .96, "Visibility boost must not reintroduce a blown-out center."
 assert "noise(" not in SHADER and "dither" not in SHADER.replace("dithering", "")
 print("PASS: nine colors below HDR spikes; smooth monotonic falloff; all edges fade to zero; no shader noise.")

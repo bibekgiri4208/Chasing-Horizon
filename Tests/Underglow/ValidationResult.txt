@@ -1,6 +1,11 @@
 99 vehicle/color combinations: conforming geometry, exact colors, shader compilation, self-filtering, Off, reuse, airborne, inverted, unchanged physics.
 NOTE: Unity editor Search index startup exception (not a runtime rendering error).
 Garage: all eleven cars, locked previews, ten swatches, live preview/cancel/apply/click, two-row navigation, wrap, independent paint/body kits, persistence.
+White: preserves 2920/2920 black pixels; lights 30005 ground pixels.
+Cyan: preserves 2920/2920 black pixels; lights 30040 ground pixels.
+Pink: preserves 2920/2920 black pixels; lights 30097 ground pixels.
+Gold: preserves 2920/2920 black pixels; lights 29975 ground pixels.
+Green: preserves 2920/2920 black pixels; lights 30126 ground pixels.
 Track: saved underglow loaded on active driving car.
 Alpine Endless: saved underglow loaded on active driving car.
 Desert Dune: saved underglow loaded on active driving car.

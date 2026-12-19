@@ -7,7 +7,11 @@ Shader "Chasing Horizon/Underglow"
     }
     SubShader
     {
-        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent+8" "RenderType"="Transparent" }
+        // This is ground illumination, not a foreground transparent overlay.
+        // Draw after opaque/alpha-tested scenery but BEFORE the screen-space
+        // car ink (BeforeRenderingTransparents). Otherwise additive light
+        // paints over those depthless black strokes and makes a neon outline.
+        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="AlphaTest+49" "RenderType"="Transparent" }
         Pass
         {
             Tags { "LightMode"="SRPDefaultUnlit" }
@@ -15,7 +19,6 @@ Shader "Chasing Horizon/Underglow"
             ZWrite Off
             ZTest LEqual
             Cull Off
-            Offset -1, -1
 
             HLSLPROGRAM
             #pragma target 3.0
@@ -47,14 +50,17 @@ Shader "Chasing Horizon/Underglow"
                 // bars. Broad Gaussians avoid subpixel cores that shimmer and
                 // overload bloom/tonemapping on the brighter palette colors.
                 float radiusSquared = dot(p, p);
-                float inner = exp2(-radiusSquared * 1.7);
-                float halo = exp2(-radiusSquared * .85);
+                // Broaden the illuminated shoulder instead of pushing the
+                // hidden center into HDR: more visible spill beside the car
+                // in daylight, without bringing back a harsh bright core.
+                float inner = exp2(-radiusSquared * 1.15);
+                float halo = exp2(-radiusSquared * .60);
                 // Feather each axis independently, starting well inside the
                 // mesh. Both value and slope reach zero at every outer edge;
                 // no max-axis seam, hard rectangle, clipping or noisy dithering.
                 float2 feather = 1 - smoothstep(.30, 1.0, abs(uv));
                 float edge = feather.x * feather.y;
-                float energy = (inner * .60 + halo * .32) * edge * i.alpha;
+                float energy = (inner * .42 + halo * .52) * edge * i.alpha;
                 float luminance = dot(_GlowColor.rgb, float3(.2126, .7152, .0722));
                 float balance = lerp(1.05, .68, smoothstep(.25, .85, luminance));
                 // Keep the selected hue, including white/cyan/gold/green, below
