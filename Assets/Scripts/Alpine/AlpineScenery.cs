@@ -70,7 +70,7 @@ public sealed partial class AlpineEndlessRoad
             float bench = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(roadHalfWidth + .65f,
                 roadHalfWidth + (naturalHeight > roadPlane ? 12f : 14f), roadDistance));
             float height = Mathf.Lerp(roadPlane, naturalHeight, bench);
-            return height;
+            return TougePaddockGround(local, height, nearestA.distance, roadDistance);
         }
         float channel=RoadChannel(nearestA,nearestB,along);
         if(roadDistance>roadHalfWidth+VergeWidth && roadDistance<74)
@@ -239,6 +239,7 @@ public sealed partial class AlpineEndlessRoad
                 Nearest(new Vector3((float)(xBase + x - originX), 0, (float)(zBase + z - originZ)), out float distance, out _, false);
                 float height = TileHeight(x, z);
                 Vector3 p = new Vector3(x, height, z);
+                if (tougeDownhill && InTougePaddock(new Vector3((float)xBase + x, height, (float)zBase + z), 2)) continue;
                 if (distance < roadHalfWidth + 1f) continue;
                 var water = LandscapeWater(xBase + x, zBase + z);
                 bool stoneCandidate = i >= pinesPerTile && i < pinesPerTile + stonesPerTile;

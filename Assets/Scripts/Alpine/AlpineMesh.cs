@@ -711,7 +711,15 @@ public sealed class AlpineMesh
     // Reflectors lease one course-owned mesh. Chunk/debris destruction must not
     // invalidate the geometry of the other live chunks.
     private static bool SharedPostMesh(MeshFilter filter, Mesh mesh) =>
-        filter.TryGetComponent<AlpineRoadsidePost>(out var post) && post.UsesSharedMesh(mesh);
+        filter.GetComponentInParent<TougeParkedCar>(true) ||
+        (filter.TryGetComponent<AlpineRoadsidePost>(out var post) && post.UsesSharedMesh(mesh));
+
+    public void UpdateDynamicMesh(Mesh mesh)
+    {
+        mesh.Clear();
+        mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetColors(colors);
+        mesh.SetUVs(0, uv); mesh.SetTriangles(triangles, 0, true);
+    }
 
     private static void Destroy(Object value)
     {

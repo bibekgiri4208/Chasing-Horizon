@@ -21,7 +21,7 @@ public sealed partial class AlpineEndlessRoad
 
     private bool TougeHasRail(double distance, float side)
     {
-        if (distance < 0 || distance >= CourseLength) return false;
+        if (distance < 0 || distance >= FinishDistance - 14) return false;
         var a = SampleAtDistance(distance);
         var b = SampleAtDistance(System.Math.Min(distance + 2.5, CourseLength));
         float bend = Vector3.SignedAngle(a.forward, b.forward, Vector3.up);

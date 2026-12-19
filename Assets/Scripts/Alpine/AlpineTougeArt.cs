@@ -20,6 +20,7 @@ public sealed partial class AlpineEndlessRoad
         tougeShadowBins.Clear();
         tougeShadeCache.Clear();
         PrepareForestSun();
+        PrepareTougePaddockFrame();
         PrepareTougeForestViews();
         tougeGrassRoots.Clear();
         tougeBushes.Clear();

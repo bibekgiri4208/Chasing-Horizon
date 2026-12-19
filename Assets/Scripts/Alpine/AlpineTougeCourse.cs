@@ -107,7 +107,7 @@ public sealed partial class AlpineEndlessRoad
                     Vector3 p = a.position + a.Right * (side * (roadHalfWidth + .85f));
                     Vector3 q = b.position + b.Right * (side * (roadHalfWidth + .85f));
                     bool outside = Mathf.Abs(a.forward.z) > .65f ? side == -Mathf.Sign(bend) : side == downhillEdge;
-                    if (!outside) continue;
+                    if (!outside || d >= FinishDistance - 14) continue;
                     TougeRailContact(wall, apron, d, side);
                     // Narrow folded steel rail, not a thick concrete-looking slab.
                     rails.RibbonBox(p, q, a.Right, b.Right, .035f, .53f, .68f,
@@ -147,12 +147,7 @@ public sealed partial class AlpineEndlessRoad
                 }
                 yield return null;
             }
-            var end = SampleAtDistance(CourseLength);
-            rails.Box(end.position + Vector3.up * .60f, end.Right, end.forward,
-                new Vector3(roadHalfWidth * 2 + 1.8f, .23f, .11f), new Color(.58f, .63f, .63f));
-            wall.Box(end.position + Vector3.up * .275f, end.Right, end.forward,
-                new Vector3(roadHalfWidth * 2 + 1.8f, 1.45f, .22f), Color.white);
-            foreach (var step in Steps(rails.BakeSteps("Touge Runoff End Barrier",
+            foreach (var step in Steps(rails.BakeSteps("Touge Safety Rail Final",
                 root, PropMaterial, false, false))) yield return step;
             foreach (var step in Steps(BakeTougeRailContactSteps(wall, apron, root,
                 "Final", background))) yield return step;

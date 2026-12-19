@@ -1,0 +1,32 @@
+using UnityEngine;
+
+// Shared project meshes: course teardown must NOT destroy these asset meshes.
+[ExecuteAlways]
+public sealed class TougeParkedCar : MonoBehaviour
+{
+    public GarageCar car;
+    public int paint;
+    public float groundOffset;
+    public MeshRenderer[] kitPaintRenderers;
+    private void OnEnable()
+    {
+        GarageLivery.Apply(transform, car, paint);
+        var body = transform.Find("Car body");
+        var renderer = body ? (body.Find("Body") ?? body).GetComponent<MeshRenderer>() : null;
+        if (!renderer || kitPaintRenderers == null) return;
+        var bodyProperties = new MaterialPropertyBlock();
+        renderer.GetPropertyBlock(bodyProperties, 0);
+        foreach (var part in kitPaintRenderers)
+        {
+            if (!part) continue;
+            var block = new MaterialPropertyBlock();
+            part.GetPropertyBlock(block,0);
+            block.SetFloat(GarageLivery.Enabled,1);
+            block.SetColor(GarageLivery.PaintColor,GarageLivery.ColorFor(car,paint));
+            block.SetVector("_GaragePaintRegion",bodyProperties.GetVector("_GaragePaintRegion"));
+            block.SetFloat("_GaragePaintLowerPanels",0);
+            block.SetMatrix("_GaragePaintProjection",transform.worldToLocalMatrix*part.transform.localToWorldMatrix);
+            part.SetPropertyBlock(block,0);
+        }
+    }
+}

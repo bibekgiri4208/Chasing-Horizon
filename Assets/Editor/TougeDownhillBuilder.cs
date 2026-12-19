@@ -41,6 +41,7 @@ public static class TougeDownhillBuilder
             var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
             ConfigureRoadAssets(course);
             ConfigureVista(course, camera);
+            TougeFinishPaddockAuthoring.Configure(course);
             course.Rebuild();
             var sample = course.SampleAtDistance(7);
             foreach (var car in roots.SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)))
@@ -81,6 +82,7 @@ public static class TougeDownhillBuilder
             course.grassPerTile = 1100;
             ConfigureRoadAssets(course);
             ConfigureVista(course, camera);
+            TougeFinishPaddockAuthoring.Configure(course);
             course.Rebuild();
             var spawn = course.SampleAtDistance(7);
             foreach (var car in roots.SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)))

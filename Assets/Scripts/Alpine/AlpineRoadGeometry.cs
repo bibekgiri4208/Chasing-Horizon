@@ -127,7 +127,8 @@ public sealed partial class AlpineEndlessRoad
                     }
                 }
                 float pineSpacing = tougeDownhill ? 31 : 13;
-                if (!bridge && (int)(a.distance / pineSpacing) != (int)(b.distance / pineSpacing))
+                if ((!tougeDownhill || a.distance < FinishDistance - 22) && !bridge &&
+                    (int)(a.distance / pineSpacing) != (int)(b.distance / pineSpacing))
                 {
                     int slot = (int)(a.distance / pineSpacing);
                     float side = tougeDownhill ? (ar.z < 0 ? 1 : -1) : slot % 2 == 0 ? -1 : 1;

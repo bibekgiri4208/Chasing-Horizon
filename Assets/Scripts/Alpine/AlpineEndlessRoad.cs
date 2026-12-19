@@ -220,6 +220,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
                 foreach (var step in Steps(BuildRidgeSteps(key, root => ridges.Add(key, root)))) yield return step;
                 StartupProgress = .74f + .25f * ridges.Count / 11;
             }
+            foreach (var step in Steps(BuildTougeFinishPaddockSteps(background))) yield return step;
             foreach (var step in Steps(BuildTougeVisibleForestSteps())) yield return step;
             foreach (var step in Steps(BuildTougeVergeVegetationSteps())) yield return step;
         }
@@ -286,6 +287,12 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         // retain a pre-rebase position and must not retire road kilometres ahead.
         Vector3 p = driver.Body.position;
         int nearest = Nearest(p, out float lateral, out Vector3 point);
+        if (tougeDownhill && InTougePaddock(p, 2) && p.y > tougePaddockOrigin.y - 3)
+        {
+            driver.SetRecoveryPose(tougePaddockOrigin + tougePaddockRotation * new Vector3(0, .13f, 8),
+                tougePaddockRotation);
+            return;
+        }
         progress = path.Samples[nearest].distance;
         recoverySample = Mathf.Max(0, nearest - 3);
         AlpineRoadPath.Sample recovery = path.Samples[recoverySample];

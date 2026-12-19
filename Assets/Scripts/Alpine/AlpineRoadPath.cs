@@ -79,14 +79,23 @@ public sealed class AlpineRoadPath
         Turn(-38, 30);
         Turn(38, 30);
         points = Resample(points);
+        double planLength = 0;
+        for (int i = 1; i < points.Count; i++) planLength += Vector2.Distance(points[i - 1], points[i]);
+        double brakingStart = planLength - 48;
+        float brakingHeight = DownhillHeight((float)brakingStart);
+        float brakingGrade = TougeMeanGrade + .0112f * Mathf.Cos((float)brakingStart * .008f);
         double horizontal = 0;
         for (int i = 0; i < points.Count; i++)
         {
             if (i > 0) horizontal += Vector2.Distance(points[i - 1], points[i]);
             // A real 8.9–11.1% descent, not bumps/banking or altered handling.
             // Raise the summit so the valley finish remains above the lake.
-            float y = TougeSummitHeight - (float)horizontal * TougeMeanGrade -
-                1.4f * Mathf.Sin((float)horizontal * .008f);
+            float y = DownhillHeight((float)horizontal);
+            if (horizontal > brakingStart)
+            {
+                float u = Mathf.Min(14, (float)(horizontal - brakingStart));
+                y = brakingHeight - brakingGrade * (u - u * u / 28);
+            }
             Vector3 p = new Vector3(points[i].x, y, points[i].y);
             if (Samples.Count > 0) distance += Vector3.Distance(Samples[Samples.Count - 1].position, p);
             Samples.Add(new Sample { position = p, distance = distance, shoulderHeight = .09f,
@@ -102,6 +111,8 @@ public sealed class AlpineRoadPath
             Vector3 outgoing = Samples[b].position - sample.position;
             sample.crossfall = Mathf.Clamp(-Vector3.SignedAngle(incoming, outgoing, Vector3.up) *
                 Mathf.Deg2Rad * .12f, -.035f, .035f);
+            sample.crossfall *= 1 - Mathf.SmoothStep(0, 1,
+                Mathf.InverseLerp((float)distance - 48, (float)distance - 34, (float)sample.distance));
             Samples[i] = sample;
         }
         void Turn(float degrees, float radius)
@@ -110,6 +121,7 @@ public sealed class AlpineRoadPath
             AppendTurn(points, points[points.Count - 1], heading, angle, radius);
             heading += angle;
         }
+        float DownhillHeight(float d) => TougeSummitHeight - d * TougeMeanGrade - 1.4f * Mathf.Sin(d * .008f);
     }
 
     public static float RoadHeight(double z)

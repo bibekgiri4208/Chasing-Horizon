@@ -434,6 +434,13 @@ MonoBehaviour:
   poleImpactSound: {fileID: 8300000, guid: 59c1562977754566bc5275f9639ad81b, type: 3}
   streamingBudgetMilliseconds: 1.5
   tougeDownhill: 1
+  finishDisplayCars:
+  - {fileID: 7117630548744882237, guid: 0ea9194806a0d8940bd836f0b10aee73, type: 3}
+  - {fileID: 575970990146709048, guid: cac462ef1743c34449adc75a3446231d, type: 3}
+  - {fileID: 2144833476912943435, guid: 72033d356dfd5044a9b6882e8b9a97cf, type: 3}
+  - {fileID: 3639297082643693121, guid: 2cb982a4c4e9c784599914a0dd82f786, type: 3}
+  - {fileID: 4528008075307334546, guid: 6537ca7ee3ae30449bf1e6b5aee2daae, type: 3}
+  - {fileID: 5735397536038418819, guid: 139b2a274f8163b46a14e0b301112025, type: 3}
   waterMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0004, type: 2}
   bridgeMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0005, type: 2}
 --- !u!4 &141386822

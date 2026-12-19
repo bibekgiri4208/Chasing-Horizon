@@ -106,6 +106,7 @@ public sealed partial class AlpineEndlessRoad
     private bool TryTougePlantGround(Vector3 p, float minimumUp, out RaycastHit ground)
     {
         ground = default;
+        if (InTougePaddock(p, 1)) return false;
         var water = TougeWater(p.x, p.z);
         if (water.shoreDistance < 12) return false;
         float field = TerrainMeshHeight(p.x, p.z);

@@ -9,16 +9,19 @@ Endless and Desert Dune remain endless.
   **166–174° opposite-lock bends through the middle sections**. These use
   12.5–15 m radii, tighter than the nine outside switchbacks; the centre is no
   longer a shallow S-wiggle linking the ends of a traverse.
-- Approximately 1.84 km of downhill road, with a **184 m descent**.
+- Approximately 1.84 km of downhill road and 180 m of descent, now ending in a
+  level finish paddock.
 - Smooth, continuously descending **8.9–11.1% grades**, including around returning
-  hairpins, rather than the earlier subtle 4.9–6.1%. The summit is raised while
+  hairpins, rather than the earlier subtle 4.9–6.1%. The last 48 m eases smoothly
+  into the level finish/parking area. The summit is raised while
   the valley finish stays above the lake. Horizontal corners and car handling
   parameters are unchanged; the stronger downhill pull comes from the real grade.
 - Alpine's narrow **4.8 m** road with its actual shared asphalt material,
   weathered/cracked texture, UV scale, vertex tint and original shader path.
   The custom fine-asphalt texture/normal override has been removed.
-- Plain edge lines and slim folded steel safety rails. No race gates, flags,
-  chevrons, red/white kerbs, delineator poles or roadside stone blocks.
+- Plain edge lines and slim folded steel safety rails through the descent.
+  No intermediate race gates, chevrons, red/white kerbs, delineator poles or
+  roadside stone blocks. Finish-only rally furniture is described below.
 - Rails use separate continuous, low-friction collision curtains, not individual
   post/beam collision. A collidable gravel verge supports wheels up to the rail,
   closing the trap beneath the visible beam without widening the asphalt.
@@ -30,7 +33,33 @@ Endless and Desert Dune remain endless.
   leaves the car controllable in the runoff; **Enter / gamepad A** restarts at the summit.
 - **R / the existing recovery control** still recovers to the nearby road.
   **Esc / Start** opens the existing pause/options/exit flow.
-- A short curved braking apron and closed end barrier beyond the finish.
+- An open, collidable finish apron leading into the paddock, instead of the old
+  cross-road end barrier.
+
+## Finish paddock
+
+The finish follows `Touge Drift Finish Paddock.png`: a full-size braced steel
+gantry with a readable FINISH banner and checker stripe; left spectator terraces
+and a smaller right-side crowd behind safety fences; red/dark pit tents, a rear
+pit shelter, a timber office with windows and vending-machine props, parking sign,
+marked bays, checkered flags, cones, tire stacks and decorative floodlights.
+The lot is a graded terrace with real asphalt collision and a clear central
+driving aisle. The finish does not freeze the car or create a results/timer HUD.
+Completion accepts the full 12 m checker stripe, while the summit/checkpoint
+crossings keep the narrow-road bounds and ordered-checkpoint shortcut protection.
+
+Six parked displays reuse this project's Red Coupe, Tofu86, Porsche 911, Skyline,
+Roadster and BMW M3 meshes with their actual widebody kits, wheel fitments and
+existing car shaders. Display prefabs share the native mesh assets and have
+static parking collision, but no driving controllers, rigidbodies, audio/effect
+stacks or changes to the player's garage preferences. Course teardown explicitly
+preserves their shared meshes.
+
+The 25-person rally crowd uses faceted clothed/capped spectators with faces and articulated
+cheering arms. Static bodies are batched, and one nearby-only controller updates
+the combined arm mesh at 24 Hz. There are no per-person Animators, scripts or
+physics actors. Floodlights are painted luminous fixtures, not additional
+real-time lights.
 
 ## Alpine presentation and optimization
 
@@ -63,7 +92,7 @@ surfaces and seats their bases slightly into the ground. Cut banks and ledges ar
 rejected. Grass/shrubs are prepared once in short batches, without plant colliders,
 shadow casters, per-plant objects or runtime placement/raycast work.
 The snow-cone background and miniature villages are no longer generated.
-The primitive lookout, retaining walls, course banners and decorative clouds
+The primitive lookout, hillside course banners and decorative clouds
 are no longer generated. The mainland follows the route's overall slope rather
 than the lake's wavy shoreline, avoiding separate earth mounds around every bend.
 Water still shares Alpine's material and shader, but opts into an open-lake
@@ -127,6 +156,10 @@ tree-shadow bake data is released afterwards.
   and diagnostic view coverage.
 - `AlpineTougeGuardrailPhysics.cs`: continuous rail collision and supported verge.
 - `AlpineTougeVergeVegetation.cs`: dense roadside grass and fully grounded shrubs.
+- `AlpineTougeFinishPaddock.cs`: finish terrace, rally architecture and displays.
+- `TougeFinishCrowd.cs`: bounded, batched cheering spectators.
+- `TougeParkedCar.cs`: native display mesh ownership and paint.
+- `Assets/Editor/TougeFinishPaddockAuthoring.cs`: render-only widebody prefab bake.
 - `AlpineTougeArt.cs`: tree-footprint shadow baking and terrain/rail treatment.
 - Run state/restart: `Assets/Scripts/Alpine/TougeDownhillRun.cs`.
 - Scene/menu authoring: `Assets/Editor/TougeDownhillBuilder.cs`.
@@ -172,11 +205,18 @@ of the road), 160 mesh trees, and 571 maximum sampled submissions; the current
 report is regenerated against the steeper hillside.
 `TougeVergeVegetation.txt` records grounded grass/shrub counts, triangle/batch
 budgets, maximum shrub-footprint height spread and rendered ablation differences.
-The current validated pass contains 9,813 grass clumps and 48 grounded bushes,
-using 129,276 triangles in 68 renderer batches, with no plant shadow casters or
-colliders. All 1,170 road collision rays, 2,205 rail-verge support probes and
+The current validated pass contains 9,501 grass clumps and 50 grounded bushes,
+using 126,012 triangles in 66 renderer batches, with no plant shadow casters or
+colliders. All 1,143 descent collision rays, 2,148 rail-verge support probes and
 88 bidirectional garage-chassis rail-slide checks pass on the steeper course.
 These checks are not GPU timing or FPS measurements.
+`TougeFinishPaddock.txt` and finish approach/close/overview captures cover the new
+finish composition, native widebody reuse, crowd articulation and clear paved
+driving aisle.
+The finish tests cover six native displays, all 25 spectator foot supports,
+42 clear driving-aisle probes, automatic nearby cheering, and successful finish
+crossing at a 4.5 m lateral offset. No additional driving controllers or
+real-time floodlights are added.
 
 For playtesting, drift through the forest-facing turns around 50 m and 500 m,
 including looking back/reversing: a road-section boundary must not toggle trees.

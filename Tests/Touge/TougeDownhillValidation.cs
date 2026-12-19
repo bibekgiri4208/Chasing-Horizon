@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -147,7 +148,7 @@ public static class TougeDownhillValidation
             int railProbes = ValidateRailSupport(course);
             ValidateVergeGrounding(course);
             int rays = 0;
-            for (double d = 4; d < course.CourseLength - 3; d += 4.7)
+            for (double d = 4; d < course.FinishDistance - 14; d += 4.7)
             {
                 var sample = course.SampleAtDistance(d);
                 foreach (float offset in new[] { -2.05f, 0, 2.05f })
@@ -253,6 +254,7 @@ public static class TougeDownhillValidation
             Require(maximumSubmittedTrees < 1024, "Stable-union tree submission budget exceeded: " + maximumSubmittedTrees);
             ValidateForestContinuity(course, camera);
             ValidateVergeRendering(course, camera);
+            ValidateFinishPaddock(course, camera);
             File.WriteAllText("TougeForestOptimization.txt", "retainedBillboards=" + billboardCount +
                 "\nmeshTrees=" + course.TougeMeshTreeRoots.Count + "\ncandidates=" + course.TougeForestCandidates +
                 "\nmaximumBakedView=" + maximumBakedTrees + "\nmaximumSubmitted=" + maximumSubmittedTrees +
@@ -314,7 +316,7 @@ public static class TougeDownhillValidation
             Require(menu.alpineButton.navigation.selectOnDown == menu.tougeButton &&
                 menu.tougeButton.navigation.selectOnDown == menu.desertButton, "Menu navigation missing.");
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
-                " centre/left/right collision rays over the entire finite route; no terrain covers asphalt; " +
+                " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
                 "11 garage cars; exact Alpine asphalt texture/shader; original Alpine tree rendering/sun direction; " +
                 billboardCount + " retained roadside billboards; " + meshTreeCount + " near-road mesh trees; " +
                 maximumSubmittedTrees + " maximum submitted billboards; coves/headlands; no far-shore trees; " +
@@ -322,12 +324,79 @@ public static class TougeDownhillValidation
                 "stable forest across road-cell changes; continuous billboard depth colour; " +
                 inkPixels + " visible rail-ink pixels; " + volumePixels + " visible volumetric-mist pixels; " +
                 "baked tree contact/cast shadows and open-lake shading; " +
-                "no gates/banners/stone blocks/chevrons/kerbs/delineators or snow peaks; " +
+                "no intermediate gates/banners/stone blocks/chevrons/kerbs/delineators or snow peaks; " +
                 vistaPositions + "/" + positions + " actual close-camera poses with visible lake; " +
                 vistas + "/" + probes + " clear in-frustum water probes; captures.");
             EditorApplication.Exit(0);
         }
         catch (Exception e) { File.WriteAllText("TougeAuthoringResult.txt", e.ToString()); Debug.LogException(e); EditorApplication.Exit(1); }
+    }
+
+    private static void ValidateFinishPaddock(AlpineEndlessRoad course, Camera camera)
+    {
+        var root=course.FinishPaddock;
+        Require(root && root.GetComponentsInChildren<TextMeshPro>().Any(t=>t.text=="FINISH"),"Readable finish banner missing.");
+        var cars=root.GetComponentsInChildren<TougeParkedCar>();
+        Require(cars.Length==6 && course.finishDisplayCars.All(p=>p),"Native widebody parking displays missing.");
+        foreach(var car in cars)
+        {
+            Require(!car.GetComponent<Rigidbody>() && car.GetComponentsInChildren<ArcadeCarController>(true).Length==0 &&
+                car.GetComponentsInChildren<AudioSource>(true).Length==0,"Parked display woke a second driving/audio stack.");
+            Require(car.kitPaintRenderers.Length>0 && car.GetComponentsInChildren<Transform>()
+                .Any(t=>t.name.StartsWith("Equipped")&&t.name.Contains("Widebody")),"Car is not using its real widebody kit: "+car.name);
+            foreach(var filter in car.GetComponentsInChildren<MeshFilter>())
+                Require(filter.sharedMesh && !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(filter.sharedMesh)),
+                    "Parked car uses a missing/non-project placeholder mesh.");
+        }
+        int groundProbes=0;
+        for(int z=1;z<=27;z+=2)
+            foreach(float x in new[]{-2f,0,2})
+            {
+                Vector3 p=course.PaddockPoint(new Vector3(x,.134f,z));
+                var hits=Physics.RaycastAll(p+Vector3.up*2,Vector3.down,4)
+                    .Where(h=>h.collider.gameObject.scene==course.gameObject.scene&&!h.collider.attachedRigidbody)
+                    .OrderBy(h=>h.distance).ToArray();
+                Require(hits.Length>0 && hits[0].collider.name=="Finish Paddock Asphalt" &&
+                    Mathf.Abs(hits[0].point.y-p.y)<.02f,"Obstructed/unsupported paddock driving aisle at "+x+"/"+z);
+                groundProbes++;
+            }
+        var crowd=root.GetComponentInChildren<TougeFinishCrowd>();
+        Require(crowd && crowd.SpectatorCount>=24 && crowd.GetComponentsInChildren<Collider>().Length==0,
+            "Batched, non-physics rally crowd missing.");
+        Physics.SyncTransforms();
+        for(int i=0;i<crowd.SpectatorCount;i++)
+        {
+            Vector3 foot=crowd.SpectatorFoot(i);
+            var support=Physics.RaycastAll(foot+Vector3.up*.5f,Vector3.down,1)
+                .Where(h=>h.collider.gameObject.scene==course.gameObject.scene).OrderBy(h=>h.distance).FirstOrDefault();
+            Require(support.collider && Mathf.Abs(support.point.y-foot.y)<.02f,"Spectator is not seated on its terrace: "+i+
+                " foot="+foot+" support="+support.point+" collider="+(support.collider?support.collider.name:"none"));
+        }
+        crowd.SetPose(0); var a=crowd.AnimatedMesh.vertices;
+        crowd.SetPose(.6f); var b=crowd.AnimatedMesh.vertices;
+        Require(a.Length==b.Length && Enumerable.Range(0,a.Length).Count(i=>(a[i]-b[i]).sqrMagnitude>.001f)>100,
+            "Cheering arm animations do not move.");
+        Require(!root.GetComponentsInChildren<Light>().Any(l=>l.enabled),"Decorative floodlights added unnecessary real-time lights.");
+        var chase=camera.GetComponent<RacingChaseCamera>();
+        var pose=course.SampleAtDistance(course.FinishDistance-12);
+        course.driver.transform.SetPositionAndRotation(pose.position+Vector3.up*.35f,Quaternion.LookRotation(pose.forward));
+        chase.SnapToTarget();
+        Capture(camera,"Captures/Touge-finish-approach.png");
+        crowd.SetPose(1.3f);
+        Capture(camera,"Captures/Touge-finish-cheering.png");
+        pose=course.SampleAtDistance(course.FinishDistance-5);
+        course.driver.transform.SetPositionAndRotation(pose.position+Vector3.up*.35f,Quaternion.LookRotation(pose.forward));
+        chase.SnapToTarget();
+        Capture(camera,"Captures/Touge-finish-close.png");
+        Vector3 saved=camera.transform.position; Quaternion rotation=camera.transform.rotation;
+        camera.transform.SetPositionAndRotation(course.PaddockPoint(new Vector3(25,19,-14)),
+            Quaternion.LookRotation(course.PaddockPoint(new Vector3(0,1.4f,17))-course.PaddockPoint(new Vector3(25,19,-14))));
+        Capture(camera,"Captures/Touge-finish-paddock-overview.png");
+        camera.transform.SetPositionAndRotation(saved,rotation);
+        File.WriteAllText("TougeFinishPaddock.txt","PASS: reference-inspired truss/FINISH banner, checker stripe, spectator terraces, "+
+            "flags, pit tents/shelter, office, floodlight props and parking bays.\nparkedNativeWidebodyCars="+cars.Length+
+            "\ncheeringSpectators="+crowd.SpectatorCount+"\ndrivingAisleCollisionProbes="+groundProbes+
+            "\nextraDrivingControllers=0\nextraRealtimeLights=0\n");
     }
 
     private static void ValidateVergeGrounding(AlpineEndlessRoad course)
@@ -437,7 +506,7 @@ public static class TougeDownhillValidation
 
     private static bool HasRail(AlpineEndlessRoad course, double distance, float side)
     {
-        if (distance < 0 || distance >= course.CourseLength) return false;
+        if (distance < 0 || distance >= course.FinishDistance - 14) return false;
         double start = Math.Floor(distance / 2.5) * 2.5;
         var a = course.SampleAtDistance(start);
         var b = course.SampleAtDistance(Math.Min(start + 2.5, course.CourseLength));
@@ -653,7 +722,9 @@ public static class TougeDownhillValidation
             Vector3 delta = b.position - a.position;
             float horizontal = new Vector2(delta.x, delta.z).magnitude;
             float grade = -delta.y / horizontal;
-            lowGrade = Mathf.Min(lowGrade, grade); highGrade = Mathf.Max(highGrade, grade);
+            Require(grade > -.0001f, "Uphill bump in the finish braking transition.");
+            if (b.distance < length - 50)
+            { lowGrade = Mathf.Min(lowGrade, grade); highGrade = Mathf.Max(highGrade, grade); }
             straight = Vector3.Angle(a.forward, b.forward) / horizontal < .2f ? straight + horizontal : 0;
             longest = Mathf.Max(longest, straight);
             if (b.forward.x * direction < -.8f) { direction *= -1; reversals++; }
@@ -664,8 +735,9 @@ public static class TougeDownhillValidation
         }
         Require(lowGrade > .087f && highGrade < .113f, "Course must have a smooth, noticeable 8.9–11.1% downhill grade.");
         float descent = p.Samples[0].position.y - p.Samples[count - 1].position.y;
-        Require(descent > 180 && descent < 187 && p.Samples[count - 1].position.y > 70,
+        Require(descent > 175 && descent < 187 && p.Samples[count - 1].position.y > 70,
             "Descent is not steeper or the valley finish has sunk toward the lake.");
+        Require(Mathf.Abs(p.Samples[count - 1].forward.y) < .001f, "Finish paddock has no level braking/runoff area.");
         var majorBends = new System.Collections.Generic.List<(double distance, Vector3 position, float sweep)>();
         float minX = p.Samples.Min(s => s.position.x), maxX = p.Samples.Max(s => s.position.x);
         int runStart = 0, turnSign = 0;
@@ -703,7 +775,7 @@ public static class TougeDownhillValidation
             "PASS: {0:F1}m fixed route, {1:F1}m descent; grade {2:P1}-{3:P1}; " +
             "longest low-curvature transfer {4:F2}m; non-adjacent centreline clearance {5:F2}m; " +
             "{6} sustained >=150-degree corners, {7} in the central 60% of the course width; " +
-            "maximum distance between major-corner apices {8:F1}m. Finite guards; Alpine remains endless.",
+            "maximum distance between major-corner apices {8:F1}m. Main descent grades; final 48m eases into a level paddock. Finite guards; Alpine remains endless.",
             length, p.Samples[0].position.y - p.Samples[count - 1].position.y,
             lowGrade, highGrade, longest, separation, majorBends.Count, centralBends, longestBetween));
 
@@ -844,7 +916,7 @@ public static class TougeDownhillValidation
             {
                 Require(run.Running, "Summit start line did not begin the finite run.");
                 double d = 18 + (checkpoint + 1) * 160;
-                if (d >= course.FinishDistance - 25) { Place(course, course.FinishDistance - 1); stage = 7; return; }
+                if (d >= course.FinishDistance - 25) { Place(course, course.FinishDistance - 1, 4.5f); stage = 7; return; }
                 Place(course, d - 1); stage = 5; return;
             }
             if (stage == 5) { Place(course, 18 + (checkpoint + 1) * 160 + 1); stage = 6; return; }
@@ -853,11 +925,13 @@ public static class TougeDownhillValidation
                 Require(run.CheckpointsPassed == ++checkpoint, "Ordered checkpoint failed: " + checkpoint);
                 stage = 4; return;
             }
-            if (stage == 7) { Place(course, course.FinishDistance + 1); stage = 8; return; }
+            if (stage == 7) { Place(course, course.FinishDistance + 1, 4.5f); stage = 8; return; }
             if (stage == 8)
             {
                 Require(run.Finished && !run.Running && course.driver.enabled && !course.driver.Body.isKinematic,
                     "Finish must complete without freezing the driver.");
+                Require(course.FinishPaddock && course.FinishPaddock.GetComponentInChildren<TougeFinishCrowd>().LastPoseTime > 0,
+                    "Spectator cheering does not animate automatically near the finish.");
                 Require(course.GetComponentsInChildren<Canvas>(true).Length == 0, "Timer/progress/result HUD still exists.");
                 run.RestartRun();
                 Require(!run.Finished && !run.Running &&
@@ -865,7 +939,8 @@ public static class TougeDownhillValidation
                 Require(Vector3.Distance(course.driver.Body.position, course.SampleAtDistance(7).position) < 2, "Restart spawn wrong.");
                 File.WriteAllText("TougeRuntimeResult.txt", "PASS: menu loading/progress, equipped Skyline, grounded summit spawn, " +
                     "shortcut rejection, start crossing, ordered checkpoints, finish without a freeze or timer HUD, restart; " +
-                    railSlides + " bidirectional garage-chassis rail-slide tests across former collision batch joins.");
+                    railSlides + " bidirectional garage-chassis rail-slide tests across former collision batch joins; " +
+                    "wide finish crossing at 4.5m lateral offset; paddock remains drivable with automatically animated cheering spectators.");
                 SessionState.SetBool("TougeValidation", false);
                 EditorApplication.isPlaying = false; EditorApplication.Exit(0);
             }
@@ -876,10 +951,10 @@ public static class TougeDownhillValidation
             SessionState.SetBool("TougeValidation", false); EditorApplication.isPlaying = false; EditorApplication.Exit(1);
         }
     }
-    private static void Place(AlpineEndlessRoad course, double distance)
+    private static void Place(AlpineEndlessRoad course, double distance, float lateral = 0)
     {
         var s = course.SampleAtDistance(distance);
-        course.driver.SetRecoveryPose(s.position, Quaternion.LookRotation(s.forward));
+        course.driver.SetRecoveryPose(s.position + s.Right * lateral, Quaternion.LookRotation(s.forward));
         course.driver.ResetCar();
         Physics.SyncTransforms();
     }

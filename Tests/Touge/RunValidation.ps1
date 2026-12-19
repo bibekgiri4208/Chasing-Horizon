@@ -18,7 +18,7 @@ foreach ($test in $tests) {
 New-Item -ItemType Directory -Path "$PSScriptRoot/Captures" -Force | Out-Null
 Copy-Item "$Destination/Captures/*" "$PSScriptRoot/Captures/" -Force
 $reports = @('TougeLayoutResult.txt')
-if (-not $LayoutOnly) { $reports += 'TougeAuthoringResult.txt','TougeForestOptimization.txt','TougeVergeVegetation.txt' }
+if (-not $LayoutOnly) { $reports += 'TougeAuthoringResult.txt','TougeForestOptimization.txt','TougeVergeVegetation.txt','TougeFinishPaddock.txt' }
 if (-not $ArtOnly -and -not $LayoutOnly) { $reports += 'TougeRuntimeResult.txt' }
 foreach ($report in $reports) {
     Copy-Item "$Destination/$report" "$PSScriptRoot/" -Force

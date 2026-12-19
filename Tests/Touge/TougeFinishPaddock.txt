@@ -1,0 +1,6 @@
+PASS: reference-inspired truss/FINISH banner, checker stripe, spectator terraces, flags, pit tents/shelter, office, floodlight props and parking bays.
+parkedNativeWidebodyCars=6
+cheeringSpectators=25
+drivingAisleCollisionProbes=42
+extraDrivingControllers=0
+extraRealtimeLights=0
