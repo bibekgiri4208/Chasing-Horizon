@@ -157,6 +157,7 @@ public static class MainMenuValidation
                 Require(card.GetComponent<CanvasRenderer>() != null, "Card has a CanvasRenderer");
             MainMenuBuilder.CapturePreview();
             Require(Application.CanStreamedLevelBeLoaded("Alpine Endless"), "Play destination is available");
+            Require(Application.CanStreamedLevelBeLoaded("Touge Downhill"), "Touge Downhill is available");
             Require(Application.CanStreamedLevelBeLoaded("Track"), "Training Track is available");
             Require(menu.gameModePanel && !menu.gameModePanel.activeSelf, "Game modes start hidden");
             menu.playButton.onClick.Invoke();
@@ -164,6 +165,12 @@ public static class MainMenuValidation
             Require(EventSystem.current.currentSelectedGameObject == menu.alpineButton.gameObject,
                 "Alpine Endless has initial mode focus");
             menu.MoveSelection(false);
+            Require(EventSystem.current.currentSelectedGameObject == menu.tougeButton.gameObject,
+                "Mode focus moves to Touge Downhill");
+            menu.CycleFocus(1);
+            Require(EventSystem.current.currentSelectedGameObject == menu.desertButton.gameObject,
+                "Mode focus moves to Desert Dune");
+            menu.CycleFocus(1);
             Require(EventSystem.current.currentSelectedGameObject == menu.trainingButton.gameObject,
                 "Mode focus moves to Training Track");
             menu.CycleFocus(1);

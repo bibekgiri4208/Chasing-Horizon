@@ -43,6 +43,8 @@ public sealed partial class AlpineEndlessRoad
                 int i=section/subdivisions;
                 float t=(section%subdivisions)/(float)subdivisions;
                 var a = path.SmoothSample(i,t); var b = path.SmoothSample(i,t+1f/subdivisions);
+                float bend = Vector3.SignedAngle(a.forward, b.forward, Vector3.up);
+                float curvature = bend / Mathf.Max(.001f, (float)(b.distance - a.distance));
                 Vector3 ap = a.position - origin, bp = b.position - origin;
                 Vector3 ar = a.Right, br = b.Right;
                 float half = roadHalfWidth;
@@ -84,15 +86,37 @@ public sealed partial class AlpineEndlessRoad
                     }
                     Vector3 al = ap + ar * ((half - .215f) * side), bl = bp + br * ((half - .215f) * side);
                     Vector3 rr = bp + br * ((half - .125f) * side), lr = ap + ar * ((half - .125f) * side);
-                    if (!bridge && !desertBiome && side > 0)
+                    bool kerbHere = tougeDownhill && Mathf.Abs(curvature) > 1.2f && side == Mathf.Sign(bend);
+                    if (!bridge && !desertBiome && !kerbHere && side > 0)
                     {
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, bl, rr, ivory);
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, rr, lr, ivory);
                     }
-                    else if (!bridge && !desertBiome)
+                    else if (!bridge && !desertBiome && !kerbHere)
                     {
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, rr, bl, ivory);
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, lr, rr, ivory);
+                    }
+                    if (kerbHere)
+                    {
+                        // Flush painted kerbs follow the exact road triangles;
+                        // no raised seam for the drift suspension to catch.
+                        Color kerb = (int)(a.distance / 2) % 2 == 0 ?
+                            new Color(.81f, .09f, .10f) : ivory;
+                        Vector3 k0 = ap + ar * (side * (half - .55f));
+                        Vector3 k1 = bp + br * (side * (half - .55f));
+                        Vector3 k2 = bp + br * (side * (half - .02f));
+                        Vector3 k3 = ap + ar * (side * (half - .02f));
+                        if (side > 0)
+                        {
+                            paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, k0, k1, k2, kerb);
+                            paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, k0, k2, k3, kerb);
+                        }
+                        else
+                        {
+                            paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, k0, k2, k1, kerb);
+                            paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, k0, k3, k2, kerb);
+                        }
                     }
                     Vector3 up = Vector3.up;
                     if (!bridge && (int)(a.distance / 18f) != (int)(b.distance / 18f))
@@ -106,7 +130,7 @@ public sealed partial class AlpineEndlessRoad
                             Vector3 p = ap + ar * side * (half + .9f + tuft * .72f + Mathf.Sin(phase) * .28f);
                             Nearest(p + origin, out float clearance, out _, false);
                             if (clearance < half + .72f) continue;
-                            if (AlpineLandscape.SampleWater(p.x + origin.x + originX, p.z + origin.z + originZ, seed).shoreDistance < 3) continue;
+                            if (LandscapeWater(p.x + origin.x + originX, p.z + origin.z + originZ).shoreDistance < 3) continue;
                             p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
                             verge.GrassClump(p, .27f + .27f * Mathf.Abs(Mathf.Sin(phase)), phase,
                                 Color.Lerp(new Color(.63f, .71f, .36f), new Color(.88f, .86f, .56f), Mathf.Abs(Mathf.Cos(phase))));
@@ -122,12 +146,16 @@ public sealed partial class AlpineEndlessRoad
                     int look = Mathf.Min(i + 7, path.Samples.Count - 1);
                     float angle = Vector3.SignedAngle(a.forward, path.Samples[look].forward, Vector3.up);
                     if (Mathf.Abs(angle) > 18f)
-                        Chevron(signs, ap, a.forward, ar, -Mathf.Sign(angle), half + .62f, ink, ivory);
+                    {
+                        if (tougeDownhill) TougeChevron(signs, ap, a.forward, ar, -Mathf.Sign(angle), half + 1);
+                        else Chevron(signs, ap, a.forward, ar, -Mathf.Sign(angle), half + .62f, ink, ivory);
+                    }
                 }
-                if (!bridge && (int)(a.distance / 13f) != (int)(b.distance / 13f))
+                float pineSpacing = tougeDownhill ? 31 : 13;
+                if (!bridge && (int)(a.distance / pineSpacing) != (int)(b.distance / pineSpacing))
                 {
-                    int slot = (int)(a.distance / 13f);
-                    float side = slot % 2 == 0 ? -1 : 1;
+                    int slot = (int)(a.distance / pineSpacing);
+                    float side = tougeDownhill ? (ar.z < 0 ? 1 : -1) : slot % 2 == 0 ? -1 : 1;
                     float variation = Mathf.Abs(Mathf.Sin(slot * 8.317f + seed));
                     Vector3 p = ap + ar * side * (half + 2.4f + variation * 1.4f);
                     Nearest(p + origin, out float clearance, out _, false);
@@ -166,7 +194,7 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(vergeRocks.BakeSteps("Outlined Verge Stones", root.transform, PropMaterial))) yield return step;
             SetStoneOutline(root.transform.Find("Outlined Verge Stones"));
             foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
-                SetFlag(renderer.transform,"_DetailedGround",1);
+                SetFlag(renderer.transform,"_DetailedGround",tougeDownhill?0:1);
             streamingOperation = "Road contact registration/activation";
             foreach (var step in Steps(RegisterSurfaceContactSteps(root))) yield return step;
             root.SetActive(true);

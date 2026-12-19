@@ -17,5 +17,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Desert Dune.unity
     guid: 583ca51374b882b43af14423cef7560e
+  - enabled: 1
+    path: Assets/Scenes/Touge Downhill.unity
+    guid: 7eda6b7a457d6d34d9e8ca40d54fed27
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

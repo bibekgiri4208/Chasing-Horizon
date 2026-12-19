@@ -15,6 +15,7 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
         [HideInInspector] _ForestWindow ("Detailed / background window", Float) = 0
         [HideInInspector] _ForestCanopy ("Continuous canopy", Float) = 0
         [HideInInspector] _ForestShadeStrength ("Baked directional canopy shade", Float) = 1
+        [HideInInspector] _ForestPaletteStrength ("Distant grove palette coverage", Range(0,1)) = .30
     }
     SubShader
     {
@@ -29,6 +30,7 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             float4 _ForestRange;
             float _ForestWindow, _ForestCanopy,_ForestBillboard;
             float _ForestShadeStrength;
+            float _ForestPaletteStrength;
         CBUFFER_END
         TEXTURE2D(_TreeAtlas); SAMPLER(sampler_TreeAtlas);
         float4 _TreeAtlas_TexelSize;
@@ -184,7 +186,7 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
                     // soften isolated bright/dark azimuths into one stand palette.
                     half foliage=step(original.r*.9,original.g)*step(original.b*1.12,original.g);
                     half3 common=lerp(_ForestShadow.rgb,_ForestMid.rgb,.72);
-                    float blend=smoothstep(160,800,distance)*.30*foliage*smoothstep(.012,.06,luma);
+                    float blend=smoothstep(160,800,distance)*_ForestPaletteStrength*foliage*smoothstep(.012,.06,luma);
                     original.rgb=lerp(original.rgb,common,blend);
                     float crownY=frac(input.atlasUV.y*4);
                     original.rgb*=lerp(.78,1,smoothstep(.25,.85,crownY));

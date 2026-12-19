@@ -8,7 +8,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
 {
     [Header("Course")]
     public int seed = 61423;
-    [Range(2.1f, 2.8f)] public float roadHalfWidth = 2.4f;
+    [Range(2.1f, 4.5f)] public float roadHalfWidth = 2.4f;
     [Min(800f)] public float roadAhead = 1800f;
     [Min(250f)] public float roadBehind = 380f;
     public ArcadeCarController driver;
@@ -187,18 +187,40 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         if (!surfaceMaterial || !asphaltMaterial || !paintMaterial) yield break;
         originX = originZ = progress = nextRoadDistance = 0;
         OriginShifts = 0;
-        path = new AlpineRoadPath(seed, desertBiome);
+        path = new AlpineRoadPath(seed, desertBiome, tougeDownhill);
         path.EnsureAhead(Mathf.Max(roadAhead+1600f,LandscapeRoadAhead));
         Reindex();
         UpdateRoadCoverage(Vector3.zero);
-        generated = new GameObject("Alpine - Streamed Geometry").transform;
+        generated = new GameObject(tougeDownhill ? "Touge Downhill - Geometry" : "Alpine - Streamed Geometry").transform;
         generated.SetParent(transform, false);
         // Preview is reconstructed on scene load; never serialize transient meshes.
         generated.gameObject.hideFlags = HideFlags.DontSave;
         StartupProgress = .05f;
         yield return null;
         foreach (var step in Steps(GenerateRoadSteps(background))) yield return step;
-        if (completePreview) UpdateScenery(Vector3.zero, int.MaxValue);
+        if (tougeDownhill)
+            foreach (var step in Steps(BuildTougeFurnitureSteps(background))) yield return step;
+        if (tougeDownhill)
+        {
+            // A finite track can prepare its entire narrow terrain corridor and
+            // complete panorama before releasing the car. Lower switchbacks
+            // must not disappear behind the endless map's moving LOD window.
+            for (int z = -1; z <= 5; z++)
+                for (int x = -2; x <= 1; x++)
+                {
+                    var key = new Vector2Int(x, z);
+                    foreach (var step in Steps(BuildMeadowSteps(key, root => tiles.Add(key, root), background)))
+                        yield return step;
+                    StartupProgress = .50f + .24f * tiles.Count / 28;
+                }
+            for (int band = -2; band <= 8; band++)
+            {
+                int key = band;
+                foreach (var step in Steps(BuildRidgeSteps(key, root => ridges.Add(key, root)))) yield return step;
+                StartupProgress = .74f + .25f * ridges.Count / 11;
+            }
+        }
+        else if (completePreview) UpdateScenery(Vector3.zero, int.MaxValue);
         else
         {
             // Keep a complete collision/visual neighbourhood at spawn, but do
@@ -268,6 +290,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             driver.ResetCar();
             p = driver.Body.position;
         }
+        if (tougeDownhill) return; // Fixed geometry, panorama and LOD batches.
 
         int previousCount = path.Samples.Count;
         path.EnsureAhead(progress+Mathf.Max(roadAhead+1600f,LandscapeRoadAhead));
@@ -275,6 +298,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         UpdateRoadCoverage(p);
         for (int i = roads.Count - 1; i >= 0; i--)
         {
+            if (tougeDownhill) break;
             if (roads[i].end >= progress - roadBehind) continue;
             Bounds bounds=roads[i].localBounds;
             bounds.center+=roads[i].root.transform.position;
@@ -287,8 +311,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         // window, not only the shorter window of rendered asphalt chunks.
         float gradingBehind = Mathf.Max(roadBehind, (sceneryRadius + 2) * TileSize * 2.6f);
         double keepFrom=Math.Min(progress-gradingBehind,requiredRoadStart-120);
-        bool trim = path.Samples.Count > 0 && path.Samples[0].distance < keepFrom - 100f;
-        bool rebase = new Vector2(p.x, p.z).sqrMagnitude > 1600f * 1600f;
+        bool trim = !tougeDownhill && path.Samples.Count > 0 && path.Samples[0].distance < keepFrom - 100f;
+        bool rebase = !tougeDownhill && new Vector2(p.x, p.z).sqrMagnitude > 1600f * 1600f;
         RetireScenery(p);
         // A coordinate/index change cannot interrupt a partially generated mesh.
         // Finish existing work, then perform maintenance before starting another.
@@ -413,6 +437,9 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             requiredRoadStart=Math.Min(requiredRoadStart,sample.distance);
             requiredRoadEnd=Math.Max(requiredRoadEnd,sample.distance+AlpineRoadPath.Step*2);
         }
+        // All lower switchbacks are visible from the summit. Retain this small,
+        // fixed ribbon instead of dropping visible road behind the driver.
+        if (tougeDownhill) { requiredRoadStart = 0; requiredRoadEnd = path.Length; }
     }
 
     private RoadChunk RoadRecord(GameObject root,int first,int last)

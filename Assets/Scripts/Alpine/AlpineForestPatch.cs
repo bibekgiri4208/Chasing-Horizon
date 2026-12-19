@@ -27,13 +27,15 @@ public sealed class AlpineForestPatch : MonoBehaviour
     private MeshRenderer[] canopyRenderers;
     private bool initialized;
     private int landscapeWindow;
+    private float maximumDrawDistance = 1100;
     public int TreeCount => localMatrices == null ? 0 : localMatrices.Length;
     public static int LivePatches => Active.Count;
     public static int LastCameraDraws { get; private set; }
     public static int LastCameraTrees { get; private set; }
     public static double LastCameraCpuMilliseconds { get; private set; }
 
-    public void Initialize(List<Matrix4x4> trees, Bounds bounds, Material forestMaterial, int window,Mesh[] canopy=null)
+    public void Initialize(List<Matrix4x4> trees, Bounds bounds, Material forestMaterial, int window,Mesh[] canopy=null,
+        float maxDistance=1100)
     {
         localMatrices=trees.ToArray();
         worldMatrices=new Matrix4x4[localMatrices.Length];
@@ -41,7 +43,8 @@ public sealed class AlpineForestPatch : MonoBehaviour
         localBounds=bounds;
         material=forestMaterial;
         landscapeWindow=window;
-        distantProperties=Properties(new Vector4(0,1108,0,0),window,0);
+        maximumDrawDistance=maxDistance;
+        distantProperties=Properties(new Vector4(0,maxDistance+8,0,0),window,0);
         distantProperties.SetFloat("_ForestBillboard",1);
         canopyProperties=Properties(new Vector4(90,3600,0,150),window,1);
         canopyMeshes=canopy;
@@ -131,7 +134,7 @@ public sealed class AlpineForestPatch : MonoBehaviour
             if(planeMask<0)continue;
             float distance=Vector3.Distance(camera.transform.position,patch.worldBounds.center);
             float radius=patch.worldBounds.extents.magnitude;
-            if(patch.TreeCount>0&&distance-radius<1100)
+            if(patch.TreeCount>0&&distance-radius<patch.maximumDrawDistance)
             {
                 var atlas=patch.material.GetTexture("_TreeAtlas");
                 if(atlas&&atlas.width>=1024)
@@ -157,7 +160,7 @@ public sealed class AlpineForestPatch : MonoBehaviour
             worldMatrices[i]=tree;
             float seed=Mathf.Abs(tree.m00*.1031f+tree.m11*.11369f+tree.m20*.13787f+tree.m13*.0871f);
             seed-=Mathf.Floor(seed);
-            lodThresholds[i]=1100-50*seed;
+            lodThresholds[i]=maximumDrawDistance-50*seed;
         }
         previousInstanceTransform=matrix;
     }

@@ -18,6 +18,11 @@ public sealed partial class AlpineEndlessRoad
 
     private void PublishWaterWindow()
     {
+        if (tougeDownhill)
+        {
+            Shader.SetGlobalVector("_AlpineWaterBounds", new Vector4(-256, -128, 256, 768));
+            return;
+        }
         Vector3 p = driver && Application.isPlaying ? driver.Body.position : Vector3.zero;
         Vector2Int center = SceneryCenter(p);
         // Only hide the coarse backdrop under COMPLETE detailed rings. During
@@ -110,7 +115,7 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(water.BakeSteps("Distant Water Continuation",parent,waterMaterial,false,false))) yield return step;
             streamingOperation="Backdrop renderer flags";
             SetFlag(parent.Find("Distant Ground Continuation"),"_Backdrop",1);
-            SetFlag(parent.Find("Distant Ground Continuation"),"_ForestFloorData",UnifiedForestEnabled?1:0);
+            SetFlag(parent.Find("Distant Ground Continuation"),"_ForestFloorData",tougeDownhill||UnifiedForestEnabled?1:0);
             SetFlag(parent.Find("Distant Water Continuation"),"_DistantWater",1);
 
             float X(int x) => x < 72 ? -3840 + x*32 : x <= 264 ? -1536 + (x-72)*16 : 1536 + (x-264)*32;
@@ -142,7 +147,7 @@ public sealed partial class AlpineEndlessRoad
         if(backdropHeights.TryGetValue(key,out float height))return height;
         // The restored original route is within +/-60 m, and grading ends 100 m
         // from it. Outside this envelope the stateless natural field is exact.
-        if(System.Math.Abs(x)<192)height=GridHeight(key.x,key.y);
+        if(System.Math.Abs(x)<(tougeDownhill?300:192))height=GridHeight(key.x,key.y);
         else
         {
             var water=LandscapeWater(x,z);
@@ -163,6 +168,7 @@ public sealed partial class AlpineEndlessRoad
         // Where that ridge opens into the river valley there are no stands.
         // Avoid reconstructing a hidden ridge for every refined bed vertex.
         color=MeadowColor(x,z,false);
+        if (tougeDownhill) color.b = TougeForestCoverage((float)x, (float)z) * .38f;
         backdropColors[key]=color;
         return color;
     }
@@ -198,7 +204,7 @@ public sealed partial class AlpineEndlessRoad
         bool any = false;
         for (int i = 0; i < 3; i++)
         {
-            var water = AlpineLandscape.SampleWater(wx + waterSource[i].x, wz + waterSource[i].z, seed);
+            var water = LandscapeWater(wx + waterSource[i].x, wz + waterSource[i].z);
             // Intersect the actual meadow triangle with the water plane.
             // A shape-only outline leaves tiny exposed wedges wherever the
             // coarse bed crosses the analytic shoreline between grid vertices.
@@ -243,7 +249,7 @@ public sealed partial class AlpineEndlessRoad
             if (d <= 0) waterClip[count++] = waterSource[i];
         }
         for (int i = 0; i < count; i++)
-            waterClip[i].y = AlpineLandscape.SampleWater(wx+waterClip[i].x,wz+waterClip[i].z,seed).level;
+            waterClip[i].y = LandscapeWater(wx+waterClip[i].x,wz+waterClip[i].z).level;
         for (int i = 1; i + 1 < count; i++)
         {
             if (!AlpineMesh.IsStableSurfaceTriangle(waterClip[0], waterClip[i], waterClip[i + 1])) continue;
@@ -254,7 +260,7 @@ public sealed partial class AlpineEndlessRoad
         }
         Color Depth(Vector3 p,out Vector2 streamUV)
         {
-            var water = AlpineLandscape.SampleWater(wx + p.x, wz + p.z, seed);
+            var water = LandscapeWater(wx + p.x, wz + p.z);
             streamUV=water.streamUV;
             float bed;
             if (detailed) bed = TerrainMeshHeight(wx+p.x,wz+p.z);
@@ -269,7 +275,7 @@ public sealed partial class AlpineEndlessRoad
         }
         float Shore(Vector3 p)
         {
-            var water=AlpineLandscape.SampleWater(wx+p.x,wz+p.z,seed);
+            var water=LandscapeWater(wx+p.x,wz+p.z);
             return Mathf.Max(water.shoreDistance-GroundGrid*2,p.y-water.level);
         }
     }
@@ -288,7 +294,7 @@ public sealed partial class AlpineEndlessRoad
             if ((int)(sa.distance / 3.7) != (int)(sb.distance / 3.7))
             {
                 Vector3 post = a + sa.Right * (side * (roadHalfWidth + .30f));
-                var water = AlpineLandscape.SampleWater(sa.position.x + originX, sa.position.z + originZ, seed);
+                var water = LandscapeWater(sa.position.x + originX, sa.position.z + originZ);
                 float bed = TerrainMeshHeight(sa.position.x + originX + sa.Right.x * side * (roadHalfWidth + .30f),
                     sa.position.z + originZ + sa.Right.z * side * (roadHalfWidth + .30f));
                 float height = Mathf.Max(.5f, sa.position.y - Mathf.Min(bed, water.level - 2));

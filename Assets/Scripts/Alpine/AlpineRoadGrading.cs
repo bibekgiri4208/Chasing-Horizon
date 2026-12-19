@@ -65,7 +65,7 @@ public sealed partial class AlpineEndlessRoad
         float patches = Mathf.PerlinNoise((float)(x * .065) + 117, (float)(z * .065) + 73);
         Color meadow = Color.Lerp(new Color(.40f, .53f, .29f), new Color(.60f, .68f, .40f),
             pigment * .75f + patches * .25f);
-        var water = AlpineLandscape.SampleWater(x, z, seed);
+        var water = LandscapeWater(x, z);
         float coverage = Mathf.SmoothStep(0, 1, (water.shoreDistance + 1) / 10);
         Color result = Color.Lerp(new Color(.57f, .59f, .45f), meadow, coverage);
         if(UnifiedForestEnabled)

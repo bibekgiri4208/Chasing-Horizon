@@ -10,11 +10,11 @@ public sealed partial class AlpineEndlessRoad
 
     private AlpineLandscape.Water LandscapeWater(double x, double z) => desertBiome
         ? new AlpineLandscape.Water { shoreDistance = float.MaxValue }
-        : AlpineLandscape.SampleWater(x, z, seed);
+        : tougeDownhill ? TougeWater(x, z) : AlpineLandscape.SampleWater(x, z, seed);
 
     private float LandscapeHeight(double x, double z) => desertBiome
         ? DesertDuneLandscape.BaseHeight(x, z, seed)
-        : AlpineLandscape.BaseHeight(x, z, seed);
+        : tougeDownhill ? TougeGroundHeight(x, z) : AlpineLandscape.BaseHeight(x, z, seed);
 
     public AlpineRoadPath.Sample SampleAtDistance(double distance)
     {

@@ -22,6 +22,9 @@ Shader "Chasing Horizon/Alpine Surface"
         [HideInInspector] _Backdrop ("Landscape backdrop", Float) = 0
         [HideInInspector] _DetailedGround ("Detailed landscape window", Float) = 0
         [HideInInspector] _ForestFloorData ("Baked forest-floor shading", Float) = 0
+        [HideInInspector] _ElevationDatum ("Scene mountain altitude datum", Float) = 0
+        [HideInInspector] _TougeVista ("Illustrated touge mountain palette", Float) = 0
+        [HideInInspector] _SceneUnlit ("Scene-local unlit scenery", Float) = 0
     }
     SubShader
     {
@@ -58,6 +61,8 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _TimberDeck;
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
+                float _ElevationDatum;
+                float _TougeVista, _SceneUnlit;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             TEXTURE2D(_MeadowMap); SAMPLER(sampler_MeadowMap);
@@ -223,8 +228,9 @@ Shader "Chasing Horizon/Alpine Surface"
                     float rockMask=exposed*.65;
                     if (_SurfaceType > 1.5)
                     {
-                        rockMask=saturate(smoothstep(160,380,p.y)*.55+
-                            smoothstep(.32,.65,slope)*smoothstep(70,240,p.y)*.6);
+                        float altitude=p.y-_ElevationDatum;
+                        rockMask=saturate(smoothstep(160,380,altitude)*.55+
+                            smoothstep(.32,.65,slope)*smoothstep(70,240,altitude)*.6);
                         half3 meadow=lerp(half3(.32,.46,.32),half3(.49,.60,.38),mineral);
                         half3 limestone=lerp(half3(.53,.58,.51),half3(.68,.70,.62),mineral);
                         half3 snow=half3(.87,.93,.95);
@@ -232,7 +238,7 @@ Shader "Chasing Horizon/Alpine Surface"
                             meadow=SRGBToLinear(meadow); limestone=SRGBToLinear(limestone); snow=SRGBToLinear(snow);
                         #endif
                         pigment=lerp(meadow,limestone,rockMask)*_BaseColor.rgb;
-                        float snowMask=smoothstep(370,480,p.y+(mineral-.5)*40)*smoothstep(.55,.85,normal.y);
+                        float snowMask=smoothstep(370,480,altitude+(mineral-.5)*40)*smoothstep(.55,.85,normal.y);
                         pigment=lerp(pigment,snow,snowMask);
                         // Scattered stones keep their authored grey pigment;
                         // only the white-vertex massif mesh uses altitude biomes.
@@ -346,6 +352,29 @@ Shader "Chasing Horizon/Alpine Surface"
                     result=lerp(result,luma.xxx,aerial*.55);
                     result=lerp(result,half3(.40,.53,.67),aerial*.60);
                 }
+                if (_TougeVista>.5 && _SurfaceType>1.5 && _SurfaceType<2.5)
+                {
+                    // Reference's blue angular ranges with broad white snow
+                    // tongues. Slope-only snow rejected every steep peak face.
+                    float relief=filteredNoise(i.uv*.006);
+                    float gullies=sin(i.uv.x*.014+i.height*.018+relief*4)*36;
+                    float snowline=470+gullies+(relief-.5)*100;
+                    float snowCover=smoothstep(snowline-24,snowline+24,i.height);
+                    float facet=smoothstep(.30,.65,ndl);
+                    half3 slate=lerp(half3(.11,.19,.31),half3(.26,.36,.49),facet);
+                    half3 snow=lerp(half3(.43,.60,.82),half3(.91,.96,1),facet);
+                    half3 lower=lerp(half3(.15,.25,.075),half3(.30,.43,.13),facet);
+                    result=lerp(lerp(lower,slate,smoothstep(170,330,i.height)),snow,snowCover);
+                    float air=1-exp(-distance(i.ws,_WorldSpaceCameraPos)*.00010);
+                    result=lerp(result,half3(.24,.40,.64),air*.52);
+                }
+                if (_SceneUnlit>.5)
+                {
+                    result=i.color.rgb*_BaseColor.rgb;
+                    #if !defined(UNITY_COLORSPACE_GAMMA)
+                        result=SRGBToLinear(i.color.rgb)*_BaseColor.rgb;
+                    #endif
+                }
                 return half4(MixFog(result,i.fog),1);
             }
             ENDHLSL
@@ -371,6 +400,8 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _TimberDeck;
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
+                float _ElevationDatum;
+                float _TougeVista, _SceneUnlit;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             struct OutlineV { float4 p:SV_POSITION; half fog:TEXCOORD0; float3 ws:TEXCOORD1; };
@@ -430,6 +461,8 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _TimberDeck;
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
+                float _ElevationDatum;
+                float _TougeVista, _SceneUnlit;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
             struct D { float4 p:SV_POSITION; float3 ws:TEXCOORD0; };

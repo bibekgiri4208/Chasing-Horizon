@@ -1,0 +1,1 @@
+PASS: menu loading/progress, equipped Skyline, grounded summit spawn, shortcut rejection, start crossing, ordered checkpoints, finish without a freeze or timer HUD, restart.

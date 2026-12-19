@@ -18,7 +18,7 @@ public sealed partial class AlpineEndlessRoad
         // A narrow river can pass between ALL four coarse corners. Bound its
         // distance over the whole cell instead of checking only wet vertices.
         float radius = Mathf.Sqrt(width * width + 16 * 16) * .5f;
-        fine = AlpineLandscape.SampleWater(x + width * .5, z + 8, seed).shoreDistance < 12 + radius;
+        fine = LandscapeWater(x + width * .5, z + 8).shoreDistance < 12 + radius;
         backdropWaterCells[key] = fine;
         return fine;
     }
@@ -46,7 +46,7 @@ public sealed partial class AlpineEndlessRoad
         float width = RidgeWidths[column + 1] - RidgeWidths[column];
         double x = 24 + (RidgeWidths[column] + width * .5f) * side;
         double z = zBase + (row + .5) * 32;
-        var water = AlpineLandscape.SampleWater(x, z, seed);
+        var water = LandscapeWater(x, z);
         // River meanders are bounded to +/-26 m, not the full width of a
         // distant mountain cell. Avoid refining entire hills unnecessarily.
         float radius = water.river ? 16 + Mathf.Min(52, width * .145f) :

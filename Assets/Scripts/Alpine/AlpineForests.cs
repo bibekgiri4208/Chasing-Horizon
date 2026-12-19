@@ -10,7 +10,7 @@ public sealed partial class AlpineEndlessRoad
     [Range(0,1)] public float hillForestDensity=.94f;
     private Material runtimeForestMaterial;
     private readonly Dictionary<(double,double),float> forestGroundHeights=new Dictionary<(double,double),float>(32768);
-    private bool UnifiedForestEnabled => !desertBiome&&forestMaterial&&hillForestDensity>0;
+    private bool UnifiedForestEnabled => !desertBiome&&!tougeDownhill&&forestMaterial&&hillForestDensity>0;
     private struct ForestShadow
     {
         public Vector2 center;
@@ -37,6 +37,13 @@ public sealed partial class AlpineEndlessRoad
                     runtimeForestMaterial.SetColor("_ForestShadow",FoliageMaterial.GetColor("_FoliageShadow"));
                     runtimeForestMaterial.SetColor("_ForestMid",FoliageMaterial.GetColor("_FoliageMid"));
                     runtimeForestMaterial.SetColor("_ForestLight",FoliageMaterial.GetColor("_FoliageLight"));
+                }
+                if (tougeDownhill)
+                {
+                    runtimeForestMaterial.SetColor("_ForestShadow", new Color(.10f, .24f, .21f));
+                    runtimeForestMaterial.SetColor("_ForestMid", new Color(.16f, .33f, .25f));
+                    runtimeForestMaterial.SetColor("_ForestLight", new Color(.26f, .43f, .28f));
+                    runtimeForestMaterial.SetFloat("_ForestPaletteStrength", .85f);
                 }
             }
             return runtimeForestMaterial;
@@ -120,7 +127,7 @@ public sealed partial class AlpineEndlessRoad
         if(roadDistance<=110||(traits&65535)/65535f>=cover)return false;
         float y=height(px,pz);
         if(window>0&&Math.Abs(x)>=650)y=Mathf.Max(y,MountainSurfaceHeight(x,z));
-        var water=AlpineLandscape.SampleWater(x,z,seed);
+        var water=LandscapeWater(x,z);
         bool wet=water.shoreDistance<(water.river?8:24)&&y<water.level+6;
         bool reveal=Math.Abs(x)<150&&!water.river&&water.shoreDistance<24;
         if(wet||reveal)return false;
@@ -302,7 +309,7 @@ public sealed partial class AlpineEndlessRoad
                 float x0=Mathf.Lerp(left,right,x/(float)columns),x1=Mathf.Lerp(left,right,(x+1f)/columns);
                 float z0=Mathf.Lerp(a.z,b.z,z/(float)rows),z1=Mathf.Lerp(a.z,b.z,(z+1f)/rows);
                 float cx=(x0+x1)*.5f,cz=(z0+z1)*.5f;
-                var water=AlpineLandscape.SampleWater(cx,zBase+cz,seed);
+                var water=LandscapeWater(cx,zBase+cz);
                 if(water.shoreDistance<12&&Height(cx,cz)<water.level+5)continue;
                 int skirts=0;
                 float ownLeft=a.x<0?-limit:650+layer*640,ownRight=a.x<0?-(650+layer*640):limit;

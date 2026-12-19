@@ -43,7 +43,69 @@ public sealed class AlpineRoadPath
     private double distance;
     private double originX, originZ;
 
-    public AlpineRoadPath(int seed, bool desert = false) { this.seed = seed; this.desert = desert; }
+    private readonly bool downhill;
+    public bool IsFinite => downhill;
+    public double Length => distance;
+
+    public AlpineRoadPath(int seed, bool desert = false, bool downhill = false)
+    {
+        this.seed = seed; this.desert = desert; this.downhill = downhill;
+        if (downhill) AppendDownhill();
+    }
+
+    private void AppendDownhill()
+    {
+        var points = new List<Vector2>(2400) { new Vector2(-32, 0) };
+        float heading = Mathf.PI * .5f;
+        float[] hairpins = { 18, 20, 19, 21, 18, 20, 19, 21, 18 };
+        float[] driftRadii = { 13, 14, 13.5f, 15, 14, 12.5f, 14.5f, 13.5f, 14 };
+        float[] driftSweeps = { 170, 166, 174, 168, 172, 166, 174, 168, 170 };
+        // The MIDDLE is the drift course, not a traverse between edge hairpins.
+        // Each link contains two sustained, almost-returning 166–174° corners
+        // at tighter radii than the outside switchback. No shallow 35° wiggles,
+        // no straight connector, and no return to a long cross-hill racing line.
+        for (int row = 0; row < hairpins.Length; row++)
+        {
+            float side = row % 2 == 0 ? 1 : -1;
+            float sweep = driftSweeps[row], radius = driftRadii[row];
+            Turn(-side * sweep * .5f, radius);
+            Turn(side * sweep, radius);
+            Turn(-side * sweep, radius);
+            Turn(side * sweep * .5f, radius);
+            Turn(-side * 180, hairpins[row]);
+        }
+        Turn(-38, 30);
+        Turn(38, 30);
+        points = Resample(points);
+        double horizontal = 0;
+        for (int i = 0; i < points.Count; i++)
+        {
+            if (i > 0) horizontal += Vector2.Distance(points[i - 1], points[i]);
+            float y = 180 - (float)horizontal * .055f - .7f * Mathf.Sin((float)horizontal * .008f);
+            Vector3 p = new Vector3(points[i].x, y, points[i].y);
+            if (Samples.Count > 0) distance += Vector3.Distance(Samples[Samples.Count - 1].position, p);
+            Samples.Add(new Sample { position = p, distance = distance, shoulderHeight = .09f,
+                riverShoreDistance = float.MaxValue });
+        }
+        for (int i = 0; i < Samples.Count; i++)
+        {
+            int before = Mathf.Max(0, i - 1), after = Mathf.Min(Samples.Count - 1, i + 1);
+            var sample = Samples[i];
+            sample.forward = (Samples[after].position - Samples[before].position).normalized;
+            int a = Mathf.Max(0, i - 2), b = Mathf.Min(Samples.Count - 1, i + 2);
+            Vector3 incoming = sample.position - Samples[a].position;
+            Vector3 outgoing = Samples[b].position - sample.position;
+            sample.crossfall = Mathf.Clamp(-Vector3.SignedAngle(incoming, outgoing, Vector3.up) *
+                Mathf.Deg2Rad * .12f, -.035f, .035f);
+            Samples[i] = sample;
+        }
+        void Turn(float degrees, float radius)
+        {
+            float angle = degrees * Mathf.Deg2Rad;
+            AppendTurn(points, points[points.Count - 1], heading, angle, radius);
+            heading += angle;
+        }
+    }
 
     public static float RoadHeight(double z)
     {
@@ -55,6 +117,7 @@ public sealed class AlpineRoadPath
 
     public void AppendCell()
     {
+        if (downhill) return;
         double zBase = nextCellZ;
         var points = HorizontalCell(seed, nextCell, out float advance);
         if (desert)
@@ -305,11 +368,13 @@ public sealed class AlpineRoadPath
 
     public void EnsureAhead(double distanceAhead)
     {
+        if (downhill) return;
         while (Samples.Count == 0 || distance < distanceAhead) AppendCell();
     }
 
     public void TrimBefore(double keepFrom)
     {
+        if (downhill) return; // Fixed route remains available for restart/grading.
         int count = 0;
         while (count + 1 < Samples.Count && Samples[count + 1].distance < keepFrom) count++;
         if (count > 0) Samples.RemoveRange(0, count);

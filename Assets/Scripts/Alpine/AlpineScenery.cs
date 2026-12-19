@@ -62,6 +62,18 @@ public sealed partial class AlpineEndlessRoad
         float along=segment.sqrMagnitude>.0001f?Mathf.Clamp01(Vector3.Dot(closest-nearestA.position,segment)/segment.sqrMagnitude):0;
         Vector3 right = path.SmoothSample(near,along).Right;
         float roadPlane = closest.y + (delta.x * right.x + delta.z * right.z) * right.y + .07f;
+        if (tougeDownhill)
+        {
+            // A narrow real road bench on an exposed mountainside. The endless
+            // terrain's 26 m flat apron blocked the lake from driver eye height.
+            float naturalHeight = TougeGroundHeight(x, z);
+            float bench = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(roadHalfWidth + .65f,
+                roadHalfWidth + (naturalHeight > roadPlane ? 5.5f : 8f), roadDistance));
+            float height = Mathf.Lerp(roadPlane, naturalHeight, bench);
+            var lake = TougeWater(x, z);
+            float waterBlend = Mathf.SmoothStep(0, 1, (roadDistance - roadHalfWidth - VergeWidth) / 12);
+            return Mathf.Lerp(height, AlpineLandscape.CarveWater(height, lake), waterBlend);
+        }
         float channel=RoadChannel(nearestA,nearestB,along);
         if(roadDistance>roadHalfWidth+VergeWidth && roadDistance<74)
         {
@@ -382,6 +394,17 @@ public sealed partial class AlpineEndlessRoad
 
     private IEnumerator BuildRidgeSteps(int band, Action<GameObject> complete, bool includeForest = true)
     {
+        if (tougeDownhill)
+        {
+            var panorama = new GameObject("Touge Lake Valley Panorama " + band).transform;
+            panorama.SetParent(generated, false);
+            panorama.position = new Vector3(0, 0, band * 512);
+            foreach (var step in Steps(GroundBackdrop(band, panorama))) yield return step;
+            foreach (var step in Steps(BuildTougeForestSteps(band, panorama))) yield return step;
+            forestRidges.Add(band);
+            complete(panorama.gameObject);
+            yield break;
+        }
         PrepareForestSun();
         forestGroundHeights.Clear();
         double zBase = (double)band * 512;
@@ -440,6 +463,10 @@ public sealed partial class AlpineEndlessRoad
                 foreach (var step in Steps(mesh.BakeSteps("Alpine Mountain Range " + layer, root.transform, MountainMaterial, false, false,
                     maximumUploadVertices:3072))) yield return step;
                 SetFlag(root.transform.Find("Alpine Mountain Range "+layer),"_ForestFloorData",UnifiedForestEnabled?1:0);
+                // The summit sits at 520 m rather than Alpine's near-zero
+                // origin. Keep the same altitude palette above a local datum,
+                // instead of turning every roadside hillside into solid snow.
+                if (tougeDownhill) SetFlag(root.transform.Find("Alpine Mountain Range "+layer), "_ElevationDatum", 220);
             }
             finally { ReturnMesh(mesh); }
 
@@ -498,6 +525,7 @@ public sealed partial class AlpineEndlessRoad
         float relief=105f*(float)Math.Tanh((level*peak+folded)*.28f/105f);
         double logicalX=24+width*side;
         float height=desertBiome ? DesertDuneLandscape.MassifHeight(logicalX, logicalZ, seed) :
+            tougeDownhill ? TougeGroundHeight(logicalX, logicalZ) + relief :
             AlpineRoadPath.RoadHeight(logicalZ)+relief;
         var water=LandscapeWater(logicalX,logicalZ);
         if(water.shoreDistance<MountainValleyReach)

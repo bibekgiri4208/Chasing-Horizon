@@ -1,0 +1,1 @@
+PASS: 1167 centre/left/right collision rays over the entire finite route; no terrain covers asphalt; 11 garage cars; exact narrow Alpine asphalt/material/water; no snow peaks; 13/20 actual close-camera poses with visible lake; 93/142 clear in-frustum water probes; captures.
