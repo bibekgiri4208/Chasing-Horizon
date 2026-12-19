@@ -196,8 +196,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RacingChaseCamera
   target: {fileID: 134849797}
-  distance: 3.6
-  height: 1.1
+  distance: 3.4
+  height: 1.4
   lookHeight: 0.5
   lookAhead: 1.8
   positionSmoothTime: 0.14
