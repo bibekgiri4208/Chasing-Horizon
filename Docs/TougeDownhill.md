@@ -9,8 +9,11 @@ Endless and Desert Dune remain endless.
   **166–174° opposite-lock bends through the middle sections**. These use
   12.5–15 m radii, tighter than the nine outside switchbacks; the centre is no
   longer a shallow S-wiggle linking the ends of a traverse.
-- Approximately 1.83 km of downhill road, with a gentler ~101 m descent.
-- Continuously descending elevation, including around returning hairpins.
+- Approximately 1.84 km of downhill road, with a **184 m descent**.
+- Smooth, continuously descending **8.9–11.1% grades**, including around returning
+  hairpins, rather than the earlier subtle 4.9–6.1%. The summit is raised while
+  the valley finish stays above the lake. Horizontal corners and car handling
+  parameters are unchanged; the stronger downhill pull comes from the real grade.
 - Alpine's narrow **4.8 m** road with its actual shared asphalt material,
   weathered/cracked texture, UV scale, vertex tint and original shader path.
   The custom fine-asphalt texture/normal override has been removed.
@@ -49,6 +52,16 @@ No trees are placed across the lake or on
 distant hills; those shapes are handled by terrain and atmospheric depth.
 The far bank has broad uneven coves and projecting headlands rather than one
 nearly straight shoreline.
+Dense grass is concentrated in irregular clumps along the nearby verge, using
+the existing folded-blade mesh and grass material instead of transparent cards.
+It replaces the old sparse roadside tufts and tile-wide random grass/shrubs on
+Touge, rather than adding foliage across distant slopes.
+The existing three-lobed Alpine bushes appear only on gentle, supported ground:
+placement checks the actual collision surface at the centre and eight footprint
+points (at most ~10° slope, with a tight height-spread limit), excludes road/gravel
+surfaces and seats their bases slightly into the ground. Cut banks and ledges are
+rejected. Grass/shrubs are prepared once in short batches, without plant colliders,
+shadow casters, per-plant objects or runtime placement/raycast work.
 The snow-cone background and miniature villages are no longer generated.
 The primitive lookout, retaining walls, course banners and decorative clouds
 are no longer generated. The mainland follows the route's overall slope rather
@@ -113,6 +126,7 @@ tree-shadow bake data is released afterwards.
 - `AlpineTougeForestVisibility.cs`: roadside population, terrain/front-layer bake
   and diagnostic view coverage.
 - `AlpineTougeGuardrailPhysics.cs`: continuous rail collision and supported verge.
+- `AlpineTougeVergeVegetation.cs`: dense roadside grass and fully grounded shrubs.
 - `AlpineTougeArt.cs`: tree-footprint shadow baking and terrain/rail treatment.
 - Run state/restart: `Assets/Scripts/Alpine/TougeDownhillRun.cs`.
 - Scene/menu authoring: `Assets/Editor/TougeDownhillBuilder.cs`.
@@ -133,6 +147,8 @@ bounded stable-union submissions, road-cell continuity captures, depth-colour
 ablation, rail-verge support, bidirectional rail sliding across former collision batch
 joins with all eleven garage chassis sizes, no far-shore trees, irregular shoreline, warm sun
 and actual tree-shadow data, all garage cars,
+grass/shrub placement and geometry budgets, full shrub-footprint grounding,
+driving-view grass/shrub ablations,
 menu navigation, real close-camera lake visibility, loading, grounded spawn, no timer UI, finish and
 restart. It also saves rendered driving and overview views under
 `Tests/Touge/Captures`. It never launches a second editor on the working project.
@@ -146,15 +162,21 @@ not claims about environment-art quality.
 
 `TougeForestBaseline.txt` records the previous 246,254 billboard population and
 69,866 peak submitted instances in four sampled driving views.
-`TougeForestOptimization.txt` records the new retained population, near-road mesh
+`TougeForestOptimization.txt` records the retained population, near-road mesh
 count, baked per-view maximum and measured submissions. These are instance-count
 checks, not claims about measured FPS.
 The earlier mask-based bake retained 786 billboards and 160 near-road mesh trees,
 with 78 maximum sampled submissions. It is superseded by the denser stable-union
-bake: 1,029 retained billboards (405 within 80 m of the road), 160 mesh trees,
-200 maximum diagnostic baked-front coverage and 571 maximum sampled submissions.
-The full validation also passes 2,196 rail-verge support probes and 88
-bidirectional chassis-slide checks across former collision batch joins.
+bake. That earlier elevation revision retained 1,029 billboards (405 within 80 m
+of the road), 160 mesh trees, and 571 maximum sampled submissions; the current
+report is regenerated against the steeper hillside.
+`TougeVergeVegetation.txt` records grounded grass/shrub counts, triangle/batch
+budgets, maximum shrub-footprint height spread and rendered ablation differences.
+The current validated pass contains 9,813 grass clumps and 48 grounded bushes,
+using 129,276 triangles in 68 renderer batches, with no plant shadow casters or
+colliders. All 1,170 road collision rays, 2,205 rail-verge support probes and
+88 bidirectional garage-chassis rail-slide checks pass on the steeper course.
+These checks are not GPU timing or FPS measurements.
 
 For playtesting, drift through the forest-facing turns around 50 m and 500 m,
 including looking back/reversing: a road-section boundary must not toggle trees.

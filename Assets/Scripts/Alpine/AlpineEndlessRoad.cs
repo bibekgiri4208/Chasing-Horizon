@@ -221,6 +221,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
                 StartupProgress = .74f + .25f * ridges.Count / 11;
             }
             foreach (var step in Steps(BuildTougeVisibleForestSteps())) yield return step;
+            foreach (var step in Steps(BuildTougeVergeVegetationSteps())) yield return step;
         }
         else if (completePreview) UpdateScenery(Vector3.zero, int.MaxValue);
         else

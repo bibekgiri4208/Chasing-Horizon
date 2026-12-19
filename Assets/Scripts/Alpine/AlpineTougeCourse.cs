@@ -22,7 +22,10 @@ public sealed partial class AlpineEndlessRoad
             float inland = nearBank - pz;
             // Fit the mainland to the route's overall slope, NOT to the wavy
             // shoreline. The latter made every road bend sit on its own mound.
-            float slope = 178.2f - pz * .1564f - px * .0041f;
+            // Stretch the fitted mainland with the steeper road, while the
+            // shoreline and lake level stay fixed. Otherwise it cuts into hills.
+            float slope = AlpineRoadPath.TougeSummitHeight +
+                (178.2f - pz * .1564f - px * .0041f - 180) * (AlpineRoadPath.TougeMeanGrade / .055f);
             float relief = Mathf.PerlinNoise(px * .0028f + 17, pz * .0028f + 53) - .5f;
             float away = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(110, 500, Mathf.Abs(px)));
             slope += relief * Mathf.Lerp(3, 28, away);

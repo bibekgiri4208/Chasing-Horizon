@@ -8,6 +8,8 @@ public sealed class AlpineRoadPath
 {
     public const float Step = 1.25f;
     public const int SurfaceSubdivisions = 8;
+    public const float TougeSummitHeight = 262;
+    public const float TougeMeanGrade = .10f;
     // The 4 m terrain grid and 4.2 m graded ribbon must be completely
     // outside the carved bank before a collidable grass apron resumes.
     public const float BridgeShoreMargin = 12f;
@@ -81,7 +83,10 @@ public sealed class AlpineRoadPath
         for (int i = 0; i < points.Count; i++)
         {
             if (i > 0) horizontal += Vector2.Distance(points[i - 1], points[i]);
-            float y = 180 - (float)horizontal * .055f - .7f * Mathf.Sin((float)horizontal * .008f);
+            // A real 8.9–11.1% descent, not bumps/banking or altered handling.
+            // Raise the summit so the valley finish remains above the lake.
+            float y = TougeSummitHeight - (float)horizontal * TougeMeanGrade -
+                1.4f * Mathf.Sin((float)horizontal * .008f);
             Vector3 p = new Vector3(points[i].x, y, points[i].y);
             if (Samples.Count > 0) distance += Vector3.Distance(Samples[Samples.Count - 1].position, p);
             Samples.Add(new Sample { position = p, distance = distance, shoulderHeight = .09f,

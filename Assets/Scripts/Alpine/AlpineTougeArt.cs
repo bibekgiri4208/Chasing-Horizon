@@ -21,6 +21,8 @@ public sealed partial class AlpineEndlessRoad
         tougeShadeCache.Clear();
         PrepareForestSun();
         PrepareTougeForestViews();
+        tougeGrassRoots.Clear();
+        tougeBushes.Clear();
     }
 
     private void AddTougeTreeShadow(Vector3 root, float height)

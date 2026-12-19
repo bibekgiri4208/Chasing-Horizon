@@ -99,7 +99,7 @@ public sealed partial class AlpineEndlessRoad
                     {
                         BuildRoadsidePost(root.transform, ap + ar * (half + .58f) * side + up * .01f, a.forward);
                     }
-                    if (!bridge && !desertBiome && (int)(a.distance / 2f) != (int)(b.distance / 2f))
+                    if (!tougeDownhill && !bridge && !desertBiome && (int)(a.distance / 2f) != (int)(b.distance / 2f))
                         for (int tuft = 0; tuft < 3; tuft++)
                         {
                             float phase = (float)(a.distance % 10000) * .73f + tuft * 2.1f + side * 9;

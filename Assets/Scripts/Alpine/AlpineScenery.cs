@@ -310,6 +310,9 @@ public sealed partial class AlpineEndlessRoad
                 }
                 else
                 {
+                    // Touge concentrates its grass/shrubs beside the road in a
+                    // separate, collision-grounded pass, not across entire tiles.
+                    if (tougeDownhill) continue;
                     if (slope < .70f || Next() > .35f + grove * .65f) continue;
                     if (i % 19 == 0 && grove > .48f && clearing > .36f && distance > roadHalfWidth + 2)
                     {
@@ -318,7 +321,6 @@ public sealed partial class AlpineEndlessRoad
                         continue;
                     }
                     float h = .23f + Next() * .36f;
-                    if (tougeDownhill) h *= .68f;
                     Color blade = Color.Lerp(new Color(.62f, .71f, .36f), new Color(.88f, .86f, .56f), Next());
                     grass.GrassClump(p, h, Next() * 6.28f, blade);
                 }

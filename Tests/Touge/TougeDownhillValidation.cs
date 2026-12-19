@@ -145,6 +145,7 @@ public static class TougeDownhillValidation
                             Mathf.Abs(c.b - .48f) < .001f, "Asphalt vertex tint differs from Alpine.");
             Physics.SyncTransforms();
             int railProbes = ValidateRailSupport(course);
+            ValidateVergeGrounding(course);
             int rays = 0;
             for (double d = 4; d < course.CourseLength - 3; d += 4.7)
             {
@@ -251,6 +252,7 @@ public static class TougeDownhillValidation
             }
             Require(maximumSubmittedTrees < 1024, "Stable-union tree submission budget exceeded: " + maximumSubmittedTrees);
             ValidateForestContinuity(course, camera);
+            ValidateVergeRendering(course, camera);
             File.WriteAllText("TougeForestOptimization.txt", "retainedBillboards=" + billboardCount +
                 "\nmeshTrees=" + course.TougeMeshTreeRoots.Count + "\ncandidates=" + course.TougeForestCandidates +
                 "\nmaximumBakedView=" + maximumBakedTrees + "\nmaximumSubmitted=" + maximumSubmittedTrees +
@@ -326,6 +328,111 @@ public static class TougeDownhillValidation
             EditorApplication.Exit(0);
         }
         catch (Exception e) { File.WriteAllText("TougeAuthoringResult.txt", e.ToString()); Debug.LogException(e); EditorApplication.Exit(1); }
+    }
+
+    private static void ValidateVergeGrounding(AlpineEndlessRoad course)
+    {
+        Require(course.TougeGrassRoots.Count > 5500 && course.TougeGrassRoots.Count < 14000,
+            "Dense roadside grass is missing or exceeds its population budget: " + course.TougeGrassRoots.Count);
+        Require(course.TougeBushes.Count > 24 && course.TougeBushes.Count < 650,
+            "Grounded shrub population is missing or excessive: " + course.TougeBushes.Count);
+        RaycastHit Ground(Vector3 point)
+        {
+            var hits = Physics.RaycastAll(point + Vector3.up * 3, Vector3.down, 6, ~0,
+                QueryTriggerInteraction.Ignore).Where(h => h.collider.gameObject.scene == course.gameObject.scene &&
+                !h.collider.attachedRigidbody).OrderBy(h => h.distance).ToArray();
+            Require(hits.Length > 0 && TireEffectSurface.Resolve(hits[0].collider) == TireEffectSurface.Kind.Grass,
+                "Vegetation is not on an actual grass surface: " + point);
+            return hits[0];
+        }
+        foreach (var point in course.TougeGrassRoots)
+        {
+            var hit = Ground(point);
+            Require(Mathf.Abs(hit.point.y - point.y - .025f) < .012f && hit.normal.y >= .869f,
+                "Grass floats above terrain or grows on a steep bank: " + point);
+            Require(course.TougeForestRoadClearance(point) < 10,
+                "Dense grass was spread across distant hills instead of the roadside.");
+        }
+        float maximumSpread = 0, minimumUp = 1;
+        foreach (var bush in course.TougeBushes)
+        {
+            var center = Ground(bush.root);
+            Require(Mathf.Abs(center.point.y - bush.root.y - bush.size * .04f) < .012f,
+                "Shrub base is not seated in the ground: " + bush.root);
+            float low = center.point.y, high = low;
+            minimumUp = Mathf.Min(minimumUp, center.normal.y);
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * Mathf.PI * .25f;
+                Vector3 offset = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (bush.size * 1.1f + .08f);
+                var edge = Ground(bush.root + offset);
+                minimumUp = Mathf.Min(minimumUp, edge.normal.y);
+                low = Mathf.Min(low, edge.point.y); high = Mathf.Max(high, edge.point.y);
+            }
+            Require(high - low <= bush.size * .3f + .001f, "Shrub straddles an irregular bank or ledge.");
+            maximumSpread = Mathf.Max(maximumSpread, high - low);
+        }
+        Require(minimumUp >= .9849f, "Shrub footprint extends onto a steep roadside slope.");
+        var renderers = course.GetComponentsInChildren<MeshRenderer>()
+            .Where(r => r.name.StartsWith("Touge Dense Verge Grass") ||
+                r.name.StartsWith("Touge Grounded Alpine Shrubs")).ToArray();
+        int triangles = renderers.Sum(r => r.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3);
+        Require(triangles < 200000 && renderers.Length < 130, "Roadside vegetation geometry/draw budget exceeded.");
+        foreach (var renderer in renderers)
+            Require(renderer.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off &&
+                !renderer.GetComponent<Collider>(), "Roadside grass/shrubs gained shadows or per-plant collision.");
+        Require(!course.GetComponentsInChildren<MeshRenderer>().Any(r =>
+            r.name.StartsWith("Pale Grass Flecks") || r.name.StartsWith("Clustered Alpine Shrubs") ||
+            r.name.StartsWith("Tufted Roadside Verge")), "Unbounded old tile/verge vegetation still exists on Touge.");
+        File.WriteAllText("TougeVergeVegetation.txt", "PASS: roadside-only vegetation; all roots match actual collision surfaces.\n" +
+            "grassClumps=" + course.TougeGrassRoots.Count + "\nbushes=" + course.TougeBushes.Count +
+            "\ntriangles=" + triangles + "\nrendererBatches=" + renderers.Length +
+            "\nminimumBushFootprintUp=" + minimumUp + "\nmaximumBushFootprintHeightSpread=" + maximumSpread +
+            "\nplantShadowCasters=0\nplantColliders=0\n");
+    }
+
+    private static void ValidateVergeRendering(AlpineEndlessRoad course, Camera camera)
+    {
+        var grass = course.GetComponentsInChildren<MeshRenderer>()
+            .Where(r => r.name.StartsWith("Touge Dense Verge Grass")).ToArray();
+        var shrubs = course.GetComponentsInChildren<MeshRenderer>()
+            .Where(r => r.name.StartsWith("Touge Grounded Alpine Shrubs")).ToArray();
+        double bestPose = 50;
+        float bestScore = -1;
+        for (double d = 7; d < course.FinishDistance; d += 25)
+        {
+            var pose = course.SampleAtDistance(d);
+            course.driver.transform.SetPositionAndRotation(pose.position + Vector3.up * .35f,
+                Quaternion.LookRotation(pose.forward));
+            camera.GetComponent<RacingChaseCamera>().SnapToTarget();
+            float score = 0;
+            foreach (var bush in course.TougeBushes)
+            {
+                Vector3 screen = camera.WorldToViewportPoint(bush.root + Vector3.up * bush.size * .35f);
+                if (screen.z < 2 || screen.z > 25 || screen.x < .03f || screen.x > .97f ||
+                    screen.y < .05f || screen.y > .95f) continue;
+                score += bush.size * bush.size / (screen.z * screen.z);
+            }
+            if (score <= bestScore) continue;
+            bestScore = score; bestPose = d;
+        }
+        var sample = course.SampleAtDistance(bestPose);
+        course.driver.transform.SetPositionAndRotation(sample.position + Vector3.up * .35f,
+            Quaternion.LookRotation(sample.forward));
+        camera.GetComponent<RacingChaseCamera>().SnapToTarget();
+        var full = Capture(camera, "Captures/Touge-dense-roadside.png");
+        foreach (var renderer in grass) renderer.enabled = false;
+        var noGrass = Capture(camera, "Captures/Touge-without-dense-grass.png");
+        foreach (var renderer in grass) renderer.enabled = true;
+        foreach (var renderer in shrubs) renderer.enabled = false;
+        var noShrubs = Capture(camera, "Captures/Touge-without-grounded-shrubs.png");
+        foreach (var renderer in shrubs) renderer.enabled = true;
+        int Changed(Color32[] other) => Enumerable.Range(0, full.Length).Count(i =>
+            Math.Abs(full[i].r - other[i].r) + Math.Abs(full[i].g - other[i].g) + Math.Abs(full[i].b - other[i].b) > 12);
+        Require(Changed(noGrass) > 1000, "Denser grass has no visible effect from the driving camera.");
+        Require(Changed(noShrubs) > 250, "Grounded shrubs are not visible from the driving camera.");
+        File.AppendAllText("TougeVergeVegetation.txt", "captureDistance=" + bestPose +
+            "\nvisibleGrassPixels=" + Changed(noGrass) + "\nvisibleShrubPixels=" + Changed(noShrubs) + "\n");
     }
 
     private static bool HasRail(AlpineEndlessRoad course, double distance, float side)
@@ -555,7 +662,10 @@ public static class TougeDownhillValidation
                     separation = Mathf.Min(separation, new Vector2(b.position.x - p.Samples[j].position.x,
                         b.position.z - p.Samples[j].position.z).magnitude);
         }
-        Require(lowGrade > .035f && highGrade < .075f, "Not continuously downhill.");
+        Require(lowGrade > .087f && highGrade < .113f, "Course must have a smooth, noticeable 8.9–11.1% downhill grade.");
+        float descent = p.Samples[0].position.y - p.Samples[count - 1].position.y;
+        Require(descent > 180 && descent < 187 && p.Samples[count - 1].position.y > 70,
+            "Descent is not steeper or the valley finish has sunk toward the lake.");
         var majorBends = new System.Collections.Generic.List<(double distance, Vector3 position, float sweep)>();
         float minX = p.Samples.Min(s => s.position.x), maxX = p.Samples.Max(s => s.position.x);
         int runStart = 0, turnSign = 0;
