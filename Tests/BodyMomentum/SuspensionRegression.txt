@@ -1,0 +1,139 @@
+PASS: Red Coupe four contacts after landing at dt=0.02
+PASS: Red Coupe settles without bouncing on flat road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Red Coupe stable ride height / no idle jitter
+PASS: Red Coupe wheel travel is bounded
+PASS: Red Coupe wheel travel is bounded
+PASS: Red Coupe wheel travel is bounded
+PASS: Red Coupe wheel travel is bounded
+INFO: Red Coupe, dt=0.02, landing peak=1.962m/s, settled y=0.2134
+PASS: Red Coupe four contacts after landing at dt=0.01
+PASS: Red Coupe settles without bouncing on banked road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Red Coupe stable ride height / no idle jitter
+PASS: Red Coupe wheel travel is bounded
+PASS: Red Coupe wheel travel is bounded
+PASS: Red Coupe wheel travel is bounded
+PASS: Red Coupe wheel travel is bounded
+INFO: Red Coupe, dt=0.01, landing peak=1.962m/s, settled y=0.1940
+PASS: Tofu86 four contacts after landing at dt=0.02
+PASS: Tofu86 settles without bouncing on flat road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Tofu86 stable ride height / no idle jitter
+PASS: Tofu86 wheel travel is bounded
+PASS: Tofu86 wheel travel is bounded
+PASS: Tofu86 wheel travel is bounded
+PASS: Tofu86 wheel travel is bounded
+INFO: Tofu86, dt=0.02, landing peak=1.962m/s, settled y=0.2040
+PASS: Tofu86 four contacts after landing at dt=0.01
+PASS: Tofu86 settles without bouncing on banked road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Tofu86 stable ride height / no idle jitter
+PASS: Tofu86 wheel travel is bounded
+PASS: Tofu86 wheel travel is bounded
+PASS: Tofu86 wheel travel is bounded
+PASS: Tofu86 wheel travel is bounded
+INFO: Tofu86, dt=0.01, landing peak=2.060m/s, settled y=0.1835
+PASS: BMW M3 four contacts after landing at dt=0.02
+PASS: BMW M3 settles without bouncing on flat road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: BMW M3 stable ride height / no idle jitter
+PASS: BMW M3 wheel travel is bounded
+PASS: BMW M3 wheel travel is bounded
+PASS: BMW M3 wheel travel is bounded
+PASS: BMW M3 wheel travel is bounded
+INFO: BMW M3, dt=0.02, landing peak=2.747m/s, settled y=0.0373
+PASS: BMW M3 four contacts after landing at dt=0.01
+PASS: BMW M3 settles without bouncing on banked road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: BMW M3 stable ride height / no idle jitter
+PASS: BMW M3 wheel travel is bounded
+PASS: BMW M3 wheel travel is bounded
+PASS: BMW M3 wheel travel is bounded
+PASS: BMW M3 wheel travel is bounded
+INFO: BMW M3, dt=0.01, landing peak=2.747m/s, settled y=-0.0094
+PASS: Roadster four contacts after landing at dt=0.02
+PASS: Roadster settles without bouncing on flat road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Roadster stable ride height / no idle jitter
+PASS: Roadster wheel travel is bounded
+PASS: Roadster wheel travel is bounded
+PASS: Roadster wheel travel is bounded
+PASS: Roadster wheel travel is bounded
+INFO: Roadster, dt=0.02, landing peak=2.747m/s, settled y=0.0472
+PASS: Roadster four contacts after landing at dt=0.01
+PASS: Roadster settles without bouncing on banked road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Roadster stable ride height / no idle jitter
+PASS: Roadster wheel travel is bounded
+PASS: Roadster wheel travel is bounded
+PASS: Roadster wheel travel is bounded
+PASS: Roadster wheel travel is bounded
+INFO: Roadster, dt=0.01, landing peak=2.747m/s, settled y=-0.0042
+PASS: Lancer_Evo four contacts after landing at dt=0.02
+PASS: Lancer_Evo settles without bouncing on flat road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Lancer_Evo stable ride height / no idle jitter
+PASS: Lancer_Evo wheel travel is bounded
+PASS: Lancer_Evo wheel travel is bounded
+PASS: Lancer_Evo wheel travel is bounded
+PASS: Lancer_Evo wheel travel is bounded
+INFO: Lancer_Evo, dt=0.02, landing peak=2.747m/s, settled y=0.0520
+PASS: Lancer_Evo four contacts after landing at dt=0.01
+PASS: Lancer_Evo settles without bouncing on banked road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Lancer_Evo stable ride height / no idle jitter
+PASS: Lancer_Evo wheel travel is bounded
+PASS: Lancer_Evo wheel travel is bounded
+PASS: Lancer_Evo wheel travel is bounded
+PASS: Lancer_Evo wheel travel is bounded
+INFO: Lancer_Evo, dt=0.01, landing peak=2.649m/s, settled y=-0.0020
+PASS: Skyline four contacts after landing at dt=0.02
+PASS: Skyline settles without bouncing on flat road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Skyline stable ride height / no idle jitter
+PASS: Skyline wheel travel is bounded
+PASS: Skyline wheel travel is bounded
+PASS: Skyline wheel travel is bounded
+PASS: Skyline wheel travel is bounded
+INFO: Skyline, dt=0.02, landing peak=2.747m/s, settled y=0.0116
+PASS: Skyline four contacts after landing at dt=0.01
+PASS: Skyline settles without bouncing on banked road (v=(0.00, 0.00, 0.00), angular=(0.00, 0.00, 0.00))
+PASS: Skyline stable ride height / no idle jitter
+PASS: Skyline wheel travel is bounded
+PASS: Skyline wheel travel is bounded
+PASS: Skyline wheel travel is bounded
+PASS: Skyline wheel travel is bounded
+INFO: Skyline, dt=0.01, landing peak=2.845m/s, settled y=-0.0491
+PASS: A one-wheel bump compresses that strut independently (L=0.0550, R=0.0928, mount=(-0.53, 0.29, 0.80))
+PASS: Asymmetric support settles without excessive chassis roll
+PASS: Vehicle drives across repeated physical road bumps
+PASS: Uneven-road suspension remains controlled (support=1.00, tilt=3.08deg, vertical=0.29m/s)
+INFO: no original-prefab snapshot; chassis fit comparison skipped.
+PASS: Red Coupe Factory preserves panel-ink endpoint/side encoding
+PASS: Red Coupe kit fits before suspension initialization
+PASS: Red Coupe Widebody preserves panel-ink endpoint/side encoding
+PASS: Tofu86 Factory preserves panel-ink endpoint/side encoding
+PASS: Tofu86 kit fits before suspension initialization
+PASS: Tofu86 Widebody preserves panel-ink endpoint/side encoding
+PASS: BMW M3 Factory preserves panel-ink endpoint/side encoding
+PASS: BMW M3 kit fits before suspension initialization
+PASS: BMW M3 Widebody preserves panel-ink endpoint/side encoding
+PASS: Roadster Factory preserves panel-ink endpoint/side encoding
+PASS: Roadster kit fits before suspension initialization
+PASS: Roadster Widebody preserves panel-ink endpoint/side encoding
+PASS: Lancer_Evo Factory preserves panel-ink endpoint/side encoding
+PASS: Skyline Factory preserves panel-ink endpoint/side encoding
+PASS: Skyline kit fits before suspension initialization
+PASS: Skyline Widebody preserves panel-ink endpoint/side encoding
+PASS: Visual smoothing matches at 30/60/144fps
+PASS: Smoothing error is bounded, including after an abrupt contact change
+PASS: Interpolation uses the same previous/current fraction as the Rigidbody
+PASS: Rendered tire follows actual banked contact within 6mm
+PASS: Rendered tire follows actual banked contact within 6mm
+PASS: Rendered tire follows actual banked contact within 6mm
+PASS: Rendered tire follows actual banked contact within 6mm
+PASS: Matching platform/chassis motion produces no spurious damper force
+PASS: Real acceleration/cornering drives subtle squat and outward roll
+PASS: Measured braking acceleration drives dive
+PASS: Body presentation stays subtle
+PASS: Bump spring increases progressively toward maximum compression
+PASS: Overtravel generates a real chassis recovery force
+PASS: End-stop force is bounded
+PASS: Reset clears each wheel's visual history
+PASS: Reset clears each wheel's visual history
+PASS: Reset clears each wheel's visual history
+PASS: Reset clears each wheel's visual history
+PASS: Origin shift invalidates stale world-space contacts
+PASS: Origin shift invalidates stale world-space contacts
+PASS: Origin shift invalidates stale world-space contacts
+PASS: Origin shift invalidates stale world-space contacts

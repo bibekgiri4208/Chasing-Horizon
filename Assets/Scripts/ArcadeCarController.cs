@@ -73,6 +73,10 @@ public sealed class ArcadeCarController : MonoBehaviour
     [SerializeField, Min(0f)] private float bodyRollPerAcceleration = 0.12f;
     [SerializeField, Range(0f, 6f)] private float bodyMaxPitch = 1.2f;
     [SerializeField, Range(0f, 6f)] private float bodyMaxRoll = 0.8f;
+    [Tooltip("Fraction of the pitch load retained during sustained acceleration/braking; the rest reacts to load changes.")]
+    [SerializeField, Range(0f, 1f)] private float bodySustainedPitch = .35f;
+    [Tooltip("Shared maximum visual travel from pitch, roll and heave in metres. Does not change wheel suspension.")]
+    [SerializeField, Range(0f, .04f)] private float bodyMaximumVisualTravel = .02f;
     [Tooltip("Small extra compression on bumps/landing, in metres per m/s². Wheel suspension is unchanged.")]
     [SerializeField, Min(0f)] private float bodyHeavePerAcceleration = 0.0003f;
     [SerializeField, Range(0f, 0.03f)] private float bodyMaxHeave = 0.002f;
@@ -164,6 +168,9 @@ public sealed class ArcadeCarController : MonoBehaviour
     private Vector3 previousVelocity;
     private Vector3 bodyRestPosition;
     private Quaternion bodyRestRotation;
+    private Transform bodyLenses;
+    private Vector3 bodyLensesRestPosition;
+    private Quaternion bodyLensesRestRotation;
     private bool bodyPoseInitialized;
     // Pitch (degrees), heave (metres), roll (degrees), and their spring velocities.
     private Vector3 bodyMotion;
@@ -289,6 +296,13 @@ public sealed class ArcadeCarController : MonoBehaviour
         spawnRotation = transform.rotation;
         bodyRestPosition = carBody.localPosition;
         bodyRestRotation = carBody.localRotation;
+        // The coupe's inset lamps are authored alongside, not under, its body.
+        bodyLenses = transform.Find("Inset rally lenses");
+        if (bodyLenses)
+        {
+            bodyLensesRestPosition = bodyLenses.localPosition;
+            bodyLensesRestRotation = bodyLenses.localRotation;
+        }
         bodyPoseInitialized = true;
         previousVelocity = body.linearVelocity;
         body.centerOfMass = centerOfMass;
@@ -994,12 +1008,25 @@ public sealed class ArcadeCarController : MonoBehaviour
         // propulsion, dive when braking, lean outward in a corner. In flight the
         // mesh settles to neutral while the Rigidbody owns the jump's attitude.
         float support = GroundedFraction * bodyLean;
-        sustainedAcceleration = Mathf.Lerp(sustainedAcceleration, LocalAcceleration.z, 1f - Mathf.Exp(-2f * dt));
-        // React to taking up/releasing load rather than holding the nose high
-        // for the whole acceleration run (or the centripetal force in a drift).
-        float transient = LocalAcceleration.z - sustainedAcceleration;
+        float longitudinal = LocalAcceleration.z;
+        if (driftBlend > 0f && body != null)
+        {
+            // A held slide has centripetal acceleration in body-local Z even
+            // at constant speed. Don't mistake that for braking or propulsion.
+            Vector3 localVelocity = transform.InverseTransformDirection(body.linearVelocity);
+            float speed = new Vector2(localVelocity.x, localVelocity.z).magnitude;
+            if (speed > 1f)
+            {
+                float alongMotion = (LocalAcceleration.x * localVelocity.x + LocalAcceleration.z * localVelocity.z) / speed;
+                longitudinal = Mathf.Lerp(longitudinal, alongMotion * (localVelocity.z < 0f ? -1f : 1f), driftBlend);
+            }
+        }
+        sustainedAcceleration = Mathf.Lerp(sustainedAcceleration, longitudinal, 1f - Mathf.Exp(-2f * dt));
+        // Keep a little squat/dive while the load is held, with a stronger,
+        // spring-damped response when accelerating, braking or releasing load.
+        float pitchLoad = longitudinal - sustainedAcceleration * (1f - bodySustainedPitch);
         Vector3 target = new Vector3(
-            Mathf.Clamp(-transient * bodyPitchPerAcceleration, -bodyMaxPitch, bodyMaxPitch),
+            Mathf.Clamp(-pitchLoad * bodyPitchPerAcceleration, -bodyMaxPitch, bodyMaxPitch),
             Mathf.Clamp(-LocalAcceleration.y * bodyHeavePerAcceleration, -bodyMaxHeave, 0f),
             Mathf.Clamp(LocalAcceleration.x * bodyRollPerAcceleration, -bodyMaxRoll, bodyMaxRoll)) * support;
 
@@ -1024,9 +1051,16 @@ public sealed class ArcadeCarController : MonoBehaviour
         float heave = Mathf.Clamp(bodyMotion.y, -bodyMaxHeave, 0f);
         float travel = Mathf.Abs(pitch) * Mathf.Deg2Rad * pitchLever
             + Mathf.Abs(roll) * Mathf.Deg2Rad * rollLever + Mathf.Abs(heave);
-        float clearance = Mathf.Min(1f, .012f / Mathf.Max(.0001f, travel));
-        carBody.localRotation = Quaternion.Euler(pitch * clearance, 0f, roll * clearance) * bodyRestRotation;
-        carBody.localPosition = bodyRestPosition + Vector3.up * (heave * clearance);
+        float clearance = Mathf.Min(1f, bodyMaximumVisualTravel / Mathf.Max(.0001f, travel));
+        Quaternion tilt = Quaternion.Euler(pitch * clearance, 0f, roll * clearance);
+        Vector3 offset = Vector3.up * (heave * clearance);
+        carBody.localRotation = tilt * bodyRestRotation;
+        carBody.localPosition = bodyRestPosition + offset;
+        if (bodyLenses)
+        {
+            bodyLenses.localPosition = bodyRestPosition + offset + tilt * (bodyLensesRestPosition - bodyRestPosition);
+            bodyLenses.localRotation = tilt * bodyLensesRestRotation;
+        }
     }
 
     private void ResetBodyMotion()
@@ -1037,6 +1071,8 @@ public sealed class ArcadeCarController : MonoBehaviour
             return;
         carBody.localPosition = bodyRestPosition;
         carBody.localRotation = bodyRestRotation;
+        if (bodyLenses)
+            bodyLenses.SetLocalPositionAndRotation(bodyLensesRestPosition, bodyLensesRestRotation);
     }
 
     private void OnDisable()

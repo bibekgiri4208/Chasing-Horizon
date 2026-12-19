@@ -29,9 +29,12 @@ independent decorative wheel bounce are added.
   raycast also constrains rendered tires; there are no visual ground raycasts.
   Zero smoothing leaves interpolation enabled; zero error eliminates extra
   smoothing lag.
-- Existing **Visual Body Momentum** already supplies measured-acceleration
-  roll, squat and dive, with a shared 12 mm arch-clearance budget. It is not
-  amplified by the suspension changes.
+- **Visual Body Momentum** supplies measured-acceleration roll, squat and dive.
+  A small sustained pitch load keeps acceleration/braking visible without
+  exaggerated rocking. The damped motion has a shared 20 mm visual-travel
+  budget, plus 1.2° pitch / 0.8° roll caps; combined motion is reduced as needed.
+  These are presentation limits, not a guarantee of fender clearance.
+  Constant-speed drift cornering is not treated as sustained braking.
 - Enable **Suspension Gizmos** and select the car: cyan = available travel,
   red = full compression, yellow = progressive bump engagement, white =
   rendered tire radius, green = actual contact and normal.

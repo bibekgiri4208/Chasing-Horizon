@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+// Copy into Assets/Editor of a disposable project, never the working editor.
+public static class UnityBodyMomentumChecks
+{
+    private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    private static readonly string[] WheelNames = { "FL", "FR", "RL", "RR" };
+    private static readonly List<string> Results = new();
+    private static object Get(object target, string field) => target.GetType().GetField(field, Fields).GetValue(target);
+    private static void Set(object target, string field, object value) => target.GetType().GetField(field, Fields).SetValue(target, value);
+    private static void Call(object target, string method, params object[] args) =>
+        target.GetType().GetMethod(method, Fields).Invoke(target, args);
+
+    public static void Run()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Use a disposable batch-mode project.");
+        try
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            int combinations = 0, cars = 0;
+            foreach (string path in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefab/Cars" })
+                .Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (!prefab.GetComponent<ArcadeCarController>()) continue;
+                Require(Enum.TryParse<GarageCar>(prefab.name.Replace(" ", "").Replace("_", ""), true, out var type),
+                    "Recognized car: " + prefab.name);
+                for (int kit = 0; kit < GarageBodyKit.CountFor(type); kit++)
+                {
+                    CheckCar(prefab, type, kit);
+                    combinations++;
+                }
+                cars++;
+            }
+            Require(cars == 11, "All eleven cars checked.");
+            Results.Add($"{cars} cars / {combinations} body-kit combinations: sustained squat/dive, drift lean and transfers, neutral recovery, airborne fade, pause/reset/disable, frame-rate consistency, body/lamp alignment.");
+            Results.Add("Pitch <= 1.2 degrees, roll <= 0.8 degrees, combined visual travel <= 20 mm. Wheel poses, camber tune, chassis, colliders and handling settings unchanged.");
+            File.WriteAllText("BodyMomentumResult.txt", "PASS\n" + string.Join("\n", Results));
+        }
+        catch (Exception error)
+        {
+            File.WriteAllText("BodyMomentumResult.txt", "FAIL\n" + string.Join("\n", Results) + "\n" + error);
+            EditorApplication.Exit(1);
+            return;
+        }
+        // Existing physical suspension tests also exercise body weight, landings,
+        // original collider fitting, wheel contacts, travel, reset and origin shifts.
+        UnitySuspensionChecks.Run();
+    }
+
+    private static void CheckCar(GameObject prefab, GarageCar type, int kit)
+    {
+        var go = Object.Instantiate(prefab);
+        try
+        {
+            go.transform.SetPositionAndRotation(new Vector3(2, .5f, -3), Quaternion.Euler(0, 27, 0));
+            var car = go.GetComponent<ArcadeCarController>();
+            car.enabled = false;
+            Require(GarageBodyKit.Apply(go.transform, type, kit), "Body kit fits.");
+            GarageTunes.Apply(go.transform, GarageTunes.Drift);
+            Call(car, "Awake");
+            var shell = (Transform)Get(car, "carBody");
+            Vector3 rest = shell.localPosition;
+            Quaternion rotation = shell.localRotation;
+            var lenses = go.transform.Find("Inset rally lenses");
+            Vector3 lensInBody = lenses ? shell.InverseTransformPoint(lenses.position) : Vector3.zero;
+            string handling = EditorJsonUtility.ToJson(car);
+            var collider = go.GetComponent<BoxCollider>();
+            Vector3 colliderCenter = collider.center, colliderSize = collider.size;
+            Vector3 rootPosition = go.transform.position;
+            Quaternion rootRotation = go.transform.rotation;
+            var wheelPositions = WheelNames.Select(n => go.transform.Find(n).localPosition).ToArray();
+            var wheelRotations = WheelNames.Select(n => go.transform.Find(n).localRotation).ToArray();
+            var wheelScales = WheelNames.Select(n => go.transform.Find(n).localScale).ToArray();
+            string label = type + " / kit " + kit;
+
+            var samples = new List<Vector3>();
+            foreach (int fps in new[] { 30, 60, 144 })
+            {
+                Call(car, "ResetBodyMotion");
+                Set(car, "driftBlend", 0f);
+                car.Body.linearVelocity = Vector3.zero;
+                Feed(car, new Vector3(0, 0, 3.2f), 1, 4, fps);
+                Vector3 angles = Angles(shell, rotation);
+                Require(angles.x < -.12f && angles.x > -1.21f, label + ": gentle sustained acceleration squat.");
+                samples.Add(angles);
+            }
+            Require(Vector3.Distance(samples[0], samples[1]) < .02f &&
+                Vector3.Distance(samples[1], samples[2]) < .02f, label + ": 30/60/144 fps consistency.");
+
+            Call(car, "ResetBodyMotion");
+            Feed(car, new Vector3(0, 0, -8f), 1, 3);
+            Require(Angles(shell, rotation).x > .15f, label + ": sustained braking dive.");
+            CheckLimits(car, shell, rotation, rest, label);
+
+            Call(car, "ResetBodyMotion");
+            // Velocity and acceleration are perpendicular: a constant-speed
+            // slide, not real deceleration despite negative body-local Z.
+            Set(car, "driftBlend", 1f);
+            car.Body.linearVelocity = go.transform.TransformDirection(new Vector3(6, 0, 10));
+            Feed(car, new Vector3(6, 0, -3.6f), 1, 4);
+            Vector3 drift = Angles(shell, rotation);
+            Require(drift.z > .15f && Mathf.Abs(drift.x) < .03f,
+                label + ": outward drift lean without a permanently dipped nose.");
+            float previousRoll = drift.z;
+            Set(car, "<LocalAcceleration>k__BackingField", new Vector3(-6, 0, -3.6f));
+            car.Body.linearVelocity = go.transform.TransformDirection(new Vector3(-6, 0, 10));
+            for (int frame = 0; frame < 120; frame++)
+            {
+                Call(car, "UpdateBodyMotion", 1f / 60);
+                float roll = Angles(shell, rotation).z;
+                Require(Mathf.Abs(roll - previousRoll) < .15f, label + ": no snap in a drift transfer.");
+                previousRoll = roll;
+                CheckLimits(car, shell, rotation, rest, label);
+            }
+            Require(previousRoll < -.15f, label + ": opposite drift leans the other way.");
+            if (lenses)
+                Require(Vector3.Distance(lensInBody, shell.InverseTransformPoint(lenses.position)) < .00001f,
+                    "Inset lamps remain attached to the tilted body.");
+
+            Feed(car, Vector3.zero, 1, 3);
+            Require(Angles(shell, rotation).magnitude < .01f, label + ": smooth neutral recovery.");
+            Set(car, "driftBlend", 0f);
+            foreach (Vector3 acceleration in new[] {
+                new Vector3(15, 20, -20), new Vector3(-15, 0, 20), new Vector3(8, 3, -8)
+            })
+            {
+                Feed(car, acceleration, 1, 1);
+                CheckLimits(car, shell, rotation, rest, label);
+            }
+            Vector3 pausedPosition = shell.localPosition;
+            Quaternion pausedRotation = shell.localRotation;
+            Call(car, "UpdateBodyMotion", 0f);
+            Require(shell.localPosition == pausedPosition && shell.localRotation == pausedRotation, "Pause freezes presentation.");
+            // Long frames must not cause runaway spring motion.
+            Call(car, "UpdateBodyMotion", .25f);
+            CheckLimits(car, shell, rotation, rest, label);
+            Feed(car, new Vector3(15, 20, -20), 0, 3);
+            Require(Angles(shell, rotation).magnitude < .01f &&
+                Vector3.Distance(shell.localPosition, rest) < .00001f, label + ": airborne presentation settles.");
+
+            Feed(car, new Vector3(6, 0, -6), 1, .5f);
+            Call(car, "ResetBodyMotion");
+            Require(shell.localPosition == rest && shell.localRotation == rotation, "Reset restores the authored pose.");
+            Feed(car, new Vector3(-6, 0, 6), 1, .5f);
+            Call(car, "OnDisable");
+            Require(shell.localPosition == rest && shell.localRotation == rotation, "Disable removes stale lean.");
+            Require(!lenses || Vector3.Distance(lensInBody, shell.InverseTransformPoint(lenses.position)) < .00001f,
+                "Reset also restores lamps.");
+            Require(go.transform.position == rootPosition && go.transform.rotation == rootRotation &&
+                collider.center == colliderCenter && collider.size == colliderSize, "No chassis/collider changes.");
+            Require(handling == EditorJsonUtility.ToJson(car) && car.VisualTune == GarageTunes.Drift,
+                "No handling or equipped wheel-tune changes.");
+            for (int i = 0; i < 4; i++)
+            {
+                var wheel = go.transform.Find(WheelNames[i]);
+                Require(wheel.localPosition == wheelPositions[i] && wheel.localRotation == wheelRotations[i] &&
+                    wheel.localScale == wheelScales[i], "Body motion does not animate the wheels.");
+            }
+        }
+        finally { Object.DestroyImmediate(go); }
+    }
+
+    private static void Feed(ArcadeCarController car, Vector3 acceleration, float support, float seconds, int fps = 60)
+    {
+        Set(car, "<LocalAcceleration>k__BackingField", acceleration);
+        Set(car, "<GroundedFraction>k__BackingField", support);
+        for (int i = 0; i < Mathf.CeilToInt(seconds * fps); i++) Call(car, "UpdateBodyMotion", 1f / fps);
+    }
+
+    private static Vector3 Angles(Transform shell, Quaternion rest)
+    {
+        Vector3 angles = (shell.localRotation * Quaternion.Inverse(rest)).eulerAngles;
+        return new Vector3(Mathf.DeltaAngle(0, angles.x), Mathf.DeltaAngle(0, angles.y), Mathf.DeltaAngle(0, angles.z));
+    }
+
+    private static void CheckLimits(ArcadeCarController car, Transform shell, Quaternion rotation, Vector3 rest, string label)
+    {
+        Vector3 angles = Angles(shell, rotation);
+        Require(Mathf.Abs(angles.x) <= 1.201f && Mathf.Abs(angles.z) <= .801f && Mathf.Abs(angles.y) < .01f,
+            label + ": restrained pitch/roll, no added yaw.");
+        float travel = Mathf.Abs(angles.x) * Mathf.Deg2Rad * (float)Get(car, "pitchLever") +
+            Mathf.Abs(angles.z) * Mathf.Deg2Rad * (float)Get(car, "rollLever") + Mathf.Abs(shell.localPosition.y - rest.y);
+        Require(travel <= .02005f, label + ": combined body travel capped at 20 mm.");
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new Exception(message);
+    }
+}

@@ -1,0 +1,3 @@
+PASS
+11 cars / 26 body-kit combinations: sustained squat/dive, drift lean and transfers, neutral recovery, airborne fade, pause/reset/disable, frame-rate consistency, body/lamp alignment.
+Pitch <= 1.2 degrees, roll <= 0.8 degrees, combined visual travel <= 20 mm. Wheel poses, camber tune, chassis, colliders and handling settings unchanged.
