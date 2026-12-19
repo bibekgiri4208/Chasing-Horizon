@@ -54,10 +54,14 @@ public sealed class MainMenuController : MonoBehaviour
     public Transform showcaseRider;
     private GarageCar preview;
     private readonly List<GarageCar> garageCars = new();
-    private static readonly string[] Categories = { "LIVERY", "WHEELS", "BODY KIT", "UNDERGLOW" };
+    private static readonly string[] Categories = { "LIVERY", "WHEELS", "BODY KIT", "UNDERGLOW", "TUNES" };
     public const int BodyKitCategory = 2;
     public const int WheelsCategory = 1;
     public const int UnderglowCategory = 3;
+    public const int TunesCategory = 4;
+    private int draftTune;
+    private GameObject tuneOptionsRoot;
+    private Button[] tuneOptions = System.Array.Empty<Button>();
     private int draftUnderglow;
     private GameObject underglowOptionsRoot;
     private Button[] underglowOptions = System.Array.Empty<Button>();
@@ -268,6 +272,11 @@ public sealed class MainMenuController : MonoBehaviour
             SelectWheels(draftWheels + (right ? 1 : -1));
             return;
         }
+        if (customizePanel && customizePanel.activeSelf && category == TunesCategory)
+        {
+            SelectTune(draftTune + (right ? 1 : -1));
+            return;
+        }
         if (!settingsPanel.activeSelf) return;
         Selectable current = CurrentSelection();
         if (current == volume)
@@ -326,7 +335,7 @@ public sealed class MainMenuController : MonoBehaviour
         var options = ActiveSubmenuOptions();
         if (options.Count == 0)
             return IsCustomizeFooter(current) ? null : next;
-        if (category == WheelsCategory || category == BodyKitCategory)
+        if (category == WheelsCategory || category == BodyKitCategory || category == TunesCategory)
         {
             int index = options.IndexOf(current);
             // Once entered, arrows and Tab stay in this list. Back/Cancel
@@ -369,6 +378,13 @@ public sealed class MainMenuController : MonoBehaviour
     private List<Selectable> ActiveSubmenuOptions()
     {
         var options = new List<Selectable>();
+        if (category == TunesCategory)
+        {
+            foreach (var option in tuneOptions)
+                if (option && option.gameObject.activeInHierarchy && option.enabled && option.interactable)
+                    options.Add(option);
+            return options;
+        }
         if (category == WheelsCategory)
         {
             foreach (var option in wheelOptions)
@@ -397,6 +413,11 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void PreviewFocusedLivery(Selectable target)
     {
+        if (customizePanel && customizePanel.activeSelf && category == TunesCategory && target)
+        {
+            for (int i = 0; i < tuneOptions.Length; i++)
+                if (tuneOptions[i] == target) { PreviewTune(i); return; }
+        }
         if (customizePanel && customizePanel.activeSelf && category == UnderglowCategory && target)
         {
             for (int i = 0; i < underglowOptions.Length; i++)
@@ -584,6 +605,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (garageSlider) garageSlider.SetValueWithoutNotify(index);
         GarageBodyKit.Apply(displayCar, preview, GarageBodyKit.Get(preview));
         GarageWheels.Apply(displayCar, GarageWheels.Get(preview));
+        GarageTunes.Apply(displayCar, GarageTunes.Get(preview));
         int style = GarageLivery.Get(preview);
         GarageLivery.Apply(displayCar, preview, style);
         GarageUnderglow.Apply(displayCar, GarageUnderglow.Get(preview));
@@ -596,10 +618,12 @@ public sealed class MainMenuController : MonoBehaviour
         EnsureBodyKitOptions();
         EnsureWheelOptions();
         EnsureUnderglowOptions();
+        EnsureTuneOptions();
         draftLivery = GarageLivery.Get(preview);
         draftBodyKit = GarageBodyKit.Get(preview);
         draftWheels = GarageWheels.Get(preview);
         draftUnderglow = GarageUnderglow.Get(preview);
+        draftTune = GarageTunes.Get(preview);
         customizeCarName.text = garageName.text;
         Selectable remembered = RememberSelection(garagePanel);
         if (remembered) garageReturn = remembered;
@@ -628,7 +652,10 @@ public sealed class MainMenuController : MonoBehaviour
         RectTransform firstRect = (RectTransform)customizeCategories[0].transform;
         RectTransform list = EnsureCategoryList(firstRect);
 
-        if (customizeCategories.Length != Categories.Length)
+        bool categoriesMatch = customizeCategories.Length == Categories.Length;
+        for (int i = 0; categoriesMatch && i < Categories.Length; i++)
+            categoriesMatch = customizeCategories[i] && customizeCategories[i].name == Categories[i];
+        if (!categoriesMatch)
         {
             // Older scenes still serialize the removed part categories and
             // their old click indices. Keep only the requested categories and
@@ -782,6 +809,39 @@ public sealed class MainMenuController : MonoBehaviour
                 selectOnRight = underglowOptions[(i + 1) % GarageUnderglow.Count]
             };
         underglowOptionsRoot.SetActive(false);
+    }
+
+    private void EnsureTuneOptions()
+    {
+        if (tuneOptionsRoot) return;
+        var root = SettingsAt((RectTransform)customizePanel.transform, "Tune Options", 0, 0, 1672, 941);
+        tuneOptionsRoot = root.gameObject;
+        var groups = new List<CanvasGroup>(customizeSubmenuGroups ?? System.Array.Empty<CanvasGroup>());
+        groups.Add(root.gameObject.AddComponent<CanvasGroup>());
+        customizeSubmenuGroups = groups.ToArray();
+        tuneOptions = new Button[GarageTunes.Count];
+        for (int i = 0; i < tuneOptions.Length; i++)
+        {
+            int option = i;
+            var rect = SettingsAt(root, GarageTunes.Name(i), 425, 480 + 72 * i, 230, 44);
+            var button = RallyMenuTheme.AddCardButton(rect, i == 0);
+            ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
+            button.onClick.AddListener(() => ChooseTune(option));
+            var label = SettingsLabel(rect, "Label", GarageTunes.Name(i), 0, 0, 230, 44, 25,
+                RallyMenuTheme.Ink, customizeOption.font);
+            label.alignment = TextAlignmentOptions.Center;
+            button.GetComponent<MenuButtonMotion>().UseRedHover();
+            tuneOptions[i] = button;
+        }
+        for (int i = 0; i < tuneOptions.Length; i++)
+            tuneOptions[i].navigation = new Navigation {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = tuneOptions[(i + tuneOptions.Length - 1) % tuneOptions.Length],
+                selectOnDown = tuneOptions[(i + 1) % tuneOptions.Length],
+                selectOnLeft = tuneOptions[(i + tuneOptions.Length - 1) % tuneOptions.Length],
+                selectOnRight = tuneOptions[(i + 1) % tuneOptions.Length]
+            };
+        tuneOptionsRoot.SetActive(false);
     }
 
     private void EnsureWheelOptions()
@@ -1049,6 +1109,7 @@ public sealed class MainMenuController : MonoBehaviour
             return bodyKitOptions[draftBodyKit];
         if (category == WheelsCategory && wheelOptions.Length > 0) return wheelOptions[draftWheels];
         if (category == UnderglowCategory && underglowOptions.Length > 0) return underglowOptions[draftUnderglow];
+        if (category == TunesCategory && tuneOptions.Length > 0) return tuneOptions[draftTune];
         return customizeCategories[Mathf.Clamp(category, 0, customizeCategories.Length - 1)];
     }
 
@@ -1092,7 +1153,34 @@ public sealed class MainMenuController : MonoBehaviour
         if (category == BodyKitCategory) SelectBodyKit(draftBodyKit + direction);
         else if (category == WheelsCategory) SelectWheels(draftWheels + direction);
         else if (category == UnderglowCategory) SelectUnderglow(draftUnderglow + direction);
+        else if (category == TunesCategory) SelectTune(draftTune + direction);
         else SelectLivery(draftLivery + direction);
+    }
+
+    public void PreviewTune(int option)
+    {
+        if (category != TunesCategory || !customizePanel || !customizePanel.activeSelf) return;
+        option = GarageTunes.Clamp(option);
+        if (!GarageTunes.Apply(displayCar, option)) return;
+        draftTune = option;
+        appliedUntil = 0f;
+        RefreshLiveries();
+    }
+
+    public void ChooseTune(int option)
+    {
+        if (category != TunesCategory || !customizePanel || !customizePanel.activeSelf) return;
+        PreviewTune(option);
+        if (draftTune != GarageTunes.Clamp(option)) return;
+        GarageTunes.Save(preview, draftTune);
+        ShowApplied(GarageTunes.Name(draftTune) + " APPLIED");
+    }
+
+    private void SelectTune(int option)
+    {
+        int next = ((option % GarageTunes.Count) + GarageTunes.Count) % GarageTunes.Count;
+        PreviewTune(next);
+        if (next < tuneOptions.Length) Select(tuneOptions[next]);
     }
 
     public void PreviewUnderglow(int option)
@@ -1193,6 +1281,7 @@ public sealed class MainMenuController : MonoBehaviour
         bool livery = shown == 0;
         bool underglow = shown == UnderglowCategory;
         bool wheels = shown == WheelsCategory;
+        bool tunes = shown == TunesCategory;
         bool bodyKit = shown == BodyKitCategory && GarageBodyKit.Supports(preview);
         // Wheel names already live in the rows; retain the shared label only
         // for livery/body-kit descriptions and their feedback.
@@ -1205,6 +1294,17 @@ public sealed class MainMenuController : MonoBehaviour
             bodyKitOptionWell.sizeDelta = wheels ? new Vector2(liveryOptionWellSize.x, 246) :
                 bodyKit ? new Vector2(liveryOptionWellSize.x, 222) : liveryOptionWellSize;
         if (wheelOptionsRoot) wheelOptionsRoot.SetActive(wheels);
+        if (tuneOptionsRoot) tuneOptionsRoot.SetActive(tunes);
+        for (int i = 0; i < tuneOptions.Length; i++)
+        {
+            var button = tuneOptions[i];
+            var card = (MenuCardGraphic)button.targetGraphic;
+            card.primary = i == draftTune;
+            card.SetVerticesDirty();
+            var motion = button.GetComponent<MenuButtonMotion>();
+            if (motion) motion.SyncBaseGraphicColor(Color.white);
+            button.GetComponentInChildren<TMP_Text>().color = i == draftTune ? Color.white : RallyMenuTheme.Ink;
+        }
         if (underglowOptionsRoot) underglowOptionsRoot.SetActive(underglow);
         for (int i = 0; i < underglowOptions.Length; i++)
             underglowOptions[i].targetGraphic.color = i == draftUnderglow ? Color.white : new Color32(96, 105, 110, 255);
@@ -1261,14 +1361,16 @@ public sealed class MainMenuController : MonoBehaviour
             customizeOption.text = shown < 0 ? "CHOOSE A CATEGORY ABOVE" :
                 livery ? GarageLivery.Name(draftLivery) :
                 underglow ? GarageUnderglow.Name(draftUnderglow) :
+                tunes ? (draftTune == GarageTunes.Drift ? "DRIFT WHEEL CAMBER" : "ORIGINAL WHEEL STANCE") :
                 wheels ? string.Empty :
                 shown == BodyKitCategory ? bodyKit ? GarageBodyKit.Name(preview, draftBodyKit) : "NO KIT FOR THIS CAR" :
                 "FACTORY FITTED\nNO ALTERNATE PARTS";
             customizeOption.color = RallyMenuTheme.Paper;
         }
-        customizeOption.rectTransform.sizeDelta = bodyKit || wheels ?
+        customizeOption.rectTransform.sizeDelta = bodyKit || wheels || tunes ?
             new Vector2(liveryOptionLabelSize.x, 28) : liveryOptionLabelSize;
-        customizeOption.rectTransform.anchoredPosition = new Vector2(390, wheels ? -700 : bodyKit ? -692 : livery || underglow ? -623 : -526);
+        customizeOption.rectTransform.anchoredPosition = new Vector2(390,
+            wheels ? -700 : bodyKit ? -692 : livery || underglow || tunes ? -623 : -526);
     }
 
     private void ShowApplied(string message)
@@ -1282,6 +1384,11 @@ public sealed class MainMenuController : MonoBehaviour
     public void ApplyCustomize()
     {
         if (!customizePanel || !customizePanel.activeSelf || !HasCategory) return;
+        if (category == TunesCategory)
+        {
+            ChooseTune(draftTune);
+            return;
+        }
         if (category == UnderglowCategory)
         {
             ChooseUnderglow(draftUnderglow);

@@ -208,6 +208,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     public float GroundedFraction { get; private set; }
     public bool IsArcadeDrifting => arcadeDrift && driftBlend > 0.5f && Mathf.Abs(SlipAngle) > 10f;
     public float RearScrub { get; private set; }
+    // Render-only camber; never changes suspension, grip or drivetrain geometry.
+    public int VisualTune { get; set; }
 
     // Read-only suspension telemetry for visuals; effects never run their own
     // wheel raycasts or change the controller's grip/driving forces.
@@ -920,7 +922,8 @@ public sealed class ArcadeCarController : MonoBehaviour
             // axle. Spinning around car-root X before the model rotation would
             // rotate camber through the rolling cycle and make tilted wheels wobble.
             Quaternion rotation = transform.rotation * Quaternion.Euler(0f, angle, 0f)
-                * wheel.modelRotation * Quaternion.AngleAxis(wheel.spinAngle - wheel.lastSpinStep * (1f - renderFraction), wheel.localSpinAxis);
+                * GarageTunes.WheelRotation(VisualTune, i) * wheel.modelRotation
+                * Quaternion.AngleAxis(wheel.spinAngle - wheel.lastSpinStep * (1f - renderFraction), wheel.localSpinAxis);
             wheel.visual.SetPositionAndRotation(position - rotation * wheel.centerOffset, rotation);
         }
     }

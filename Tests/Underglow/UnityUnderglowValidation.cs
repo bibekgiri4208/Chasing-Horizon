@@ -163,7 +163,7 @@ public static class UnityUnderglowValidation
                     var type = (GarageCar)i;
                     menu.PreviewGarageIndex(i);
                     menu.OpenCustomize();
-                    Require(menu.customizeCategories.Length == 4 &&
+                    Require(menu.customizeCategories.Length == 5 &&
                         menu.customizeCategories[3].name == "UNDERGLOW", "Underglow appended without reindexing existing categories.");
                     menu.PreviewCategory(3);
                     Require(menu.customizeHeading.text == "UNDERGLOW" && !menu.customizeApply.interactable, "Locked category preview.");

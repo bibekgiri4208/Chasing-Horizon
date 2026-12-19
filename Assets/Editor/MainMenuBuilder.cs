@@ -334,8 +334,9 @@ public static class MainMenuBuilder
         c.customizeCarName = Label(panel, "Car Name", "RED COUPE", new Vector2(143, 309), new Vector2(384, 65), 56, Paper);
         Shape(panel, "Option well", 383, 462, 329, 196, GaragePanelGraphic.Profile.Recess);
         Shape(panel, "Category divider", 368, 404, 2, 309, GaragePanelGraphic.Profile.Rule, new Color32(114, 126, 134, 255));
-        var names = new[] { "LIVERY", "WHEELS", "BODY KIT", "UNDERGLOW" };
-        var icons = new[] { MenuIconGraphic.Symbol.Spray, MenuIconGraphic.Symbol.Wheel, MenuIconGraphic.Symbol.BodyKit, MenuIconGraphic.Symbol.Underglow };
+        var names = new[] { "LIVERY", "WHEELS", "BODY KIT", "UNDERGLOW", "TUNES" };
+        var icons = new[] { MenuIconGraphic.Symbol.Spray, MenuIconGraphic.Symbol.Wheel, MenuIconGraphic.Symbol.BodyKit,
+            MenuIconGraphic.Symbol.Underglow, MenuIconGraphic.Symbol.Wrench };
         var list = Rect("Category List", panel, new Vector2(90, 386), new Vector2(280, 330));
         list.gameObject.AddComponent<RectMask2D>();
         var viewport = list;

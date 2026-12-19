@@ -54,6 +54,7 @@ public sealed class TrackCarSelection : MonoBehaviour
             // Fit the saved stance before a newly activated controller caches its wheels.
             GarageBodyKit.Apply(chosen.transform, car, GarageBodyKit.Get(car));
             GarageWheels.Apply(chosen.transform, GarageWheels.Get(car));
+            GarageTunes.Apply(chosen.transform, GarageTunes.Get(car));
             chosen.SetActive(true);
             GarageLivery.Apply(chosen.transform, car, GarageLivery.Get(car));
             GarageUnderglow.Apply(chosen.transform, GarageUnderglow.Get(car));

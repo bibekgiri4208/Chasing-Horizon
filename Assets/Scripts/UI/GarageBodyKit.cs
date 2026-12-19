@@ -51,6 +51,15 @@ public static class GarageBodyKit
 
     public static bool Apply(Transform car, GarageCar type, int option)
     {
+        if (!car) return false;
+        var tune = car.GetComponent<CarTuneVisual>();
+        if (tune) tune.RestorePose();
+        try { return ApplyKit(car, type, option); }
+        finally { if (tune) tune.RefreshPose(); }
+    }
+
+    private static bool ApplyKit(Transform car, GarageCar type, int option)
+    {
         if (!car || !Supports(type)) return false;
         option = Clamp(type, option);
         if (type == GarageCar.Skyline) return ApplySkyline(car, option);
