@@ -1,7 +1,7 @@
 # Touge Downhill
 
 **Play → Touge Downhill** is a finite summit-to-valley drift course. Alpine
-Endless and Desert Dune remain endless.
+Endless remains endless.
 
 ## Course
 

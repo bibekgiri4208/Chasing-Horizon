@@ -1,1 +1,0 @@
-PASS: shared Alpine drift/collision/streaming foundation; narrow 5.3m road; paired full hairpins and linked S-bends; 333 road collision rays; real sand/clay albedo; dune relief 24.92m; shadowed ray-marched volumetric atmosphere; sun/sky lighting; 11 garage cars and menu navigation. Captures saved.

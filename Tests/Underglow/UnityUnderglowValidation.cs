@@ -237,8 +237,7 @@ public static class UnityUnderglowValidation
             // scene load. Do not mistake the intentionally airborne/loading
             // state (where glow must be hidden) for a rendering regression.
             var alpine = Object.FindAnyObjectByType<AlpineEndlessRoad>();
-            var desert = Object.FindAnyObjectByType<DesertDuneEndless>();
-            if ((alpine && !alpine.StartupReady) || (desert && !desert.StartupReady))
+            if (alpine && !alpine.StartupReady)
             {
                 frames = 0;
                 return;
@@ -251,7 +250,7 @@ public static class UnityUnderglowValidation
             results.Add(SceneManager.GetActiveScene().name + ": saved underglow loaded on active driving car.");
             frames = 0;
             if (stage == 1) { stage++; SceneManager.LoadScene("Alpine Endless"); return; }
-            if (stage == 2) { stage++; SceneManager.LoadScene("Desert Dune"); return; }
+            if (stage == 2) { stage++; SceneManager.LoadScene("Touge Downhill"); return; }
             Finish(true, "All underglow checks passed.");
         }
         catch (Exception error) { Finish(false, error.ToString()); }

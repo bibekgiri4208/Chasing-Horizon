@@ -33,7 +33,7 @@ Unity.exe -batchmode -noaudio -projectPath "<copy>" -executeMethod UnityUnderglo
 
 Do not add `-quit`; the runner exits itself. Checks eleven cars/nine colors,
 shader support, surface fit, Off, reuse, saves, garage input/preview/apply/cancel,
-and loading in Track, Alpine Endless and Desert Dune. Writes
+and loading in Track, Alpine Endless and Touge Downhill. Writes
 `UnderglowValidation.result` and Off/White/Cyan/Pink/Gold/Green preview PNGs.
 Off-versus-color pixel checks verify that black car/tire ink stays black while
 the surrounding ground visibly receives the colored light.

@@ -3,6 +3,5 @@ PASS: per-car fitted opaque compartment; 121 floor rays and 16 side/underside ra
 PASS: open animation, camera framing, Default/Turbo screenshots; Customize remains usable.
 PASS: Track loads saved Turbo; driving model stays closed.
 PASS: Alpine Endless loads saved Turbo; driving model stays closed.
-PASS: Desert Dune loads saved Turbo; driving model stays closed.
 PASS: Touge Downhill loads saved Turbo; driving model stays closed.
 PASS

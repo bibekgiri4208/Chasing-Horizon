@@ -84,12 +84,12 @@ public sealed partial class AlpineEndlessRoad
                     }
                     Vector3 al = ap + ar * ((half - .215f) * side), bl = bp + br * ((half - .215f) * side);
                     Vector3 rr = bp + br * ((half - .125f) * side), lr = ap + ar * ((half - .125f) * side);
-                    if (!bridge && !desertBiome && side > 0)
+                    if (!bridge && side > 0)
                     {
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, bl, rr, ivory);
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, rr, lr, ivory);
                     }
-                    else if (!bridge && !desertBiome)
+                    else if (!bridge)
                     {
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, rr, bl, ivory);
                         paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, lr, rr, ivory);
@@ -99,7 +99,7 @@ public sealed partial class AlpineEndlessRoad
                     {
                         BuildRoadsidePost(root.transform, ap + ar * (half + .58f) * side + up * .01f, a.forward);
                     }
-                    if (!tougeDownhill && !bridge && !desertBiome && (int)(a.distance / 2f) != (int)(b.distance / 2f))
+                    if (!tougeDownhill && !bridge && (int)(a.distance / 2f) != (int)(b.distance / 2f))
                         for (int tuft = 0; tuft < 3; tuft++)
                         {
                             float phase = (float)(a.distance % 10000) * .73f + tuft * 2.1f + side * 9;
@@ -142,8 +142,7 @@ public sealed partial class AlpineEndlessRoad
                         p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
                         float h = 3.9f + variation * 2.4f;
                         if (tougeDownhill) RegisterTougeMeshTree(p + origin, h);
-                        if (desertBiome) DesertPlant(pines, p, h * .72f, slot * 1.9f, slot);
-                        else pines.Pine(p, h, h * .19f, slot * 1.9f,
+                        pines.Pine(p, h, h * .19f, slot * 1.9f,
                              Color.Lerp(new Color(.32f, .43f, .32f), new Color(.49f, .56f, .38f), variation),
                              pineInk);
                     }
@@ -163,7 +162,7 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, MeadowMaterial, true, false, background,
                 tireSurface: TireEffectSurface.Kind.Gravel))) yield return step;
             foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background,
-                tireSurface: desertBiome ? TireEffectSurface.Kind.Gravel : TireEffectSurface.Kind.Grass))) yield return step;
+                tireSurface: TireEffectSurface.Kind.Grass))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;
             foreach (var step in Steps(signs.BakeSteps("Bend Chevrons and Reflectors", root.transform, PropMaterial))) yield return step;
             foreach (var step in Steps(pines.BakeSteps("Roadside Pine Silhouettes", root.transform, FoliageMaterial))) yield return step;

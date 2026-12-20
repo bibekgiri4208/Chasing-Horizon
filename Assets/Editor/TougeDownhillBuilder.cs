@@ -32,7 +32,6 @@ public static class TougeDownhillBuilder
             var course = roots.SelectMany(g => g.GetComponentsInChildren<AlpineEndlessRoad>()).Single();
             course.gameObject.name = "Touge Downhill - Finite Alpine Drift Course";
             course.tougeDownhill = true;
-            course.desertBiome = false;
             course.roadHalfWidth = 2.4f;
             course.sceneryRadius = 3;
             var run = course.gameObject.AddComponent<TougeDownhillRun>();
@@ -172,7 +171,7 @@ public static class TougeDownhillBuilder
                 menu.tougeButton.onClick = new Button.ButtonClickedEvent();
                 UnityEventTools.AddPersistentListener(menu.tougeButton.onClick, menu.PlayTougeDownhill);
             }
-            var choices = new[] { menu.alpineButton, menu.tougeButton, menu.desertButton, menu.trainingButton }
+            var choices = new[] { menu.alpineButton, menu.tougeButton, menu.trainingButton }
                 .Where(b => b).ToArray();
             Vector2 first = ((RectTransform)menu.alpineButton.transform).anchoredPosition;
             for (int i = 0; i < choices.Length; i++)
@@ -183,9 +182,9 @@ public static class TougeDownhillBuilder
                 choices[i].GetComponentInChildren<TMP_Text>(true).rectTransform.sizeDelta = new Vector2(500, 78);
             }
             var back = (RectTransform)menu.gameModeBack.transform;
-            back.anchoredPosition = new Vector2(back.anchoredPosition.x, -799);
+            back.anchoredPosition = new Vector2(back.anchoredPosition.x, -703);
             var surround = (RectTransform)menu.gameModePanel.transform.Find("Mode surround");
-            surround.sizeDelta = new Vector2(surround.sizeDelta.x, 646);
+            surround.sizeDelta = new Vector2(surround.sizeDelta.x, 550);
             var buttons = choices.Concat(new[] { menu.gameModeBack }).ToArray();
             for (int i = 0; i < buttons.Length; i++)
                 buttons[i].navigation = new Navigation { mode = Navigation.Mode.Explicit,

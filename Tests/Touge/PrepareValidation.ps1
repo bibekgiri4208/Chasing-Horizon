@@ -23,7 +23,7 @@ foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
     if ($text -match '(?m)^guid: ([0-9a-f]{32})') { $index[$Matches[1]] = $meta.FullName.Substring(0, $meta.FullName.Length - 5) }
 }
 $queue = [Collections.Generic.Queue[string]]::new()
-foreach ($scene in @('Main menu', 'Touge Downhill', 'Alpine Endless', 'Desert Dune', 'Track')) {
+foreach ($scene in @('Main menu', 'Touge Downhill', 'Alpine Endless', 'Track')) {
     $queue.Enqueue((Join-Path $root "Assets/Scenes/$scene.unity"))
 }
 foreach ($file in Get-ChildItem "$root/Assets/Shaders" -Recurse -File | Where-Object { $_.Extension -ne '.meta' }) { $queue.Enqueue($file.FullName) }

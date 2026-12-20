@@ -1,1 +1,0 @@
-PASS: Play -> Desert Dune loading flow, real play-mode startup, selected car, input release, collision, 30km streaming, 7 origin shifts, bounded live sectors (11) and reset.

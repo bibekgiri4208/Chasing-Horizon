@@ -32,7 +32,7 @@ public static class TougeDownhillValidation
             var scene = EditorSceneManager.OpenScene(TougeDownhillBuilder.ScenePath);
             TougeDownhillBuilder.Revise();
             var course = Object.FindAnyObjectByType<AlpineEndlessRoad>();
-            Require(course.tougeDownhill && !course.desertBiome, "Incorrect course identity.");
+            Require(course.tougeDownhill, "Incorrect course identity.");
             Require(course.GetComponent<TougeDownhillRun>(), "Missing finite run.");
             Require(scene.GetRootGameObjects().SelectMany(g =>
                 g.GetComponentsInChildren<ArcadeCarController>(true)).Count() == 11, "Missing garage cars.");
@@ -314,7 +314,7 @@ public static class TougeDownhillValidation
             Require(menu.tougeButton && menu.tougeButton.onClick.GetPersistentMethodName(0) ==
                 "PlayTougeDownhill", "Menu route missing.");
             Require(menu.alpineButton.navigation.selectOnDown == menu.tougeButton &&
-                menu.tougeButton.navigation.selectOnDown == menu.desertButton, "Menu navigation missing.");
+                menu.tougeButton.navigation.selectOnDown == menu.trainingButton, "Menu navigation missing.");
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
                 " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
                 "11 garage cars; exact Alpine asphalt texture/shader; original Alpine tree rendering/sun direction; " +
@@ -709,7 +709,7 @@ public static class TougeDownhillValidation
 
     private static void ValidateLayout()
     {
-        var p = new AlpineRoadPath(61423, false, true);
+        var p = new AlpineRoadPath(61423, downhill: true);
         int count = p.Samples.Count, reversals = 0;
         double length = p.Length;
         p.EnsureAhead(1000000); p.AppendCell(); p.TrimBefore(1000000);

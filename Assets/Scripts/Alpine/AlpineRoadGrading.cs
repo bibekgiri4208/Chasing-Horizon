@@ -60,7 +60,6 @@ public sealed partial class AlpineEndlessRoad
 
     private Color MeadowColor(double x, double z, bool forestFloor = true)
     {
-        if (desertBiome) return Color.white;
         float pigment = Mathf.PerlinNoise((float)(x * .018) + 40, (float)(z * .018) + 40);
         float patches = Mathf.PerlinNoise((float)(x * .065) + 117, (float)(z * .065) + 73);
         Color meadow = Color.Lerp(new Color(.40f, .53f, .29f), new Color(.60f, .68f, .40f),

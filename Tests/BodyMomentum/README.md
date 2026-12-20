@@ -22,5 +22,5 @@ regressions run afterward.
 
 These checks do not establish subjective visual quality or guarantee fender
 clearance. In-game, accelerate, brake and link left/right slides on Track,
-then repeat on Alpine/Desert. Look for gentle weight transfer, no excessive
+then repeat on Alpine/Touge. Look for gentle weight transfer, no excessive
 rocking, attached lamps/body-kit pieces and unchanged road contact.

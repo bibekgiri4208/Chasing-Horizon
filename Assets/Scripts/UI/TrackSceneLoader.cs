@@ -35,12 +35,6 @@ public sealed class TrackSceneLoader : MonoBehaviour
             screen.SetProgress(Mathf.Min(.99f, .8f + .19f * course.StartupProgress));
             yield return null;
         }
-        var desert = FindAnyObjectByType<DesertDuneEndless>();
-        while (desert && !desert.StartupReady)
-        {
-            screen.SetProgress(Mathf.Min(.99f, .8f + .19f * desert.StartupProgress));
-            yield return null;
-        }
         screen.SetProgress(1f);
         yield return null;
         Destroy(gameObject);

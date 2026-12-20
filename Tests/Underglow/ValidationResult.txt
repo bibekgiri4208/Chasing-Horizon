@@ -8,5 +8,4 @@ Gold: preserves 2920/2920 black pixels; lights 29975 ground pixels.
 Green: preserves 2920/2920 black pixels; lights 30126 ground pixels.
 Track: saved underglow loaded on active driving car.
 Alpine Endless: saved underglow loaded on active driving car.
-Desert Dune: saved underglow loaded on active driving car.
 PASS: All underglow checks passed.

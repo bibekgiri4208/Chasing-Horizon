@@ -409,7 +409,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9154ff92910e4eefb67f8c6ffb9ba103, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlpineEndlessRoad
-  desertBiome: 0
   seed: 61423
   roadHalfWidth: 2.4
   roadAhead: 1800

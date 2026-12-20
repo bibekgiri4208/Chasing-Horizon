@@ -168,9 +168,6 @@ public static class MainMenuValidation
             Require(EventSystem.current.currentSelectedGameObject == menu.tougeButton.gameObject,
                 "Mode focus moves to Touge Downhill");
             menu.CycleFocus(1);
-            Require(EventSystem.current.currentSelectedGameObject == menu.desertButton.gameObject,
-                "Mode focus moves to Desert Dune");
-            menu.CycleFocus(1);
             Require(EventSystem.current.currentSelectedGameObject == menu.trainingButton.gameObject,
                 "Mode focus moves to Training Track");
             menu.CycleFocus(1);

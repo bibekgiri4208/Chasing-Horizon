@@ -3,4 +3,3 @@ PASS
 Garage: eleven cars, category lock, two cards, live previews, cancel/click/apply, keyboard/gamepad navigation, wrap, saved reload, body-kit/rim compatibility.
 Track: saved Drift loads; camber remains steady through steering/spin; Default restores; physical wheel geometry unchanged.
 Alpine Endless: saved Drift loads; camber remains steady through steering/spin; Default restores; physical wheel geometry unchanged.
-Desert Dune: saved Drift loads; camber remains steady through steering/spin; Default restores; physical wheel geometry unchanged.

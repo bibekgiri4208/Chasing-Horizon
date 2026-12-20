@@ -11,7 +11,7 @@ working editor's scenes or the game's saved settings.
 Covers Play opening the selection panel, all three scene destinations, label widths,
 persistent button actions, focus animation, directional/Tab navigation, focus
 recovery, wrapping, Back/cancel, returning to the menu, and playable-car startup
-on Training Track, Alpine Endless and Desert Dune. With graphics enabled, it also writes
+on Training Track, Alpine Endless and Touge Downhill. With graphics enabled, it also writes
 `GameModeMenu.png`.
 
 To re-author only this panel, use **Tools > Chasing Horizon > Refresh Game Mode

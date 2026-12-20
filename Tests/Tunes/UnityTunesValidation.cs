@@ -227,15 +227,14 @@ public static class UnityTunesValidation
                 return;
             }
             var alpine = Object.FindAnyObjectByType<AlpineEndlessRoad>();
-            var desert = Object.FindAnyObjectByType<DesertDuneEndless>();
-            if ((alpine && !alpine.StartupReady) || (desert && !desert.StartupReady)) return;
+            if (alpine && !alpine.StartupReady) return;
             var controller = Object.FindAnyObjectByType<ArcadeCarController>();
             if (!controller) return;
             Require(controller.VisualTune == 1, "Saved Drift loaded in " + SceneManager.GetActiveScene().name);
             ValidateRolling(controller);
             results.Add(SceneManager.GetActiveScene().name + ": saved Drift loads; camber remains steady through steering/spin; Default restores; physical wheel geometry unchanged.");
             if (stage == 1) { stage = 2; frames = 0; SceneManager.LoadScene("Alpine Endless"); }
-            else if (stage == 2) { stage = 3; frames = 0; SceneManager.LoadScene("Desert Dune"); }
+            else if (stage == 2) { stage = 3; frames = 0; SceneManager.LoadScene("Touge Downhill"); }
             else Finish(true, "");
         }
         catch (Exception error) { Finish(false, error.ToString()); }

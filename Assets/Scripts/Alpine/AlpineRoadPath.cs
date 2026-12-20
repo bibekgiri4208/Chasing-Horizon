@@ -39,7 +39,6 @@ public sealed class AlpineRoadPath
 
     public readonly List<Sample> Samples = new List<Sample>();
     private readonly int seed;
-    private readonly bool desert;
     private int nextCell;
     private double nextCellZ;
     private double distance;
@@ -49,9 +48,9 @@ public sealed class AlpineRoadPath
     public bool IsFinite => downhill;
     public double Length => distance;
 
-    public AlpineRoadPath(int seed, bool desert = false, bool downhill = false)
+    public AlpineRoadPath(int seed, bool downhill = false)
     {
-        this.seed = seed; this.desert = desert; this.downhill = downhill;
+        this.seed = seed; this.downhill = downhill;
         if (downhill) AppendDownhill();
     }
 
@@ -137,14 +136,6 @@ public sealed class AlpineRoadPath
         if (downhill) return;
         double zBase = nextCellZ;
         var points = HorizontalCell(seed, nextCell, out float advance);
-        if (desert)
-        {
-            // Slightly more slide room, NOT long straight connectors. Preserve
-            // the linked opposite-lock entries and both full 180-degree turns.
-            const float scale = 1.14f;
-            for (int i = 0; i < points.Count; i++) points[i] *= scale;
-            advance *= scale;
-        }
         nextCellZ += advance;
         AppendSamples(points, zBase);
         nextCell++;
@@ -242,8 +233,7 @@ public sealed class AlpineRoadPath
                 // saturation made the edge heave sharply at opposite-lock joins.
                 crossfall = Mathf.Clamp(-turn * .12f, -.045f, .045f);
             }
-            var water = desert ? new AlpineLandscape.Water { shoreDistance = float.MaxValue } :
-                AlpineLandscape.SampleWater(p.x,z,seed);
+            var water = AlpineLandscape.SampleWater(p.x,z,seed);
             // The rendered span also includes the first adjacent land sample.
             // Flatten banking before that entire span, not just flagged samples.
             float approach = water.river ? 1-Ease(Mathf.InverseLerp(
@@ -263,9 +253,7 @@ public sealed class AlpineRoadPath
         }
     }
 
-    private float Height(double x, double z) => desert
-        ? DesertDuneLandscape.RouteHeight(x, z)
-        : AlpineLandscape.RouteHeight(x, z, seed);
+    private float Height(double x, double z) => AlpineLandscape.RouteHeight(x, z, seed);
 
     private static float Ease(float t) => t * t * t * (t * (t * 6 - 15) + 10);
 

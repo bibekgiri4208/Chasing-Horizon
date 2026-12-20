@@ -173,8 +173,7 @@ public static class UnityEngineUpgradeValidation
                 return;
             }
             var course = Object.FindAnyObjectByType<AlpineEndlessRoad>();
-            var desert = Object.FindAnyObjectByType<DesertDuneEndless>();
-            if ((course && !course.StartupReady) || (desert && !desert.StartupReady)) return;
+            if (course && !course.StartupReady) return;
             var selection = Object.FindAnyObjectByType<TrackCarSelection>();
             if (!selection) return;
             var driver = selection.redCoupe.GetComponent<ArcadeCarController>();
@@ -185,8 +184,7 @@ public static class UnityEngineUpgradeValidation
             string scene = SceneManager.GetActiveScene().name;
             results.Add("PASS: " + scene + " loads saved Turbo; driving model stays closed.");
             if (stage == 3) { stage = 4; frame = 0; SceneManager.LoadScene("Alpine Endless"); }
-            else if (stage == 4) { stage = 5; frame = 0; SceneManager.LoadScene("Desert Dune"); }
-            else if (stage == 5) { stage = 6; frame = 0; SceneManager.LoadScene("Touge Downhill"); }
+            else if (stage == 4) { stage = 5; frame = 0; SceneManager.LoadScene("Touge Downhill"); }
             else Finish(true, "");
         }
         catch (Exception error) { Finish(false, error.ToString()); }

@@ -12,7 +12,6 @@ public sealed partial class AlpineEndlessRoad
 
     private bool FineBackdropCell(double x, double z, float width)
     {
-        if (desertBiome) return false;
         var key = new Vector2Int((int)(x / 16), (int)(z / 16));
         if (backdropWaterCells.TryGetValue(key, out bool fine)) return fine;
         // A narrow river can pass between ALL four coarse corners. Bound its
@@ -43,7 +42,6 @@ public sealed partial class AlpineEndlessRoad
 
     private bool FineMountainCell(int column, int row, float side, double zBase)
     {
-        if (desertBiome) return false;
         var key = new Vector3Int(column, (int)(zBase / 32) + row, side < 0 ? -1 : 1);
         if (mountainWaterCells.TryGetValue(key, out bool fine)) return fine;
         float width = RidgeWidths[column + 1] - RidgeWidths[column];
