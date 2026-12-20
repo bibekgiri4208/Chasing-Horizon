@@ -22,7 +22,8 @@ public sealed class CarEngineShowcase : MonoBehaviour
     public Vector3 FocusPoint => transform.TransformPoint(definition
         ? new Vector3(definition.opening.center.x, definition.engineHeight, definition.opening.center.z) : Vector3.zero);
     public Vector3 ViewDirection => transform.TransformDirection(
-        new Vector3(1.25f, 1.55f, definition && definition.car == GarageCar.Porsche911 ? -1.8f : 1.8f).normalized);
+        (definition ? definition.cameraDirection : new Vector3(1.25f, 1.55f, 1.8f)).normalized);
+    public float ViewDistance => definition ? definition.cameraDistance : 2.1f;
 
     public void Open(GarageCar car, int kit, int engine)
     {
@@ -31,6 +32,7 @@ public sealed class CarEngineShowcase : MonoBehaviour
         if (!next)
         {
             Debug.LogWarning("Missing showroom engine bay: " + path, this);
+            enabled = false;
             return;
         }
         if (definition != next)
@@ -88,14 +90,28 @@ public sealed class CarEngineShowcase : MonoBehaviour
             });
             filter.sharedMesh = part.openBody;
         }
+        if (definition.compartment)
+        {
+            // The liner is fitted in car space, independently of the engine's
+            // presentation scale. Shrinking a generic engine must never expose
+            // daylight around the opening or through the underside.
+            var liner = new GameObject("Sealed engine compartment", typeof(MeshFilter), typeof(MeshRenderer));
+            liner.layer = gameObject.layer;
+            liner.transform.SetParent(transform, false);
+            liner.GetComponent<MeshFilter>().sharedMesh = definition.compartment;
+            liner.GetComponent<MeshRenderer>().sharedMaterial = definition.compartmentMaterial;
+            generated.Add(liner);
+        }
         var bay = new GameObject("Showroom engine bay").transform;
         bay.SetParent(transform, false);
         generated.Add(bay.gameObject);
-        // Models are authored inside a unit box, with their tops at y = 0.
+        // Keep X/Y uniform so the circular compressor doesn't become a flat
+        // ellipse in short engine bays. Z fits the available hood length.
         bay.localPosition = new Vector3(definition.opening.center.x, definition.engineHeight - .025f,
             definition.opening.center.z);
         bay.localScale = new Vector3(definition.opening.size.x * .96f,
-            definition.opening.size.z * .70f, definition.opening.size.z * .96f);
+            definition.opening.size.x * .96f, definition.opening.size.z * .96f);
+        bay.localRotation = Quaternion.Euler(0, definition.engineYaw, 0);
         stock = Instantiate(definition.defaultEngine, bay, false);
         turbo = Instantiate(definition.turboEngine, bay, false);
         foreach (var child in bay.GetComponentsInChildren<Transform>(true))

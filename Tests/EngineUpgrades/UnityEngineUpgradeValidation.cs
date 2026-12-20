@@ -109,6 +109,8 @@ public static class UnityEngineUpgradeValidation
                         var model = menu.displayCar.Find("Showroom engine bay");
                         Require(model && model.Find("Default engine").gameObject.activeSelf &&
                             !model.Find("Turbo engine").gameObject.activeSelf, "Default engine visible.");
+                        EngineVisualAssertions.Compartment(menu.displayCar, type, kit);
+                        EngineVisualAssertions.ReferenceTurbo(menu.displayCar);
                         Require(colliders == menu.displayCar.GetComponentsInChildren<Collider>(true).Length,
                             "Engine models have no physics.");
                         menu.NavigateHorizontal(true);
@@ -138,6 +140,7 @@ public static class UnityEngineUpgradeValidation
                 }
                 results.Add($"PASS: all 11 cars / {combinations} body-kit combinations: cut hood/body/ink, " +
                     "both 3D engines, no added colliders, exact close restore, lock/preview/cancel/equip/click, saved reload.");
+                results.Add("PASS: per-car fitted opaque compartment; 121 floor rays and 16 side/underside rays per kit; reference inline-six turbo hardware and round compressor proportions.");
                 GarageEngines.Save(GarageCar.RedCoupe, 1);
                 Require(GarageEngines.Get(GarageCar.Tofu86) == 0, "Saves are per car.");
                 Require(GarageEngines.Clamp(-1) == 0 && GarageEngines.Clamp(99) == 1, "Stable clamped IDs.");

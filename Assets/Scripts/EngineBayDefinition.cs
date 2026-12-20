@@ -20,4 +20,9 @@ public sealed class EngineBayDefinition : ScriptableObject
     public Part[] parts;
     public GameObject defaultEngine, turboEngine;
     public Material hoodLiner;
+    public Mesh compartment;
+    public Material compartmentMaterial;
+    public Vector3 cameraDirection = new Vector3(1.25f, 1.55f, 1.8f);
+    public float cameraDistance = 2.1f;
+    public float engineYaw;
 }

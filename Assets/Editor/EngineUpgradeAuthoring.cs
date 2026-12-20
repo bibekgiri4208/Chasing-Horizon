@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-public static class EngineUpgradeAuthoring
+public static partial class EngineUpgradeAuthoring
 {
     private const string Folder = "Assets/Resources/Garage/Engines";
     private const string Scene = "Assets/Scenes/Main menu.unity";
@@ -47,6 +47,43 @@ public static class EngineUpgradeAuthoring
         EditorUtility.SetDirty(menu);
         EditorSceneManager.MarkSceneDirty(menu.gameObject.scene);
         EditorSceneManager.SaveScene(menu.gameObject.scene);
+    }
+
+    [MenuItem("Tools/Chasing Horizon/Refresh Engine Inspection Cameras")]
+    public static void RefreshInspectionCameras()
+    {
+        foreach (string guid in AssetDatabase.FindAssets("t:EngineBayDefinition", new[] { Folder }))
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<EngineBayDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            SetInspectionCamera(definition);
+            EditorUtility.SetDirty(definition);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void SetInspectionCamera(EngineBayDefinition definition)
+    {
+        definition.cameraDirection = new Vector3(1.25f, 1.55f, 1.8f);
+        definition.cameraDistance = 2.1f;
+        definition.engineYaw = 0;
+        definition.openAngle = -68;
+        if (definition.car != GarageCar.Porsche911) return;
+        if (definition.bodyKit == 0)
+        {
+            definition.cameraDirection = new Vector3(-.582563f, .422618f, -.694272f);
+            definition.cameraDistance = 1.8f;
+            definition.engineYaw = 180;
+            definition.openAngle = 68;
+        }
+        else
+        {
+            // The GT wing physically overhangs the bay. Look from above the
+            // cabin side instead, and fold the lid past vertical to clear it;
+            // the wing stays fitted and visible, never hidden or removed.
+            definition.cameraDirection = new Vector3(0, .906308f, .422618f);
+            definition.cameraDistance = 1.65f;
+            definition.openAngle = 140;
+        }
     }
 
     private static Bounds HoodBox(GarageCar car)
@@ -89,16 +126,13 @@ public static class EngineUpgradeAuthoring
                 definition = ScriptableObject.CreateInstance<EngineBayDefinition>();
                 AssetDatabase.CreateAsset(definition, path);
             }
-            // Replace only generated subassets belonging to this definition.
-            foreach (var previous in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>())
-                Object.DestroyImmediate(previous, true);
             definition.car = type;
             definition.bodyKit = kit;
             definition.opening = HoodBox(type);
             definition.defaultEngine = stock;
             definition.turboEngine = turbo;
             definition.hoodLiner = dark;
-            definition.openAngle = type == GarageCar.Porsche911 ? 68 : -68;
+            SetInspectionCamera(definition);
             var parts = new List<EngineBayDefinition.Part>();
             float height = float.MinValue;
             foreach (var filter in car.GetComponentsInChildren<MeshFilter>(false))
@@ -113,8 +147,8 @@ public static class EngineUpgradeAuthoring
                 height = Mathf.Max(height, top);
                 body.name = filter.sharedMesh.name + " - open body";
                 hood.name = filter.sharedMesh.name + " - hinged hood";
-                AssetDatabase.AddObjectToAsset(body, definition);
-                AssetDatabase.AddObjectToAsset(hood, definition);
+                body = SaveBayMesh(body, definition);
+                hood = SaveBayMesh(hood, definition);
                 var underside = Object.Instantiate(hood);
                 underside.name = hood.name + " - lining";
                 var p = underside.vertices;
@@ -129,7 +163,7 @@ public static class EngineUpgradeAuthoring
                     underside.SetTriangles(indices, slot);
                 }
                 underside.RecalculateBounds();
-                AssetDatabase.AddObjectToAsset(underside, definition);
+                underside = SaveBayMesh(underside, definition);
                 parts.Add(new EngineBayDefinition.Part {
                     source = filter.sharedMesh, openBody = body, hood = hood, underside = underside
                 });
@@ -156,11 +190,26 @@ public static class EngineUpgradeAuthoring
             definition.engineHeight = skinHeight;
             definition.hinge = new Vector3(0, hingeHeight ?? skinHeight, hingeZ);
             definition.parts = parts.ToArray();
+            definition.compartment = SaveBayMesh(BuildCompartment(car.transform, filters, definition), definition);
+            definition.compartmentMaterial = dark;
             EditorUtility.SetDirty(definition);
             report.AppendLine($"{type}/{kit}: {parts.Count} partitioned render meshes, skin {skinHeight:F3}, " +
                 $"opening {definition.opening.min:F3} to {definition.opening.max:F3}.");
         }
         finally { Object.DestroyImmediate(car); }
+    }
+
+    private static Mesh SaveBayMesh(Mesh mesh, EngineBayDefinition definition)
+    {
+        // Keep the existing partitions' local file IDs. Revising the engine or
+        // its lining should not churn every body/hood mesh reference.
+        var saved = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(definition))
+            .OfType<Mesh>().FirstOrDefault(m => m.name == mesh.name);
+        if (!saved) { AssetDatabase.AddObjectToAsset(mesh, definition); return mesh; }
+        EditorUtility.CopySerialized(mesh, saved);
+        Object.DestroyImmediate(mesh);
+        EditorUtility.SetDirty(saved);
+        return saved;
     }
 
     private static float? SurfaceHeight(Transform root, MeshFilter[] filters, Bounds box, float x, float z)
@@ -334,24 +383,21 @@ public static class EngineUpgradeAuthoring
         red = Material("Turbo red", new Color32(180, 43, 39, 255));
         rubber = Material("Intake rubber", new Color32(25, 29, 32, 255));
         gold = Material("Exhaust bronze", new Color32(143, 105, 60, 255));
-        var root = new GameObject(boosted ? "Turbo Engine" : "Default Engine");
+        if (boosted) return BuildReferenceTurbo();
+        var root = new GameObject("Default Engine");
         void Box(string name, Vector3 p, Vector3 size, Material mat) =>
             Primitive(root.transform, name, PrimitiveType.Cube, p, size, Quaternion.identity, mat);
         void Cylinder(string name, Vector3 p, float radius, float length, Vector3 axis, Material mat) =>
             Primitive(root.transform, name, PrimitiveType.Cylinder, p, new Vector3(radius*2, length*.5f, radius*2),
                 Quaternion.FromToRotation(Vector3.up, axis), mat);
-        // Recessed well with real side walls rather than an engine sitting on
-        // top of an uncut hood. All dimensions fit a normalized 1 x 1 opening.
-        Box("Bay floor", new Vector3(0, -.43f, 0), new Vector3(.98f, .035f, .98f), dark);
-        Box("Left inner wing", new Vector3(-.47f, -.21f, 0), new Vector3(.035f, .43f, 1), dark);
-        Box("Right inner wing", new Vector3(.47f, -.21f, 0), new Vector3(.035f, .43f, 1), dark);
-        Box("Firewall", new Vector3(0, -.21f, -.47f), new Vector3(.94f, .43f, .035f), dark);
+        // Engine hardware only. A separate, car-fitted continuous compartment
+        // backs the entire opening for both Default and Turbo.
         Box("Radiator", new Vector3(0, -.16f, .42f), new Vector3(.78f, .30f, .065f), dark);
         for (int i = 0; i < 13; i++)
             Box("Radiator fin", new Vector3(-.35f + i*.058f, -.15f, .46f), new Vector3(.018f, .26f, .018f), metal);
         Box("Cylinder block", new Vector3(-.035f, -.25f, -.015f), new Vector3(.44f, .30f, .63f), dark);
         Box("Cylinder head", new Vector3(-.035f, -.075f, -.015f), new Vector3(.46f, .12f, .65f), metal);
-        Box("Cam cover", new Vector3(-.035f, -.005f, -.015f), new Vector3(.32f, .07f, .58f), boosted ? red : dark);
+        Box("Cam cover", new Vector3(-.035f, -.005f, -.015f), new Vector3(.32f, .07f, .58f), dark);
         for (int i = 0; i < 6; i++)
         {
             Box("Cast cooling rib", new Vector3(-.035f, .034f, -.25f + .09f*i), new Vector3(.27f, .012f, .017f), metal);
@@ -370,35 +416,8 @@ public static class EngineUpgradeAuthoring
         Cylinder("Alternator", new Vector3(-.29f, -.26f, .24f), .075f, .15f, Vector3.forward, metal);
         Box("Battery", new Vector3(-.35f, -.20f, -.34f), new Vector3(.18f, .18f, .16f), rubber);
         Box("Battery positive", new Vector3(-.31f, -.10f, -.34f), new Vector3(.035f, .025f, .035f), red);
-        if (boosted)
-        {
-            // A scroll-shaped compressor housing with a visible intake/throat,
-            // bronze turbine, wastegate and alloy charge pipes.
-            Torus(root.transform, new Vector3(.31f, -.085f, .12f), .095f, .035f, metal);
-            Cylinder("Dark compressor throat", new Vector3(.31f, -.085f, .105f), .063f, .017f, Vector3.forward, rubber);
-            Cylinder("Compressor hub", new Vector3(.31f, -.085f, .13f), .018f, .035f, Vector3.forward, metal);
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * Mathf.PI / 4;
-                Primitive(root.transform, "Compressor blade", PrimitiveType.Cube,
-                    new Vector3(.31f + Mathf.Cos(a)*.035f, -.085f + Mathf.Sin(a)*.035f, .13f),
-                    new Vector3(.05f, .008f, .012f), Quaternion.Euler(0, 0, i*45+25), metal);
-            }
-            Cylinder("Hot turbine housing", new Vector3(.31f, -.085f, .015f), .085f, .10f, Vector3.forward, gold);
-            Cylinder("Wastegate", new Vector3(.34f, -.02f, -.12f), .038f, .08f, Vector3.up, metal);
-            Pipe(root.transform, "Charge pipe", new[] { new Vector3(.38f,-.04f,.18f),
-                new Vector3(.39f,-.04f,.33f), new Vector3(-.35f,-.04f,.33f), new Vector3(-.36f,-.04f,.16f) }, .027f, metal);
-            Cylinder("Blue silicone coupler", new Vector3(-.20f, -.04f, .33f), .034f, .09f, Vector3.right,
-                Material("Silicone blue", new Color32(46, 98, 160, 255)));
-            Box("Intercooler", new Vector3(0, -.15f, .47f), new Vector3(.65f, .18f, .045f), metal);
-            for (int i = 0; i < 5; i++)
-                Box("Intercooler channel", new Vector3(0, -.22f+i*.035f, .497f), new Vector3(.62f, .01f, .008f), dark);
-        }
-        else
-        {
-            Cylinder("Factory intake hose", new Vector3(-.35f, -.13f, .24f), .06f, .22f, Vector3.forward, rubber);
-            Box("Factory airbox", new Vector3(.31f, -.20f, .20f), new Vector3(.24f, .20f, .25f), rubber);
-        }
+        Cylinder("Factory intake hose", new Vector3(-.35f, -.13f, .24f), .06f, .22f, Vector3.forward, rubber);
+        Box("Factory airbox", new Vector3(.31f, -.20f, .20f), new Vector3(.24f, .20f, .25f), rubber);
         var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Folder}/{root.name}.prefab");
         Object.DestroyImmediate(root);
         return prefab;
@@ -416,41 +435,4 @@ public static class EngineUpgradeAuthoring
         go.GetComponent<MeshRenderer>().sharedMaterial = material;
     }
 
-    private static void Pipe(Transform parent, string name, Vector3[] points, float radius, Material mat)
-    {
-        for (int i = 1; i < points.Length; i++)
-        {
-            Vector3 d = points[i]-points[i-1];
-            Primitive(parent, name, PrimitiveType.Cylinder, (points[i]+points[i-1])*.5f,
-                new Vector3(radius*2, d.magnitude*.5f, radius*2), Quaternion.FromToRotation(Vector3.up, d), mat);
-        }
-    }
-
-    private static void Torus(Transform parent, Vector3 center, float radius, float tube, Material mat)
-    {
-        const int rings = 24, sides = 8;
-        var p = new List<Vector3>(); var t = new List<int>();
-        for (int i = 0; i <= rings; i++)
-            for (int j = 0; j <= sides; j++)
-            {
-                float a = i*2*Mathf.PI/rings, b = j*2*Mathf.PI/sides;
-                // Slightly increasing tube radius makes the scroll recognizable.
-                float r = tube * Mathf.Lerp(.78f, 1.18f, i/(float)rings);
-                p.Add(new Vector3(Mathf.Cos(a)*(radius+r*Mathf.Cos(b)),
-                    Mathf.Sin(a)*(radius+r*Mathf.Cos(b)), r*Mathf.Sin(b)));
-                if (i == rings || j == sides) continue;
-                int k = i*(sides+1)+j;
-                t.AddRange(new[] { k, k+sides+1, k+1, k+1, k+sides+1, k+sides+2 });
-            }
-        var mesh = new Mesh { name = "Turbo compressor scroll" };
-        mesh.SetVertices(p); mesh.SetTriangles(t, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
-        string path = Folder + "/Turbo compressor scroll.asset";
-        var saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if (saved) { EditorUtility.CopySerialized(mesh, saved); Object.DestroyImmediate(mesh); }
-        else { AssetDatabase.CreateAsset(mesh, path); saved = mesh; }
-        var go = new GameObject("Turbo compressor scroll", typeof(MeshFilter), typeof(MeshRenderer));
-        go.transform.SetParent(parent, false); go.transform.localPosition = center;
-        go.GetComponent<MeshFilter>().sharedMesh = saved;
-        go.GetComponent<MeshRenderer>().sharedMaterial = mat;
-    }
 }

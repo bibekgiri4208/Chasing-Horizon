@@ -1,4 +1,5 @@
 PASS: all 11 cars / 26 body-kit combinations: cut hood/body/ink, both 3D engines, no added colliders, exact close restore, lock/preview/cancel/equip/click, saved reload.
+PASS: per-car fitted opaque compartment; 121 floor rays and 16 side/underside rays per kit; reference inline-six turbo hardware and round compressor proportions.
 PASS: open animation, camera framing, Default/Turbo screenshots; Customize remains usable.
 PASS: Track loads saved Turbo; driving model stays closed.
 PASS: Alpine Endless loads saved Turbo; driving model stays closed.

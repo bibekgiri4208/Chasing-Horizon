@@ -495,7 +495,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (engineCategoryOpen && engineShowcase && engineShowcase.IsOpen)
         {
             Vector3 focus = engineShowcase.FocusPoint;
-            float engineDistance = 2.1f * Mathf.Max(1f, (1672f / 941f) / menuCamera.aspect);
+            float engineDistance = engineShowcase.ViewDistance * Mathf.Max(1f, (1672f / 941f) / menuCamera.aspect);
             showcaseRestRotation = Quaternion.LookRotation(-engineShowcase.ViewDirection);
             float engineWidth = 2 * engineDistance * Mathf.Tan(menuCamera.fieldOfView * .5f * Mathf.Deg2Rad) * menuCamera.aspect;
             showcaseRestPosition = focus + engineShowcase.ViewDirection * engineDistance -
