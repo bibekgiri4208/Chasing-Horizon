@@ -17,6 +17,7 @@ internal static class Program
                 Reverse(dt);
                 Unloaded(dt);
                 TorqueActuallyDrives(dt);
+                EngineUpgrades(dt);
             }
             InvalidRatios();
             Console.WriteLine("All drivetrain checks passed.");
@@ -36,6 +37,37 @@ internal static class Program
             wheelRadius = 0.2f, mass = 1100f, accelerationLimit = 3.2f,
             topSpeedKmh = 90f, reverseSpeedKmh = 18f
         };
+
+    private static void EngineUpgrades(float dt)
+    {
+        // Exercise both the acceleration-limited launch and the torque-limited
+        // higher gears: increasing only one of these would hide the upgrade.
+        foreach (float speed in new[] { 0f, 8f, 16f, 23f })
+        {
+            var stock = new ArcadePowertrain(new ArcadePowertrain.Settings());
+            var turbo = new ArcadePowertrain(new ArcadePowertrain.Settings());
+            var input = Input(dt, speed, 1f);
+            stock.Step(input);
+            input.powerMultiplier = 1.12f;
+            input.accelerationLimit *= 1.12f;
+            turbo.Step(input);
+            Near(turbo.DriveAcceleration, stock.DriveAcceleration * 1.12f, .0001f,
+                "Turbo must provide 12% more powered acceleration");
+            Near(turbo.EngineTorqueNm, stock.EngineTorqueNm * 1.12f, .001f,
+                "Reported engine torque must include Turbo");
+            Near(turbo.Rpm, stock.Rpm, .001f, "Turbo must not fake RPM");
+        }
+        var capped = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var cap = Input(dt, 90f / 3.6f, 1f);
+        cap.powerMultiplier = 1.12f;
+        cap.accelerationLimit *= 1.12f;
+        capped.Step(cap);
+        Near(capped.DriveAcceleration, 0, .0001f, "Turbo must preserve the speed cap");
+        cap.throttle = 0;
+        cap.forwardSpeedMps = 0;
+        capped.Step(cap);
+        Near(capped.DriveAcceleration, 0, .0001f, "Turbo must not propel an idling car");
+    }
 
     private static void Check(bool condition, string message)
     {

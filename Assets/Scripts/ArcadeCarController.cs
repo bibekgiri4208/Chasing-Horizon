@@ -217,6 +217,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     public float RearScrub { get; private set; }
     // Render-only camber; never changes suspension, grip or drivetrain geometry.
     public int VisualTune { get; set; }
+    public int EngineUpgrade { get; set; }
+    public float EnginePowerMultiplier => GarageEngines.Power(EngineUpgrade);
 
     // Read-only suspension telemetry for visuals; effects never run their own
     // wheel raycasts or change the controller's grip/driving forces.
@@ -842,7 +844,8 @@ public sealed class ArcadeCarController : MonoBehaviour
             throttle = IsBurningOut ? accelerator : IsBraking || Mathf.Abs(throttle) < 0.01f ? 0f : smoothThrottle,
             wheelRadius = drivenWheelRadius,
             mass = body.mass,
-            accelerationLimit = acceleration,
+            accelerationLimit = acceleration * EnginePowerMultiplier,
+            powerMultiplier = EnginePowerMultiplier,
             topSpeedKmh = topSpeed,
             reverseSpeedKmh = reverseSpeed,
             unloaded = GroundedFraction == 0f || handbrake,

@@ -212,15 +212,19 @@ public static class MainMenuValidation
                 "Garage focus walks down to Back");
             menu.MoveSelection(true);
             menu.MoveSelection(true);
+            Require(EventSystem.current.currentSelectedGameObject == menu.garageUpgrade.gameObject,
+                "Garage focus walks up through Upgrade");
+            menu.MoveSelection(true);
             Require(EventSystem.current.currentSelectedGameObject == menu.garageCustomize.gameObject,
                 "Garage focus walks up to Customize");
             float focusedIndex = slider.value;
             menu.NavigateHorizontal(true);
-            Require(slider.value == (focusedIndex + 1f) % 8f &&
+            Require(slider.value == (focusedIndex + 1f) % (slider.maxValue + 1f) &&
                 EventSystem.current.currentSelectedGameObject == menu.garageCustomize.gameObject,
                 "Horizontal input browses cars without moving focus");
             menu.NavigateHorizontal(false);
             Require(slider.value == focusedIndex, "Reverse horizontal input returns to the previewed car");
+            menu.MoveSelection(false);
             menu.MoveSelection(false);
             Require(EventSystem.current.currentSelectedGameObject == menu.garageUse.gameObject,
                 "Garage focus returns to Use Car");

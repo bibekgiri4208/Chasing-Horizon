@@ -263,6 +263,7 @@ public static class MainMenuBuilder
         c.garageUse = GarageButton(panel, "Use Car", "USE CAR", new Vector2(300, 605), new Vector2(285, 68), true, c.EquipCar, 39);
         VerticalNavigation(c.garageCustomize, c.garageUse, c.garageBack);
         BuildCustomize(parent, c);
+        c.EnsureUpgradeUI();
     }
 
     private static void BuildGameModes(RectTransform parent, MainMenuController c)
@@ -477,6 +478,7 @@ public static class MainMenuBuilder
         int order = menu.garagePanel.transform.GetSiblingIndex();
         UnityEngine.Object.DestroyImmediate(menu.garagePanel);
         if (menu.customizePanel) UnityEngine.Object.DestroyImmediate(menu.customizePanel);
+        if (menu.upgradePanel) UnityEngine.Object.DestroyImmediate(menu.upgradePanel);
         BuildGarage(frame, menu);
         menu.garagePanel.transform.SetSiblingIndex(order);
         menu.garagePanel.SetActive(false);
@@ -667,8 +669,9 @@ public static class MainMenuBuilder
         Link(c.garagePrevious, c.garageBack, c.garageCustomize, c.garageNext, c.garageSlider);
         Link(c.garageSlider, c.garageBack, c.garageCustomize, c.garagePrevious, c.garageNext);
         Link(c.garageNext, c.garageBack, c.garageCustomize, c.garageSlider, c.garagePrevious);
-        Link(c.garageCustomize, c.garageSlider, c.garageUse);
-        Link(c.garageUse, c.garageCustomize, c.garageBack);
+        Link(c.garageCustomize, c.garageSlider, c.garageUpgrade ? c.garageUpgrade : c.garageUse);
+        if (c.garageUpgrade) Link(c.garageUpgrade, c.garageCustomize, c.garageUse);
+        Link(c.garageUse, c.garageUpgrade ? c.garageUpgrade : c.garageCustomize, c.garageBack);
         Link(c.garageBack, c.garageUse, c.garagePrevious);
 
         int categories = c.customizeCategories.Length;

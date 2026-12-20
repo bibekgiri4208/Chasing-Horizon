@@ -22,6 +22,14 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
     private TMP_Text[] hoverLabels;
     private MenuIconGraphic[] hoverIcons;
 
+    public void SetRestPosition(Vector2 position)
+    {
+        rect = (RectTransform)transform;
+        origin = position;
+        rect.anchoredPosition = position;
+        offsetVelocity = Vector2.zero;
+    }
+
     public void SyncBaseGraphicColor(Color color)
     {
         baseGraphicColor = color;

@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
 
-public sealed class MainMenuController : MonoBehaviour
+public sealed partial class MainMenuController : MonoBehaviour
 {
     [Header("Navigation")]
     public GameObject navigation;
@@ -129,6 +129,7 @@ public sealed class MainMenuController : MonoBehaviour
         ShowCar(GarageChoice.Selected);
         MenuSettings.Apply();
         RestyleSettings();
+        EnsureUpgradeUI();
         volume.SetValueWithoutNotify(MenuSettings.Volume);
         fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
         RefreshVolumeLabel();
@@ -163,6 +164,7 @@ public sealed class MainMenuController : MonoBehaviour
         SwayShowcase();
         KeepCategoryInView();
         KeepWheelSelectionInView();
+        UpdateUpgradeView();
         if (appliedUntil > 0f && Time.unscaledTime >= appliedUntil)
         {
             appliedUntil = 0f;
@@ -174,9 +176,10 @@ public sealed class MainMenuController : MonoBehaviour
                     (gamepad != null && gamepad.buttonEast.wasPressedThisFrame);
         if (back)
         {
+            if (upgradePanel && upgradePanel.activeSelf && ReturnToUpgradeCategories()) return;
             if (customizePanel && customizePanel.activeSelf && ReturnToCategories()) return;
             if (garagePanel.activeSelf || settingsPanel.activeSelf || customizePanel.activeSelf ||
-                (gameModePanel && gameModePanel.activeSelf))
+                (gameModePanel && gameModePanel.activeSelf) || (upgradePanel && upgradePanel.activeSelf))
             {
                 Back();
                 return;
@@ -243,6 +246,11 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void NavigateHorizontal(bool right)
     {
+        if (upgradePanel && upgradePanel.activeSelf)
+        {
+            StepEngine(right ? 1 : -1);
+            return;
+        }
         if (CurrentSelection() == null)
         {
             Select(DefaultSelection());
@@ -414,6 +422,11 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void PreviewFocusedLivery(Selectable target)
     {
+        if (upgradePanel && upgradePanel.activeSelf && engineCategoryOpen && target)
+        {
+            for (int i = 0; i < engineOptions.Length; i++)
+                if (engineOptions[i] == target) { PreviewEngine(i); return; }
+        }
         if (customizePanel && customizePanel.activeSelf && category == TunesCategory && target)
         {
             for (int i = 0; i < tuneOptions.Length; i++)
@@ -452,6 +465,8 @@ public sealed class MainMenuController : MonoBehaviour
 
     private Selectable DefaultSelection()
     {
+        if (upgradePanel && upgradePanel.activeSelf)
+            return engineCategoryOpen ? engineOptions[draftEngine] : upgradeEngine;
         if (customizePanel && customizePanel.activeSelf)
         {
             if (HasCategory) return FirstSubmenuSelection();
@@ -477,6 +492,18 @@ public sealed class MainMenuController : MonoBehaviour
     public void FrameShowcase()
     {
         if (menuCamera == null) return;
+        if (engineCategoryOpen && engineShowcase && engineShowcase.IsOpen)
+        {
+            Vector3 focus = engineShowcase.FocusPoint;
+            float engineDistance = 2.1f * Mathf.Max(1f, (1672f / 941f) / menuCamera.aspect);
+            showcaseRestRotation = Quaternion.LookRotation(-engineShowcase.ViewDirection);
+            float engineWidth = 2 * engineDistance * Mathf.Tan(menuCamera.fieldOfView * .5f * Mathf.Deg2Rad) * menuCamera.aspect;
+            showcaseRestPosition = focus + engineShowcase.ViewDirection * engineDistance -
+                showcaseRestRotation * Vector3.right * (engineWidth * .22f);
+            menuCamera.transform.SetPositionAndRotation(showcaseRestPosition, showcaseRestRotation);
+            previousAspect = menuCamera.aspect;
+            return;
+        }
         float angle = showcaseYaw * Mathf.Deg2Rad;
         Vector3 outward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
         showcaseRestRotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(-1.7f, 0f, 0f);
@@ -1470,6 +1497,7 @@ public sealed class MainMenuController : MonoBehaviour
 
     private void OnDisable()
     {
+        CloseEnginePreview();
         EndSettle();
         riderReaction?.Refresh(false);
     }
@@ -1670,6 +1698,11 @@ public sealed class MainMenuController : MonoBehaviour
     public void Back()
     {
         if (loading) return;
+        if (upgradePanel && upgradePanel.activeSelf)
+        {
+            CloseUpgrade();
+            return;
+        }
         if (customizePanel && customizePanel.activeSelf)
         {
             CloseCustomize();

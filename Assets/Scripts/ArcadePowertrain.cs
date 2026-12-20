@@ -35,6 +35,8 @@ public sealed class ArcadePowertrain
         public float wheelRadius;
         public float mass;
         public float accelerationLimit;
+        // Zero preserves compatibility with callers predating upgrades.
+        public float powerMultiplier;
         public float topSpeedKmh;
         public float reverseSpeedKmh;
         public bool unloaded;
@@ -183,7 +185,8 @@ public sealed class ArcadePowertrain
         float mass = Math.Max(1f, input.mass);
         float efficiency = Clamp(settings.efficiency, 0.1f, 1f);
         float limit = Math.Max(0f, input.accelerationLimit);
-        float availableForce = Math.Max(0f, settings.peakTorqueNm) * demand * ratio * efficiency / radius;
+        float power = input.powerMultiplier > 0f ? input.powerMultiplier : 1f;
+        float availableForce = Math.Max(0f, settings.peakTorqueNm) * power * demand * ratio * efficiency / radius;
         float requestedForce = Math.Min(availableForce, mass * limit * demand);
         float speedCap = Gear < 0 ? reverseSpeed : topSpeed;
         float headroom = Clamp((speedCap - speed) / (speedCap * 0.08f), 0f, 1f);
