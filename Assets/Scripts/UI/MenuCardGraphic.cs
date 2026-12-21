@@ -9,11 +9,14 @@ public sealed class MenuCardGraphic : MaskableGraphic
 {
     public bool primary;
     public bool toonOutline;
+    public bool navigationCard;
     private readonly List<Vector2> outline = new List<Vector2>(48);
     private readonly List<Color> fringeColors = new List<Color>(48);
     private float focus;
     private bool hovered;
-    private bool PrimaryLook => primary || hovered;
+    // The authored red Play card previews initial focus in the editor.
+    // In game, the red face follows selection down the stack.
+    internal bool PrimaryLook => hovered || (primary && !(navigationCard && Application.isPlaying));
 
     internal void SetFocused(bool value) => SetFocus(value ? 1f : 0f);
 
@@ -36,6 +39,19 @@ public sealed class MenuCardGraphic : MaskableGraphic
     {
         vh.Clear();
         Rect r = rectTransform.rect;
+        if (navigationCard)
+        {
+            var edge = new Color32(9, 7, 12, 255);
+            Draw(vh, Expand(r, 4f), new Vector2(1f, -7f), edge, edge);
+            Draw(vh, Expand(r, 4f), Vector2.zero, edge, edge);
+            Draw(vh, r, Vector2.zero,
+                PrimaryLook ? new Color32(255, 74, 102, 255) : new Color32(255, 249, 240, 255),
+                PrimaryLook ? new Color32(149, 6, 29, 255) : new Color32(179, 166, 155, 255));
+            Draw(vh, Expand(r, -2f), Vector2.zero,
+                PrimaryLook ? new Color32(255, 18, 62, 255) : new Color32(244, 239, 232, 255),
+                PrimaryLook ? new Color32(206, 0, 31, 255) : new Color32(223, 215, 206, 255));
+            return;
+        }
         Draw(vh, r, new Vector2(3f, -10f),
             PrimaryLook ? new Color32(65, 8, 17, 255) : new Color32(15, 22, 25, 255),
             PrimaryLook ? new Color32(47, 6, 12, 255) : new Color32(15, 22, 25, 255));
@@ -96,6 +112,19 @@ public sealed class MenuCardGraphic : MaskableGraphic
         // Coordinates use a 560 x 120 design grid, including the swept lower-right corner.
         Vector2 origin = r.position + offset;
         Vector2 scale = new Vector2(r.width / 560f, r.height / 120f);
+        if (navigationCard)
+        {
+            Add(new Vector2(51, 120), origin, scale);
+            Add(new Vector2(544, 120), origin, scale);
+            Add(new Vector2(560, 98), origin, scale);
+            Add(new Vector2(535, 35), origin, scale);
+            Add(new Vector2(523, 16), origin, scale);
+            Add(new Vector2(502, 0), origin, scale);
+            Add(new Vector2(14, 0), origin, scale);
+            Add(new Vector2(0, 19), origin, scale);
+            Add(new Vector2(26, 99), origin, scale);
+            return;
+        }
         // Straight chamfers keep the button silhouette crisp; the lower-right
         // sweep stays rounded so it keeps the rally-card signature.
         Add(new Vector2(52, 120), origin, scale);

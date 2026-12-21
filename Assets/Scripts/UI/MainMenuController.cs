@@ -82,6 +82,7 @@ public sealed partial class MainMenuController : MonoBehaviour
     public float showcaseDistance = 5f;
     public float showcaseHeight = 0.8f;
     public float showcaseYaw = 16f;
+    [Range(30f, 80f)] public float showcaseFieldOfView = 55f;
     [Range(0f, 0.3f)] public float showcaseHorizontalOffset = 0.11f;
     [SerializeField, Range(0f, 1f)] private float showcaseSway = 1f;
 
@@ -491,10 +492,12 @@ public sealed partial class MainMenuController : MonoBehaviour
     public void FrameShowcase()
     {
         if (menuCamera == null) return;
+        const float designAspect = 1672f / 941f;
         if (engineCategoryOpen && engineShowcase && engineShowcase.IsOpen)
         {
+            menuCamera.fieldOfView = showcaseFieldOfView;
             Vector3 focus = engineShowcase.FocusPoint;
-            float engineDistance = engineShowcase.ViewDistance * Mathf.Max(1f, (1672f / 941f) / menuCamera.aspect);
+            float engineDistance = engineShowcase.ViewDistance * Mathf.Max(1f, designAspect / menuCamera.aspect);
             showcaseRestRotation = Quaternion.LookRotation(-engineShowcase.ViewDirection);
             float engineWidth = 2 * engineDistance * Mathf.Tan(menuCamera.fieldOfView * .5f * Mathf.Deg2Rad) * menuCamera.aspect;
             showcaseRestPosition = focus + engineShowcase.ViewDirection * engineDistance -
@@ -505,10 +508,13 @@ public sealed partial class MainMenuController : MonoBehaviour
         }
         float angle = showcaseYaw * Mathf.Deg2Rad;
         Vector3 outward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-        showcaseRestRotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(-1.7f, 0f, 0f);
-        float distance = showcaseDistance * Mathf.Max(1f, (1672f / 941f) / menuCamera.aspect);
-        float width = 2f * distance * Mathf.Tan(menuCamera.fieldOfView * 0.5f * Mathf.Deg2Rad) * menuCamera.aspect;
-        showcaseRestPosition = showcaseCenter + outward * distance +
+        showcaseRestRotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(-2.2f, 0f, 0f);
+        // Match CanvasScaler.Expand without dollying the camera away from the
+        // painted set: reveal more sky and road on narrow displays, sides on wide ones.
+        float tangent = Mathf.Tan(showcaseFieldOfView * .5f * Mathf.Deg2Rad);
+        menuCamera.fieldOfView = 2f * Mathf.Atan(tangent * Mathf.Max(1f, designAspect / menuCamera.aspect)) * Mathf.Rad2Deg;
+        float width = 2f * showcaseDistance * tangent * designAspect;
+        showcaseRestPosition = showcaseCenter + outward * showcaseDistance +
             Vector3.up * showcaseHeight - (showcaseRestRotation * Vector3.right) * (width * showcaseHorizontalOffset);
         menuCamera.transform.SetPositionAndRotation(showcaseRestPosition, showcaseRestRotation);
         previousAspect = menuCamera.aspect;

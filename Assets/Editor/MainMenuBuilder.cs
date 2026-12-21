@@ -58,13 +58,13 @@ public static class MainMenuBuilder
         var nav = Rect("Main Navigation", frame, Vector2.zero, new Vector2(1672, 941));
         nav.gameObject.AddComponent<CanvasGroup>();
         controller.navigation = nav.gameObject;
-        controller.playButton = Card(nav, "Play", "PLAY", new Vector2(80, 274), new Vector2(565, 122),
+        controller.playButton = Card(nav, "Play", "PLAY", new Vector2(76, 282), new Vector2(555, 120),
             true, MenuIconGraphic.Symbol.Play, controller.Play);
-        Button garage = Card(nav, "Garage", "GARAGE", new Vector2(88, 417), new Vector2(532, 100),
+        Button garage = Card(nav, "Garage", "GARAGE", new Vector2(90, 428), new Vector2(530, 97),
             false, MenuIconGraphic.Symbol.Garage, controller.OpenGarage);
-        Button settings = Card(nav, "Settings", "SETTINGS", new Vector2(88, 537), new Vector2(524, 100),
+        Button settings = Card(nav, "Settings", "SETTINGS", new Vector2(90, 548), new Vector2(522, 96),
             false, MenuIconGraphic.Symbol.Settings, controller.OpenSettings);
-        Button quit = Card(nav, "Quit", "QUIT", new Vector2(88, 657), new Vector2(510, 100),
+        Button quit = Card(nav, "Quit", "QUIT", new Vector2(87, 665), new Vector2(512, 97),
             false, MenuIconGraphic.Symbol.Quit, controller.Quit);
         VerticalNavigation(controller.playButton, garage, settings, quit);
         controller.status = Label(nav, "Status", "", new Vector2(115, 785), new Vector2(510, 35), 24, Paper);
@@ -83,6 +83,7 @@ public static class MainMenuBuilder
             events.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
         }
         ApplyNavigation(controller);
+        SakuraParkingLot.Apply(controller);
         // Repair the stale SampleScene entry so Play works in standalone builds too.
         var scenes = EditorBuildSettings.scenes.Where(s => File.Exists(s.path) && s.path != ScenePath &&
             s.path != "Assets/Scenes/Track.unity").ToList();
@@ -112,11 +113,8 @@ public static class MainMenuBuilder
         foreach (Collider collider in car.GetComponentsInChildren<Collider>()) collider.enabled = false;
         foreach (Light light in car.GetComponentsInChildren<Light>()) light.enabled = false;
         foreach (LensFlareComponentSRP flare in car.GetComponentsInChildren<LensFlareComponentSRP>()) flare.enabled = false;
-        // Explicit scene-only paint assignment also avoids the FBX importer's implicit texture search.
-        MeshRenderer carBody = car.transform.Find("Car body").GetComponent<MeshRenderer>();
-        Material[] paint = carBody.sharedMaterials;
-        paint[0] = AssetDatabase.LoadAssetAtPath<Material>("Assets/3D Models/Cars/Drift car/Materials/Car_WineRed.mat");
-        carBody.sharedMaterials = paint;
+        // Keep the coupe's ink material so the factory paint and saved garage
+        // swatches both use the same cel shading as the rest of the lineup.
         Bounds bounds = new Bounds(car.transform.position, Vector3.zero);
         bool first = true;
         foreach (MeshRenderer renderer in car.GetComponentsInChildren<MeshRenderer>())
@@ -559,18 +557,22 @@ public static class MainMenuBuilder
     {
         RectTransform rect = At(name, parent, position, size);
         Button button = RallyMenuTheme.AddCardButton(rect, primary);
-        ((MenuCardGraphic)button.targetGraphic).toonOutline = true;
+        var graphic = (MenuCardGraphic)button.targetGraphic;
+        graphic.navigationCard = true;
+        var motion = button.GetComponent<MenuButtonMotion>();
+        motion.suppressCardFocus = motion.hoverPrimaryCard = true;
         UnityEventTools.AddPersistentListener(button.onClick, action);
-        float iconSize = primary ? 77f : 80f;
-        RectTransform iconRect = At("Icon", rect, new Vector2(primary ? 72 : 64, (size.y - iconSize) * 0.5f),
+        float iconSize = primary ? 78f : 82f;
+        RectTransform iconRect = At("Icon", rect, new Vector2(primary ? 64 : 60, (size.y - iconSize) * 0.5f),
             new Vector2(iconSize, iconSize));
         MenuIconGraphic symbol = iconRect.gameObject.AddComponent<MenuIconGraphic>();
         symbol.symbol = icon;
         symbol.color = primary ? Color.white : Ink;
         symbol.raycastTarget = false;
-        TMP_Text label = Label(rect, "Label", title, new Vector2(primary ? 188 : 191, -1),
-            new Vector2(size.x - 230, size.y), primary ? 79 : 59, primary ? Color.white : Ink);
-        label.rectTransform.localScale = Vector3.Scale(label.rectTransform.localScale, new Vector3(1.25f, 1f, 1f));
+        TMP_Text label = Label(rect, "Label", title, new Vector2(primary ? 183 : 188, -1),
+            new Vector2(size.x - 230, size.y), primary ? 79 : 61, primary ? Color.white : Ink);
+        label.fontStyle = FontStyles.Bold;
+        label.rectTransform.localScale = new Vector3(1.09f, 1f, 1f);
         return button;
     }
 
@@ -813,6 +815,7 @@ public static class MainMenuBuilder
         Vector3 previousCameraPosition = camera.transform.position;
         Quaternion previousCameraRotation = camera.transform.rotation;
         float previousCameraAspect = camera.aspect;
+        float previousFieldOfView = camera.fieldOfView;
         var target = new RenderTexture(1672, 941, 24, RenderTextureFormat.ARGB32);
         var world = new RenderTexture(1672, 941, 24, RenderTextureFormat.ARGB32);
         var uiCameraObject = new GameObject("Menu preview compositing camera") { hideFlags = HideFlags.HideAndDontSave };
@@ -871,6 +874,7 @@ public static class MainMenuBuilder
             scaler.enabled = true;
             camera.targetTexture = previousTarget;
             camera.aspect = previousCameraAspect;
+            camera.fieldOfView = previousFieldOfView;
             camera.transform.SetPositionAndRotation(previousCameraPosition, previousCameraRotation);
             RenderTexture.active = previousActive;
             uiCamera.targetTexture = null;

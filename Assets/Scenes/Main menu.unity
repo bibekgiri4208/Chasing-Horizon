@@ -14,7 +14,7 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 1
+  m_Fog: 0
   m_FogColor: {r: 0.62352943, g: 0.7254902, b: 0.80784315, a: 1}
   m_FogMode: 3
   m_FogDensity: 0.014
@@ -572,7 +572,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   primary: 0
-  toonOutline: 1
+  toonOutline: 0
+  navigationCard: 1
 --- !u!114 &48820001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -586,9 +587,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonMotion
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
-  suppressCardFocus: 0
-  hoverPrimaryCard: 0
-  immediateFocus: 0
+  suppressCardFocus: 1
+  hoverPrimaryCard: 1
+  immediateFocus: 1
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!222 &48820002
 CanvasRenderer:
@@ -617,8 +618,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 88, y: -417}
-  m_SizeDelta: {x: 532, y: 100}
+  m_AnchoredPosition: {x: 90, y: -428}
+  m_SizeDelta: {x: 530, y: 97}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &53455655
 GameObject:
@@ -835,8 +836,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 64, y: -10}
-  m_SizeDelta: {x: 80, y: 80}
+  m_AnchoredPosition: {x: 60, y: -7.5}
+  m_SizeDelta: {x: 82, y: 82}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &69738216
 MonoBehaviour:
@@ -2105,6 +2106,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &165125350
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2423,6 +2425,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &179956216
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2603,6 +2606,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &210898695
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2971,6 +2975,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &231964790
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3283,6 +3288,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &249586275
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3999,6 +4005,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &279349502
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4390,6 +4397,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &300645342
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -5046,6 +5054,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &344861019
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -5372,6 +5381,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &349020528
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7300,15 +7310,15 @@ RectTransform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.25, y: 1, z: 1}
+  m_LocalScale: {x: 1.09, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1521577608}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 191, y: 1}
-  m_SizeDelta: {x: 294, y: 100}
+  m_AnchoredPosition: {x: 188, y: 1}
+  m_SizeDelta: {x: 292, y: 96}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &506102816
 CanvasRenderer:
@@ -7365,13 +7375,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 59
-  m_fontSizeBase: 59
+  m_fontSize: 61
+  m_fontSizeBase: 61
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -7708,6 +7718,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &530244278
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7811,8 +7822,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 80, y: -274}
-  m_SizeDelta: {x: 565, y: 122}
+  m_AnchoredPosition: {x: 76, y: -282}
+  m_SizeDelta: {x: 555, y: 120}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &532628205
 MonoBehaviour:
@@ -7827,9 +7838,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonMotion
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
-  suppressCardFocus: 0
-  hoverPrimaryCard: 0
-  immediateFocus: 0
+  suppressCardFocus: 1
+  hoverPrimaryCard: 1
+  immediateFocus: 1
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &532628206
 MonoBehaviour:
@@ -7852,7 +7863,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   primary: 1
-  toonOutline: 1
+  toonOutline: 0
+  navigationCard: 1
 --- !u!222 &532628207
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8889,6 +8901,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &624126345
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9162,8 +9175,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.9411765, b: 0.90588236, a: 1}
-  m_Intensity: 1.84
+  m_Color: {r: 1, g: 0.9372549, b: 0.8901961, a: 1}
+  m_Intensity: 1.65
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -9172,7 +9185,7 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.67
+    m_Strength: 0.9
     m_Bias: 0.025
     m_NormalBias: 0.15
     m_NearPlane: 0.2
@@ -9225,7 +9238,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 637000572}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.16505998, y: 0.8293168, z: -0.32080206, w: -0.4267024}
+  m_LocalRotation: {x: 0.014142674, y: 0.8849271, z: -0.4647353, w: 0.0269298}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -9970,6 +9983,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &675389779
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10148,6 +10162,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &684309520
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10247,8 +10262,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 64, y: -10}
-  m_SizeDelta: {x: 80, y: 80}
+  m_AnchoredPosition: {x: 60, y: -7}
+  m_SizeDelta: {x: 82, y: 82}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &684869447
 MonoBehaviour:
@@ -11532,6 +11547,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &728483807
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12959,6 +12975,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &879750235
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13162,7 +13179,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &885829670
 Transform:
   m_ObjectHideFlags: 0
@@ -14186,6 +14203,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &953199405
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -15293,8 +15311,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 64, y: -10}
-  m_SizeDelta: {x: 80, y: 80}
+  m_AnchoredPosition: {x: 60, y: -7.5}
+  m_SizeDelta: {x: 82, y: 82}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1016296205
 MonoBehaviour:
@@ -15733,7 +15751,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1037119433}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.0020645987, y: 0.99015915, z: 0.014690385, w: -0.13915777}
+  m_LocalRotation: {x: 0.0026717675, y: 0.9900856, z: 0.019010616, w: -0.13914745}
   m_LocalPosition: {x: 24.687374, y: 0.5397609, z: 7.2409115}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -15763,7 +15781,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 1
+  m_RenderPostProcessing: 0
   m_Antialiasing: 2
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -15797,7 +15815,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuDriftingLeaves
   leafMaterial: {fileID: 2100000, guid: ac2d080547a143ada60b18926e7e1af4, type: 2}
-  leafCount: 64
+  leafCount: 30
   lightTint: {r: 1, g: 0.85490197, b: 0.91764706, a: 1}
   darkTint: {r: 1, g: 0.72156864, b: 0.84313726, a: 1}
 --- !u!1 &1055408463
@@ -15862,6 +15880,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1055408466
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -15932,6 +15951,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1055626756
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -16552,6 +16572,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1091200604
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -17393,6 +17414,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1147651599
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -17556,6 +17578,96 @@ Transform:
   - {fileID: 128617939}
   - {fileID: 2067308928}
   m_Father: {fileID: 1916830991}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1173822786
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1173822789}
+  - component: {fileID: 1173822788}
+  - component: {fileID: 1173822787}
+  m_Layer: 0
+  m_Name: Sakura Parking Lot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!23 &1173822787
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1173822786}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1173822788
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1173822786}
+  m_Mesh: {fileID: 4300000, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
+--- !u!4 &1173822789
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1173822786}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.9902681, z: 0, w: -0.13917308}
+  m_LocalPosition: {x: 23.14014, y: 0, z: 4.268975}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1194023871
 GameObject:
@@ -17957,6 +18069,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1196443877
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -18269,6 +18382,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1223799987
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -18593,6 +18707,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1251499563
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -19101,8 +19216,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 72, y: -22.5}
-  m_SizeDelta: {x: 77, y: 77}
+  m_AnchoredPosition: {x: 64, y: -21}
+  m_SizeDelta: {x: 78, y: 78}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1283558154
 MonoBehaviour:
@@ -19806,6 +19921,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1353203608
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -20372,6 +20488,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1373418900
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -23027,7 +23144,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   primary: 0
-  toonOutline: 1
+  toonOutline: 0
+  navigationCard: 1
 --- !u!114 &1521577606
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23041,9 +23159,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonMotion
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
-  suppressCardFocus: 0
-  hoverPrimaryCard: 0
-  immediateFocus: 0
+  suppressCardFocus: 1
+  hoverPrimaryCard: 1
+  immediateFocus: 1
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!222 &1521577607
 CanvasRenderer:
@@ -23072,8 +23190,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 88, y: -537}
-  m_SizeDelta: {x: 524, y: 100}
+  m_AnchoredPosition: {x: 90, y: -548}
+  m_SizeDelta: {x: 522, y: 96}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &1525483584
 GameObject:
@@ -23156,6 +23274,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1525483588
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -24308,7 +24427,7 @@ PrefabInstance:
     - target: {fileID: -7358231060358558058, guid: 4c3ac70c7ea314948a1429d4336656d1, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 2fac69080e695f048902dd501b530ac4, type: 2}
+      objectReference: {fileID: 2100000, guid: beb8aa0de6e680e40856ed791395413b, type: 2}
     - target: {fileID: 919132149155446097, guid: 4c3ac70c7ea314948a1429d4336656d1, type: 3}
       propertyPath: m_Name
       value: Racer_girl
@@ -24442,15 +24561,15 @@ RectTransform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.25, y: 1, z: 1}
+  m_LocalScale: {x: 1.09, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1727661700}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 191, y: 1}
-  m_SizeDelta: {x: 280, y: 100}
+  m_AnchoredPosition: {x: 188, y: 1}
+  m_SizeDelta: {x: 282, y: 97}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1619460291
 CanvasRenderer:
@@ -24507,13 +24626,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 59
-  m_fontSizeBase: 59
+  m_fontSize: 61
+  m_fontSizeBase: 61
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -25263,6 +25382,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1668443276
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -26296,6 +26416,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1727415670
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -26343,8 +26464,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 88, y: -657}
-  m_SizeDelta: {x: 510, y: 100}
+  m_AnchoredPosition: {x: 87, y: -665}
+  m_SizeDelta: {x: 512, y: 97}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1727661701
 MonoBehaviour:
@@ -26359,9 +26480,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonMotion
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
-  suppressCardFocus: 0
-  hoverPrimaryCard: 0
-  immediateFocus: 0
+  suppressCardFocus: 1
+  hoverPrimaryCard: 1
+  immediateFocus: 1
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1727661702
 MonoBehaviour:
@@ -26440,7 +26561,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   primary: 0
-  toonOutline: 1
+  toonOutline: 0
+  navigationCard: 1
 --- !u!222 &1727661704
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -26963,6 +27085,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1769756967
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -27455,6 +27578,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &1795565333
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -27535,7 +27659,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1801087758
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27929,15 +28053,15 @@ RectTransform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.25, y: 1, z: 1}
+  m_LocalScale: {x: 1.09, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 48820003}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 191, y: 1}
-  m_SizeDelta: {x: 302, y: 100}
+  m_AnchoredPosition: {x: 188, y: 1}
+  m_SizeDelta: {x: 300, y: 97}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1829231969
 CanvasRenderer:
@@ -27994,13 +28118,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 59
-  m_fontSizeBase: 59
+  m_fontSize: 61
+  m_fontSizeBase: 61
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -29685,8 +29809,9 @@ MonoBehaviour:
   showcaseDistance: 3.2832844
   showcaseHeight: 0.5397609
   showcaseYaw: 16
+  showcaseFieldOfView: 55
   showcaseHorizontalOffset: 0.11
-  showcaseSway: 1
+  showcaseSway: 0.58
   volume: {fileID: 855371748}
   fullscreen: {fileID: 1485127663}
   volumeValue: {fileID: 1195021600}
@@ -30921,15 +31046,15 @@ RectTransform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.25, y: 1, z: 1}
+  m_LocalScale: {x: 1.09, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 532628204}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 188, y: 1}
-  m_SizeDelta: {x: 335, y: 122}
+  m_AnchoredPosition: {x: 183, y: 1}
+  m_SizeDelta: {x: 325, y: 120}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1985151723
 CanvasRenderer:
@@ -30992,7 +31117,7 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -31646,6 +31771,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 0
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &2036188142
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -32417,6 +32543,7 @@ MonoBehaviour:
       m_Calls: []
   primary: 1
   toonOutline: 1
+  navigationCard: 0
 --- !u!222 &2126325549
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -32502,6 +32629,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1859885191, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value:
+      objectReference: {fileID: 2100000, guid: ecb38d9a954415e4bba50abe7312fc5c, type: 2}
+    - target: {fileID: 1859885192, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 4300000, guid: 38d39348375815647ac4d97ed106bc4a, type: 2}
     - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_LocalPosition.x
       value: 23.14014
@@ -32542,6 +32677,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4042398219420268499, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value:
+      objectReference: {fileID: 2100000, guid: b25fcd9b6b6362c48b7c600479a466e4, type: 2}
+    - target: {fileID: 4042398219420268499, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value:
+      objectReference: {fileID: 2100000, guid: 5bccb54ea5b48dd478c456bbebdeea46, type: 2}
     - target: {fileID: 7800000000000000001, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_UseGravity
       value: 0
@@ -32591,3 +32734,4 @@ SceneRoots:
   - {fileID: 1801087759}
   - {fileID: 1601969490}
   - {fileID: 1057065847}
+  - {fileID: 1173822789}

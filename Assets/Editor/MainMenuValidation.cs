@@ -36,7 +36,7 @@ public static class MainMenuValidation
         PlayerSettings.companyName = "Chasing Horizon UI Validation";
         ValidateSkylineExhaust();
         EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
-        if (validateScenery) ValidateGateStyle();
+        if (validateScenery) ValidateParkingLot();
         ValidateCustomizeChrome();
         ValidateNavigationSetup();
         SessionState.SetBool(RunningKey, true);
@@ -383,8 +383,11 @@ public static class MainMenuValidation
             menu.customizeCategories[1].onClick.Invoke();
             Require(menu.customizeHeading.text == "WHEELS" && !menu.liveryOptions[0].gameObject.activeSelf,
                 "Part categories show only their own options");
-            Require(EventSystem.current.currentSelectedGameObject == menu.customizeCategories[1].gameObject,
-                "A part without options keeps focus off Back and Apply");
+            var wheelList = menu.customizePanel.transform.Find("Wheel Options/Wheel List/Content");
+            var selectedWheel = EventSystem.current.currentSelectedGameObject;
+            Require(wheelList && selectedWheel && selectedWheel.transform.IsChildOf(wheelList) &&
+                selectedWheel.GetComponent<Button>().IsInteractable(),
+                "Entering Wheels focuses an available wheel in the list");
             menu.customizeCategories[0].onClick.Invoke();
             menu.PreviewLivery(changed);
             Require(GarageLivery.Get(GarageCar.LancerEvo) == saved, "Preview does not save the livery");
@@ -413,7 +416,8 @@ public static class MainMenuValidation
             Require(GarageLivery.Get(GarageCar.LancerEvo) == instant && menu.customizePanel.activeSelf &&
                 menu.customizeOption.text.EndsWith("APPLIED"),
                 "Clicking a swatch applies it and confirms without leaving the submenu");
-            Require(menu.ReturnToCategories() && menu.customizeHeading.text == "SELECT CATEGORY" &&
+            Require(menu.ReturnToCategories() && menu.customizeHeading.text == "LIVERY" &&
+                menu.liveryOptions[0].gameObject.activeInHierarchy && !menu.liveryOptions[0].IsInteractable() &&
                 !menu.customizeApply.interactable &&
                 EventSystem.current.currentSelectedGameObject == menu.customizeCategories[0].gameObject,
                 "Return goes back to the part list and relocks the submenu");
@@ -490,7 +494,9 @@ public static class MainMenuValidation
                 menu.menuCamera.aspect = aspect;
                 menu.FrameShowcase();
                 Vector3 point = menu.menuCamera.WorldToViewportPoint(menu.showcaseCenter);
-                Require(point.x > 0.59f && point.x < 0.64f, "Car remains to the right at aspect " + aspect);
+                float frameWidth = Mathf.Min(1f, (1672f / 941f) / aspect);
+                float offset = (point.x - .5f) / frameWidth;
+                Require(offset > .09f && offset < .14f, "Car remains in the right-hand bay at aspect " + aspect);
                 RequireFrontShowcaseView(menu);
             }
             menu.menuCamera.ResetAspect();
@@ -608,29 +614,24 @@ public static class MainMenuValidation
             Require(child.name != "Title rule", "Customize car name has no grey underline");
     }
 
-    private static void ValidateGateStyle()
+    private static void ValidateParkingLot()
     {
-        foreach (string name in new[] { "ShrineGateFenceTogether", "super gate" })
+        var lot = GameObject.Find("Sakura Parking Lot");
+        Require(lot && lot.GetComponent<MeshFilter>().sharedMesh, "Parking surface and backdrop are present");
+        var renderer = lot.GetComponent<MeshRenderer>();
+        Require(renderer.enabled && renderer.receiveShadows && renderer.sharedMaterial.mainTexture &&
+            renderer.sharedMaterial.shader.name == "Chasing Horizon/Sakura Parking" &&
+            !ShaderUtil.ShaderHasError(renderer.sharedMaterial.shader), "Parking art and shadow receiver are ready");
+        var menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+        var camera = menu.menuCamera;
+        camera.aspect = 1672f / 941f;
+        menu.FrameShowcase();
+        foreach (var p in new[] { new Vector3(.05f, .95f), new Vector3(.95f, .95f),
+                     new Vector3(.05f, .05f), new Vector3(.95f, .05f) })
         {
-            GameObject root = null;
-            foreach (GameObject candidate in SceneManager.GetActiveScene().GetRootGameObjects())
-                if (candidate.name == name) { root = candidate; break; }
-            Require(root, name + " is present in the Main menu scene");
-            int renderers = 0;
-            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
-            {
-                renderers++;
-                Material[] materials = renderer.sharedMaterials;
-                Require(materials.Length > 0, name + "/" + renderer.name + " has materials");
-                foreach (Material material in materials)
-                {
-                    Require(material, name + "/" + renderer.name + " has no missing materials");
-                    Require(material.shader.name == "Chasing Horizon/Matte Facets Ink",
-                        name + "/" + renderer.name + " uses the car ink shader");
-                }
-            }
-            Require(renderers > 0, name + " has styled renderers");
+            Require(renderer.bounds.IntersectRay(camera.ViewportPointToRay(p)), "Parking lot covers corner " + p);
         }
+        camera.ResetAspect();
     }
 
     private static void ValidateSkylineExhaust()

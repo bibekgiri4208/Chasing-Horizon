@@ -115,7 +115,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
             if (hoverPrimaryCard)
             {
                 card.SetHovered(active);
-                Color contentColor = active || card.primary ? Color.white : RallyMenuTheme.Ink;
+                Color contentColor = card.PrimaryLook ? Color.white : RallyMenuTheme.Ink;
                 if (hoverLabels != null)
                     foreach (TMP_Text label in hoverLabels)
                         if (label) label.color = contentColor;
@@ -160,7 +160,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
             card.SetHovered(false);
             if (hoverPrimaryCard)
             {
-                Color contentColor = card.primary ? Color.white : RallyMenuTheme.Ink;
+                Color contentColor = card.PrimaryLook ? Color.white : RallyMenuTheme.Ink;
                 if (hoverLabels != null)
                     foreach (TMP_Text label in hoverLabels)
                         if (label) label.color = contentColor;
