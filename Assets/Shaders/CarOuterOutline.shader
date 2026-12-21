@@ -48,6 +48,60 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
             }
             ENDHLSL
         }
+        Pass
+        {
+            Name "Interior body form accents"
+            Cull Off ZWrite Off ZTest Always
+            Blend SrcAlpha OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment BodyFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            TEXTURE2D_X(_CarBodyForms);
+            float _BodyDetailPixels, _BodyDetailStrength, _BodyCreaseThreshold, _BodyDetailShadeStrength;
+            half4 _OuterOutlineColor;
+
+            float4 Form(float2 uv) { return SAMPLE_TEXTURE2D_X(_CarBodyForms,sampler_PointClamp,uv); }
+            float3 FormNormal(float4 value) { return UnpackNormalOctQuadEncode(value.xy*2-1); }
+            half Coverage(float2 uv) { return SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,uv).r; }
+            half4 BodyFrag(Varyings i):SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                float2 uv=i.texcoord;
+                float2 pixel=_BodyDetailPixels/_ScreenParams.xy;
+                float4 c=Form(uv);
+                if(c.z<.5 || Coverage(uv)<.995h) return 0;
+                float2 x=float2(pixel.x,0), y=float2(0,pixel.y);
+                float4 l=Form(uv-x), r=Form(uv+x), d=Form(uv-y), u=Form(uv+y);
+                half inside=min(min(Coverage(uv-x),Coverage(uv+x)),min(Coverage(uv-y),Coverage(uv+y)));
+                // Stay inside the visible car, including holes/occluders. The
+                // exterior silhouette remains entirely the original first pass.
+                if(inside<.995h || min(min(l.z,r.z),min(d.z,u.z))<.5) return 0;
+                float normalChange=max(1-dot(FormNormal(l),FormNormal(r)),1-dot(FormNormal(d),FormNormal(u)));
+                half crease=smoothstep(_BodyCreaseThreshold*.75,_BodyCreaseThreshold*1.25,normalChange);
+                half region=step(.4,max(max(abs(c.z-l.z),abs(c.z-r.z)),max(abs(c.z-d.z),abs(c.z-u.z))));
+                // Inverse depth is affine over a projected plane: second
+                // differences reject slopes instead of blackening whole doors.
+                float depthChange=max(abs(l.a+r.a-2*c.a),abs(d.a+u.a-2*c.a))/max(c.a,.001);
+                half separation=smoothstep(.004,.012,depthChange);
+                half ink=max(region,max(crease,separation))*_BodyDetailStrength;
+
+                float4 wl=Form(uv-x*2.5), wr=Form(uv+x*2.5), wd=Form(uv-y*2.5), wu=Form(uv+y*2.5);
+                half shade=0;
+                if(min(min(wl.z,wr.z),min(wd.z,wu.z))>.5 &&
+                    min(min(Coverage(uv-x*2.5),Coverage(uv+x*2.5)),min(Coverage(uv-y*2.5),Coverage(uv+y*2.5)))>.995h)
+                {
+                    float wideChange=max(1-dot(FormNormal(wl),FormNormal(wr)),1-dot(FormNormal(wd),FormNormal(wu)));
+                    shade=smoothstep(_BodyCreaseThreshold*.35,_BodyCreaseThreshold,wideChange)*_BodyDetailShadeStrength;
+                }
+                half fade=1-smoothstep(22,55,rcp(max(c.a,.001)));
+                return half4(_OuterOutlineColor.rgb,max(ink,shade)*fade);
+            }
+            ENDHLSL
+        }
     }
     Fallback Off
 }

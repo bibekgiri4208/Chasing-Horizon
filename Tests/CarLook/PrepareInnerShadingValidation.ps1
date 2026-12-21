@@ -11,6 +11,7 @@ Copy-Item "$root/Assets/Scripts" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/TextMesh Pro" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/Editor/CarPanelInkBuilder.cs*" "$Destination/Assets/Editor/" -Force
 Copy-Item "$PSScriptRoot/CarInnerShadingValidation.cs" "$Destination/Assets/Editor/" -Force
+Copy-Item "$PSScriptRoot/CarBodyFormsValidation.cs" "$Destination/Assets/Editor/" -Force
 if ($IncludeFenderFinish) {
     Copy-Item "$root/Assets/Editor/FenderFinishAuthoring.cs*" "$Destination/Assets/Editor/" -Force
     Copy-Item "$PSScriptRoot/FenderFinishValidation.cs" "$Destination/Assets/Editor/" -Force

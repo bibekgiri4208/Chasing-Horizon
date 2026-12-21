@@ -307,6 +307,7 @@ public static class FenderFinishAuthoring
             material.SetFloat("_VertexTint", vertexTint ? 1 : 0);
             material.SetFloat("_OutlineWidth", 0);
             material.SetFloat("_BodyShadingStrength", .25f);
+            material.SetFloat("_BodyDetailMask", 0);
             AssetDatabase.CreateAsset(material, path);
         }
         return material;

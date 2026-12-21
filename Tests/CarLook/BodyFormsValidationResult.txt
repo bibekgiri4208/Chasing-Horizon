@@ -1,0 +1,61 @@
+PASS: 26 factory/body-kit variants.
+Use an isolated batch editor.
+Red Coupe kit 0 fits.
+Red Coupe kit 0: visible interior form accents (56168 changed pixels).
+Red Coupe kit 1 fits.
+Red Coupe kit 1: visible interior form accents (49726 changed pixels).
+Tofu86 kit 0 fits.
+Tofu86 kit 0: visible interior form accents (59504 changed pixels).
+Tofu86 kit 1 fits.
+Tofu86 kit 1: visible interior form accents (46767 changed pixels).
+BMW M3 kit 0 fits.
+BMW M3 kit 0: visible interior form accents (29251 changed pixels).
+BMW M3 kit 1 fits.
+BMW M3 kit 1: visible interior form accents (30543 changed pixels).
+BMW M3 kit 2 fits.
+BMW M3 kit 2: visible interior form accents (53935 changed pixels).
+Roadster kit 0 fits.
+Roadster kit 0: visible interior form accents (39163 changed pixels).
+Roadster kit 1 fits.
+Roadster kit 1: visible interior form accents (29237 changed pixels).
+Lancer_Evo kit 0 fits.
+Lancer_Evo kit 0: visible interior form accents (56429 changed pixels).
+Lancer_Evo kit 1 fits.
+Lancer_Evo kit 1: visible interior form accents (31122 changed pixels).
+Skyline kit 0 fits.
+Skyline kit 0: visible interior form accents (33010 changed pixels).
+Skyline kit 1 fits.
+Skyline kit 1: visible interior form accents (37438 changed pixels).
+Skyline kit 2 fits.
+Skyline kit 2: visible interior form accents (34858 changed pixels).
+Syclone kit 0 fits.
+Syclone kit 0: visible interior form accents (53199 changed pixels).
+Syclone kit 1 fits.
+Syclone kit 1: visible interior form accents (41715 changed pixels).
+Syclone kit 2 fits.
+Syclone kit 2: visible interior form accents (48751 changed pixels).
+Peugeot kit 0 fits.
+Peugeot kit 0: visible interior form accents (48033 changed pixels).
+Peugeot kit 1 fits.
+Peugeot kit 1: visible interior form accents (41211 changed pixels).
+Peugeot kit 2 fits.
+Peugeot kit 2: visible interior form accents (36036 changed pixels).
+Wrangler kit 0 fits.
+Wrangler kit 0: visible interior form accents (55624 changed pixels).
+Wrangler kit 1 fits.
+Wrangler kit 1: visible interior form accents (28543 changed pixels).
+Porsche 911 kit 0 fits.
+Porsche 911 kit 0: visible interior form accents (34042 changed pixels).
+Porsche 911 kit 1 fits.
+Porsche 911 kit 1: visible interior form accents (29736 changed pixels).
+Dodge Viper kit 0 fits.
+Dodge Viper kit 0: visible interior form accents (39707 changed pixels).
+Dodge Viper kit 1 fits.
+Dodge Viper kit 1: visible interior form accents (28093 changed pixels).
+Flat paint plane gets no invented strokes or shading patches.
+A real body fold receives an interior contour.
+Foreground wall remains untouched.
+Mobile factory kit fits.
+Mobile renderer visibly accents the factory body.
+Chasing Horizon/Matte Facets Ink: shader compilation passes.
+Hidden/Chasing Horizon/Car Outer Outline: shader compilation passes.

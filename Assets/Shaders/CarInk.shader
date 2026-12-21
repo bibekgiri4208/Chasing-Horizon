@@ -15,6 +15,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
         _PaintSaturation ("Car pigment saturation", Range(0,1.5)) = 1.12
         _BodyShadingStrength ("Body form shading", Range(0,1)) = .85
         _BodyShadowSoftness ("Body shadow softness", Range(.06,.4)) = .18
+        [Toggle] _BodyDetailMask ("Include in body form accents", Float) = 1
         [Toggle] _ToonGlass ("Flat painted toon glass", Float) = 0
         _GlassAtlasRegion ("Embedded glass atlas region", Vector) = (0,0,0,0)
         _GlassMinimumHeight ("Embedded glass minimum mesh-local height", Float) = -10000
@@ -37,6 +38,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             half _VertexTint, _Cull;
             half _CarToon, _PaintBrightness, _PaintSaturation;
             half _BodyShadingStrength, _BodyShadowSoftness;
+            half _BodyDetailMask;
             half _ToonGlass;
             half4 _ToonGlassColor;
             float4 _GlassAtlasRegion;
@@ -245,6 +247,49 @@ Shader "Chasing Horizon/Matte Facets Ink"
             {
                 clip(max(_CarToon,_CarSilhouetteMask)-.5h);
                 return half2(1,rcp(1+max(0,i.eyeDepth)));
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Visible car body forms"
+            Tags { "LightMode"="CarBodyForms" }
+            Cull [_Cull]
+            ZWrite Off
+            ZTest LEqual
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex BodyFormVert
+            #pragma fragment BodyFormFrag
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
+            struct BodyFormAttributes { float3 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
+            struct BodyFormVaryings
+            {
+                float4 position:SV_POSITION;
+                float3 normal:TEXCOORD0;
+                float2 uv:TEXCOORD1;
+                float2 heightDepth:TEXCOORD2;
+            };
+            BodyFormVaryings BodyFormVert(BodyFormAttributes input)
+            {
+                BodyFormVaryings output;
+                float3 ws=TransformObjectToWorld(input.position);
+                output.position=TransformWorldToHClip(ws);
+                output.normal=TransformObjectToWorldNormal(input.normal);
+                output.uv=input.uv*_BaseMap_ST.xy+_BaseMap_ST.zw;
+                output.heightDepth=float2(input.position.y,-TransformWorldToView(ws).z);
+                return output;
+            }
+            half4 BodyFormFrag(BodyFormVaryings input):SV_Target
+            {
+                clip(min(_CarToon,_BodyDetailMask)-.5h);
+                bool glass=_ToonGlass>.5h || (_GlassAtlasRegion.z>_GlassAtlasRegion.x &&
+                    all(input.uv>=_GlassAtlasRegion.xy) && all(input.uv<=_GlassAtlasRegion.zw) &&
+                    input.heightDepth.x>=_GlassMinimumHeight);
+                // Authored surface normals, not triangle derivatives or paint
+                // colours. Atlas shading cannot become random wireframe ink.
+                float2 normal=PackNormalOctQuadEncode(normalize(input.normal))*.5+.5;
+                return half4(normal,glass?2:1,rcp(max(input.heightDepth.y,.01)));
             }
             ENDHLSL
         }

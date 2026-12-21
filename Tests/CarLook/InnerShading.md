@@ -1,5 +1,9 @@
 # Body shading instead of inner lines
 
+This documents the earlier soft-shading pass. The current additional, selective
+body-surface accents are documented in [BodyForms.md](BodyForms.md); the legacy
+mesh-line system described below remains disabled.
+
 [Before/after comparison](InnerShadingComparison.png) ·
 [Validation results](InnerShadingValidationResult.txt)
 

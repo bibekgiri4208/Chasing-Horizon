@@ -1,5 +1,8 @@
 # Rally car look
 
+For interior toon definition on factory bodies and kits, see
+[BodyForms.md](BodyForms.md).
+
 For the fender/chassis interface and hardware finish, see
 [FenderFinish.md](../../Docs/FenderFinish.md).
 

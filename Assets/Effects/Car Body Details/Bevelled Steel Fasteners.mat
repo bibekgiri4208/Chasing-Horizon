@@ -29,6 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _BodyDetailMask: 0
     - _BodyShadingStrength: 0.25
     - _BodyShadowSoftness: 0.18
     - _CarSilhouetteMask: 0
