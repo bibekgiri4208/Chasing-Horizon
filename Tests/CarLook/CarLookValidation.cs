@@ -151,8 +151,8 @@ public static class CarLookValidation
                     Require(body.sharedMaterial.FindPass("Combined car silhouette") >= 0,
                         name + " participates in the combined exterior mask");
                     foreach (var panel in car.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name == "Toon Panel Lines"))
-                        Require(Mathf.Approximately(panel.sharedMaterial.GetFloat("_LineWidth"), 1.4f),
-                            name + " interior panel strokes retain their original width");
+                        Require(Mathf.Approximately(panel.sharedMaterial.GetFloat("_LineWidth"), 0f),
+                            name + " interior panel strokes are disabled in favour of body shading");
                     if (name == "Red Coupe" || name == "Tofu86")
                         Require(body.sharedMaterial.GetVector("_GlassAtlasRegion").z > 0,
                             name + " embedded glass has a flat tint");
@@ -195,7 +195,7 @@ public static class CarLookValidation
                 if (scenery) Require(scenery.GetFloat("_CarToon") == 0, "Scenery keeps its original matte shading");
             }
             File.WriteAllText(output + "/Result.txt", validate
-                ? "PASS: Eight cars captured front/rear/chase plus desktop/mobile at 65% render scale; combined exterior-only ink changes no fill pixels and respects foreground occlusion; original 1.4-pixel panel strokes, flat glass, idle/braking lamps, shader compilation, brake fades and saved garage paint checked."
+                ? "PASS: Eight cars captured front/rear/chase plus desktop/mobile at 65% render scale; combined exterior-only ink changes no fill pixels and respects foreground occlusion; disabled inner strokes, flat glass, idle/braking lamps, shader compilation, brake fades and saved garage paint checked."
                 : "PASS: Eight-car front/rear/chase baseline captured, with brakes off/on.");
             EditorApplication.Exit(0);
         }

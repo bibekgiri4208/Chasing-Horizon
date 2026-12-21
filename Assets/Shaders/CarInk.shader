@@ -13,6 +13,8 @@ Shader "Chasing Horizon/Matte Facets Ink"
         [Toggle] _CarSilhouetteMask ("Include car wheels/trim in outer silhouette", Float) = 0
         _PaintBrightness ("Car pigment brightness", Range(.5,1.5)) = 1.22
         _PaintSaturation ("Car pigment saturation", Range(0,1.5)) = 1.12
+        _BodyShadingStrength ("Body form shading", Range(0,1)) = .85
+        _BodyShadowSoftness ("Body shadow softness", Range(.06,.4)) = .18
         [Toggle] _ToonGlass ("Flat painted toon glass", Float) = 0
         _GlassAtlasRegion ("Embedded glass atlas region", Vector) = (0,0,0,0)
         _GlassMinimumHeight ("Embedded glass minimum mesh-local height", Float) = -10000
@@ -34,6 +36,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             float _OutlineWidth;
             half _VertexTint, _Cull;
             half _CarToon, _PaintBrightness, _PaintSaturation;
+            half _BodyShadingStrength, _BodyShadowSoftness;
             half _ToonGlass;
             half4 _ToonGlassColor;
             float4 _GlassAtlasRegion;
@@ -61,6 +64,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -133,14 +137,22 @@ Shader "Chasing Horizon/Matte Facets Ink"
                     // exposing its internal triangle tessellation as diamonds.
                     // Diffuse only: no clearcoat, specular or rim highlights.
                     half3 normal=SafeNormalize(i.normal);
-                    half ndl=saturate(dot(normal,sun.direction));
-                    half aa=max(fwidth(ndl),.012h);
-                    half mid=smoothstep(.08h-aa,.08h+aa,ndl);
-                    half lit=smoothstep(.58h-aa,.58h+aa,ndl);
+                    // Broad, soft changes in pigment explain the body planes.
+                    // No curvature edge detector, painted strokes or rim ink.
+                    half ndl=dot(normal,sun.direction);
+                    half feather=max(_BodyShadowSoftness,fwidth(ndl));
+                    half mid=smoothstep(-.12h-feather,-.12h+feather,ndl);
+                    half lit=smoothstep(.48h-feather,.48h+feather,ndl);
                     half shadow=lerp(.68h,1.0h,sun.shadowAttenuation);
-                    half3 fill=half3(.58h,.65h,.78h);
+                    half upward=smoothstep(-.55h,.75h,normal.y);
+                    half3 formFill=lerp(half3(.30h,.35h,.45h),half3(.60h,.67h,.78h),upward);
+                    half3 fill=lerp(half3(.58h,.65h,.78h),formFill,_BodyShadingStrength);
                     half3 key=min(sun.color,half3(1.5h,1.5h,1.5h));
-                    half3 cel=fill+key*(.24h*mid+.31h*lit)*shadow;
+                    AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));
+                    // Contact shade settles into real recesses/overlaps. On
+                    // renderers without SSAO these factors are simply one.
+                    fill*=lerp(1.0h,ao.indirectAmbientOcclusion,_BodyShadingStrength*.75h);
+                    half3 cel=fill+key*(.18h*mid+.40h*lit)*shadow*ao.directAmbientOcclusion;
                     // Cast shadows stay coloured and readable, not muddy black.
                     cel*=lerp(.8h,1.0h,sun.shadowAttenuation);
                     result=paint*cel*_PaintBrightness;

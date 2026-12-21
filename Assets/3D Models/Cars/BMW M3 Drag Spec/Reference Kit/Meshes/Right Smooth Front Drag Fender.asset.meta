@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: 18cdd657ae988c8459a4c45eef7ac963
+labels:
+- CH.FenderMountFinish.v1
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 4300000

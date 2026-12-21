@@ -1,0 +1,93 @@
+PASS: 11 cars, 26 factory/body-kit variants. Inner lines removed; soft body-form shading and desktop AO enabled; outer silhouette unchanged.
+Isolated batch editor.
+Red Coupe kit 0 fits.
+Red Coupe kit 0: inner ink disabled.
+Red Coupe kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Red Coupe: broad body shading visibly defines the surfaces.
+Red Coupe kit 1 fits.
+Red Coupe kit 1: inner ink disabled.
+Red Coupe kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Tofu86 kit 0 fits.
+Tofu86 kit 0: inner ink disabled.
+Tofu86 kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Tofu86: broad body shading visibly defines the surfaces.
+Tofu86 kit 1 fits.
+Tofu86 kit 1: inner ink disabled.
+Tofu86 kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+BMW M3 kit 0 fits.
+BMW M3 kit 0: inner ink disabled.
+BMW M3 kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+BMW M3: broad body shading visibly defines the surfaces.
+BMW M3 kit 1 fits.
+BMW M3 kit 1: inner ink disabled.
+BMW M3 kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+BMW M3 kit 2 fits.
+BMW M3 kit 2: inner ink disabled.
+BMW M3 kit 2: keeping legacy ink meshes renders ZERO stroke pixels.
+Roadster kit 0 fits.
+Roadster kit 0: inner ink disabled.
+Roadster kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Roadster: broad body shading visibly defines the surfaces.
+Roadster kit 1 fits.
+Roadster kit 1: inner ink disabled.
+Roadster kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Lancer_Evo kit 0 fits.
+Lancer_Evo kit 0: inner ink disabled.
+Lancer_Evo kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Lancer_Evo: broad body shading visibly defines the surfaces.
+Lancer_Evo kit 1 fits.
+Lancer_Evo kit 1: inner ink disabled.
+Lancer_Evo kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Skyline kit 0 fits.
+Skyline kit 0: inner ink disabled.
+Skyline kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Skyline: broad body shading visibly defines the surfaces.
+Skyline kit 1 fits.
+Skyline kit 1: inner ink disabled.
+Skyline kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Skyline kit 2 fits.
+Skyline kit 2: inner ink disabled.
+Skyline kit 2: keeping legacy ink meshes renders ZERO stroke pixels.
+Syclone kit 0 fits.
+Syclone kit 0: inner ink disabled.
+Syclone kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Syclone: broad body shading visibly defines the surfaces.
+Syclone kit 1 fits.
+Syclone kit 1: inner ink disabled.
+Syclone kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Syclone kit 2 fits.
+Syclone kit 2: inner ink disabled.
+Syclone kit 2: keeping legacy ink meshes renders ZERO stroke pixels.
+Peugeot kit 0 fits.
+Peugeot kit 0: inner ink disabled.
+Peugeot kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Peugeot: broad body shading visibly defines the surfaces.
+Peugeot kit 1 fits.
+Peugeot kit 1: inner ink disabled.
+Peugeot kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Peugeot kit 2 fits.
+Peugeot kit 2: inner ink disabled.
+Peugeot kit 2: keeping legacy ink meshes renders ZERO stroke pixels.
+Wrangler kit 0 fits.
+Wrangler kit 0: inner ink disabled.
+Wrangler kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Wrangler: broad body shading visibly defines the surfaces.
+Wrangler kit 1 fits.
+Wrangler kit 1: inner ink disabled.
+Wrangler kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Porsche 911 kit 0 fits.
+Porsche 911 kit 0: inner ink disabled.
+Porsche 911 kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Porsche 911: broad body shading visibly defines the surfaces.
+Porsche 911 kit 1 fits.
+Porsche 911 kit 1: inner ink disabled.
+Porsche 911 kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Dodge Viper kit 0 fits.
+Dodge Viper kit 0: inner ink disabled.
+Dodge Viper kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
+Dodge Viper: broad body shading visibly defines the surfaces.
+Dodge Viper kit 1 fits.
+Dodge Viper kit 1: inner ink disabled.
+Dodge Viper kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
+Chasing Horizon/Matte Facets Ink compiles on desktop and mobile renderers.
+Chasing Horizon/Car Panel Ink compiles on desktop and mobile renderers.

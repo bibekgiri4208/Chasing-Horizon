@@ -1,13 +1,16 @@
 # Rally car look
 
+For the fender/chassis interface and hardware finish, see
+[FenderFinish.md](../../Docs/FenderFinish.md).
+
 All eight body materials opt into the car-only mode in
 `Assets/Shaders/CarInk.shader`. Other materials using this shader retain their
 existing matte lighting.
 
-- Authored panel normals, antialiased three-band diffuse daylight and bright
-  saturated paint keep the low-poly design readable without exposing raw triangle
-  tessellation as diamond-shaped shading. There are no specular, clearcoat,
-  reflection or rim-light highlights.
+- Authored panel normals, soft diffuse shadow bands and orientation-based fill
+  define the car body without internal ink strokes. Desktop ambient occlusion
+  adds contact shade inside recesses and overlaps. Bright saturated paint is
+  retained, with no specular, clearcoat, reflection or rim-light highlights.
 - Glass uses a flat painted tint independent of triangle normals and baked
   reflection ramps. The coupe and Tofu's embedded glass atlas regions receive
   the same treatment without repainting their body panels.
@@ -15,7 +18,8 @@ existing matte lighting.
   combined car mask (body, glass, wheels and trim). Ink is drawn outside that
   mask only, not on body faces, submesh boundaries or window interiors.
   `CarOuterOutlineFeature` on both renderer assets controls width/color;
-  a width of 0 disables the effect. The original 1.4-pixel panel ink is unchanged.
+  a width of 0 disables the effect. Inner ink is disabled (shared line width 0);
+  see [InnerShading.md](InnerShading.md).
   See `OuterOutlinePreview.png` and `OuterOutlineTofuPreview.png`.
 - Original paint atlases, glass, trim, lamps and saved garage colors are retained.
 - Syclone and Peugeot use regraded green/blue paint atlases, separate toon glass,
@@ -52,7 +56,7 @@ Do not pass `-quit`; the check exits when finished. It writes
 `CarLookUpdated/Result.txt` and front/rear/chase PNGs with the brakes off/on for
 all eight cars, plus chase views using both desktop and mobile pipelines at 65%
 render scale. It checks shader errors, exterior-only ink (pixel comparison with
-no changes to the fill), foreground occlusion, unchanged panel settings, saved
+no changes to the fill), foreground occlusion, disabled inner strokes, saved
 paint, glow occlusion settings, handbraking and fade timing at 30/60/144 FPS.
 
 ## Wide-body spoiler fins

@@ -3,7 +3,7 @@ Shader "Chasing Horizon/Car Panel Ink"
     Properties
     {
         _BaseColor ("Panel ink", Color) = (.008,.012,.010,1)
-        _LineWidth ("Line width (display pixels)", Range(.5,3)) = 1.4
+        _LineWidth ("Legacy inner lines (0 = off)", Range(0,3)) = 0
     }
     SubShader
     {
@@ -36,6 +36,15 @@ Shader "Chasing Horizon/Car Panel Ink"
             V Vert(A i)
             {
                 V o;
+                // Body form is now described by the car surface shader.
+                // Keep old mesh references for kit compatibility, but submit
+                // no rasterized strokes when the shared material is disabled.
+                if (_LineWidth <= 0)
+                {
+                    o = (V)0;
+                    o.p = float4(0,0,0,1);
+                    return o;
+                }
                 float3 ws=TransformObjectToWorld(i.p);
                 float3 other=TransformObjectToWorld(i.other);
                 float3 nA=TransformObjectToWorldNormal(i.faceA);
@@ -59,6 +68,7 @@ Shader "Chasing Horizon/Car Panel Ink"
             }
             half4 Frag(V i):SV_Target
             {
+                clip(_LineWidth-.001);
                 clip(i.visible-.025);
                 clip(i.edge.y-.02);
                 half coverage=saturate((1-abs(i.edge.x))/max(fwidth(i.edge.x),.001));

@@ -1,0 +1,539 @@
+PASS
+Use an isolated editor.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Left Tofu86 Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Left Tofu86 Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Left Tofu86 Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Left Tofu86 Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Left Tofu86 Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Left Tofu86 Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Left Tofu86 Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Left Tofu86 Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Left Tofu86 Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Left Tofu86 Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Left Tofu86 Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Left Tofu86 Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Left Tofu86 Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Left Tofu86 Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Right Tofu86 Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Right Tofu86 Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Right Tofu86 Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Right Tofu86 Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Right Tofu86 Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Right Tofu86 Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Right Tofu86 Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Right Tofu86 Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Right Tofu86 Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Right Tofu86 Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Right Tofu86 Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Right Tofu86 Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Right Tofu86 Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Right Tofu86 Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Left BMW M3 Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Left BMW M3 Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Left BMW M3 Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Left BMW M3 Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Left BMW M3 Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Left BMW M3 Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Left BMW M3 Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Left BMW M3 Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Left BMW M3 Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Left BMW M3 Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Left BMW M3 Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Left BMW M3 Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Left BMW M3 Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Left BMW M3 Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Right BMW M3 Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Right BMW M3 Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Right BMW M3 Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Right BMW M3 Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Right BMW M3 Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Right BMW M3 Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Right BMW M3 Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Right BMW M3 Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Right BMW M3 Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Right BMW M3 Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Right BMW M3 Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Right BMW M3 Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Right BMW M3 Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Right BMW M3 Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Left Lancer Evo Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Left Lancer Evo Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Left Lancer Evo Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Left Lancer Evo Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Left Lancer Evo Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Left Lancer Evo Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Left Lancer Evo Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Left Lancer Evo Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Left Lancer Evo Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Left Lancer Evo Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Left Lancer Evo Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Left Lancer Evo Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Left Lancer Evo Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Left Lancer Evo Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Right Lancer Evo Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Right Lancer Evo Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Right Lancer Evo Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Right Lancer Evo Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Right Lancer Evo Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Right Lancer Evo Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Right Lancer Evo Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Right Lancer Evo Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Right Lancer Evo Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Right Lancer Evo Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Right Lancer Evo Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Right Lancer Evo Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Right Lancer Evo Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Right Lancer Evo Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Front Aero Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Front Aero Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Front Aero Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Front Aero Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Front Aero Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Front Aero Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Rear Aero Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Rear Aero Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Rear Aero Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Rear Aero Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Rear Aero Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Rear Aero Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Front Aero Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Front Aero Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Front Aero Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Front Aero Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Front Aero Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Front Aero Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Rear Aero Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Rear Aero Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Rear Aero Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Rear Aero Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Rear Aero Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Rear Aero Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Front Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Front Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Front Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Front Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Rear Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Rear Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Rear Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Rear Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Front Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Front Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Front Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Front Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Rear Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Rear Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Rear Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Rear Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Front Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Front Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Front Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Front Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Rear Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Rear Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Rear Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Rear Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Front Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Front Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Front Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Front Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Rear Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Rear Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Rear Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Rear Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Right Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Right Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Right Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Right Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Right Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Right Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Right Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Front Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Front Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Front Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Front Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Rear Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Rear Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Rear Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Rear Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Front Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Front Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Front Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Front Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Rear Riveted Fender.asset: mesh GUID preserved.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Rear Riveted Fender.asset: original hardware count/style preserved.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Rear Riveted Fender.asset: fitted contact material is bound.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Rear Riveted Fender.asset: dedicated bright fastener material.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
+All 60 fenders / 15 kits covered.
+Assets/Prefab/Cars\BMW M3.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Dodge Viper.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Lancer_Evo.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Peugeot.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Porsche 911.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Red Coupe.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Roadster.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Skyline.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Syclone.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Tofu86.prefab: exact stock prefab preserved.
+Assets/Prefab/Cars\Wrangler.prefab: exact stock prefab preserved.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Left Tofu86 Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Left Tofu86 Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Front Right Tofu86 Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Meshes/Rear Right Tofu86 Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Left BMW M3 Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Left BMW M3 Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Front Right BMW M3 Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Meshes/Rear Right BMW M3 Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Left Lancer Evo Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Left Lancer Evo Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Front Right Lancer Evo Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Meshes/Rear Right Lancer Evo Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Meshes/Rear Right Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Front Aero Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Left Smooth Rear Aero Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Front Aero Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Meshes/Right Smooth Rear Aero Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Front Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Left Syclone Rear Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Front Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Meshes/Right Syclone Rear Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Front Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Left Peugeot Rear Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Front Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Meshes/Right Peugeot Rear Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Front Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Right Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Front Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Left Viper Rear Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Front Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Meshes/Right Viper Rear Riveted Fender.asset: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Parts/Left Smooth Front Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Parts/Left Smooth Rear Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Parts/Right Smooth Front Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Drag Spec/Reference Kit/Parts/Right Smooth Rear Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Parts/Front Left BMW M3 Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Parts/Front Right BMW M3 Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Parts/Rear Left BMW M3 Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/BMW M3 Widebody/Reference Kit/Parts/Rear Right BMW M3 Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Parts/Left Viper Front Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Parts/Left Viper Rear Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Parts/Right Viper Front Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Dodge Viper Widebody/Reference Kit/Parts/Right Viper Rear Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Parts/Front Left Lancer Evo Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Parts/Front Right Lancer Evo Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Parts/Rear Left Lancer Evo Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Lancer Evo Widebody/Reference Kit/Parts/Rear Right Lancer Evo Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Parts/Left Smooth Front Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Parts/Left Smooth Rear Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Parts/Right Smooth Front Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Parts/Right Smooth Rear Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Parts/Left Peugeot Front Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Parts/Left Peugeot Rear Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Parts/Right Peugeot Front Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Peugeot Widebody/Reference Kit/Parts/Right Peugeot Rear Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Parts/Porsche Front Left Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Parts/Porsche Front Right Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Parts/Porsche Rear Left Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Parts/Porsche Rear Right Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Parts/Front Left Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Parts/Front Right Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Parts/Rear Left Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Parts/Rear Right Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Parts/Front Left Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Parts/Front Right Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Parts/Rear Left Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Roadster Widebody/Reference Kit/Parts/Rear Right Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Parts/Left Smooth Front Aero Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Parts/Left Smooth Rear Aero Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Parts/Right Smooth Front Aero Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Aero Style/Reference Kit/Parts/Right Smooth Rear Aero Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Parts/Front Left Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Parts/Front Right Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Parts/Rear Left Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Skyline Widebody/Reference Kit/Parts/Rear Right Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Parts/Left Smooth Front Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Parts/Left Smooth Rear Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Parts/Right Smooth Front Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Drag Spec/Reference Kit/Parts/Right Smooth Rear Drag Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Parts/Left Syclone Front Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Parts/Left Syclone Rear Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Parts/Right Syclone Front Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Syclone Widebody/Reference Kit/Parts/Right Syclone Rear Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Parts/Front Left Tofu86 Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Parts/Front Right Tofu86 Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Parts/Rear Left Tofu86 Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Parts/Rear Right Tofu86 Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Parts/Left Wrangler Front Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Parts/Left Wrangler Rear Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Parts/Right Wrangler Front Riveted Fender.prefab: second finish is a no-op.
+Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Parts/Right Wrangler Rear Riveted Fender.prefab: second finish is a no-op.
+Body/detail shader compiles.
