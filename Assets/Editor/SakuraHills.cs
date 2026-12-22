@@ -309,28 +309,34 @@ public sealed partial class SakuraParkingLot
     {
         if (!lot.TryGetComponent(out AlpineAtmosphere air)) air=lot.gameObject.AddComponent<AlpineAtmosphere>();
         air.hazeColor=RGB(0xb9d0db);
-        air.hazeDensity=.00035f;
-        air.hazeHeight=240;
+        air.hazeDensity=.00022f;
+        air.hazeHeight=210;
         air.maximumDistance=2400;
-        air.mistColor=RGB(0xc1d4d0);
-        air.mistDensity=.0008f;
-        air.mistBaseHeight=-1;
-        air.mistHeight=12;
-        air.mistDistance=1000;
-        air.noiseRepeatDistance=600;
-        air.patchiness=.48f;
-        air.wind=new Vector2(.08f,.03f);
-        air.clearDistance=24;
-        air.nearFadeDistance=70;
-        air.sunScattering=.12f;
+        air.mistColor=new Color(.69f,.79f,.87f);
+        air.mistDensity=.00075f;
+        air.mistBaseHeight=14;
+        air.mistHeight=62;
+        air.mistDistance=1600;
+        air.noiseRepeatDistance=1800;
+        air.patchiness=.76f;
+        air.wind=new Vector2(.65f,.18f);
+        air.clearDistance=90;
+        air.nearFadeDistance=120;
+        air.sunScattering=.32f;
         air.lightweightMist=false;
-        air.raySteps=20;
+        air.raySteps=24;
         air.downsample=2;
         air.sunShadows=false;
         air.farBlurStart=180;
         air.farBlurEnd=1400;
-        air.farBlurRadius=1.1f;
+        air.farBlurRadius=.65f;
         EditorUtility.SetDirty(air);
+        var terrain=AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+        if(terrain && terrain.HasProperty("_LandscapeDepth"))
+        {
+            terrain.SetFloat("_LandscapeDepth",.9f);
+            EditorUtility.SetDirty(terrain);
+        }
         var menu=UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
         if(menu && menu.gameObject.scene==lot.gameObject.scene)
         {

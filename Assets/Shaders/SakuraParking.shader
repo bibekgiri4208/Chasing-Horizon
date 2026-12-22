@@ -4,6 +4,8 @@ Shader "Chasing Horizon/Sakura Parking"
     {
         [NoScaleOffset] _Aggregate ("Asphalt aggregate", 2D) = "gray" {}
         [NoScaleOffset][Normal] _Relief ("Asphalt relief", 2D) = "bump" {}
+        _LandscapeDepth ("Distant terrain lighting depth", Range(0,1)) = 0
+        [HideInInspector] _WeatherTime ("Weather preview time (-1 = live)", Float) = -1
     }
     SubShader
     {
@@ -23,9 +25,14 @@ Shader "Chasing Horizon/Sakura Parking"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "LandscapeWeather.hlsl"
 
             TEXTURE2D(_Aggregate); SAMPLER(sampler_Aggregate);
             TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
+            CBUFFER_START(UnityPerMaterial)
+                half _LandscapeDepth;
+                float _WeatherTime;
+            CBUFFER_END
 
             struct Varyings
             {
@@ -147,6 +154,29 @@ Shader "Chasing Horizon/Sakura Parking"
                     half direct=saturate(dot(n,sun.direction));
                     half3 skyFill=lerp(half3(.22,.29,.38),half3(.38,.43,.46),saturate(n.y));
                     half3 terrainLight=skyFill+key*(.12h+.88h*direct)*lerp(.45h,1,shadow);
+                    if (_LandscapeDepth > .001h)
+                    {
+                        float weatherTime = _WeatherTime >= 0 ? _WeatherTime : _Time.y;
+                        half cloudLight = LandscapeCloudLight(input.positionWS, weatherTime);
+                        // A cooler, lower fill preserves the shadow-facing folds.
+                        // The warm direct key models slopes, not an artificial rim
+                        // or a fixed screen-space gradient across the hill.
+                        // Retain the sun's azimuth, but broaden its low-angle
+                        // landscape key so the very gentle distant folds read.
+                        half3 terrainSun = normalize(half3(sun.direction.x,
+                            max(.2h,sun.direction.y*.48h),sun.direction.z));
+                        half slopeLight = pow(saturate(dot(n,terrainSun)),2.1h);
+                        half skyExposure = smoothstep(-.15h, .95h, n.y);
+                        half3 coolFill = lerp(half3(.10h,.17h,.27h),
+                            half3(.23h,.30h,.36h), skyExposure);
+                        half3 warmKey = key * half3(1.07h,1.01h,.90h);
+                        half3 sculpted = coolFill + warmKey *
+                            (.045h + 1.38h * slopeLight) * cloudLight * lerp(.40h,1,shadow);
+                        // Low valleys retain cool occlusion, exposed shoulders
+                        // retain light. Only the distant landscape opts in.
+                        sculpted *= lerp(.88h,1.04h,smoothstep(12,180,input.positionWS.y));
+                        terrainLight = lerp(terrainLight, sculpted, _LandscapeDepth);
+                    }
                     float2 p=input.positionWS.xz;
                     float broad=LandscapeNoise(p*.028+19);
                     float canopy=LandscapeNoise(p*.19+73);

@@ -23537,27 +23537,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
   hazeColor: {r: 0.7254902, g: 0.8156863, b: 0.85882354, a: 1}
-  hazeDensity: 0.00035
-  hazeHeight: 240
+  hazeDensity: 0.00022
+  hazeHeight: 210
   maximumDistance: 2400
-  mistColor: {r: 0.75686276, g: 0.83137256, b: 0.8156863, a: 1}
-  mistDensity: 0.0008
-  mistBaseHeight: -1
-  mistHeight: 12
-  mistDistance: 1000
-  noiseRepeatDistance: 600
-  patchiness: 0.48
-  wind: {x: 0.08, y: 0.03}
-  clearDistance: 24
-  nearFadeDistance: 70
-  sunScattering: 0.12
+  mistColor: {r: 0.69, g: 0.79, b: 0.87, a: 1}
+  mistDensity: 0.00075
+  mistBaseHeight: 14
+  mistHeight: 62
+  mistDistance: 1600
+  noiseRepeatDistance: 1800
+  patchiness: 0.76
+  wind: {x: 0.65, y: 0.18}
+  clearDistance: 90
+  nearFadeDistance: 120
+  sunScattering: 0.32
   lightweightMist: 0
-  raySteps: 20
+  raySteps: 24
   downsample: 2
   sunShadows: 0
   farBlurStart: 180
   farBlurEnd: 1400
-  farBlurRadius: 1.1
+  farBlurRadius: 0.65
 --- !u!1 &915210819
 GameObject:
   m_ObjectHideFlags: 0
@@ -57592,6 +57592,146 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2139520578}
   m_Mesh: {fileID: 8685553191985949754, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
+--- !u!1 &830712460001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 830712460002}
+  - component: {fileID: 830712460003}
+  - component: {fileID: 830712460004}
+  m_Layer: 0
+  m_Name: Machapuchare - Annapurna mountain billboard
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &830712460002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 830712460001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.0044815545, y: 0.97219074, z: 0.018667018, w: -0.23340236}
+  m_LocalPosition: {x: -1458.4052, y: 547.83264, z: -1458.7819}
+  m_LocalScale: {x: 2867.3784, y: 557.7571, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: -2.2, y: -153, z: 0}
+--- !u!33 &830712460003
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 830712460001}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &830712460004
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 830712460001}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 0
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 0
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 0
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 4eaa8d0d5fa34f81b3a57df46f15dacd, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 0
+  m_ReceiveGI: 0
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 0
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &830712461001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 830712461002}
+  - component: {fileID: 830712461003}
+  m_Layer: 0
+  m_Name: Drifting mountain and valley mist
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &830712461002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 830712461001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.0044815545, y: 0.97219074, z: 0.018667018, w: -0.23340236}
+  m_LocalPosition: {x: 25.84653, y: 0.666, z: 7.6711106}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: -2.2, y: -153, z: 0}
+--- !u!114 &830712461003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 830712461001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9b60ef64f3c481fbf30ce786d0de01e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuMistClouds
+  menuCamera: {fileID: 1037119435}
+  mistMaterial: {fileID: 2100000, guid: ca0df5da9b984f638ed0ab40c3de3048, type: 2}
+  cloudCount: 30
+  opacity: 1
+  driftSpeed: 10
+  seed: 48271
 --- !u!1001 &2111664499973588134
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -57692,3 +57832,5 @@ SceneRoots:
   - {fileID: 1601969490}
   - {fileID: 1057065847}
   - {fileID: 906973014}
+  - {fileID: 830712460002}
+  - {fileID: 830712461002}
