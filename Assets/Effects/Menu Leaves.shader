@@ -2,7 +2,7 @@ Shader "Chasing Horizon/Menu Leaves"
 {
     Properties
     {
-        _OutlineColor ("Toon outline", Color) = (.46, .20, .33, 1)
+        _OutlineColor ("Toon outline", Color) = (.055, .10, .035, 1)
         _OutlinePixels ("Outline width (pixels)", Range(.4, 2)) = 1.05
     }
     SubShader
@@ -59,16 +59,16 @@ Shader "Chasing Horizon/Menu Leaves"
                 float edge = max(abs(uv.x - center) - width, (abs(along) - 1) * .46);
                 float aa = max(fwidth(edge), .001);
                 half alpha = (1 - smoothstep(-aa, aa, edge)) * input.color.a;
-                // Pastel cel shading: even the shaded face remains light pink.
+                // Green cel shading with a cool underside and sunlit upper face.
                 float crease = uv.x - center;
                 float creaseAA = max(fwidth(crease), .001);
                 half face = smoothstep(-creaseAA, creaseAA, crease);
-                half3 shadow = input.color.rgb * half3(.99h, .83h, .93h);
-                half3 lit = saturate(input.color.rgb * half3(1.02h, 1.04h, 1.03h));
+                half3 shadow = input.color.rgb * half3(.78h, .90h, .70h);
+                half3 lit = saturate(input.color.rgb * half3(1.04h, 1.04h, .98h));
                 half3 rgb = lerp(shadow, lit, face);
                 half highlight = smoothstep(-aa, aa, uv.y - .72 - crease * .65) * face;
                 rgb = lerp(rgb, saturate(lit * half3(1.01h, 1.10h, 1.05h)), highlight * .65h);
-                // Fine midrib and rose-coloured contour; both stay anti-aliased.
+                // Fine midrib and dark green contour; both stay anti-aliased.
                 half vein = (1 - smoothstep(.006, .006 + creaseAA, abs(crease))) *
                     smoothstep(.09, .23, uv.y) * (1 - smoothstep(.78, .94, uv.y));
                 rgb = lerp(rgb, lit, vein * .6h);

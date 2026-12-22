@@ -9,21 +9,11 @@ public sealed partial class SakuraParkingLot
         var hills=Group(root,"Highlands");
         Prop(hills,"Mount Fuji",new Vector3(54,0,79),Fuji,0,false)
             .localScale=new Vector3(3.03f,2.57f,1.93f);
-        Prop(hills,"Blue ridges",Vector3.zero,m =>
-        {
-            for(int i=0;i<32;i++)
-            {
-                float a=i*PI/16;
-                var p=new Vector3(32*Sin(a),-1,32*Cos(a));
-                var size=new Vector3(8.2f,Range(5.3f,7.1f),7.97f);
-                m.Clump(p,size,0x25394b,0x385667,0x436479);
-                for(int j=0;j<6;j++)
-                {
-                    var outcrop=p+new Vector3(Range(-4,4),size.y*.64f,Range(-4,4));
-                    m.Clump(outcrop,new Vector3(3.2f,Range(1.36f,2.73f),3),0x25394b,0x375464,0x436479);
-                }
-            }
-        },0,false);
+        Prop(hills,"Blue ridges",Vector3.zero,BlueRidges,0,false).localScale=FarHillScale;
+        Prop(hills,MiddleHillName,Vector3.zero,MiddleHills,0,false).localScale=MiddleHillScale;
+        Prop(hills,NearHillName,Vector3.zero,NearHills,0,false).localScale=NearHillScale;
+        Prop(hills,ValleyName,Vector3.zero,OpenValley,0,false);
+        Prop(hills,GroveName,Vector3.zero,ValleyWoodland,0,false);
         for(int i=0;i<14;i++)
         {
             float angle=i*360f/14+6;
@@ -188,15 +178,9 @@ public sealed partial class SakuraParkingLot
         {
             float yaw=i*360f/14;
             var pos=Quaternion.Euler(0,yaw,0)*Vector3.forward*19;
-            Prop(garden,"Coppice",pos,m =>
-            {
-                for(int k=-5;k<=5;k++)
-                {
-                    var p=new Vector3(k*.863f,Range(1.39f,2.43f),Range(-.55f,.55f));
-                    m.Clump(p,new Vector3(1.36f,1.14f,1.16f),0x245344|Foliage,0x376c46|Foliage,0x619246|Foliage);
-                    m.Clump(p*.92f-Vector3.up*1.29f,new Vector3(1.37f,1.53f,1.37f),0x21473f|Foliage,0x376745|Foliage,0x528349|Foliage);
-                }
-            },yaw,false);
+            var apron=Prop(garden,"Coppice",pos,m=>WoodedFoothills(m,yaw),yaw,false,i==0?"Coppice":$"Coppice {i:00}");
+            apron.localScale=VillageApronScale;
+            apron.GetComponent<MeshRenderer>().enabled=false;
         }
     }
 
@@ -226,17 +210,22 @@ public sealed partial class SakuraParkingLot
         Crown(m,Vector3.up*.121f,.202f,false);
     }
 
+    const int Bark = 0x76503d;
+
     static void GardenTree(ParkingMesh m)
     {
         Vector3 joint=new(.127f,1.05f,0);
-        m.Rod(Vector3.down*.02f,joint,.14f,0x684033,7,.085f);
+        m.Branch(new[]{Vector3.down*.055f,new Vector3(.045f,.52f,0),joint,
+                new Vector3(.14f,1.85f,.035f),new Vector3(.14f,2.64f,.07f)},
+            new[]{.148f,.119f,.095f,.061f,.016f},Bark);
         for (int i=0;i<6;i++)
         {
             var dir=Quaternion.Euler(0,i*137,0)*Vector3.right;
             var fork=joint+dir*.369f+Vector3.up*(.3f+i*.134f);
             var end=fork+dir*(.679f-.103f*i)+Vector3.up*.318f;
-            m.Rod(joint,fork,.079f,0x613235,6,.048f);
-            m.Rod(fork,end,.055f,0x753f31,6,.026f);
+            Vector3 start=joint-Vector3.up*.16f+Vector3.up*(i*.047f);
+            m.Branch(new[]{start,Vector3.Lerp(start,fork,.52f),fork,end},
+                new[]{.082f,.067f,.044f,.015f},Bark);
             Crown(m,end,.635f,i>=3);
         }
         Crown(m,new Vector3(.14f,2.636f,.07f),.741f,true);
@@ -246,18 +235,20 @@ public sealed partial class SakuraParkingLot
     {
         var joint=new Vector3(.354f,1.45f,0);
         var bend=new Vector3(.14f,.813f,-.022f);
-        m.Rod(Vector3.down*.055f,bend,.174f,0x99462f,8,.151f);
-        m.Rod(bend-Vector3.up*.039f,joint,.154f,0xa55033,8,.113f);
+        m.Branch(new[]{Vector3.down*.075f,bend,joint,
+                new Vector3(.251f,2.18f,0),new Vector3(.323f,2.802f,.036f)},
+            new[]{.182f,.153f,.116f,.071f,.018f},Bark,10);
         void Branch(Vector3 elbow,Vector3 tip,float radius,bool bright)
         {
-            m.Rod(joint-Vector3.up*.05f,elbow,.108f,0x99432f,7,.067f);
-            m.Rod(elbow,tip,.074f,0x93412c,7,.032f);
+            var start=joint-Vector3.up*.18f;
+            m.Branch(new[]{start,Vector3.Lerp(start,elbow,.48f),elbow,tip},
+                new[]{.106f,.089f,.059f,.018f},Bark);
             Crown(m,tip,radius,bright);
         }
         Branch(new Vector3(.018f,1.87f,.13f),new Vector3(-.53f,2.24f,.189f),.797f,false);
         Branch(new Vector3(.84f,1.838f,.052f),new Vector3(1.52f,2.27f,.228f),.708f,true);
         Branch(new Vector3(.446f,2.02f,-.38f),new Vector3(.781f,2.434f,-.48f),.643f,true);
         Branch(new Vector3(.338f,2.07f,.58f),new Vector3(.734f,2.377f,.85f),.664f,false);
-        Branch(new Vector3(.251f,2.18f,0),new Vector3(.323f,2.802f,.036f),1.12f,true);
+        Crown(m,new Vector3(.323f,2.802f,.036f),1.12f,true);
     }
 }

@@ -12,6 +12,8 @@ internal sealed class ParkingMesh
     public const int Foliage = 1 << 27;
     public const int Cloud = 1 << 28;
     public const int RoadPaint = 1 << 29;
+    public const int Landscape = unchecked((int)0x80000000);
+    public const int LandscapeFoliage = Landscape | Foliage;
     const int Rounded = 1 << 30;
     readonly List<Vector3> points = new();
     readonly List<Color32> colors = new();
@@ -19,6 +21,9 @@ internal sealed class ParkingMesh
     readonly List<Vector2> panel = new();
     readonly List<(int first,int end,Vector3 center,Vector3 radius)> crowns = new();
     readonly List<(int first,Vector3 a,Vector3 b)> roundSides = new();
+    readonly List<int> branchSides = new();
+    readonly List<(Vector3[] centers,float[] radii)> branchCurves = new();
+    readonly List<(int index,Vector3 normal)> landformNormals = new();
 
     public void Write(Mesh mesh)
     {
@@ -33,7 +38,7 @@ internal sealed class ParkingMesh
         }
         mesh.SetTriangles(indices, 0);
         mesh.RecalculateNormals();
-        if (crowns.Count>0 || roundSides.Count>0)
+        if (crowns.Count>0 || roundSides.Count>0 || branchSides.Count>0 || landformNormals.Count>0)
         {
             // Keep a little faceting, but light the whole lobe as one form.
             var normals=mesh.normals;
@@ -51,6 +56,18 @@ internal sealed class ParkingMesh
                 normals[first]=normals[first+3]=a;
                 normals[first+1]=normals[first+2]=b;
             }
+            var barkNormals=new Dictionary<Vector3,Vector3>();
+            foreach (int first in branchSides)
+            {
+                for(int i=first;i<first+4;i++)
+                {
+                    Vector3 p=points[i];
+                    if (!barkNormals.TryGetValue(p,out var n))
+                        barkNormals[p]=n=BranchNormal(p);
+                    normals[i]=n;
+                }
+            }
+            foreach(var (index,normal) in landformNormals) normals[index]=normal;
             mesh.normals=normals;
         }
         mesh.RecalculateBounds();
@@ -63,7 +80,7 @@ internal sealed class ParkingMesh
         byte finish = (rgb & ~0xffffff) switch
         {
             Luminous => 0, Cloud => 32, Foliage => 64, Rounded => 96,
-            Aggregate => 128, Stucco => 192, RoadPaint => 224, _ => 255
+            Aggregate => 128, Landscape => 160, LandscapeFoliage => 176, Stucco => 192, RoadPaint => 224, _ => 255
         };
         colors.Add(new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, finish));
     }
@@ -96,6 +113,31 @@ internal sealed class ParkingMesh
             int prev=k-x.Length;
             indices.Add(prev-1); indices.Add(k-1); indices.Add(k);
             indices.Add(prev-1); indices.Add(k); indices.Add(prev);
+        }
+    }
+
+    // Shared vertices keep landforms continuous instead of shading each
+    // triangle as an unrelated rock. The final column can close a full ring.
+    public void Landform(int columns, int rows, System.Func<int,int,Vector3> point,
+        System.Func<Vector3,int> pigment, bool wrap = false, System.Func<int,int,Vector3> normal = null)
+    {
+        int first=points.Count;
+        for(int j=0;j<rows;j++)
+        for(int i=0;i<columns;i++)
+        {
+            Vector3 p=point(i,j);
+            if (float.IsNaN(p.sqrMagnitude) || float.IsInfinity(p.sqrMagnitude))
+                throw new System.InvalidOperationException("Non-finite landform vertex");
+            Vertex(p,pigment(p));
+            if(normal!=null)landformNormals.Add((points.Count-1,normal(i,j)));
+        }
+        for(int j=0;j<rows-1;j++)
+        for(int i=0;i<(wrap?columns:columns-1);i++)
+        {
+            int a=first+j*columns+i, b=first+j*columns+(i+1)%columns;
+            int c=b+columns, d=a+columns;
+            indices.Add(a);indices.Add(d);indices.Add(c);
+            indices.Add(a);indices.Add(c);indices.Add(b);
         }
     }
 
@@ -157,6 +199,87 @@ internal sealed class ParkingMesh
             Quad(a+p*radius,a+q*radius,b+q*tip,b+p*tip,rounded ? color|Rounded : color);
             p = q;
         }
+    }
+
+    // Continuous swept bark. Shared ring frames and normals avoid the flat
+    // end caps, gaps and lighting seams made by stacking independent rods.
+    public void Branch(Vector3[] path, float[] radii, int color, int sides = 8)
+    {
+        const int subdivisions=5;
+        int count=(path.Length-1)*subdivisions+1;
+        var centers=new Vector3[count];
+        var sizes=new float[count];
+        for(int i=0;i<count;i++)
+        {
+            int span=Min(i/subdivisions,path.Length-2);
+            float t=(i-span*subdivisions)/(float)subdivisions;
+            Vector3 a=path[Max(0,span-1)], b=path[span],
+                c=path[span+1], d=path[Min(span+2,path.Length-1)];
+            centers[i]=.5f*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+            sizes[i]=Lerp(radii[span],radii[span+1],t);
+        }
+        branchCurves.Add((centers,sizes));
+        var rings=new Vector3[count,sides];
+        Vector3 previousAxis=(centers[1]-centers[0]).normalized;
+        Vector3 u=Vector3.Cross(previousAxis,Abs(previousAxis.y)>.9f ? Vector3.right : Vector3.up).normalized;
+        for(int i=0;i<count;i++)
+        {
+            int lo=Max(0,i-1), hi=Min(count-1,i+1);
+            Vector3 axis=(centers[hi]-centers[lo]).normalized;
+            u=Quaternion.FromToRotation(previousAxis,axis)*u;
+            Vector3 v=Vector3.Cross(axis,u).normalized;
+            for(int j=0;j<sides;j++)
+            {
+                float angle=j*2*PI/sides;
+                Vector3 radial=u*Cos(angle)+v*Sin(angle);
+                rings[i,j]=centers[i]+radial*sizes[i];
+            }
+            previousAxis=axis;
+        }
+        for(int j=0;j<sides;j++)
+        {
+            int next=(j+1)%sides;
+            Tri(centers[0],rings[0,next],rings[0,j],color);
+            for(int i=0;i<count-1;i++)
+            {
+                branchSides.Add(points.Count);
+                Quad(rings[i,j],rings[i,next],rings[i+1,next],rings[i+1,j],color|Rounded);
+            }
+            Tri(centers[count-1],rings[count-1,j],rings[count-1,next],color);
+        }
+    }
+
+    Vector3 BranchNormal(Vector3 p)
+    {
+        float distance=float.PositiveInfinity;
+        Vector3 normal=Vector3.up;
+        foreach(var (centers,radii) in branchCurves)
+        {
+            float closest=float.PositiveInfinity;
+            Vector3 gradient=Vector3.up;
+            for(int i=0;i<centers.Length-1;i++)
+            {
+                Vector3 axis=centers[i+1]-centers[i];
+                float length=axis.magnitude;
+                float t=Clamp01(Vector3.Dot(p-centers[i],axis)/(length*length));
+                Vector3 radial=p-Vector3.Lerp(centers[i],centers[i+1],t);
+                float d=radial.magnitude-Lerp(radii[i],radii[i+1],t);
+                if (d>=closest) continue;
+                closest=d;
+                gradient=(radial.normalized+axis*((radii[i]-radii[i+1])/(length*length))).normalized;
+            }
+            if (float.IsPositiveInfinity(distance))
+            {
+                distance=closest; normal=gradient; continue;
+            }
+            // Blend the normals of the whole fork, not each intersecting tube.
+            // This removes dark cut lines and mismatched bands at branch collars.
+            const float collar=.075f;
+            float blend=Clamp01(.5f+.5f*(closest-distance)/collar);
+            distance=Lerp(closest,distance,blend)-collar*blend*(1-blend);
+            normal=Vector3.Lerp(gradient,normal,blend).normalized;
+        }
+        return normal;
     }
 
     // Closed faceted ellipsoid with differently coloured upper and lower slopes.

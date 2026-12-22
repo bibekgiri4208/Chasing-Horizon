@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -40,6 +41,8 @@ public static class MainMenuValidation
         if (validateScenery) ValidateParkingLot();
         ValidateCustomizeChrome();
         ValidateNavigationSetup();
+        ValidateTypography(UnityEngine.Object.FindAnyObjectByType<MainMenuController>());
+        ValidateMenuHills();
         SessionState.SetBool(RunningKey, true);
         EditorApplication.EnterPlaymode();
     }
@@ -100,6 +103,8 @@ public static class MainMenuValidation
                 if (!course || !course.StartupReady || TrackSceneLoader.IsLoading) return;
                 var chase = Camera.main ? Camera.main.GetComponent<RacingChaseCamera>() : null;
                 Require(course && course.driver == driver, "Alpine streams around the equipped car");
+                var air = course.GetComponent<AlpineAtmosphere>();
+                Require(!air || air.farBlurRadius == 0, "Menu distant blur is disabled on the driving track");
                 Require(chase && chase.Target == driver, "The camera follows the equipped car on Alpine");
                 var body = selection.skyline.transform.Find("Car body");
                 var block = new MaterialPropertyBlock();
@@ -110,7 +115,7 @@ public static class MainMenuValidation
                 Finish(true, "PASS: Eleven-car Garage carousel with in-selector car names, solid paint swatches, " +
                     "locked Customize submenu until a category is clicked, selected-swatch instant apply, " +
                     "preview/cancel/apply, Skyline paint on Alpine, gamepad/keyboard/mouse " +
-                    "focus, buttery UI motion, showcase sway, settings, and 4:3/16:9/21:9 framing.");
+                    "focus, buttery UI motion, showcase sway, consistent menu typography, settings, and 4:3/16:9/21:9 framing.");
                 return;
             }
             MainMenuController menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
@@ -490,6 +495,7 @@ public static class MainMenuValidation
             menu.volume.value = previousVolume;
             menu.settingsBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.settingsPanel.activeSelf, "Settings Back returns");
+            ValidateTypography(menu);
             foreach (float aspect in new[] { 4f / 3f, 16f / 9f, 21f / 9f })
             {
                 menu.menuCamera.aspect = aspect;
@@ -613,6 +619,58 @@ public static class MainMenuValidation
         Require(panel, "Customize Panel is present");
         foreach (Transform child in panel.GetComponentsInChildren<Transform>(true))
             Require(child.name != "Title rule", "Customize car name has no grey underline");
+    }
+
+    private static void ValidateMenuHills()
+    {
+        var lot = GameObject.Find("Sakura Parking Lot");
+        if (!lot || !lot.TryGetComponent(out AlpineAtmosphere air)) return;
+        Require(air.enabled && air.clearDistance >= 12 && air.farBlurStart > air.clearDistance &&
+            air.farBlurEnd > air.farBlurStart && air.farBlurRadius > 0, "Background-only volumetric haze and blur");
+        var sectors = lot.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="Coppice")
+            .OrderBy(f=>Mathf.Repeat(Mathf.Atan2(f.transform.localPosition.x,
+                f.transform.localPosition.z)*Mathf.Rad2Deg+1,360)).ToArray();
+        Require(sectors.Length == 14 && sectors.Select(f=>f.sharedMesh).Distinct().Count()==14,
+            "Fourteen individual foothill sectors");
+        for(int s=0;s<sectors.Length;s++)
+        {
+            var a=sectors[s];
+            var b=sectors[(s+1)%sectors.Length];
+            Require(a.sharedMesh.vertexCount==25*9 && a.sharedMesh.bounds.size.y>2,
+                "Open, front-facing foothill surface");
+            var av=a.sharedMesh.vertices;
+            var bv=b.sharedMesh.vertices;
+            var an=a.sharedMesh.normals;
+            var bn=b.sharedMesh.normals;
+            for(int row=0;row<9;row++)
+            {
+                Require(Vector3.Distance(a.transform.TransformPoint(av[row*25+24]),
+                    b.transform.TransformPoint(bv[row*25]))<.001f, "No gap between hill sectors");
+                Require(Vector3.Dot(a.transform.TransformDirection(an[row*25+24]),
+                    b.transform.TransformDirection(bn[row*25]))>.999f, "No lighting seam between hill sectors");
+            }
+        }
+    }
+
+    private static void ValidateTypography(MainMenuController menu)
+    {
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+            "Assets/UI/MainMenu/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+        Require(font, "Menu font is available");
+        var labels = menu.GetComponentsInChildren<TMP_Text>(true);
+        Require(labels.Length > 0, "Menu text exists");
+        foreach (var label in labels)
+        {
+            Require(label.font == font && label.fontSharedMaterial == font.material,
+                "Shared Barlow font and material: " + label.name);
+            Require(label.fontStyle == FontStyles.Normal && label.fontWeight == FontWeight.Regular,
+                "No synthetic bold or italic on the already bold-italic font: " + label.name);
+            var scale = label.rectTransform.localScale;
+            Require(Mathf.Abs(scale.x-scale.y) < .001f, "Undistorted text: " + label.name);
+        }
+        foreach (var label in menu.GetComponentsInChildren<Text>(true))
+            Require(label.font == font.sourceFontFile && label.fontStyle == FontStyle.Normal,
+                "Loading overlay shares the menu typeface: " + label.name);
     }
 
     private static void ValidateParkingLot()

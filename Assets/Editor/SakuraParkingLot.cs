@@ -106,6 +106,7 @@ public sealed partial class SakuraParkingLot
         Streetscape(bays);
         Landscape(bays);
         Highlands();
+        ConfigureMenuAtmosphere(root);
         // Retire only superseded generated props. Retain the scene IDs of
         // the village, gate, lights, signs and all other reused objects.
         foreach (var t in existing.Reverse())
@@ -139,15 +140,16 @@ public sealed partial class SakuraParkingLot
 
     // Repeated props share the same asset. Keep local file IDs across rebuilds.
     Transform Prop(Transform parent, string name, Vector3 position, Action<ParkingMesh> draw,
-        float yaw = 0, bool shadows = true)
+        float yaw = 0, bool shadows = true, string meshName = null)
     {
-        if (!meshes.TryGetValue(name,out var mesh))
+        meshName ??= name;
+        if (!meshes.TryGetValue(meshName,out var mesh))
         {
-            mesh = new Mesh { name = name };
+            mesh = new Mesh { name = meshName };
             AssetDatabase.AddObjectToAsset(mesh,MeshPath);
-            meshes.Add(name,mesh);
+            meshes.Add(meshName,mesh);
         }
-        if (built.Add(name))
+        if (built.Add(meshName))
         {
             var shape = new ParkingMesh();
             draw(shape);

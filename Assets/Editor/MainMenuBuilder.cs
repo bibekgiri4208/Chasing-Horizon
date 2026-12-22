@@ -573,8 +573,6 @@ public static class MainMenuBuilder
         symbol.raycastTarget = false;
         TMP_Text label = Label(rect, "Label", title, new Vector2(primary ? 183 : 188, -1),
             new Vector2(size.x - 230, size.y), primary ? 79 : 61, primary ? Color.white : Ink);
-        label.fontStyle = FontStyles.Bold;
-        label.rectTransform.localScale = new Vector3(1.09f, 1f, 1f);
         return button;
     }
 

@@ -57,6 +57,17 @@ Shader "Chasing Horizon/Sakura Parking"
                        (1-smoothstep(.27,.85,max(width.x,width.y)));
             }
 
+            float LandscapeNoise(float2 p)
+            {
+                float2 cell=floor(p),f=frac(p);
+                f=f*f*(3-2*f);
+                float4 h=frac(sin(float4(dot(cell,float2(127.1,311.7)),
+                    dot(cell+float2(1,0),float2(127.1,311.7)),
+                    dot(cell+float2(0,1),float2(127.1,311.7)),
+                    dot(cell+1,float2(127.1,311.7))))*43758.5453);
+                return lerp(lerp(h.x,h.y,f.x),lerp(h.z,h.w,f.x),f.y);
+            }
+
             half4 Frag(Varyings input, FRONT_FACE_TYPE side : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 // Alpha is a per-face finish ID in the vertex-colour mesh.
@@ -66,10 +77,11 @@ Shader "Chasing Horizon/Sakura Parking"
                 if (finish == 0) return half4(paint, 1);
                 half3 n = SafeNormalize(input.normalWS) * IS_FRONT_VFACE(side,1,-1);
                 bool cloud = finish == 32;
-                bool leaves = finish == 64;
+                bool leaves = finish == 64 || finish == 176;
                 bool rounded = finish == 96;
                 bool road = finish == 128;
                 bool stripe = finish == 224;
+                bool landscape = finish == 160 || finish == 176;
                 if ((road || stripe) && n.y > .9h)
                 {
                     // Group aggregate into pigment values instead of lighting
@@ -127,6 +139,27 @@ Shader "Chasing Horizon/Sakura Parking"
                 #endif
                 float depth = distance(input.positionWS,_WorldSpaceCameraPos);
                 half3 result = paint*light*1.1h;
+                half terrainBlend=landscape?smoothstep(55,110,depth):0;
+                if(landscape)
+                {
+                    // Props keep their cel bands. Terrain needs continuous
+                    // form light, or every slope becomes the same flat cutout.
+                    half direct=saturate(dot(n,sun.direction));
+                    half3 skyFill=lerp(half3(.22,.29,.38),half3(.38,.43,.46),saturate(n.y));
+                    half3 terrainLight=skyFill+key*(.12h+.88h*direct)*lerp(.45h,1,shadow);
+                    float2 p=input.positionWS.xz;
+                    float broad=LandscapeNoise(p*.028+19);
+                    float canopy=LandscapeNoise(p*.19+73);
+                    float small=LandscapeNoise(p*.71+41);
+                    float smallVisibility=1-smoothstep(.15,.7,max(fwidth(p.x),fwidth(p.y)));
+                    half variation=.85h+.22h*broad+.10h*(canopy-.5h)+
+                        .055h*(small-.5h)*smallVisibility;
+                    // Aerial perspective belongs to the scene's real-distance
+                    // atmosphere, not a fixed wash applied equally at 100 m/1 km.
+                    // Blend the adjoining valley floor into the original
+                    // village lawn; don't expose a square material boundary.
+                    result=lerp(result,paint*terrainLight*variation,terrainBlend);
+                }
                 if (leaves || rounded)
                 {
                     half facing = dot(n,GetWorldSpaceNormalizeViewDir(input.positionWS));
@@ -141,7 +174,7 @@ Shader "Chasing Horizon/Sakura Parking"
                 // Distant planes lose ink first, then contrast.
                 half air = 1-exp2(-max(0,depth-9)*.025);
                 half3 sky = half3(.32,.54,.79)*(.32h+.44h*sun.color);
-                return half4(lerp(result,sky,air*.39h),1);
+                return half4(lerp(result,sky,air*.39h*(1-terrainBlend)),1);
             }
             ENDHLSL
         }

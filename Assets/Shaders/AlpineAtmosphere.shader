@@ -17,6 +17,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
         int _RaySteps;
         float _SunShadows;
         float _LightweightMist;
+        float4 _FarBlur;
 
         float AirDepth(float2 uv)
         {
@@ -140,6 +141,34 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             half t = exp(-tau);
             return total > .0001 ? sum / total : half4(_HazeColor.rgb * (1 - t), t);
         }
+
+        half4 DistantBlur(Varyings input,float2 axis)
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+            float2 uv=input.texcoord;
+            half4 center=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv,0);
+            float depth=LinearEyeDepth(AirDepth(uv),_ZBufferParams);
+            float amount=smoothstep(_FarBlur.x,_FarBlur.y,depth);
+            if(amount<.001) return center;
+            float2 stepUV=axis/_ScreenParams.xy*(_FarBlur.z*amount*.5);
+            half4 sum=center;
+            float total=1;
+            [unroll] for(int tap=-4;tap<=4;tap++)
+            {
+                if(tap==0) continue;
+                float2 sampleUV=saturate(uv+stepUV*tap);
+                float sampleDepth=LinearEyeDepth(AirDepth(sampleUV),_ZBufferParams);
+                // A tree or car in front of the hill must never smear into
+                // the distance. Likewise, foreground pixels exit unchanged.
+                float weight=exp(-tap*tap*.125)*smoothstep(_FarBlur.x,_FarBlur.x+4,sampleDepth);
+                weight*=exp(-abs(sampleDepth-depth)/max(3,depth*.20));
+                sum+=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,sampleUV,0)*weight;
+                total+=weight;
+            }
+            return sum/total;
+        }
+        half4 BlurHorizontal(Varyings input):SV_Target { return DistantBlur(input,float2(1,0)); }
+        half4 BlurVertical(Varyings input):SV_Target { return DistantBlur(input,float2(0,1)); }
         ENDHLSL
         Pass
         {
@@ -159,6 +188,24 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Composite
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Distant blur horizontal"
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment BlurHorizontal
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Distant blur vertical"
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment BlurVertical
             ENDHLSL
         }
     }

@@ -8,8 +8,8 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
 {
     [SerializeField] private Material leafMaterial;
     [SerializeField, Range(8, 96)] private int leafCount = 64;
-    [SerializeField] private Color lightTint = new Color32(255, 218, 234, 255);
-    [SerializeField] private Color darkTint = new Color32(255, 184, 215, 255);
+    [SerializeField] private Color lightTint = new Color32(148, 180, 78, 255);
+    [SerializeField] private Color darkTint = new Color32(72, 116, 61, 255);
 
     private const float HalfWidth = .32f;
     private const float HalfLength = .5f;
@@ -148,7 +148,7 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
         vertices[first + 5] = center + right + up;
         float light = Mathf.Abs(Vector3.Dot(petal.rotation * Vector3.forward, KeyLight));
         Color color = Color.Lerp(darkTint, lightTint, (light > .55f ? .86f : .48f) + .1f * petal.tint);
-        // Air perspective stays milky pink rather than becoming grey or magenta.
+        // Distant leaves soften toward the sunlit green tint.
         color = Color.Lerp(color, lightTint, (1f - nearness) * .4f);
         Vector2 viewport = ViewportPosition(center, ViewHeight(Mathf.Max(view.nearClipPlane, center.z)));
         float edgeFade = SmoothRange(-.12f, .04f, viewport.x) *
@@ -188,13 +188,13 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
             for (int j = 0; j < VerticesPerPetal; j++) uv[first + j] = new Vector2(j % 3 * .5f, j / 3);
             for (int j = 0; j < shape.Length; j++) indices[i * shape.Length + j] = first + shape[j];
         }
-        mesh = new Mesh { name = "Drifting pink toon leaves", hideFlags = HideFlags.DontSave };
+        mesh = new Mesh { name = "Drifting toon leaves", hideFlags = HideFlags.DontSave };
         mesh.MarkDynamic();
         mesh.vertices = vertices;
         mesh.colors32 = colors;
         mesh.uv = uv;
         mesh.SetTriangles(indices, 0);
-        var batch = new GameObject("Windborne pink toon leaves", typeof(MeshFilter), typeof(MeshRenderer))
+        var batch = new GameObject("Windborne toon leaves", typeof(MeshFilter), typeof(MeshRenderer))
             { hideFlags = HideFlags.DontSave, layer = gameObject.layer };
         batch.transform.SetParent(transform, false);
         batch.GetComponent<MeshFilter>().sharedMesh = mesh;

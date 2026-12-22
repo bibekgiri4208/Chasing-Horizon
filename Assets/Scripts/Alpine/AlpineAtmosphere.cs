@@ -32,6 +32,11 @@ public sealed class AlpineAtmosphere : MonoBehaviour
     [Range(2, 4)] public int downsample = 3;
     public bool sunShadows = true;
 
+    [Header("Optional distant softening (off on driving tracks)")]
+    [Min(0f)] public float farBlurStart = 18f;
+    [Min(1f)] public float farBlurEnd = 64f;
+    [Range(0f, 4f)] public float farBlurRadius = 0f;
+
     private static readonly List<AlpineAtmosphere> Instances = new List<AlpineAtmosphere>();
     private AlpineEndlessRoad course;
     private void OnEnable() { course = GetComponent<AlpineEndlessRoad>(); Instances.Add(this); }

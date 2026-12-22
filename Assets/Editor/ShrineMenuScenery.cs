@@ -507,8 +507,8 @@ public sealed class ShrineMenuScenery
         {
             var serialized = new SerializedObject(leaves);
             serialized.FindProperty("leafCount").intValue = 64;
-            serialized.FindProperty("lightTint").colorValue = Tint(0xffdaea);
-            serialized.FindProperty("darkTint").colorValue = Tint(0xffb8d7);
+            serialized.FindProperty("lightTint").colorValue = Tint(0x94b44e);
+            serialized.FindProperty("darkTint").colorValue = Tint(0x48743d);
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

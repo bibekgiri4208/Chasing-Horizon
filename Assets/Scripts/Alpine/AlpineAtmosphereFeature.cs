@@ -46,6 +46,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         var atmosphere = AlpineAtmosphere.ForCamera(data.cameraData.camera);
         if (!atmosphere) return;
         pass.settings = atmosphere;
+        pass.requiresIntermediateTexture = atmosphere.farBlurRadius > 0;
         renderer.EnqueuePass(pass);
     }
 
@@ -120,6 +121,8 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             air.SetInt("_RaySteps", Mathf.Clamp(s.raySteps, 12, 40));
             air.SetFloat("_SunShadows", s.sunShadows ? 1 : 0);
             air.SetFloat("_LightweightMist",s.lightweightMist?1:0);
+            air.SetVector("_FarBlur",new Vector4(s.farBlurStart,
+                Mathf.Max(s.farBlurStart+1,s.farBlurEnd),s.farBlurRadius,0));
 
             var descriptor = graph.GetTextureDesc(resources.activeDepthTexture);
             descriptor.name = "Alpine complete opaque depth";
@@ -164,9 +167,31 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
                 builder.UseTexture(fog);
                 builder.UseTexture(depth);
                 // Hardware blending: scattering + existing scene * transmittance.
-                // No full-resolution color copy, no temporal history/ghost trails.
+                // No temporal history/ghost trails.
                 builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
                 builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Draw(d, ctx));
+            }
+            if (s.farBlurRadius <= 0) return;
+            descriptor=graph.GetTextureDesc(resources.activeColorTexture);
+            descriptor.name="Distant atmosphere softening";
+            descriptor.depthBufferBits=DepthBits.None;
+            descriptor.msaaSamples=MSAASamples.None;
+            descriptor.bindTextureMS=false;
+            descriptor.clearBuffer=false;
+            descriptor.filterMode=FilterMode.Bilinear;
+            var softened=graph.CreateTexture(descriptor);
+            for(int axis=0;axis<2;axis++)
+            {
+                using var builder=graph.AddRasterRenderPass<PassData>(
+                    axis==0 ? "Distant air blur horizontal" : "Distant air blur vertical",out var data);
+                data.material=air;
+                data.source=axis==0 ? resources.activeColorTexture : softened;
+                data.depth=depth;
+                data.pass=2+axis;
+                builder.UseTexture(data.source);
+                builder.UseTexture(depth);
+                builder.SetRenderAttachment(axis==0 ? softened : resources.activeColorTexture,0,AccessFlags.Write);
+                builder.SetRenderFunc(static (PassData d,RasterGraphContext ctx)=>Draw(d,ctx));
             }
         }
     }
