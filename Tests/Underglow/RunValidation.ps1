@@ -18,3 +18,10 @@ Copy-Item "$Destination/UnderglowValidation.result" "$PSScriptRoot/ValidationRes
 foreach ($color in @('Off', 'White', 'Cyan', 'Pink', 'Gold', 'Green')) {
     Copy-Item "$Destination/Underglow-$color.png" "$PSScriptRoot/Underglow-$color.png" -Force
 }
+$arguments = @('-batchmode', '-noaudio', '-projectPath', ('"' + $Destination + '"'),
+    '-executeMethod', 'UnityUnderglowShadowValidation.Run', '-job-worker-count', '2',
+    '-logFile', ('"' + $Destination + '/ShadowValidation.log"'))
+$process = Start-Process -FilePath $Unity -ArgumentList $arguments -Wait -PassThru
+if ($process.ExitCode -ne 0) { throw "Shadow validation failed; see $Destination/ShadowValidation.log" }
+Get-Content "$Destination/UnderglowShadows.result"
+Copy-Item "$Destination/UnderglowShadows.result" "$PSScriptRoot/ShadowValidationResult.txt" -Force

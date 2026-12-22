@@ -73,7 +73,8 @@ public sealed class CarUnderglow : MonoBehaviour
         pool = child.AddComponent<MeshRenderer>();
         pool.sharedMaterial = material;
         pool.shadowCastingMode = ShadowCastingMode.Off;
-        pool.receiveShadows = false;
+        // The additive pool must retain ground shadows, not fill them back in.
+        pool.receiveShadows = true;
         pool.lightProbeUsage = LightProbeUsage.Off;
         pool.reflectionProbeUsage = ReflectionProbeUsage.Off;
         pool.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;

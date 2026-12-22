@@ -25,17 +25,22 @@ Shader "Chasing Horizon/Underglow"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _GlowColor;
                 float4 _Footprint;
             CBUFFER_END
             struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half alpha : TEXCOORD1; half fog : TEXCOORD2; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half alpha : TEXCOORD1; half fog : TEXCOORD2; float3 positionWS : TEXCOORD3; };
             Varyings Vert(Attributes v)
             {
                 Varyings o;
-                o.positionCS = TransformObjectToHClip(v.positionOS);
+                o.positionWS = TransformObjectToWorld(v.positionOS);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.uv = v.uv;
                 o.alpha = v.color.a;
                 o.fog = ComputeFogFactor(o.positionCS.z);
@@ -61,6 +66,18 @@ Shader "Chasing Horizon/Underglow"
                 float2 feather = 1 - smoothstep(.30, 1.0, abs(uv));
                 float edge = feather.x * feather.y;
                 float energy = (inner * .42 + halo * .52) * edge * i.alpha;
+                // Additive emission otherwise fills the already-shaded road
+                // back in, erasing the car's cast shadow and grounding cues.
+                // Retain a little neon in shade, not the full sunlit spill.
+                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                    float4 shadowCoord = ComputeScreenPos(TransformWorldToHClip(i.positionWS));
+                #else
+                    float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
+                #endif
+                half shadow = MainLightRealtimeShadow(shadowCoord);
+                shadow = lerp(shadow, 1, GetMainLightShadowFade(i.positionWS));
+                AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS));
+                energy *= lerp(.12h, 1.h, shadow) * ao.indirectAmbientOcclusion;
                 float luminance = dot(_GlowColor.rgb, float3(.2126, .7152, .0722));
                 float balance = lerp(1.05, .68, smoothstep(.25, .85, luminance));
                 // Keep the selected hue, including white/cyan/gold/green, below

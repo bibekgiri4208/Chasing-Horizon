@@ -11,6 +11,13 @@ assert '"Queue"="AlphaTest+49"' in SHADER, "Ground glow must composite before ca
 assert not re.search(r"^\s*Offset\s", SHADER, re.MULTILINE), "No depth bias that pulls glow through tires."
 lift = re.search(r"position = hit.point \+ hit.normal \* ([\d.]+)f", VISUAL)
 assert lift and 0 < float(lift.group(1)) <= .003, "Keep the pool within 3 mm of the road."
+assert "pool.receiveShadows = true" in VISUAL, "The ground pool must receive shadows."
+assert "_MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN" in SHADER
+assert "MainLightRealtimeShadow(shadowCoord)" in SHADER
+assert "GetMainLightShadowFade(i.positionWS)" in SHADER
+assert "energy *= lerp(.12h, 1.h, shadow) * ao.indirectAmbientOcclusion" in SHADER, (
+    "Preserve cast/contact shadows instead of adding full emission over them."
+)
 
 
 def values(pattern):

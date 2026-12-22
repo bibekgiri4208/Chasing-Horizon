@@ -1,0 +1,11 @@
+ICE WHITE: shadow spill 12.0 %, 1660 shadow pixels, 5363 visible halo pixels.
+CYAN: shadow spill 12.0 %, 1660 shadow pixels, 5224 visible halo pixels.
+ELECTRIC BLUE: shadow spill 12.0 %, 1629 shadow pixels, 3723 visible halo pixels.
+ULTRAVIOLET: shadow spill 12.0 %, 1629 shadow pixels, 3707 visible halo pixels.
+HOT PINK: shadow spill 12.0 %, 1654 shadow pixels, 4483 visible halo pixels.
+RED: shadow spill 12.0 %, 1651 shadow pixels, 4336 visible halo pixels.
+ORANGE: shadow spill 12.0 %, 1658 shadow pixels, 4724 visible halo pixels.
+GOLD: shadow spill 12.0 %, 1660 shadow pixels, 5251 visible halo pixels.
+NEON GREEN: shadow spill 12.0 %, 1660 shadow pixels, 5279 visible halo pixels.
+Captured actual main menu Off/Cyan previews without changing scene assets.
+PASS: all nine colors preserve cast shadows while retaining visible ground spill.

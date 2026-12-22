@@ -13,6 +13,9 @@ It composites onto the ground before the car's screen-space ink pass, preserving
 black body/tire outlines instead of painting a colored rim over them.
 The surface sits only 2 mm above the road without a camera-facing depth bias,
 so it does not cut colored stripes through the tires' contact patches.
+Main-light shadows reduce the spill to 12% in full shade, and screen-space
+ambient occlusion preserves contact shading beneath the car and tires.
+This keeps the car grounded instead of washing its ground shadow away.
 A reusable ground-conforming mesh follows road slopes, ignores the car's
 own colliders and triggers, fades when airborne, and switches off when inverted.
 Off allocates nothing on stock cars and disables rendering/updates on equipped cars.
@@ -37,3 +40,9 @@ and loading in Track, Alpine Endless and Touge Downhill. Writes
 `UnderglowValidation.result` and Off/White/Cyan/Pink/Gold/Green preview PNGs.
 Off-versus-color pixel checks verify that black car/tire ink stays black while
 the surrounding ground visibly receives the colored light.
+
+`UnityUnderglowShadowValidation.Run` is an additional disposable-project,
+batch-mode check. It compares actual rendered glow with/without a car-sized
+shadow caster at identical ground pixels, across all nine colors, and saves
+menu Off/Cyan previews. Fully shadowed ground must receive at most 20% of
+the unshadowed spill while the unshadowed halo remains visible.

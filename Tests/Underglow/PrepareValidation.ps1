@@ -9,7 +9,9 @@ $audio = [IO.File]::ReadAllText($audioPath).Replace('m_DisableAudio: 0', 'm_Disa
 [IO.File]::WriteAllText($audioPath, $audio)
 Copy-Item "$root/Assets/Scripts" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/Editor" "$Destination/Assets/" -Recurse -Force
-Copy-Item "$PSScriptRoot/UnityUnderglowValidation.cs" "$Destination/Assets/Editor/" -Force
+foreach ($script in @('UnityUnderglowValidation.cs', 'UnityUnderglowShadowValidation.cs')) {
+    Copy-Item "$PSScriptRoot/$script" "$Destination/Assets/Editor/" -Force
+}
 $index = @{}
 foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
     $text = [IO.File]::ReadAllText($meta.FullName)

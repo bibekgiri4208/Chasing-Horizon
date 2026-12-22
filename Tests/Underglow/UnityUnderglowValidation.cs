@@ -75,6 +75,7 @@ public static class UnityUnderglowValidation
                     Require(!ShaderUtil.ShaderHasError(renderer.sharedMaterial.shader), "Shader compiles.");
                     Require(renderer.sharedMaterial.renderQueue >= 2450 && renderer.sharedMaterial.renderQueue <= 2500,
                         "Ground light draws after scenery but before the screen-space car ink, never over black outlines.");
+                    Require(renderer.receiveShadows, "Ground light preserves cast/contact shadows instead of filling them.");
                     var filter = renderer.GetComponent<MeshFilter>();
                     foreach (var vertex in filter.sharedMesh.vertices)
                     {
