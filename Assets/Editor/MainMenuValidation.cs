@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -621,7 +622,9 @@ public static class MainMenuValidation
         foreach (string path in new[] { "Asphalt", "Perimeter/North wall", "Perimeter/Drinks machine",
                      "Parking bays/Wheel stop", "Parking bays/Entrance walk/Curb stones", "Power and banners/Utility pole",
                      "Village/Plaster house/Kawara roof", "Village/Plaster house/Entry", "Village/Plaster house/Window",
-                     "Village/Shrine approach/Torii", "Gardens/Maple garden/Maple", "Perimeter/East wall" })
+                     "Village/Shrine approach/Torii", "Gardens/Maple garden/Maple", "Perimeter/North wall/Concrete pier",
+                     "Parking bays/Driving lane/Turn arrow", "Parking bays/Entrance walk/Drainage grate",
+                     "Highlands/Mount Fuji", "Highlands/Cumulus", "Highlands/Blue ridges" })
         {
             var prop = lot.transform.Find(path);
             Require(prop && prop.gameObject.activeInHierarchy, "Missing scenery: " + path);
@@ -633,23 +636,77 @@ public static class MainMenuValidation
         }
         var menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
         var pavement = lot.transform.Find("Asphalt").GetComponent<MeshRenderer>();
+        Require(!menu.menuCamera.orthographic && menu.showcaseFieldOfView>=50f &&
+            menu.showcaseFieldOfView<=60f, "Wide perspective menu camera");
+        Require(pavement.sharedMaterial.GetTexture("_Aggregate") && pavement.sharedMaterial.GetTexture("_Relief"),
+            "Original aggregate and normal textures on road");
         Require(pavement.receiveShadows && Mathf.Abs(pavement.bounds.max.y-menu.showcaseCenter.y) < .002f,
             "Asphalt receives shadows at tire height");
         var bays = lot.transform.Find("Parking bays");
         Require(Vector3.Distance(bays.position,menu.showcaseCenter) < .01f &&
             Vector3.Dot(-bays.forward,menu.displayCar.forward) > .999f, "Bay is centered and parallel to the car");
         var rear = lot.transform.Find("Perimeter/North wall");
-        var east = lot.transform.Find("Perimeter/East wall");
         var drinks = lot.transform.Find("Perimeter/Drinks machine");
-        Require(Vector3.Dot(bays.forward,rear.forward) > .999f &&
-            Vector3.Dot(rear.right,east.forward) > .999f &&
-            Vector3.Dot(drinks.forward,east.forward) > .999f, "Perpendicular parking and vending walls");
-        Vector3 rearEnd = rear.TransformPoint(Vector3.right*rear.GetComponent<MeshFilter>().sharedMesh.bounds.max.x);
-        Vector3 eastEnd = east.TransformPoint(Vector3.right*east.GetComponent<MeshFilter>().sharedMesh.bounds.min.x);
-        Require(Vector3.Distance(rearEnd,eastEnd) < .17f,"Both walls terminate at the same corner pier");
+        Require(!lot.transform.Find("Perimeter/East wall") && Vector3.Dot(bays.forward,rear.forward)>.9999f &&
+            Mathf.Abs(bays.InverseTransformPoint(rear.position).z-3.33f)<.001f,"Original straight wall axis");
+
+        // Measure the actual mesh extents in the car's frame, not the screen
+        // projection. Catch rotated or scaled props as well as spacing errors.
+        Bounds InBay(Transform t)
+        {
+            var mesh = t.GetComponent<MeshFilter>().sharedMesh;
+            var matrix = bays.worldToLocalMatrix * t.localToWorldMatrix;
+            var bounds = new Bounds(matrix.MultiplyPoint3x4(mesh.bounds.center), Vector3.zero);
+            foreach (var p in mesh.vertices) bounds.Encapsulate(matrix.MultiplyPoint3x4(p));
+            return bounds;
+        }
+        Bounds[] Row(Transform parent, string name) => parent.Cast<Transform>()
+            .Where(t=>t.name==name).Select(InBay).OrderBy(b=>b.center.x).ToArray();
+        var stripes=Row(bays,"Ivory stripe");
+        var stops=Row(bays,"Wheel stop");
+        var lamps=Row(rear,"Wall light");
+        var posts=Row(rear,"Concrete pier");
+        Require(stops.Length==6 && stops.Length+1==stripes.Length && lamps.Length>=4 &&
+            posts.Length==lamps.Length+1 && posts.First().min.x<stripes.First().min.x &&
+            posts.Last().max.x>stripes.Last().max.x, "Wall and capped posts span the parking row");
+        Require(Mathf.Abs(stops[1].center.x)<.001f, "Showcase centered in second bay");
+        float pitch=stripes[1].center.x-stripes[0].center.x;
+        float mouth=stripes[0].min.z;
+        for(int i=0;i<stops.Length;i++)
+        {
+            var a=stripes[i];
+            var b=stripes[i+1];
+            Require(a.size.x<.1f && a.size.z>3 && Mathf.Abs(a.min.z-b.min.z)<.001f &&
+                Mathf.Abs(a.max.z-b.max.z)<.001f && Mathf.Abs(b.center.x-a.center.x-pitch)<.001f,
+                $"Equal perpendicular bays at stripe {i}");
+            Require(Mathf.Abs(stops[i].center.x-(a.center.x+b.center.x)*.5f)<.001f &&
+                Mathf.Abs(stops[i].center.z-stops[0].center.z)<.001f &&
+                stops[i].min.z>1.54f && stops[i].max.z<a.max.z,$"Centered stop and vehicle clearance in bay {i}");
+        }
+        for(int i=0;i<lamps.Length;i++)
+        {
+            Require(lamps[i].min.x>posts[i].max.x && lamps[i].max.x<posts[i+1].min.x,
+                $"Wall light {i} fits between posts");
+            if(i>=2) Require((lamps[i].center-2*lamps[i-1].center+lamps[i-2].center).magnitude<.002f,
+                "Even lamp pitch");
+        }
+        var lane=bays.Find("Driving lane");
+        var edges=Row(lane,"Lane edge").OrderBy(b=>b.center.z).ToArray();
+        var curb=InBay(bays.Find("Entrance walk/Curb stones"));
+        Require(edges.Length==2 && Mathf.Abs(edges[1].center.z-mouth)<.001f &&
+            edges[0].min.z>curb.max.z && edges[1].min.z-edges[0].max.z>3f &&
+            edges.All(e=>e.size.z<.1f && e.min.x<stripes[0].min.x && e.max.x>stripes.Last().max.x),
+            "Parallel lane edges, maneuvering space and curb clearance");
+        foreach(var arrow in Row(lane,"Turn arrow"))
+            Require(arrow.min.z>edges[0].max.z && arrow.max.z<edges[1].min.z,"Arrow inside lane");
+        Require(InBay(drinks).max.x<stripes[0].min.x && InBay(drinks).min.z>mouth,"Vending service area");
+        var planting=lot.transform.Find("Gardens/Rear planting");
+        Require(planting && planting.childCount==stops.Length, "Rear troughs behind every bay");
+        foreach (var plant in planting.GetComponentsInChildren<MeshFilter>())
+            Require(InBay(plant.transform).min.z>stripes[0].max.z,"Planters clear of parking spaces");
         var sky = RenderSettings.skybox;
-        Require(sky && !ShaderUtil.ShaderHasError(sky.shader) && sky.GetTexture("_Panorama"),
-            "Fuji horizon panorama");
+        Require(sky && !ShaderUtil.ShaderHasError(sky.shader) && sky.GetTexturePropertyNames().Length==0,
+            "Untextured menu sky");
     }
 
     private static void ValidateSkylineExhaust()

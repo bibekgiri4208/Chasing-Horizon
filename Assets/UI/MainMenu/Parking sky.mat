@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Parking sky
-  m_Shader: {fileID: 4800000, guid: 38ffc4a860b168d408e8fda2847971ca, type: 3}
+  m_Shader: {fileID: 4800000, guid: 9154ff92910e4eefb67f8c6ffb9ba107, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -22,16 +22,12 @@ Material:
   m_LockedProperties:
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs:
-    - _Panorama:
-        m_Texture: {fileID: 2800000, guid: bf7ad503c0460844fa7981bb47522aba, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
+    m_TexEnvs: []
     m_Ints: []
-    m_Floats:
-    - _Heading: 196
+    m_Floats: []
     m_Colors:
-    - _Horizon: {r: 0.7411765, g: 0.9137255, b: 1, a: 1}
-    - _Zenith: {r: 0.078431375, g: 0.35686275, b: 0.827451, a: 1}
+    - _Cloud: {r: 0.38039216, g: 0.6784314, b: 0.87058824, a: 1}
+    - _Horizon: {r: 0.79607844, g: 0.8980392, b: 0.92941177, a: 1}
+    - _Zenith: {r: 0.21960784, g: 0.54509807, b: 0.8117647, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

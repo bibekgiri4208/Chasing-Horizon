@@ -19,10 +19,14 @@
 
 The main layout uses a 1672 × 941 design frame. `Sakura Parking Lot` is an
 editable 3D set. The asphalt, stripes, wheel stops, walls, street furniture,
-houses, torii and trees can be inspected in the Scene view. The rear wall follows
-the parking bays and the vending wall returns at 90°. Parking bays use the
-showcase center and heading. The foreground uses vertex colours and real shadows.
-Only the sky, Mount Fuji and distant hills use the `Fuji horizon.jpg` panorama.
+houses, torii and trees can be inspected in the Scene view. The straight rear
+wall, six equal bays, through lane and sidewalk share the parking frame. The
+second bay is centered on the car. The vending area sits beyond the first bay.
+The perspective camera uses a 55° vertical field of view at 16:9. The lot uses
+the cars' cel-lighting bands, distance-faded ink and the Countryside asphalt
+colour and normal maps. `ParkingMesh` stores surface types in vertex alpha and
+panel corners in UV0 for the lot shader. `Highlands` contains the Mount Fuji,
+ridge and cloud meshes; `Parking sky` uses the texture-free Alpine Sky shader.
 Cards and icons are vector UI meshes; text uses the bundled OFL-licensed Barlow
 Condensed Bold Italic font (see `Fonts/OFL.txt`).
 
@@ -35,9 +39,9 @@ On **Main Menu Controller**, set **Showcase Sway** to zero for a static camera.
 
 ## Authoring
 
-**Tools → Chasing Horizon → Build Sakura Parking Lot** rebuilds the generated
-hierarchy and mesh sub-assets in `Sakura Parking Lot.asset`. It replaces manual
-edits under that root. Edit `SakuraParkingLot.cs`, `SakuraVillage.cs`,
+**Tools → Chasing Horizon → Build Sakura Parking Lot** updates the generated
+hierarchy, mesh sub-assets in `Sakura Parking Lot.asset` and menu camera framing.
+It resets authored prop transforms. Edit `SakuraParkingLot.cs`, `SakuraVillage.cs`,
 `SakuraStreetProps.cs` or `SakuraLandscape.cs` to keep changes across rebuilds.
 
 Use **Tools → Chasing Horizon → Build Main Menu** to rebuild the generated UI,

@@ -4,9 +4,10 @@ using static ParkingMesh;
 
 public sealed partial class SakuraParkingLot
 {
-    void Streetscape()
+    void Streetscape(Transform bays)
     {
-        var village = Group(root,"Village");
+        var village = Group(root,"Village",bays.localPosition);
+        village.rotation=bays.rotation;
         void House(float x, float z, float yaw, float scale, bool plaster)
         {
             var home = Group(village,plaster ? "Plaster house" : "Timber house",new Vector3(x,0,z),yaw);
@@ -26,12 +27,12 @@ public sealed partial class SakuraParkingLot
             }
             Prop(home,"Window",new Vector3(.719f,.811f,-1.861f),Window).localScale = new Vector3(.71f,1,1);
         }
-        House(-4.01f,11.65f,-57,1.12f,true);
-        House(3.72f,13.35f,-43,.965f,false);
-        House(11.42f,10.35f,32,.94f,true);
-        House(-9.66f,6.54f,-63,.89f,false);
-        House(-1.4f,17,9,.9f,false);
-        House(10.7f,1.38f,112,.83f,false);
+        House(-1.88f,8.57f,-40,.928f,true);
+        House(4.06f,9.6f,-41,.791f,false);
+        House(12.61f,8.02f,32,.86f,true);
+        House(-9.66f,6.54f,-49,.89f,false);
+        House(-1.4f,13.3f,9,.9f,false);
+        House(12.83f,1.48f,83,.83f,false);
         Prop(village,"Village lanes",Vector3.zero,m =>
         {
             // The footpath follows the outside of the wall; each doorstep
@@ -42,11 +43,10 @@ public sealed partial class SakuraParkingLot
                 var rotation=Quaternion.LookRotation(d);
                 m.Box((a+b)*.5f+Vector3.up*y,new Vector3(width,.02f,d.magnitude+.06f),rotation,0xad9994);
             }
-            Path(new Vector3(-6.81f,0,7.99f),new Vector3(5.49f,0,7.99f),.76f,-.009f);
-            Path(new Vector3(-6.64f,0,8.31f),new Vector3(-6.64f,0,-3.48f),.75f,.001f);
-            Path(new Vector3(5.42f,0,7.99f),new Vector3(7.81f,0,4.85f),.78f,-.004f);
-            Path(new Vector3(7.81f,0,5.04f),new Vector3(7.81f,0,-3.48f),.78f,.004f);
-            Path(new Vector3(-.4f,0,8),new Vector3(-.4f,0,14.8f),.72f,-.006f);
+            Path(new Vector3(-6.56f,0,4.94f),new Vector3(10.59f,0,4.94f),.76f,-.009f);
+            Path(new Vector3(-6.42f,0,5.23f),new Vector3(-6.42f,0,Mouth),.75f,.001f);
+            Path(new Vector3(10.59f,0,5.23f),new Vector3(10.59f,0,Mouth),.78f,.004f);
+            Path(new Vector3(.36f,0,4.94f),new Vector3(.36f,0,11.65f),.72f,-.006f);
             foreach (Transform home in village)
             {
                 var door=home.Find("Entry");
@@ -54,15 +54,15 @@ public sealed partial class SakuraParkingLot
                 Vector3 step=village.InverseTransformPoint(door.position);
                 step.y=0;
                 var end=step;
-                if (step.x < -6) end.x=-6.64f;
-                else if (step.x>7) end.x=7.81f;
-                else if (step.z>14) end=new Vector3(-.4f,0,14.6f);
-                else end.z=8;
+                if (step.x < -6) end.x=-6.42f;
+                else if (step.x>10.35f) end.x=10.59f;
+                else if (step.z>11) end=new Vector3(.36f,0,11.47f);
+                else end.z=4.94f;
                 Path(step,end,.713f,.008f);
             }
         });
-        var shrine = Group(village,"Shrine approach",new Vector3(6.44f,0,9.54f),22);
-        shrine.localScale = new Vector3(1,1.056f,1);
+        var shrine = Group(village,"Shrine approach",new Vector3(6.48f,0,7.03f),11);
+        shrine.localScale = new Vector3(.676f,.839f,1);
         Prop(shrine,"Torii",Vector3.zero,Gate);
         Prop(shrine,"Stone path",Vector3.zero,m =>
         {
@@ -70,27 +70,29 @@ public sealed partial class SakuraParkingLot
             for (int s=-1;s<=1;s+=2)
                 m.Box(s*.373f,.012f,i*.527f,.735f,.045f,.516f,(i+s)%3==0 ? 0xa299a2 : 0xbcb0ac);
         });
-        var street = Group(root,"Power and banners");
-        Vector3[] poles = { new(-9,0,1),new(-7,0,8.2f),new(-.87f,0,7.58f),new(5.86f,0,7.28f),new(8.53f,0,.5f) };
-        for (int i=0;i<poles.Length;i++) Prop(street,"Utility pole",poles[i],Pole);
+        var street = Group(root,"Power and banners",bays.localPosition);
+        street.rotation=bays.rotation;
+        Vector3[] poles = { new(-8,0,4),new(-2.26f,0,4),new(.14f,0,4),new(5.39f,0,4),new(7.36f,0,4) };
+        float[] heights={.82f,.64f,.815f,.673f,.535f};
+        for (int i=0;i<poles.Length;i++) Prop(street,"Utility pole",poles[i],Pole).localScale=new Vector3(.82f,heights[i],1);
         Prop(street,"Catenary cables",Vector3.zero,m =>
         {
             for (int i=1;i<poles.Length;i++)
             for (int j=-1;j<=1;j++)
             {
-                Vector3 offset = new Vector3(.315f*j,j==0 ? 3.98f : 3.801f,-.07f);
-                Vector3 last = poles[i-1]+offset;
+                Vector3 Anchor(int n) => poles[n]+new Vector3(.315f*.82f*j,(j==0 ? 3.98f : 3.801f)*heights[n],-.07f);
+                Vector3 last = Anchor(i-1);
                 for (int k=1;k<=20;k++)
                 {
                     float t=k/20f;
-                    var next = Vector3.Lerp(poles[i-1],poles[i],t)+offset-Vector3.up*(2.08f+.16f*j)*t*(1-t);
-                    m.Rod(last,next,.007f,0x28253d,5);
+                    var next = Vector3.Lerp(Anchor(i-1),Anchor(i),t)-Vector3.up*(.93f+.135f*j)*t*(1-t);
+                    m.Rod(last,next,.005f,0x28253d,5);
                     last = next;
                 }
             }
         });
-        Prop(street,"Festival banner",new Vector3(-.625f,0,6.98f),Banner,-12).localScale=Vector3.one*.917f;
-        Prop(street,"Festival banner",new Vector3(5.29f,0,6.42f),Banner,29).localScale=Vector3.one*.894f;
+        Prop(street,"Festival banner",new Vector3(.19f,0,3.69f),Banner,-12).localScale=Vector3.one*.766f;
+        Prop(street,"Festival banner",new Vector3(5.46f,0,3.69f),Banner,29).localScale=Vector3.one*.681f;
     }
 
     const int Timber = 0x543647;
@@ -169,7 +171,7 @@ public sealed partial class SakuraParkingLot
         for (int i=0;i<3;i++)
         {
             float x=(i-1)*.454f;
-            m.Box(x,.005f,-.045f,.419f,.636f,.024f,(i==2 ? 0xffdc7e : 0xffcc62) | Luminous);
+            m.Box(x,.005f,-.045f,.419f,.636f,.024f,(i==2 ? 0xffe5a4 : 0xf0cd85) | Luminous);
             m.Box(x,.204f,-.059f,.419f,.025f,.012f,0x77432d);
         }
         m.Box(0,-.381f,-.04f,1.536f,.061f,.173f,Timber);
@@ -190,7 +192,7 @@ public sealed partial class SakuraParkingLot
 
     static void Gate(ParkingMesh m)
     {
-        const int red = 0xff1038;
+        const int red = 0xc43126;
         foreach (int i in new[]{-1,1})
         {
             Vector3 foot=new(i*.712f,0,0), top=new(i*.614f,2.93f,0);

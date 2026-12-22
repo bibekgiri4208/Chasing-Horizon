@@ -42,25 +42,25 @@ public sealed partial class SakuraParkingLot
 
     static void Condenser(ParkingMesh m)
     {
-        m.Box(0,.274f,0,.715f,.434f,.302f,0xc6aba5);
-        m.Box(0,.498f,0,.74f,.023f,.316f,0xe4cab6);
+        m.Box(0,.274f,0,.715f,.434f,.302f,0xa2a5a0);
+        m.Box(0,.498f,0,.74f,.023f,.316f,0xccc6b5);
         for (int i=-1;i<=1;i+=2) m.Box(i*.24f,.033f,0,.073f,.066f,.28f,0x615664);
         for (int i=0;i<9;i++) m.Box(-.298f,.118f+i*.038f,-.154f,.069f,.023f,.014f,0x403c51);
         m.Box(.282f,.406f,-.155f,.104f,.04f,.014f,0x525575);
         m.Box(.267f,.41f,-.164f,.05f,.009f,.009f,0xb4d8f1);
         Vector3 hub = new Vector3(-.015f,.277f,-.166f);
-        m.Rod(hub,hub+Vector3.forward*.02f,.187f,0x514354,24);
-        m.Rod(hub,hub-Vector3.forward*.02f,.032f,0xc1a59e,12);
+        m.Rod(hub,hub+Vector3.forward*.02f,.187f,0x353d45,24);
+        m.Rod(hub,hub-Vector3.forward*.02f,.032f,0xa8a598,12);
         for (int i=0;i<24;i++)
         {
             Vector3 Radius(int n) => Quaternion.Euler(0,0,15*n)*Vector3.right*.19f;
-            m.Rod(hub+Radius(i),hub+Radius(i+1),.009f,0x947c7b,5);
-            if (i%3==0) m.Rod(hub,hub+Radius(i),.005f,0xd0b7a8,5);
+            m.Rod(hub+Radius(i),hub+Radius(i+1),.009f,0x737675,5);
+            if (i%3==0) m.Rod(hub,hub+Radius(i),.005f,0xa7a89f,5);
         }
         for (int i=-10;i<=10;i++)
         {
             float x=i*.017f, y=Sqrt(.18f*.18f-x*x);
-            m.Box(x+hub.x,hub.y,-.172f,.0035f,2*y,.004f,0x958088);
+            m.Box(x+hub.x,hub.y,-.172f,.0035f,2*y,.004f,0x81888b);
         }
         m.Rod(new Vector3(.34f,.19f,0),new Vector3(.44f,.19f,0),.018f,0x6f606e);
         m.Rod(new Vector3(.44f,.19f,0),new Vector3(.44f,.25f,.31f),.018f,0x6f606e);
@@ -68,8 +68,8 @@ public sealed partial class SakuraParkingLot
 
     static void Vending(ParkingMesh m)
     {
-        m.Box(0,.516f,0,.63f,1.006f,.438f,0xa91231);
-        m.Box(0,.525f,-.237f,.637f,1,.052f,0xf11134);
+        m.Box(0,.516f,0,.63f,1.006f,.438f,0x852324);
+        m.Box(0,.525f,-.237f,.637f,1,.052f,0xbd3229);
         m.Box(0,1.024f,-.018f,.628f,.009f,.477f,0xfe6272);
         m.Box(0,.053f,-.268f,.608f,.027f,.014f,0x8e1230);
         for(int i=-1;i<=1;i+=2)
@@ -147,7 +147,7 @@ public sealed partial class SakuraParkingLot
             for(int j=0;j<8;j++)
             {
                 Vector3 Point(float a,int row) => Cloth(a,Lerp(2.16f-.51f*Abs(a),3.163f,row/8f));
-                m.Quad(Point(x,j),Point(x,j+1),Point(u,j+1),Point(u,j),j==7?0xe60b40:0xff1140);
+                m.Quad(Point(x,j),Point(x,j+1),Point(u,j+1),Point(u,j),j==7?0xa31f25:0xc52b28);
             }
         }
         Vector2[] petal={new(0,.032f),new(-.058f,.102f),new(-.063f,.165f),

@@ -10,7 +10,7 @@ using static ParkingMesh;
 using Object = UnityEngine.Object;
 
 // All construction happens in the editor. The saved scene uses ordinary
-// MeshFilters, shared mesh sub-assets, lights and a panoramic sky.
+// MeshFilters, shared mesh sub-assets, lights and an untextured sky.
 public sealed partial class SakuraParkingLot
 {
     const string ScenePath = "Assets/Scenes/Main menu.unity";
@@ -21,6 +21,7 @@ public sealed partial class SakuraParkingLot
     readonly System.Random random = new(3509);
     readonly Dictionary<string, Mesh> meshes = new();
     readonly HashSet<string> built = new();
+    readonly HashSet<Transform> used = new();
     Transform root;
     Material finish;
 
@@ -42,17 +43,27 @@ public sealed partial class SakuraParkingLot
 
     void Construct(MainMenuController menu)
     {
-        var roots = menu.gameObject.scene.GetRootGameObjects();
-        foreach (var go in roots)
+        var lot = menu.gameObject.scene.GetRootGameObjects().FirstOrDefault(go => go.name == Name);
+        root = lot ? lot.transform : new GameObject(Name).transform;
+        const float siteYaw = 16f;
+        if (!lot)
         {
-            if (go.name == Name) Object.DestroyImmediate(go);
-            else if (go.name == "Countryside - Blossom Bend" || go.name == "Global Volume") go.SetActive(false);
-            else if (go.name == "Ground") go.GetComponent<MeshRenderer>().enabled = false;
+            root.rotation = Quaternion.Euler(0,180 + siteYaw,0);
+            root.position = menu.showcaseCenter - root.rotation * new Vector3(.668f,0,3.2832844f);
         }
-        root = new GameObject(Name).transform;
-        // Level site frame. No camera transform, aspect or lens is set by this builder.
-        root.rotation = Quaternion.Euler(0,180 + menu.showcaseYaw,0);
-        root.position = menu.showcaseCenter - root.rotation * new Vector3(.668f,0,3.2832844f);
+        var existing = root.GetComponentsInChildren<Transform>(true);
+        used.Add(root);
+        // Keep the original wide lens and stand inside the driving lane.
+        menu.showcaseYaw = 27f;
+        menu.showcaseDistance = 4.26f;
+        menu.showcaseHeight = .666f;
+        menu.showcaseFieldOfView = 55f;
+        menu.menuCamera.orthographic = false;
+        float aspect = menu.menuCamera.aspect;
+        menu.menuCamera.aspect = 1672f/941f;
+        menu.FrameShowcase();
+        menu.menuCamera.aspect = aspect;
+        EditorUtility.SetDirty(menu);
         var baseMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
         if (!baseMesh)
         {
@@ -68,19 +79,13 @@ public sealed partial class SakuraParkingLot
             finish = new Material(Shader.Find("Chasing Horizon/Sakura Parking"));
             AssetDatabase.CreateAsset(finish, MaterialPath);
         }
-        const string panorama = Folder + "Fuji horizon.jpg";
-        var importer = (TextureImporter)AssetImporter.GetAtPath(panorama);
-        if (importer.maxTextureSize != 8192 || importer.npotScale != TextureImporterNPOTScale.None ||
-            importer.wrapModeV != TextureWrapMode.Clamp || importer.wrapModeU != TextureWrapMode.Repeat)
-        {
-            importer.maxTextureSize = 8192;
-            importer.npotScale = TextureImporterNPOTScale.None;
-            importer.wrapModeU = TextureWrapMode.Repeat;
-            importer.wrapModeV = TextureWrapMode.Clamp;
-            importer.textureCompression = TextureImporterCompression.CompressedHQ;
-            importer.SaveAndReimport();
-        }
-        var shader = Shader.Find("Chasing Horizon/Fuji Horizon");
+        var asphalt=AssetDatabase.LoadAssetAtPath<Material>(Folder+"Countryside/Sun-worn asphalt.mat");
+        finish.SetTexture("_Aggregate",asphalt.GetTexture("_BaseMap"));
+        finish.SetTexture("_Relief",asphalt.GetTexture("_BumpMap"));
+        if (!finish.GetTexture("_Aggregate") || !finish.GetTexture("_Relief"))
+            throw new InvalidOperationException("Missing menu road textures");
+        EditorUtility.SetDirty(finish);
+        var shader = Shader.Find("Chasing Horizon/Alpine Sky");
         var sky = AssetDatabase.LoadAssetAtPath<Material>(Folder + "Parking sky.mat");
         if (!sky)
         {
@@ -88,28 +93,47 @@ public sealed partial class SakuraParkingLot
             AssetDatabase.CreateAsset(sky,Folder + "Parking sky.mat");
         }
         sky.shader = shader;
-        sky.SetTexture("_Panorama",AssetDatabase.LoadAssetAtPath<Texture2D>(panorama));
-        sky.SetFloat("_Heading",root.eulerAngles.y);
+        sky.CopyPropertiesFromMaterial(AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Day Sky.mat"));
+        sky.SetColor("_Cloud",RGB(0x61adde));
+        sky.SetColor("_Zenith",RGB(0x388bcf));
+        sky.SetColor("_Horizon",RGB(0xcbe5ed));
         EditorUtility.SetDirty(sky);
         RenderSettings.skybox = sky;
-        RenderSettings.fog = false;
 
-        var bays = Group(root,"Parking bays",root.InverseTransformPoint(menu.showcaseCenter),-menu.showcaseYaw);
+        var bays = Group(root,"Parking bays",root.InverseTransformPoint(menu.showcaseCenter),-siteYaw);
         Paving(bays);
         Perimeter(bays);
-        Streetscape();
+        Streetscape(bays);
         Landscape(bays);
+        Highlands();
+        // Retire only superseded generated props. Retain the scene IDs of
+        // the village, gate, lights, signs and all other reused objects.
+        foreach (var t in existing.Reverse())
+        {
+            if (used.Contains(t)) continue;
+            var filter = t.GetComponent<MeshFilter>();
+            if (filter && AssetDatabase.GetAssetPath(filter.sharedMesh)==MeshPath)
+                Object.DestroyImmediate(t.gameObject);
+        }
         foreach (var pair in meshes)
             if (!built.Contains(pair.Key) && pair.Value != baseMesh)
                 Object.DestroyImmediate(pair.Value,true);
     }
 
-    static Transform Group(Transform parent, string name, Vector3 position = default, float yaw = 0)
+    Transform Group(Transform parent, string name, Vector3 position = default, float yaw = 0)
     {
-        var t = new GameObject(name).transform;
-        t.SetParent(parent,false);
+        Transform t = null;
+        foreach(Transform child in parent)
+            if (child.name==name && !used.Contains(child)) { t=child; break; }
+        if (!t)
+        {
+            t = new GameObject(name).transform;
+            t.SetParent(parent,false);
+        }
+        used.Add(t);
         t.localPosition = position;
         t.localRotation = Quaternion.Euler(0,yaw,0);
+        t.localScale = Vector3.one;
         return t;
     }
 
@@ -131,17 +155,24 @@ public sealed partial class SakuraParkingLot
             EditorUtility.SetDirty(mesh);
         }
         var t = Group(parent,name,position,yaw);
-        t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var renderer = t.gameObject.AddComponent<MeshRenderer>();
+        if (!t.TryGetComponent(out MeshFilter filter)) filter=t.gameObject.AddComponent<MeshFilter>();
+        filter.sharedMesh = mesh;
+        if (!t.TryGetComponent(out MeshRenderer renderer)) renderer=t.gameObject.AddComponent<MeshRenderer>();
         renderer.sharedMaterial = finish;
-        if (!shadows) renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
         return t;
     }
 
-    const float Back = 3.33f, Front = -3.36f, Right = 3.96f, Left = -5.74f, Stop = 2.09f;
-    static readonly Vector3 Dispenser = new(Right-.307f,0,.588f);
-    static readonly Vector3 Recycling = new(Right-.284f,0,1.085f);
-    static readonly Vector3 Compressor = new(-.77f,0,Back-.338f);
+    // All dimensions are in the existing, unscaled parking-bay frame:
+    // +X runs along the north wall, +Z points from the aisle to the wall.
+    const int First = -1, Last = 4;
+    const float Pitch = 2.1f, Back = 3.33f, Stop = 1.94f, BayEnd = 2.29f;
+    const float Mouth = -1.53f, LaneWidth = 3.57f, Front = Mouth-LaneWidth, NearEdge = Front+.48f;
+    const float Left = -5.65f, Right = (Last+.5f)*Pitch+.65f, Paint = .072f;
+    const int LaneColor = 0x42464c, WhitePaint = 0xcac9bf | RoadPaint;
+    static readonly Vector3 Dispenser = new(-4.77f,0,Back-.345f);
+    static readonly Vector3 Recycling = new(-4.21f,0,Back-.28f);
+    static readonly Vector3 Compressor = new(-.576f,0,Back-.352f);
 
     void Asphalt(ParkingMesh m)
     {
@@ -161,15 +192,18 @@ public sealed partial class SakuraParkingLot
                 zs.Add(Clamp(p.z+sign*(d+offset),Front,Back));
             }
         }
-        Contact(Vector3.zero,.485f,1.081f,.315f);
-        Contact(Dispenser,.205f,.265f,.154f);
+        Contact(Vector3.zero,.504f,1.078f,.398f);
+        Contact(Dispenser,.29f,.212f,.154f);
         Contact(Recycling,.132f,.144f,.124f);
         Contact(Compressor,.315f,.103f,.181f);
-        Contact(new Vector3(0,0,Back),6,.087f,.276f);
-        Contact(new Vector3(Right,0,.36f),.087f,2.97f,.276f);
-        for (int i=-1;i<=1;i++)
-        for (int side=-1;side<=1;side+=2)
-            Contact(new Vector3(i*2.11f+side*.665f,0,Stop),.284f,.071f,.065f);
+        zs.Add(Mouth);
+        zs.Add(Mouth-.012f);
+        Contact(new Vector3(0,0,Back),Right,.105f,.614f);
+        for (int i=First;i<=Last;i++)
+        {
+            Contact(new Vector3(i*Pitch,0,Stop),.484f,.081f,.158f);
+            Contact(new Vector3(i*Pitch,0,Back-.475f),.81f,.275f,.244f);
+        }
         m.Surface(xs.ToArray(),zs.ToArray(),(x,z) =>
         {
             float shade = 1;
@@ -178,7 +212,7 @@ public sealed partial class SakuraParkingLot
                 Vector2 delta = new Vector2(Abs(x-center.x),Abs(z-center.y))-radius;
                 shade = Min(shade,Vector2.Max(Vector2.zero,delta).magnitude/blur);
             }
-            Color32 color = Color.Lerp(RGB(0x30263f),RGB(0x766479),shade);
+            Color32 color = Color.Lerp(RGB(0x171d25),RGB(z<Mouth ? LaneColor : 0x505259),SmoothStep(0,1,shade));
             return (color.r<<16) | (color.g<<8) | color.b | Aggregate;
         });
     }
@@ -187,164 +221,136 @@ public sealed partial class SakuraParkingLot
     {
         var asphalt = Prop(root,"Asphalt",bays.localPosition,Asphalt);
         asphalt.rotation = bays.rotation;
-        for (int i=-1; i<=2; i++)
+        const int white = WhitePaint;
+        for (int i=First;i<=Last+1;i++)
         {
-            float x = 2.11f*i;
-            float start = i == -1 ? -.14f : -1.136f;
-            Prop(bays,"Ivory stripe",new Vector3(x-1.055f,0,start),
-                m => m.Box(0,.0015f,.5f,.082f,.003f,1,0xffefe6),0,false).localScale = new Vector3(1,1,2.344f-start);
-            if (i==2) break; // Closing line at the vending machine aisle.
-            for (int side=-1; side<=1; side+=2)
-                Prop(bays,"Wheel stop",new Vector3(x+side*.665f,0,Stop),WheelStop);
+            float x=i*Pitch;
+            Prop(bays,"Ivory stripe",new Vector3(x-Pitch*.5f,0,(BayEnd+Mouth)*.5f),
+                m => m.Box(0,.0015f,0,Paint,.003f,BayEnd-Mouth,white),0,false);
+            if (i<=Last) Prop(bays,"Wheel stop",new Vector3(x,0,Stop),WheelStop);
         }
+        var lane=Group(bays,"Driving lane");
+        foreach (float z in new[]{Mouth,NearEdge})
+            Prop(lane,"Lane edge",new Vector3((Right+Left)*.5f,0,z),
+                m => m.Box(0,.002f,0,Right-Left,.004f,Paint,white),0,false);
+        foreach (float x in new[]{-.975f,5.325f})
+            Prop(lane,"Turn arrow",new Vector3(x,0,Mouth-.693f),m =>
+            {
+                m.Box(-.182f,.002f,0,.494f,.004f,.152f,white);
+                Vector3 a=new(.065f,0,-.22f), b=new(.065f,0,.22f), c=new(.438f,0,0);
+                var lift=Vector3.up*.004f;
+                m.Tri(a,c,b,white);
+                m.Tri(a+lift,b+lift,c+lift,white);
+                m.Quad(a,b,b+lift,a+lift,white);
+                m.Quad(b,c,c+lift,b+lift,white);
+                m.Quad(c,a,a+lift,c+lift,white);
+            },0,false);
 
-        // A shallow raised pavement along the entrance, with a recessed drain.
-        var walk = Group(bays,"Entrance walk");
-        walk.position = root.TransformPoint(new Vector3(-.23f,0,1.24f));
-        walk.rotation = root.rotation*Quaternion.Euler(0,19,0);
+        var walk=Group(bays,"Entrance walk",new Vector3(0,0,Front));
+        const float module=.48f;
+        const int start=-12, end=22;
         Prop(walk,"Curb stones",Vector3.zero,m =>
         {
-            for (int i=-9;i<=2;i++)
+            for (int i=start;i<end;i++)
             {
-                float x = i*.38f;
-                m.Box(x,.019f,0,.376f,.038f,.085f,i%3==0 ? 0xb6a6ac : 0xd1bdbe);
-                m.Box(x,.038f,0,.374f,.007f,.078f,0xe8d3c9);
-                m.Box(x,.005f,.093f,.377f,.01f,.096f,0x998b98);
-                m.Box(x,.01f,.145f,.377f,.01f,.012f,0xcbb9bc);
+                float x = (i+.5f)*module;
+                m.Box(x,.024f,-.07f,.477f,.048f,.14f,0x948496);
+                m.Box(x,.052f,-.07f,.475f,.011f,.132f,0xe4ccca);
+                m.Box(x,.003f,.054f,.478f,.006f,.106f,0x68617c);
+                m.Box(x,.03f,-1.06f,.475f,.06f,.111f,0xb29b9b);
             }
-        });
+        },0,false);
         Prop(walk,"Brick sidewalk",Vector3.zero,m =>
         {
-            m.Box(-1.33f,.012f,-.38f,4.56f,.024f,.675f,0x473649);
-            m.Box(-1.33f,.02f,-.721f,4.56f,.042f,.032f,0x998493);
-            m.Box(.956f,.02f,-.341f,.018f,.041f,.756f,0xd3bbaf);
-            int[] colors = {0xb47f79,0xc28c7c,0xc28c83,0xaa7775,0xbf8a83};
-            for (int j=0;j<5;j++)
-            for (int i=0;i<20;i++)
+            m.Box((start+end)*module*.5f,.019f,-.572f,(end-start)*module,.038f,.864f,0x795d72);
+            int[] colors = {0xd0907e,0xd99981,0xd89a90,0xbc807a,0xcb8b82};
+            for (int j=0;j<6;j++)
+            for (int i=start;i<end;i++)
             {
-                int color = colors[random.Next(colors.Length)];
-                if (j==0 && (i==13 || i==14)) continue;
-                m.Box(-3.496f+i*.228f,.031f,-.11f-j*.135f,.224f,.015f,.131f,color);
+                if (j==0 && (i+6)%10==0) continue;
+                for(int k=0;k<2;k++)
+                    m.Box((i+.25f+.5f*k)*module,.046f,-.212f-j*.144f,.237f,.016f,.141f,
+                        colors[random.Next(colors.Length)]);
             }
-            m.Box(-.418f,.026f,-.11f,.454f,.006f,.134f,0x141327);
-            for (int j=0;j<=18;j++) m.Box(-.635f+j*.0241f,.034f,-.11f,.007f,.011f,.132f,0x898296);
-            m.Box(-.418f,.034f,-.11f,.45f,.013f,.007f,0x978492);
-            for(int i=-1;i<=1;i+=2)
-                m.Box(-.418f,.035f,-.11f+i*.063f,.45f,.012f,.007f,0x978492);
-            // Return the walk towards the road beside the entry lane.
-            Vector3 Join(float x, float t)
+        },0,false);
+        for(int i=-6;i<end;i+=10)
+            Prop(walk,"Drainage grate",new Vector3((i+.5f)*module,0,-.212f),m =>
             {
-                var end = root.TransformPoint(new Vector3(x-1.15f,0,-3));
-                return Vector3.Lerp(new Vector3(x,0,-.737f),walk.InverseTransformPoint(end),t);
-            }
-            for(int i=0;i<15;i++)
-            {
-                void Paver(float x,float w,int color)
-                {
-                    var a=Join(x,i/15f);
-                    var b=Join(x+w,i/15f);
-                    var c=Join(x+w,(i+.984f)/15);
-                    var d=Join(x,(i+.984f)/15);
-                    var up=Vector3.up*.04f;
-                    m.Quad(a+up,b+up,c+up,d+up,color);
-                    m.Quad(a,b,b+up,a+up,0x625565);
-                    m.Quad(c,d,d+up,c+up,0x625565);
-                    m.Quad(d,a,a+up,d+up,0x928088);
-                    m.Quad(b,c,c+up,b+up,0x928088);
-                }
-                Paver(.078f,.08f,0xc8b6b8);
-                Paver(.881f,.08f,0xc8b6b8);
-                for(int j=0;j<5;j++) Paver(.161f+j*.144f,.141f,colors[(i*3+j*7)%colors.Length]);
-            }
-        });
-        Prop(walk,"Curb grass",Vector3.zero,m =>
-        {
-            for (int i=-9;i<2;i++)
-            for (int j=0;j<8;j++)
-            {
-                float x = i*.38f+.19f + Range(-.012f,.012f);
-                if (i%3==1 || i==-5 || i == -2) continue;
-                m.Tri(new Vector3(x-.007f,.023f,0),new Vector3(x+Range(-.04f,.04f),Range(.05f,.094f),Range(-.045f,.045f)),
-                    new Vector3(x+.007f,.023f,0), j%2==0 ? 0x8ea72b : 0xc3c738);
-            }
-        });
+                m.Box(0,.04f,0,.478f,.004f,.142f,0x19152b);
+                for(int k=-9;k<=9;k++) m.Box(k*.0257f,.049f,0,.011f,.014f,.137f,0x6c6980);
+                for(int k=-1;k<=1;k++) m.Box(0,.05f,k*.065f,.477f,.014f,.01f,0x88819a);
+            },0,false);
     }
 
     static void WheelStop(ParkingMesh m)
     {
-        m.Block(Vector3.zero,Vector3.right*.298f,Vector3.forward*.078f,
-            Vector3.up*.118f,Vector3.right*.271f,Vector3.forward*.044f,0xffb321);
-        m.Box(0,.119f,0,.54f,.005f,.088f,0xffd658);
+        m.Box(0,.009f,0,1.02f,.018f,.194f,0x473345);
+        m.Block(Vector3.up*.016f,Vector3.right*.5f,Vector3.forward*.095f,
+            Vector3.up*.139f,Vector3.right*.459f,Vector3.forward*.052f,0xe19624);
+        m.Box(0,.14f,0,.914f,.005f,.103f,0xf6c65b);
         for (int i=-1;i<=1;i+=2)
-            m.Rod(new Vector3(.207f*i,.12f,0),new Vector3(.207f*i,.124f,0),.009f,0x735445);
+            m.Rod(new Vector3(.36f*i,.142f,0),new Vector3(.36f*i,.146f,0),.012f,0x735445);
     }
 
     void Perimeter(Transform bays)
     {
-        // The entire L shares the bay datum. Local +Z is the back of the car,
-        // and +X is the vending aisle. Place fittings in their wall's space.
+        // Extend along the original wall's X axis. Posts cover panel joints.
         var perimeter = Group(root,"Perimeter",bays.localPosition);
         perimeter.rotation = bays.rotation;
-        Transform Wall(string name, float width, Vector3 center, float angle)
+        const int spans=7;
+        const float width=Right-Left, mid=(Left+Right)*.5f, pitch=width/spans;
+        var rear=Prop(perimeter,"North wall",new Vector3(mid,0,Back),m =>
         {
-            return Prop(perimeter,name,center,m =>
+            m.Box(0,.652f,0,width,1.304f,.132f,0x444c54);
+            for(int i=0;i<spans;i++)
             {
-                m.Box(0,.715f,0,width,1.43f,.132f,0x594d69);
-                int count = CeilToInt(width/1.72f);
-                float pitch = width/count;
-                for (int i=0;i<count;i++)
+                float x=(i+.5f)*pitch-width*.5f;
+                m.Box(x,.159f,0,pitch,.318f,.183f,0x717981);
+                m.Box(x,.32f,0,pitch,.016f,.189f,0xadaeaa);
+                for (int j=0;j<2;j++)
+                for (int k=-1;k<=1;k+=2)
                 {
-                    float x = (i+.5f)*pitch - width*.5f;
-                    m.Box(x,.768f,0,pitch-.006f,1.15f,.151f,(i%2==0?0x99869a:0x97859a) | Stucco);
-                    m.Box(x,.096f,0,pitch-.006f,.192f,.175f,0x736682 | Stucco);
-                    m.Box(x,.199f,0,pitch-.004f,.012f,.18f,0xbba6aa);
-                    m.Box(x,1.35f,0,pitch-.003f,.045f,.173f,0x56485f);
-                    m.Box(x,1.407f,0,pitch-.004f,.084f,.21f,0xb7a8ad);
-                    m.Box(x,1.454f,0,pitch-.003f,.018f,.215f,0xe0cabe);
-                    m.Box(x,.024f,0,pitch-.003f,.048f,.202f,0x554865);
-                    for (int side=-1;side<=1;side+=2)
-                    for (int k=0;k<3;k++)
+                    float center=x+k*pitch*.25f, y=.552f+j*.455f;
+                    m.Box(center,y,0,pitch*.5f-.006f,.45f,.156f,0x909396 | Stucco);
+                    for(int s=-1;s<=1;s+=2)
+                    for(int t=-1;t<=1;t+=2)
                     {
-                        float px=x+side*(pitch*.5f-.097f), y=.35f+k*.43f;
-                        m.Rod(new Vector3(px,y,-.074f),new Vector3(px,y,-.079f),.012f,0x76697e);
+                        var tie=new Vector3(center+s*(pitch*.25f-.098f),y+t*.146f,-.078f);
+                        m.Rod(tie,tie-Vector3.forward*.002f,.011f,0x515962,6);
                     }
                 }
-            },angle);
-        }
-        float mid = (Left+Right)*.5f;
-        var rear = Wall("North wall",Right-Left-.22f,new Vector3(mid,0,Back),0);
-        var east = Wall("East wall",Back+2.39f,new Vector3(Right,0,(Back-2.61f)*.5f),90);
-        foreach (var end in new[]{new Vector3(Left,0,Back),new Vector3(Right,0,Back),new Vector3(Right,0,-2.61f)})
+                m.Box(x,1.24f,0,pitch,.049f,.176f,0x424d53);
+                m.Box(x,1.303f,0,pitch,.094f,.231f,0xa1a299);
+                m.Box(x,1.358f,0,pitch,.018f,.239f,0xd4c7ad);
+            }
+        });
+        for (int i=0;i<=spans;i++)
         {
-            Prop(perimeter,"Corner pier",end,m =>
+            Prop(rear,"Concrete pier",new Vector3(i*pitch-width*.5f,0,0),m =>
             {
-                m.Box(0,.698f,0,.22f,1.396f,.22f,0x897b90 | Stucco);
-                m.Box(0,.095f,0,.244f,.19f,.244f,0x695e76);
-                m.Box(0,1.401f,0,.244f,.092f,.244f,0xab9ba6);
-                m.Box(0,1.457f,0,.25f,.026f,.25f,0xd8c2bd);
+                m.Box(0,.654f,0,.213f,1.308f,.285f,0x555f64);
+                m.Box(0,.652f,0,.18f,1.304f,.33f,0xa7a6a0 | Stucco);
+                m.Box(0,.16f,0,.235f,.32f,.36f,0x717980);
+                m.Box(0,1.335f,0,.226f,.161f,.37f,0xb3ae9e);
+                m.Box(0,1.423f,0,.239f,.021f,.39f,0xdacdb6);
             });
         }
-        void Pipe(Transform wall,float x)
-        {
-            Prop(wall,"Downpipe",new Vector3(x,0,-.119f),m =>
+        foreach (int joint in new[]{1,3,6})
+            Prop(rear,"Downpipe",new Vector3(joint*pitch-width*.5f+.182f,0,-.139f),m =>
             {
-                m.Rod(new Vector3(0,.06f,0),new Vector3(0,1.47f,0),.024f,0x655870);
-                for (int i=0;i<4;i++)
+                m.Rod(new Vector3(0,.028f,0),new Vector3(0,1.396f,0),.028f,0x514760);
+                m.Rod(new Vector3(0,1.394f,0),new Vector3(0,1.394f,.25f),.028f,0x796c7b);
+                for(int k=0;k<4;k++)
                 {
-                    float y=.18f+i*.37f;
-                    m.Box(0,y,.032f,.082f,.019f,.03f,0x504a5f);
-                    m.Rod(new Vector3(0,y-.011f,0),new Vector3(0,y+.011f,0),.03f,0x95818b);
+                    float y=.16f+k*.366f;
+                    m.Box(0,y,.041f,.091f,.025f,.053f,0x534758);
+                    m.Rod(new Vector3(0,y-.016f,0),new Vector3(0,y+.016f,0),.035f,0xab938f);
                 }
-                m.Rod(new Vector3(0,1.467f,0),new Vector3(0,1.467f,.237f),.027f,0x9b8991);
-                m.Rod(new Vector3(0,.065f,0),new Vector3(0,.031f,-.065f),.026f,0x51485f);
             });
-        }
-        Pipe(rear,-3.76f-mid);
-        Pipe(rear,3.13f-mid);
-        Pipe(east,-.831f);
-        void Sconce(Transform wall,float x)
+        for(int i=0;i<spans;i++)
         {
-            var sconce = Prop(wall,"Wall light",new Vector3(x,1.263f,-.11f),m =>
+            float x=(i+.5f)*pitch-width*.5f+.35f;
+            var sconce = Prop(rear,"Wall light",new Vector3(x,1.106f,-.111f),m =>
             {
                 m.Box(0,0,0,.51f,.093f,.073f,0x584759);
                 m.Box(0,0,-.04f,.46f,.067f,.054f,0xffad4d | Luminous);
@@ -353,34 +359,16 @@ public sealed partial class SakuraParkingLot
                 for(int s=-1;s<=1;s+=2)
                     m.Box(.238f*s,0,-.052f,.032f,.082f,.057f,0x624956);
             });
-            var light = Group(sconce,"Warm spill",new Vector3(0,-.068f,-.145f)).gameObject.AddComponent<Light>();
+            var socket=Group(sconce,"Warm spill",new Vector3(0,-.04f,-.129f));
+            if (!socket.TryGetComponent(out Light light)) light=socket.gameObject.AddComponent<Light>();
             light.type=LightType.Point;
             light.range=.72f;
             light.intensity=.205f;
             light.color=RGB(0xffae59);
         }
-        Sconce(rear,-3.95f-mid);
-        Sconce(rear,.41f-mid);
-        Sconce(east,-2.51f);
-        Sconce(east,1.73f);
-        Prop(rear,"Parking sign",new Vector3(-.58f-mid,.887f,-.101f),Sign);
+        Prop(rear,"Parking sign",new Vector3(-.432f-mid,.95f,-.101f),Sign).localScale=Vector3.one*.807f;
         Prop(perimeter,"Condenser",Compressor,Condenser);
-        Prop(perimeter,"Drinks machine",Dispenser,Vending,90).localScale=new Vector3(.827f,.876f,.73f);
-        Prop(perimeter,"Recycling bin",Recycling,Bin,90);
-        Prop(perimeter,"Wall grasses",Vector3.zero,m =>
-        {
-            for (int i=0;i<155;i++)
-            {
-                float x=Range(Left+.17f,Right-.17f);
-                if (x> -1.17f && x<-.35f) continue;
-                Grass(m,new Vector3(x,0,Back-Range(.102f,.21f)),Range(.044f,.105f));
-            }
-            for (int i=0;i<81;i++)
-            {
-                float z=Range(-2.42f,Back-.16f);
-                if (z<1.3f && z>.275f) continue;
-                Grass(m,new Vector3(Right-Range(.102f,.23f),0,z),Range(.03f,.081f));
-            }
-        });
+        Prop(perimeter,"Drinks machine",Dispenser,Vending);
+        Prop(perimeter,"Recycling bin",Recycling,Bin);
     }
 }
