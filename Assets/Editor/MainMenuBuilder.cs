@@ -141,7 +141,7 @@ public static class MainMenuBuilder
         camera.farClipPlane = 500f;
         camera.clearFlags = CameraClearFlags.Skybox;
         var cameraData = camera.GetUniversalAdditionalCameraData();
-        cameraData.renderPostProcessing = false;
+        cameraData.renderPostProcessing = true;
         cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         // Author the same 16:9 framing Play Mode gets, regardless of the Game
         // view aspect that happens to be open while building the menu.
