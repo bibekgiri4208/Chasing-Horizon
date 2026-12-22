@@ -35,8 +35,8 @@ public static class MainMenuBuilder
         if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
         GameObject previous = scene.GetRootGameObjects().FirstOrDefault(go => go.name == RootName);
         if (previous != null) UnityEngine.Object.DestroyImmediate(previous);
-        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Folder + "/Fonts/BarlowCondensed-BoldItalic SDF.asset");
-        if (font == null) throw new InvalidOperationException("The Barlow Condensed TMP font asset is missing.");
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(MenuTypographyAuthoring.FontPath);
+        if (font == null) throw new InvalidOperationException("The Exo 2 ExtraBold Italic TMP font asset is missing.");
 
         var root = new GameObject(RootName);
         var controller = root.AddComponent<MainMenuController>();
@@ -73,6 +73,7 @@ public static class MainMenuBuilder
         BuildGarage(frame, controller);
         GarageAuthoring.AddShowcase(controller);
         BuildSettings(frame, controller);
+        MenuTextLayout.ApplyMenu(controller);
         controller.garagePanel.SetActive(false);
         controller.settingsPanel.SetActive(false);
 
@@ -258,7 +259,6 @@ public static class MainMenuBuilder
         BuildCarSelector(panel, c);
         c.garageCustomize = GarageButton(panel, "Customize", "CUSTOMIZE", new Vector2(127, 532), new Vector2(431, 58), false, c.OpenCustomize, 36);
         GarageIcon((RectTransform)c.garageCustomize.transform, MenuIconGraphic.Symbol.Wrench, 97, 7, 44, Ink);
-        c.garageCustomize.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition += Vector2.right * 27f;
         c.garageBack = GarageButton(panel, "Back", "BACK", new Vector2(88, 607), new Vector2(204, 65), false, c.Back, 36);
         c.garageUse = GarageButton(panel, "Use Car", "USE CAR", new Vector2(300, 605), new Vector2(285, 68), true, c.EquipCar, 39);
         VerticalNavigation(c.garageCustomize, c.garageUse, c.garageBack);
@@ -271,7 +271,7 @@ public static class MainMenuBuilder
         var panel = Rect("Game Mode Panel", parent, Vector2.zero, new Vector2(1672, 941));
         c.gameModePanel = panel.gameObject;
         GarageHeader(panel, "GAME MODE", MenuIconGraphic.Symbol.Play);
-        panel.Find("GAME MODE header/Heading").GetComponent<TMP_Text>().fontSize = 55;
+        RallyMenuTheme.FitText(panel.Find("GAME MODE header/Heading").GetComponent<TMP_Text>(), 55);
         Shape(panel, "Mode surround", 50, 288, 722, 550, GaragePanelGraphic.Profile.Customize);
         c.alpineButton = GarageButton(panel, "Alpine Endless", "ALPINE ENDLESS", new Vector2(111, 400),
             new Vector2(500, 78), true, c.PlayAlpineEndless, 46);
@@ -295,8 +295,8 @@ public static class MainMenuBuilder
         var menu = scene.GetRootGameObjects().Select(go => go.GetComponent<MainMenuController>()).First(c => c);
         // Refresh only this panel; leave the authored scenery, garage and settings untouched.
         if (menu.gameModePanel) UnityEngine.Object.DestroyImmediate(menu.gameModePanel);
-        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Folder + "/Fonts/BarlowCondensed-BoldItalic SDF.asset");
-        if (!font) throw new InvalidOperationException("The Barlow Condensed TMP font asset is missing.");
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(MenuTypographyAuthoring.FontPath);
+        if (!font) throw new InvalidOperationException("The Exo 2 ExtraBold Italic TMP font asset is missing.");
         BuildGameModes((RectTransform)menu.navigation.transform.parent, menu);
         ApplyNavigation(menu);
         Validate(menu);
@@ -362,7 +362,6 @@ public static class MainMenuBuilder
             ((RectTransform)button.transform).SetParent(content, false);
             UnityEventTools.AddIntPersistentListener(button.onClick, c.ChooseCategory, i);
             GarageIcon((RectTransform)button.transform, icons[i], 25, 8, 42, i == 0 ? Color.white : Ink);
-            button.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition += Vector2.right * 18f;
             var motion = button.GetComponent<MenuButtonMotion>();
             if (motion)
             {
@@ -429,6 +428,7 @@ public static class MainMenuBuilder
         icon.symbol = symbol;
         icon.color = tint;
         icon.raycastTarget = false;
+        MenuTextLayout.ApplyCard(parent);
     }
 
     private static Button GarageArrow(RectTransform panel, string name, float x, float y, float w, float h,
@@ -470,8 +470,8 @@ public static class MainMenuBuilder
 
     public static void RefreshGarage(MainMenuController menu)
     {
-        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Folder + "/Fonts/BarlowCondensed-BoldItalic SDF.asset");
-        if (!font) throw new InvalidOperationException("The Barlow Condensed TMP font asset is missing.");
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(MenuTypographyAuthoring.FontPath);
+        if (!font) throw new InvalidOperationException("The Exo 2 ExtraBold Italic TMP font asset is missing.");
         var frame = (RectTransform)menu.garagePanel.transform.parent;
         int order = menu.garagePanel.transform.GetSiblingIndex();
         UnityEngine.Object.DestroyImmediate(menu.garagePanel);
@@ -596,12 +596,13 @@ public static class MainMenuBuilder
         TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
         text.font = font;
         text.fontSize = fontSize;
+        RallyMenuTheme.FitText(text, fontSize);
         text.fontStyle = FontStyles.Normal; // The font file is already bold italic.
         text.text = value;
         text.color = tint;
         text.alignment = TextAlignmentOptions.Left;
         text.textWrappingMode = TextWrappingModes.NoWrap;
-        text.overflowMode = TextOverflowModes.Overflow;
+        text.overflowMode = TextOverflowModes.Ellipsis;
         text.raycastTarget = false;
         return text;
     }

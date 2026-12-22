@@ -655,14 +655,14 @@ public static class MainMenuValidation
     private static void ValidateTypography(MainMenuController menu)
     {
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
-            "Assets/UI/MainMenu/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+            MenuTypographyAuthoring.FontPath);
         Require(font, "Menu font is available");
         var labels = menu.GetComponentsInChildren<TMP_Text>(true);
         Require(labels.Length > 0, "Menu text exists");
         foreach (var label in labels)
         {
             Require(label.font == font && label.fontSharedMaterial == font.material,
-                "Shared Barlow font and material: " + label.name);
+                "Shared Exo 2 ExtraBold Italic font and material: " + label.name);
             Require(label.fontStyle == FontStyles.Normal && label.fontWeight == FontWeight.Regular,
                 "No synthetic bold or italic on the already bold-italic font: " + label.name);
             var scale = label.rectTransform.localScale;

@@ -134,6 +134,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         MenuSettings.Apply();
         RestyleSettings();
         EnsureUpgradeUI();
+        MenuTextLayout.ApplyMenu(this);
         volume.SetValueWithoutNotify(MenuSettings.Volume);
         fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
         RefreshVolumeLabel();
@@ -730,7 +731,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         for (int i = 0; i < customizeCategories.Length; i++)
         {
             var label = customizeCategories[i].GetComponentInChildren<TMP_Text>(true);
-            if (label && i == UnderglowCategory) label.fontSize = 28;
+            if (label && i == UnderglowCategory) RallyMenuTheme.FitText(label, 28);
             var rect = (RectTransform)customizeCategories[i].transform;
             rect.SetParent(list, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
@@ -1632,10 +1633,11 @@ public sealed partial class MainMenuController : MonoBehaviour
         label.fontStyle = FontStyles.Normal;
         label.text = value;
         label.fontSize = size;
+        RallyMenuTheme.FitText(label, size);
         label.color = tint;
         label.alignment = TextAlignmentOptions.Left;
         label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.overflowMode = TextOverflowModes.Overflow;
+        label.overflowMode = TextOverflowModes.Ellipsis;
         label.raycastTarget = false;
         return label;
     }
@@ -1667,6 +1669,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         icon.symbol = symbol;
         icon.color = tint;
         icon.raycastTarget = false;
+        MenuTextLayout.ApplyCard(parent);
     }
 
     private Button SettingsButton(RectTransform parent, string name, string title, float x, float y,

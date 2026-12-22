@@ -36,7 +36,7 @@ public static class TougeDownhillBuilder
             course.sceneryRadius = 3;
             var run = course.gameObject.AddComponent<TougeDownhillRun>();
             run.labelFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
-                "Assets/UI/MainMenu/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+                MenuTypographyAuthoring.FontPath);
             var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).First();
             ConfigureRoadAssets(course);
             ConfigureVista(course, camera);

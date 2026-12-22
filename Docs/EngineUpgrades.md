@@ -16,6 +16,9 @@ Garage → **Upgrade** (below Customize) → **Engine** → **Default / Turbo**.
 `CarEngineShowcase` uses baked mesh partitions to open the actual body/hood and its panel ink, animates the hinge, and positions the engine inside a recessed bay. Each car/body kit has a continuous opaque floor, four full-height walls, and overlapping body-fitted rim flanges; this lining is independent of engine scale and stays in place for both options. The close-up camera restores its original framing on exit. The Porsche 911 has separate inspection views: stock uses a rear-quarter view; GT folds the lid past vertical and looks down from the cabin side, clearing the large wing without hiding/removing it. The engine is oriented toward the inspection view. These are stylized shared engine models, not mechanically exact replicas of each car's real engine.
 
 Nothing cuts imported meshes at runtime or modifies source car prefabs/colliders. Closing, disabling, or leaving Upgrade restores the exact original mesh references. Engine/bay geometry exists only on the menu showcase.
+Generated parts are hidden and retired in place before deferred destruction, not
+reparented during car activation/deactivation. This also supports same-frame
+close/reopen and switching cars while inspecting an engine.
 
 ## Authoring / extending
 

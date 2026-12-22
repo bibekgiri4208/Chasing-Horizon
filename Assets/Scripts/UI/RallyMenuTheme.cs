@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,6 +11,20 @@ public static class RallyMenuTheme
     public static readonly Color Control = new Color32(66, 77, 85, 255);
     public static readonly Color Focus = new Color32(255, 211, 101, 255);
     public static readonly Color FocusOutline = new Color32(255, 255, 255, 255);
+
+    public static void FitText(TMP_Text label, float size)
+    {
+        // The source face is already ExtraBold Italic: no synthetic weight,
+        // slant or horizontal squashing. Shrink only when a wider label needs it.
+        label.fontStyle = FontStyles.Normal;
+        label.fontWeight = FontWeight.Regular;
+        label.fontSize = size;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = Mathf.Min(size, Mathf.Max(12, size * .55f));
+        label.fontSizeMax = size;
+        label.characterWidthAdjustment = 0;
+        MenuTextLayout.ApplyLabel(label);
+    }
 
     public static Button AddCardButton(RectTransform rect, bool primary)
     {

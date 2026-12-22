@@ -2090,8 +2090,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: RED COUPE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2118,9 +2118,9 @@ MonoBehaviour:
   m_fontSize: 38
   m_fontSizeBase: 38
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20.9
+  m_fontSizeMax: 38
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -2134,7 +2134,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -2155,7 +2155,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.04, z: 12, w: 3.04}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -2229,8 +2229,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2257,9 +2257,9 @@ MonoBehaviour:
   m_fontSize: 24
   m_fontSizeBase: 24
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 13.200001
+  m_fontSizeMax: 24
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -2273,7 +2273,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -2294,7 +2294,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2, z: 12, w: 2}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -4247,10 +4247,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 675389777}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 147, y: 1}
-  m_SizeDelta: {x: 346, y: 96}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 135.00006, y: -9.599998}
+  m_SizeDelta: {x: -195.72003, y: -19.199997}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &174581802
 MonoBehaviour:
@@ -4274,8 +4274,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: UPGRADE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -4302,9 +4302,9 @@ MonoBehaviour:
   m_fontSize: 65
   m_fontSizeBase: 65
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 28.6
+  m_fontSizeMax: 52
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -4318,7 +4318,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -4339,7 +4339,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 4.16, z: 12, w: 4.16}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -7793,10 +7793,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1795565330}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 500, y: 70}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 50, y: -7}
+  m_SizeDelta: {x: -110, y: -14}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &306862051
 MonoBehaviour:
@@ -7820,8 +7820,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: BACK
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7848,9 +7848,9 @@ MonoBehaviour:
   m_fontSize: 39
   m_fontSizeBase: 39
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 21.45
+  m_fontSizeMax: 39
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -7864,7 +7864,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -7885,7 +7885,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.12, z: 12, w: 3.12}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -8435,10 +8435,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1668443273}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 18, y: 0}
-  m_SizeDelta: {x: 262, y: 58}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 81, y: -6}
+  m_SizeDelta: {x: -112.44, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &326127463
 CanvasRenderer:
@@ -8470,8 +8470,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: LIVERY
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -8498,9 +8498,9 @@ MonoBehaviour:
   m_fontSize: 34
   m_fontSizeBase: 34
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 18.7
+  m_fontSizeMax: 34
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -8514,7 +8514,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -8535,7 +8535,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.72, z: 12, w: 2.72}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -10179,10 +10179,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 624126342}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 18, y: 0}
-  m_SizeDelta: {x: 258, y: 58}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 81.00006, y: -6}
+  m_SizeDelta: {x: -111.96005, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &380427220
 CanvasRenderer:
@@ -10214,8 +10214,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: EXHAUST
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -10242,9 +10242,9 @@ MonoBehaviour:
   m_fontSize: 34
   m_fontSizeBase: 34
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 18.7
+  m_fontSizeMax: 34
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -10258,7 +10258,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -10279,7 +10279,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.72, z: 12, w: 2.72}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -11821,8 +11821,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: SETTINGS
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -11849,9 +11849,9 @@ MonoBehaviour:
   m_fontSize: 70
   m_fontSizeBase: 70
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 38.5
+  m_fontSizeMax: 70
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -11865,7 +11865,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -11886,7 +11886,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 5.6, z: 12, w: 5.6}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -12109,7 +12109,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 147, y: -376}
-  m_SizeDelta: {x: 430, y: 34}
+  m_SizeDelta: {x: 380, y: 34}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &464029929
 CanvasRenderer:
@@ -12141,8 +12141,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 01 / 06    /    RWD    /    EQUIPPED
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -12166,12 +12166,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
+  m_fontSize: 24
   m_fontSizeBase: 28
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 13.200001
+  m_fontSizeMax: 24
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -12185,7 +12185,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -12206,7 +12206,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2, z: 12, w: 2}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -12388,8 +12388,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -12416,9 +12416,9 @@ MonoBehaviour:
   m_fontSize: 23
   m_fontSizeBase: 23
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 12.650001
+  m_fontSizeMax: 23
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -12432,7 +12432,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -12453,7 +12453,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2, z: 12, w: 2}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -12866,10 +12866,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1521577608}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 188, y: 1}
-  m_SizeDelta: {x: 292, y: 96}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 177.48, y: -9.599998}
+  m_SizeDelta: {x: -240.12, y: -19.199997}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &506102816
 CanvasRenderer:
@@ -12901,8 +12901,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: SETTINGS
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -12929,9 +12929,9 @@ MonoBehaviour:
   m_fontSize: 61
   m_fontSizeBase: 61
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 33.55
+  m_fontSizeMax: 61
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -12945,7 +12945,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -12966,7 +12966,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 4.88, z: 12, w: 4.88}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -13095,10 +13095,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1147651596}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 21, y: 0}
-  m_SizeDelta: {x: 258, y: 58}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 74, y: -6}
+  m_SizeDelta: {x: -104.95999, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &511717654
 MonoBehaviour:
@@ -13122,8 +13122,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: ENGINE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -13150,9 +13150,9 @@ MonoBehaviour:
   m_fontSize: 33
   m_fontSizeBase: 33
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 18.15
+  m_fontSizeMax: 33
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -13166,7 +13166,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -13187,7 +13187,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.6399999, z: 12, w: 2.6399999}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -16102,8 +16102,6 @@ Transform:
   - {fileID: 1797121446}
   - {fileID: 204554483}
   - {fileID: 374801095}
-  - {fileID: 1507084045}
-  - {fileID: 2123083237}
   m_Father: {fileID: 906973014}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &645951713
@@ -16296,10 +16294,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 344861016}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 18, y: 0}
-  m_SizeDelta: {x: 246, y: 58}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 81.00006, y: -6}
+  m_SizeDelta: {x: -110.52008, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &647207632
 CanvasRenderer:
@@ -16331,8 +16329,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: SPOILERS
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -16359,9 +16357,9 @@ MonoBehaviour:
   m_fontSize: 34
   m_fontSizeBase: 34
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 18.7
+  m_fontSizeMax: 34
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -16375,7 +16373,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -16396,7 +16394,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.72, z: 12, w: 2.72}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -16737,10 +16735,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 879750233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 147, y: 1}
-  m_SizeDelta: {x: 346, y: 96}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 135.00006, y: -9.599998}
+  m_SizeDelta: {x: -195.72003, y: -19.199997}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &670951614
 MonoBehaviour:
@@ -16764,8 +16762,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: GAME MODE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -16792,9 +16790,9 @@ MonoBehaviour:
   m_fontSize: 55
   m_fontSizeBase: 55
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 28.6
+  m_fontSizeMax: 52
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -16808,7 +16806,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -16829,7 +16827,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 4.16, z: 12, w: 4.16}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -17779,8 +17777,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 390, y: -623}
-  m_SizeDelta: {x: 318, y: 86}
+  m_AnchoredPosition: {x: 397, y: -626}
+  m_SizeDelta: {x: 282, y: 76}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &700345574
 CanvasRenderer:
@@ -17812,8 +17810,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -17837,12 +17835,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
+  m_fontSize: 20
   m_fontSizeBase: 22
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 12
+  m_fontSizeMax: 20
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -17856,7 +17854,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -17877,7 +17875,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2, z: 12, w: 2}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -18466,7 +18464,6 @@ Transform:
   - {fileID: 718861708}
   - {fileID: 1872682228}
   - {fileID: 385899970}
-  - {fileID: 915210820}
   m_Father: {fileID: 906973014}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &715103668
@@ -19415,10 +19412,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 300645339}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 18, y: 0}
-  m_SizeDelta: {x: 250, y: 58}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 81, y: -6}
+  m_SizeDelta: {x: -111, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &731175322
 CanvasRenderer:
@@ -19450,8 +19447,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: FENDERS
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -19478,9 +19475,9 @@ MonoBehaviour:
   m_fontSize: 34
   m_fontSizeBase: 34
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 18.7
+  m_fontSizeMax: 34
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -19494,7 +19491,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -19515,7 +19512,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.72, z: 12, w: 2.72}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -19644,10 +19641,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 179956213}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 27, y: 0}
-  m_SizeDelta: {x: 431, y: 58}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 155, y: -6}
+  m_SizeDelta: {x: -206.72, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &737268675
 CanvasRenderer:
@@ -19679,8 +19676,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: CUSTOMIZE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -19707,9 +19704,9 @@ MonoBehaviour:
   m_fontSize: 36
   m_fontSizeBase: 36
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 19.800001
+  m_fontSizeMax: 36
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -19723,7 +19720,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -19744,7 +19741,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.8799999, z: 12, w: 2.8799999}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -21307,96 +21304,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 841514469}
   m_Mesh: {fileID: -670670654203848454, guid: 4e66d7b9ec78b904aaf2b3d4b1aae458, type: 3}
---- !u!1 &845489844
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 845489845}
-  - component: {fileID: 845489847}
-  - component: {fileID: 845489846}
-  m_Layer: 0
-  m_Name: Torii
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &845489845
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 845489844}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2123083237}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &845489846
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 845489844}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &845489847
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 845489844}
-  m_Mesh: {fileID: -2236871301856068131, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
 --- !u!1 &853982298
 GameObject:
   m_ObjectHideFlags: 0
@@ -23096,96 +23003,6 @@ MonoBehaviour:
   farBlurStart: 180
   farBlurEnd: 1400
   farBlurRadius: 0.65
---- !u!1 &915210819
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 915210820}
-  - component: {fileID: 915210822}
-  - component: {fileID: 915210821}
-  m_Layer: 0
-  m_Name: Festival banner
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &915210820
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 915210819}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.25038, z: 0, w: 0.96814764}
-  m_LocalPosition: {x: 5.46, y: 0, z: 3.69}
-  m_LocalScale: {x: 0.681, y: 0.681, z: 0.681}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 714190133}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &915210821
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 915210819}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &915210822
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 915210819}
-  m_Mesh: {fileID: 7424419527938942548, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
 --- !u!1 &917071909
 GameObject:
   m_ObjectHideFlags: 0
@@ -23480,10 +23297,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 231964787}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 272, y: 70}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 27.2, y: -7}
+  m_SizeDelta: {x: -59.84001, y: -14}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &926507072
 MonoBehaviour:
@@ -23507,8 +23324,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: BACK
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -23535,9 +23352,9 @@ MonoBehaviour:
   m_fontSize: 39
   m_fontSizeBase: 39
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 21.45
+  m_fontSizeMax: 39
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -23551,7 +23368,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -23572,7 +23389,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.12, z: 12, w: 3.12}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -24537,8 +24354,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: LIVERY
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -24562,12 +24379,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 39
+  m_fontSize: 34
   m_fontSizeBase: 39
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 18.7
+  m_fontSizeMax: 34
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -24581,7 +24398,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -24602,7 +24419,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.72, z: 12, w: 2.72}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -25674,10 +25491,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1196443874}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 230, y: 44}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 23, y: -6}
+  m_SizeDelta: {x: -50.600006, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &991225647
 MonoBehaviour:
@@ -25701,8 +25518,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: TURBO
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -25729,9 +25546,9 @@ MonoBehaviour:
   m_fontSize: 25
   m_fontSizeBase: 25
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 13.75
+  m_fontSizeMax: 25
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -25745,7 +25562,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -25766,7 +25583,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2, z: 12, w: 2}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -26321,10 +26138,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 349020525}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 27, y: 0}
-  m_SizeDelta: {x: 431, y: 58}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 155, y: -6}
+  m_SizeDelta: {x: -206.72, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1019482971
 MonoBehaviour:
@@ -26348,8 +26165,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: UPGRADE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -26376,9 +26193,9 @@ MonoBehaviour:
   m_fontSize: 36
   m_fontSizeBase: 36
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 19.800001
+  m_fontSizeMax: 36
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -26392,7 +26209,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -26413,7 +26230,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.8799999, z: 12, w: 2.8799999}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -26941,8 +26758,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11e8b9b30c8d4f99a250b0dffccb8c11, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuDriftingLeaves
+  fallenLeafCount: 72
   leafMaterial: {fileID: 2100000, guid: ac2d080547a143ada60b18926e7e1af4, type: 2}
-  leafCount: 30
+  leafCount: 16
   lightTint: {r: 0.5803922, g: 0.7058824, b: 0.30588236, a: 1}
   darkTint: {r: 0.28235295, g: 0.45490196, b: 0.23921569, a: 1}
 --- !u!1 &1037959137
@@ -28235,10 +28053,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 530244275}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 272, y: 70}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 27.2, y: -7}
+  m_SizeDelta: {x: -59.84001, y: -14}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1091086110
 CanvasRenderer:
@@ -28270,8 +28088,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: BACK
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -28298,9 +28116,9 @@ MonoBehaviour:
   m_fontSize: 39
   m_fontSizeBase: 39
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 21.45
+  m_fontSizeMax: 39
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -28314,7 +28132,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -28335,7 +28153,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.12, z: 12, w: 3.12}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -30577,8 +30395,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 80%
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -30605,9 +30423,9 @@ MonoBehaviour:
   m_fontSize: 32
   m_fontSizeBase: 32
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 17.6
+  m_fontSizeMax: 32
   m_fontStyle: 0
   m_HorizontalAlignment: 4
   m_VerticalAlignment: 512
@@ -30621,7 +30439,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -30642,7 +30460,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.56, z: 12, w: 2.56}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -32404,7 +32222,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 143, y: -309}
-  m_SizeDelta: {x: 384, y: 65}
+  m_SizeDelta: {x: 365, y: 65}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1269449457
 CanvasRenderer:
@@ -32436,8 +32254,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: RED COUPE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -32461,12 +32279,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 56
+  m_fontSize: 44
   m_fontSizeBase: 56
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 24.2
+  m_fontSizeMax: 44
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -32480,7 +32298,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -32501,7 +32319,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.52, z: 12, w: 3.52}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -35022,10 +34840,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 249586272}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 285, y: 68}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 28.5, y: -6.799999}
+  m_SizeDelta: {x: -62.700012, y: -13.600002}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1373233959
 CanvasRenderer:
@@ -35057,8 +34875,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: USE CAR
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -35085,9 +34903,9 @@ MonoBehaviour:
   m_fontSize: 39
   m_fontSizeBase: 39
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 21.45
+  m_fontSizeMax: 39
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -35101,7 +34919,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -35122,7 +34940,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.12, z: 12, w: 3.12}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -36566,8 +36384,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: ENGINE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -36594,9 +36412,9 @@ MonoBehaviour:
   m_fontSize: 39
   m_fontSizeBase: 39
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 21.45
+  m_fontSizeMax: 39
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -36610,7 +36428,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -36631,7 +36449,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.12, z: 12, w: 3.12}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -36768,10 +36586,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 210898692}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 230, y: 44}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 23, y: -6}
+  m_SizeDelta: {x: -50.600006, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1443987563
 MonoBehaviour:
@@ -36795,8 +36613,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: DEFAULT
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -36823,9 +36641,9 @@ MonoBehaviour:
   m_fontSize: 25
   m_fontSizeBase: 25
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 13.75
+  m_fontSizeMax: 25
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -36839,7 +36657,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -36860,7 +36678,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2, z: 12, w: 2}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -37065,8 +36883,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: BACK
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -37093,9 +36911,9 @@ MonoBehaviour:
   m_fontSize: 31
   m_fontSizeBase: 31
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 17.050001
+  m_fontSizeMax: 31
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -37109,7 +36927,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -37130,7 +36948,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.48, z: 12, w: 2.48}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -37169,10 +36987,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1373418897}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 500, y: 78}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 50, y: -7.799999}
+  m_SizeDelta: {x: -110, y: -15.600002}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1450026635
 MonoBehaviour:
@@ -37196,8 +37014,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: TOUGE DOWNHILL
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -37224,9 +37042,9 @@ MonoBehaviour:
   m_fontSize: 46
   m_fontSizeBase: 46
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 25.300001
+  m_fontSizeMax: 46
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -37240,7 +37058,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -37261,7 +37079,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.6799998, z: 12, w: 3.6799998}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -39128,96 +38946,6 @@ Transform:
   - {fileID: 1728913886}
   m_Father: {fileID: 644097892}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1507084044
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1507084045}
-  - component: {fileID: 1507084047}
-  - component: {fileID: 1507084046}
-  m_Layer: 0
-  m_Name: Village lanes
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1507084045
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1507084044}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 644097892}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1507084046
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1507084044}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1507084047
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1507084044}
-  m_Mesh: {fileID: 361889950574743347, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
 --- !u!1 &1511244791
 GameObject:
   m_ObjectHideFlags: 0
@@ -40447,96 +40175,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1559027723}
   m_Mesh: {fileID: 4300000, guid: 38a9b22da7f0f514ca0743e0f99ca67a, type: 2}
---- !u!1 &1560342088
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1560342089}
-  - component: {fileID: 1560342091}
-  - component: {fileID: 1560342090}
-  m_Layer: 0
-  m_Name: Stone path
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1560342089
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1560342088}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2123083237}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1560342090
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1560342088}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1560342091
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1560342088}
-  m_Mesh: {fileID: 4370653740328496747, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
 --- !u!1 &1560723974
 GameObject:
   m_ObjectHideFlags: 0
@@ -42345,10 +41983,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1727661700}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 188, y: 1}
-  m_SizeDelta: {x: 282, y: 97}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 174.08, y: -9.699997}
+  m_SizeDelta: {x: -235.52002, y: -19.399994}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1619460291
 CanvasRenderer:
@@ -42380,8 +42018,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: QUIT
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -42408,9 +42046,9 @@ MonoBehaviour:
   m_fontSize: 61
   m_fontSizeBase: 61
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 33.55
+  m_fontSizeMax: 61
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -42424,7 +42062,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -42445,7 +42083,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 4.88, z: 12, w: 4.88}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -45002,7 +44640,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 390, y: -623}
-  m_SizeDelta: {x: 318, y: 58}
+  m_SizeDelta: {x: 288, y: 58}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1711145722
 CanvasRenderer:
@@ -45046,8 +44684,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: FACTORY
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -45071,12 +44709,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 24
+  m_fontSize: 23
   m_fontSizeBase: 24
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 12.650001
+  m_fontSizeMax: 23
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -45090,7 +44728,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -45111,7 +44749,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2, z: 12, w: 2}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -45982,10 +45620,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 684309517}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 500, y: 78}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 50, y: -7.799999}
+  m_SizeDelta: {x: -110, y: -15.600002}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1752964031
 MonoBehaviour:
@@ -46009,8 +45647,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: TRAINING TRACK
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -46037,9 +45675,9 @@ MonoBehaviour:
   m_fontSize: 46
   m_fontSizeBase: 46
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 25.300001
+  m_fontSizeMax: 46
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -46053,7 +45691,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -46074,7 +45712,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.6799998, z: 12, w: 3.6799998}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -48200,10 +47838,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 953199402}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 204, y: 65}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 20.4, y: -6.5}
+  m_SizeDelta: {x: -44.87999, y: -13}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1826207263
 CanvasRenderer:
@@ -48235,8 +47873,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: BACK
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -48263,9 +47901,9 @@ MonoBehaviour:
   m_fontSize: 36
   m_fontSizeBase: 36
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 19.800001
+  m_fontSizeMax: 36
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -48279,7 +47917,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -48300,7 +47938,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.8799999, z: 12, w: 2.8799999}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -48637,10 +48275,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 48820003}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 188, y: 1}
-  m_SizeDelta: {x: 300, y: 97}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 180.2, y: -9.699997}
+  m_SizeDelta: {x: -243.79999, y: -19.399994}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1829231969
 CanvasRenderer:
@@ -48672,8 +48310,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: GARAGE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -48700,9 +48338,9 @@ MonoBehaviour:
   m_fontSize: 61
   m_fontSizeBase: 61
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 33.55
+  m_fontSizeMax: 61
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -48716,7 +48354,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -48737,7 +48375,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 4.88, z: 12, w: 4.88}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -49513,8 +49151,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: MASTER VOLUME
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -49541,9 +49179,9 @@ MonoBehaviour:
   m_fontSize: 32
   m_fontSizeBase: 32
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 17.6
+  m_fontSizeMax: 32
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -49557,7 +49195,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -49578,7 +49216,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.56, z: 12, w: 2.56}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -49949,7 +49587,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 143, y: -309}
-  m_SizeDelta: {x: 520, y: 65}
+  m_SizeDelta: {x: 365, y: 65}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1868409804
 CanvasRenderer:
@@ -49981,8 +49619,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -50006,12 +49644,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 56
+  m_fontSize: 44
   m_fontSizeBase: 56
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 24.2
+  m_fontSizeMax: 44
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -50025,7 +49663,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -50046,7 +49684,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.52, z: 12, w: 3.52}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -50355,10 +49993,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1091200601}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 326, y: 70}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 32.600002, y: -7}
+  m_SizeDelta: {x: -71.72, y: -14}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1877566474
 MonoBehaviour:
@@ -50382,8 +50020,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: EQUIP
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -50410,9 +50048,9 @@ MonoBehaviour:
   m_fontSize: 39
   m_fontSizeBase: 39
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 21.45
+  m_fontSizeMax: 39
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -50426,7 +50064,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -50447,7 +50085,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.12, z: 12, w: 3.12}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -50921,10 +50559,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1251499560}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 500, y: 78}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 50, y: -7.799999}
+  m_SizeDelta: {x: -110, y: -15.600002}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1915562157
 MonoBehaviour:
@@ -50948,8 +50586,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: ALPINE ENDLESS
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -50976,9 +50614,9 @@ MonoBehaviour:
   m_fontSize: 46
   m_fontSizeBase: 46
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 25.300001
+  m_fontSizeMax: 46
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -50992,7 +50630,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -51013,7 +50651,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.6799998, z: 12, w: 3.6799998}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -51737,8 +51375,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: FULLSCREEN
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -51765,9 +51403,9 @@ MonoBehaviour:
   m_fontSize: 32
   m_fontSizeBase: 32
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 17.6
+  m_fontSizeMax: 32
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -51781,7 +51419,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -51802,7 +51440,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.56, z: 12, w: 2.56}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -51931,10 +51569,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 2036188139}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 18, y: 0}
-  m_SizeDelta: {x: 254, y: 58}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 81, y: -6}
+  m_SizeDelta: {x: -111.47998, y: -12}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1946743968
 CanvasRenderer:
@@ -51966,8 +51604,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: HOOD
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -51994,9 +51632,9 @@ MonoBehaviour:
   m_fontSize: 34
   m_fontSizeBase: 34
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 18.7
+  m_fontSizeMax: 34
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -52010,7 +51648,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -52031,7 +51669,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 2.72, z: 12, w: 2.72}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -53289,10 +52927,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 532628204}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 183, y: 1}
-  m_SizeDelta: {x: 325, y: 120}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 188.7, y: -12}
+  m_SizeDelta: {x: -255.29999, y: -24}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1985151723
 CanvasRenderer:
@@ -53324,8 +52962,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: PLAY
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -53352,9 +52990,9 @@ MonoBehaviour:
   m_fontSize: 79
   m_fontSizeBase: 79
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 43.45
+  m_fontSizeMax: 79
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -53368,7 +53006,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -53389,7 +53027,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 6, z: 12, w: 6}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -53699,10 +53337,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1055408464}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 147, y: 1}
-  m_SizeDelta: {x: 346, y: 96}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 135.00006, y: -9.599998}
+  m_SizeDelta: {x: -195.72003, y: -19.199997}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1999465481
 CanvasRenderer:
@@ -53734,8 +53372,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: GARAGE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -53762,9 +53400,9 @@ MonoBehaviour:
   m_fontSize: 65
   m_fontSizeBase: 65
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 28.6
+  m_fontSizeMax: 52
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -53778,7 +53416,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -53799,7 +53437,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 4.16, z: 12, w: 4.16}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -55425,10 +55063,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1055626754}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 147, y: 1}
-  m_SizeDelta: {x: 346, y: 96}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 135.00006, y: -9.599998}
+  m_SizeDelta: {x: -195.72003, y: -19.199997}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2085186110
 CanvasRenderer:
@@ -55460,8 +55098,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: CUSTOMIZE
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -55488,9 +55126,9 @@ MonoBehaviour:
   m_fontSize: 65
   m_fontSizeBase: 65
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 28.6
+  m_fontSizeMax: 52
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -55504,7 +55142,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -55525,7 +55163,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 4.16, z: 12, w: 4.16}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -55564,10 +55202,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1769756964}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 326, y: 70}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 32.600002, y: -7}
+  m_SizeDelta: {x: -71.72, y: -14}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2096156119
 CanvasRenderer:
@@ -55599,8 +55237,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: APPLY
   m_TextDirection: 0
-  m_fontAsset: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
-  m_sharedMaterial: {fileID: 2052618132273351082, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  m_sharedMaterial: {fileID: 4288373670684946083, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -55627,9 +55265,9 @@ MonoBehaviour:
   m_fontSize: 39
   m_fontSizeBase: 39
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 0
-  m_fontSizeMax: 0
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 21.45
+  m_fontSizeMax: 39
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -55643,7 +55281,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -55664,7 +55302,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 8, y: 3.12, z: 12, w: 3.12}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -56146,39 +55784,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2116786644}
   m_Mesh: {fileID: -4758935240682565150, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
---- !u!1 &2123083236
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2123083237}
-  m_Layer: 0
-  m_Name: Shrine approach
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2123083237
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2123083236}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.09584575, z: 0, w: 0.9953962}
-  m_LocalPosition: {x: 6.48, y: 0, z: 7.03}
-  m_LocalScale: {x: 0.676, y: 0.839, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 845489845}
-  - {fileID: 1560342089}
-  m_Father: {fileID: 644097892}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2126325546
 GameObject:
   m_ObjectHideFlags: 0

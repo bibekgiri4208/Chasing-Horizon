@@ -1,0 +1,9 @@
+43 authored UI labels and 4 procedural UI font references checked across all four build scenes.
+Captured Main Menu, Garage, Customize and Settings with the native font.
+PASS: native Exo 2 ExtraBold Italic throughout the game UI.
+PASS: all eleven cars, customization categories and engine previews use native Exo 2 ExtraBold Italic.
+PASS: dynamically generated pause/settings UI uses the same Exo font.
+PASS: loading overlay legacy Text uses the bundled native Exo source font.
+9691 live TMP label checks passed.
+53168 rendered glyph-corner checks: inside text bounds, clear of icons/card slopes, inside menu frames.
+PASS: Runtime typography checks passed.

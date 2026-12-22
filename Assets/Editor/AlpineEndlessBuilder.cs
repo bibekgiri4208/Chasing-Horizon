@@ -122,7 +122,7 @@ public static class AlpineEndlessBuilder
             var pause = new GameObject("Pause Session").AddComponent<TrackPauseMenu>();
             var pauseSettings = new SerializedObject(pause);
             pauseSettings.FindProperty("labelFont").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/UI/MainMenu/Fonts/BarlowCondensed-BoldItalic SDF.asset");
+                AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(MenuTypographyAuthoring.FontPath);
             pauseSettings.FindProperty("loadingArtwork").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Images/Chasing Horizon Thumbnail.png");
             pauseSettings.ApplyModifiedPropertiesWithoutUndo();

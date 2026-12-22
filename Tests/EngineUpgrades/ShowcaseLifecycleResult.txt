@@ -1,0 +1,3 @@
+PASS: 26 car/body-kit combinations across all eleven cars: parent deactivation, reactivation while closed, component disable, same-frame reopen/close, ancestor deactivation, exact stock-mesh restoration and no duplicate active engine bays.
+PASS: scene unload with an open Skyline hood cleans up without activation/reparenting errors.
+PASS: All engine-showcase lifecycle checks passed.

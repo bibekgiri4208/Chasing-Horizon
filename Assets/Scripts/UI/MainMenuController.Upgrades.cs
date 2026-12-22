@@ -29,13 +29,12 @@ public sealed partial class MainMenuController
             PositionUpgradeFooter(garageUse, new Vector2(300, -683));
             garageUpgrade = SettingsButton((RectTransform)garagePanel.transform,
                 "Upgrade", "UPGRADE", 127, 605, 431, 58, OpenUpgrade);
-            garageUpgrade.GetComponentInChildren<TMP_Text>().fontSize = 36;
+            RallyMenuTheme.FitText(garageUpgrade.GetComponentInChildren<TMP_Text>(), 36);
         }
         if (!garageUpgrade.GetComponentInChildren<MenuIconGraphic>(true))
         {
             SettingsIcon((RectTransform)garageUpgrade.transform, MenuIconGraphic.Symbol.Wrench,
                 97, 7, 44, RallyMenuTheme.Ink);
-            garageUpgrade.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition += Vector2.right * 27;
         }
         SettingsLink(garageCustomize, garageSlider, garageUpgrade);
         SettingsLink(garageUpgrade, garageCustomize, garageUse);
@@ -63,11 +62,9 @@ public sealed partial class MainMenuController
             SettingsShape(panel, "Category divider", 368, 404, 2, 309, GaragePanelGraphic.Profile.Rule,
                 new Color32(114, 126, 134, 255));
             upgradeEngine = SettingsButton(panel, "ENGINE", "ENGINE", 98, 392, 258, 58, OpenEngineCategory);
-            upgradeEngine.GetComponentInChildren<TMP_Text>().fontSize = 33;
+            RallyMenuTheme.FitText(upgradeEngine.GetComponentInChildren<TMP_Text>(), 33);
             SettingsIcon((RectTransform)upgradeEngine.transform, MenuIconGraphic.Symbol.Wrench,
                 22, 10, 38, RallyMenuTheme.Ink);
-            var engineLabel = upgradeEngine.GetComponentInChildren<TMP_Text>();
-            engineLabel.rectTransform.anchoredPosition += Vector2.right * 21;
             var options = SettingsAt(panel, "Engine Options", 0, 0, 1672, 941);
             engineOptionGroup = options.gameObject.AddComponent<CanvasGroup>();
             SettingsLabel(options, "Category Title", "ENGINE", 397, 399, 256, 55, 39,
@@ -79,7 +76,7 @@ public sealed partial class MainMenuController
                 int option = i;
                 engineOptions[i] = SettingsButton(options, GarageEngines.Name(i), GarageEngines.Name(i),
                     425, 480 + 72 * i, 230, 44, () => ChooseEngine(option));
-                engineOptions[i].GetComponentInChildren<TMP_Text>().fontSize = 25;
+                RallyMenuTheme.FitText(engineOptions[i].GetComponentInChildren<TMP_Text>(), 25);
                 engineOptions[i].GetComponent<MenuButtonMotion>().UseRedHover();
             }
             upgradeDescription = SettingsLabel(options, "Engine Description", "", 390, 623, 318, 86,

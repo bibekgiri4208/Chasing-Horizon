@@ -4,7 +4,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot/../Underglow/PrepareValidation.ps1" -Destination $Destination
-foreach ($script in @('UnityEngineUpgradeValidation.cs', 'UnityEngineArtValidation.cs', 'EngineVisualAssertions.cs')) {
+foreach ($script in @('UnityEngineUpgradeValidation.cs', 'UnityEngineArtValidation.cs',
+    'EngineVisualAssertions.cs', 'UnityEngineShowcaseLifecycleValidation.cs')) {
     Copy-Item "$PSScriptRoot/$script" "$Destination/Assets/Editor/" -Force
 }
 $audio = [IO.File]::ReadAllText("$Destination/ProjectSettings/AudioManager.asset")
@@ -30,3 +31,10 @@ Copy-Item "$Destination/EngineArtValidation.result" "$PSScriptRoot/ArtValidation
 foreach ($view in @('Skyline-Stock','Skyline-Widebody','Porsche-Stock','Porsche-GT')) {
     Copy-Item "$Destination/Engine-Art-$view.png" "$PSScriptRoot/Engine-Art-$view.png" -Force
 }
+$arguments = @('-batchmode', '-noaudio', '-projectPath', ('"' + $Destination + '"'),
+    '-executeMethod', 'UnityEngineShowcaseLifecycleValidation.Run', '-job-worker-count', '2',
+    '-logFile', ('"' + $Destination + '/EngineShowcaseLifecycle.log"'))
+$process = Start-Process -FilePath $Unity -ArgumentList $arguments -Wait -PassThru
+if ($process.ExitCode -ne 0) { throw "Engine lifecycle validation failed; see $Destination/EngineShowcaseLifecycle.log" }
+Get-Content "$Destination/EngineShowcaseLifecycle.result"
+Copy-Item "$Destination/EngineShowcaseLifecycle.result" "$PSScriptRoot/ShowcaseLifecycleResult.txt" -Force

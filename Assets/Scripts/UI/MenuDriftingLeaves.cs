@@ -1,13 +1,13 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-[DisallowMultipleComponent]
+[ExecuteAlways, DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
 [DefaultExecutionOrder(50)]
-public sealed class MenuDriftingLeaves : MonoBehaviour
+public sealed partial class MenuDriftingLeaves : MonoBehaviour
 {
     [SerializeField] private Material leafMaterial;
-    [SerializeField, Range(8, 96)] private int leafCount = 64;
+    [SerializeField, Range(8, 96)] private int leafCount = 16;
     [SerializeField] private Color lightTint = new Color32(148, 180, 78, 255);
     [SerializeField] private Color darkTint = new Color32(72, 116, 61, 255);
 
@@ -17,7 +17,7 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
     private const int VerticesPerPetal = 6;
     private static readonly Vector3 KeyLight = new Vector3(-.52f, .68f, -.51f).normalized;
 
-    private readonly System.Random random = new System.Random(51431);
+    private System.Random random = new System.Random(51431);
     private Camera view;
     private Mesh mesh;
     private MeshRenderer leafRenderer;
@@ -28,6 +28,8 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
     private float heightAtUnitDepth;
     private bool linear;
     private Matrix4x4 previousCameraToWorld;
+    private double lastUpdate;
+    private bool preview;
 
     private struct Petal
     {
@@ -38,16 +40,69 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
         public float depth, age, life, size, phase, spin, frequency, fallSpeed, tint;
     }
 
-    private void LateUpdate() => Advance(Mathf.Min(Time.unscaledDeltaTime, .045f));
+    private static double Clock => Application.isPlaying ? Time.unscaledTimeAsDouble : Time.realtimeSinceStartupAsDouble;
+
+    private void OnEnable()
+    {
+        view = GetComponent<Camera>();
+        lastUpdate = Clock;
+        RenderPipelineManager.beginCameraRendering += BeforeCamera;
+        RenderPipelineManager.endCameraRendering += AfterCamera;
+    }
+
+    private void LateUpdate()
+    {
+        double now = Clock;
+        if (view && view.enabled && !preview) Advance(Mathf.Clamp((float)(now - lastUpdate), 0, .045f));
+        lastUpdate = now;
+    }
+
+    // Deterministic captures without entering Play Mode. Negative restores live drift.
+    public void PreviewAtTime(float seconds)
+    {
+        preview = seconds >= 0;
+        if (!preview) { lastUpdate = Clock; return; }
+        ReleaseBatch();
+        random = new System.Random(51431);
+        breezeTime = 0;
+        Advance(0);
+        for (float remaining = seconds; remaining > 0; remaining -= 1f / 60f)
+            Advance(Mathf.Min(remaining, 1f / 60f));
+    }
+
+    private void BeforeCamera(ScriptableRenderContext context, Camera camera)
+    {
+        SetRenderersVisible(false);
+        if (camera != view || !view.enabled || !leafMaterial) return;
+        FindParkingSurface();
+        Advance(0);
+        RefreshGround();
+        SetRenderersVisible(true);
+    }
+
+    private void AfterCamera(ScriptableRenderContext context, Camera camera) => SetRenderersVisible(false);
+
+    private void SetRenderersVisible(bool visible)
+    {
+        if (leafRenderer) leafRenderer.enabled = visible && leafMaterial;
+        if (groundRenderer) groundRenderer.enabled = visible && leafMaterial && groundMesh && groundMesh.vertexCount > 0;
+    }
 
     private void Advance(float dt)
     {
         if (!leafMaterial)
         {
-            if (leafRenderer) leafRenderer.enabled = false;
+            SetRenderersVisible(false);
             return;
         }
-        if (!mesh) CreateBatch();
+        if (!view) view = GetComponent<Camera>();
+        FindParkingSurface();
+        UpdateCarClearance();
+        if (!mesh || petals.Length != Mathf.Clamp(leafCount, 8, 96))
+        {
+            ReleaseBatch();
+            CreateBatch();
+        }
 
         breezeTime += dt;
         heightAtUnitDepth = 2f * Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad);
@@ -63,13 +118,9 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
             ref Petal petal = ref petals[i];
             petal.position = cameraMotion.MultiplyPoint3x4(petal.position);
             petal.velocity = cameraMotion.MultiplyVector(petal.velocity);
-            float height = ViewHeight(Mathf.Max(view.nearClipPlane, petal.position.z));
-            Vector2 viewport = ViewportPosition(petal.position, height);
-            if (petal.age >= petal.life || viewport.x > 1.2f || viewport.x < -.25f ||
-                viewport.y < -.2f || viewport.y > 1.3f ||
-                petal.position.z < Mathf.Max(.5f, view.nearClipPlane + .1f) || petal.position.z > view.farClipPlane)
-                Spawn(ref petal, false);
             Fly(ref petal, dt, wind, follow);
+            if (petal.age >= petal.life || !InAirFrame(petal.position))
+                Spawn(ref petal, false);
             WritePetal(i * VerticesPerPetal, petal);
         }
 
@@ -77,13 +128,26 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
         mesh.SetColors(colors);
         mesh.RecalculateBounds();
         leafRenderer.sharedMaterial = leafMaterial;
-        leafRenderer.enabled = true;
+        // BeforeCamera enables these only for their owning Main Camera.
     }
 
     private float ViewHeight(float depth) => view.orthographic ? view.orthographicSize * 2f : heightAtUnitDepth * depth;
 
     private Vector2 ViewportPosition(Vector3 position, float height) =>
         new Vector2(.5f + position.x / (height * view.aspect), .5f + position.y / height);
+
+    private bool InAirFrame(Vector3 position)
+    {
+        if (position.z < Mathf.Max(.35f, view.nearClipPlane + .1f) || position.z > view.farClipPlane) return false;
+        Vector2 uv = ViewportPosition(position, ViewHeight(position.z));
+        // Includes room for the entire leaf and its flutter, not just its pivot.
+        if (uv.x < .045f || uv.x > .955f || uv.y < .06f || uv.y > .955f) return false;
+        Vector3 world = transform.TransformPoint(position);
+        if (InsideCar(world)) return false;
+        if (!parkingSurface) return true;
+        Vector3 local = parkingSurface.transform.InverseTransformPoint(world);
+        return local.y > .06f && local.y < 6.5f;
+    }
 
     private void Fly(ref Petal petal, float dt, Vector3 wind, float follow)
     {
@@ -109,10 +173,14 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
         petal = default;
         petal.depth = depth;
         float height = ViewHeight(depth);
-        bool fromSide = !prewarm && Range(0f, 1f) < .3f;
-        float x = fromSide ? Range(-.12f, -.04f) : Range(-.12f, 1.05f);
-        float y = prewarm ? Range(.04f, 1.12f) : (fromSide ? Range(.22f, 1.1f) : Range(1.04f, 1.19f));
-        petal.position = new Vector3((x - .5f) * height * view.aspect, (y - .5f) * height, depth);
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            bool fromSide = !prewarm && Range(0f, 1f) < .3f;
+            float x = fromSide ? Range(.05f, .10f) : Range(.06f, .94f);
+            float y = prewarm ? Range(.10f, .93f) : (fromSide ? Range(.18f, .93f) : Range(.84f, .94f));
+            petal.position = new Vector3((x - .5f) * height * view.aspect, (y - .5f) * height, depth);
+            if (InAirFrame(petal.position)) break;
+        }
         float nearness = Nearness(depth);
         float foreground = SmoothRange(.78f, .99f, nearness);
         // Slow fine flecks behind the car, distinct middle layers, and larger
@@ -151,12 +219,13 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
         // Distant leaves soften toward the sunlit green tint.
         color = Color.Lerp(color, lightTint, (1f - nearness) * .4f);
         Vector2 viewport = ViewportPosition(center, ViewHeight(Mathf.Max(view.nearClipPlane, center.z)));
-        float edgeFade = SmoothRange(-.12f, .04f, viewport.x) *
-            (1f - SmoothRange(1.02f, 1.18f, viewport.x)) *
-            SmoothRange(-.12f, .06f, viewport.y) *
-            (1f - SmoothRange(1.02f, 1.2f, viewport.y));
+        float edgeFade = SmoothRange(.045f, .13f, viewport.x) *
+            (1f - SmoothRange(.87f, .955f, viewport.x)) *
+            SmoothRange(.06f, .15f, viewport.y) *
+            (1f - SmoothRange(.87f, .955f, viewport.y));
         color.a = Mathf.SmoothStep(0f, 1f, petal.age / 1.2f) *
             Mathf.SmoothStep(0f, 1f, (petal.life - petal.age) / 2f) * edgeFade * Mathf.Lerp(.7f, 1f, nearness);
+        if (!InAirFrame(petal.position)) color.a = 0;
         Color32 tint = linear ? color.linear : color;
         for (int i = 0; i < VerticesPerPetal; i++) colors[first + i] = tint;
     }
@@ -179,9 +248,9 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
             ref Petal petal = ref petals[i];
             // Fixed back-to-front depth slots also order transparent triangles.
             float layer = (i + .5f) / count;
-            petal.depth = layer < .45f ? Mathf.Lerp(25f, 12f, layer / .45f) :
-                layer < .85f ? Mathf.Lerp(11f, 5f, (layer - .45f) / .4f) :
-                Mathf.Lerp(4.5f, 2.2f, (layer - .85f) / .15f);
+            petal.depth = layer < .45f ? Mathf.Lerp(9f, 5f, layer / .45f) :
+                layer < .85f ? Mathf.Lerp(4.8f, 2f, (layer - .45f) / .4f) :
+                Mathf.Lerp(1.8f, .8f, (layer - .85f) / .15f);
             Spawn(ref petal, true);
             int first = i * VerticesPerPetal;
             WritePetal(first, petal);
@@ -205,34 +274,50 @@ public sealed class MenuDriftingLeaves : MonoBehaviour
         leafRenderer.lightProbeUsage = LightProbeUsage.Off;
         leafRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         leafRenderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+        leafRenderer.enabled = false;
     }
 
     private float Range(float min, float max) => Mathf.Lerp(min, max, (float)random.NextDouble());
 
-    private static float Nearness(float depth) => 1f - Mathf.InverseLerp(2.2f, 25f, depth);
+    private static float Nearness(float depth) => 1f - Mathf.InverseLerp(.8f, 9f, depth);
 
     private static float SmoothRange(float min, float max, float value) =>
         Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(min, max, value));
 
     private void OnDisable()
     {
+        RenderPipelineManager.beginCameraRendering -= BeforeCamera;
+        RenderPipelineManager.endCameraRendering -= AfterCamera;
         ReleaseBatch();
+        ReleaseGround();
     }
 
-    private void OnDestroy() => ReleaseBatch();
+    private void OnValidate() => builtGroundCount = -1;
+
+    private void OnDestroy()
+    {
+        ReleaseBatch();
+        ReleaseGround();
+    }
 
     private void ReleaseBatch()
     {
         if (leafRenderer)
         {
             leafRenderer.enabled = false;
-            Destroy(leafRenderer.gameObject);
+            Release(leafRenderer.gameObject);
         }
         leafRenderer = null;
-        if (mesh) Destroy(mesh);
+        if (mesh) Release(mesh);
         mesh = null;
         petals = null;
         vertices = null;
         colors = null;
+    }
+
+    private static void Release(Object target)
+    {
+        if (Application.isPlaying) Destroy(target);
+        else DestroyImmediate(target);
     }
 }

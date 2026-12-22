@@ -54,9 +54,10 @@ internal sealed class RacerReactionBubble
         label.font = font;
         label.alignment = TextAlignmentOptions.Center;
         label.fontSize = 33;
+        RallyMenuTheme.FitText(label, 33);
         label.fontStyle = FontStyles.Normal;
         label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.overflowMode = TextOverflowModes.Overflow;
+        label.overflowMode = TextOverflowModes.Ellipsis;
         label.raycastTarget = false;
         node.SetActive(false);
     }

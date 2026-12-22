@@ -170,7 +170,7 @@ public sealed class TrackPauseMenu : MonoBehaviour
         header.raycastTarget = false;
         Icon(rect, symbol, 62, 18, 59, RallyMenuTheme.Ink);
         // Header labels are drawn after the card so they inherit the garage
-        // header's left-aligned Barlow Condensed treatment.
+        // header's left-aligned treatment with room for its sloped edge.
         var label = Label(rect, "Heading", title, 147, -1, 346, 96, 65, RallyMenuTheme.Ink);
         label.alignment = TextAlignmentOptions.Left;
     }
@@ -287,11 +287,12 @@ public sealed class TrackPauseMenu : MonoBehaviour
         label.font = LabelFont;
         label.fontSize = size;
         label.fontStyle = FontStyles.Normal;
+        RallyMenuTheme.FitText(label, size);
         label.text = value;
         label.color = color;
         label.alignment = alignment;
         label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.overflowMode = TextOverflowModes.Overflow;
+        label.overflowMode = TextOverflowModes.Ellipsis;
         label.raycastTarget = false;
         return label;
     }

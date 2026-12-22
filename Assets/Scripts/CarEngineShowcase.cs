@@ -136,13 +136,16 @@ public sealed class CarEngineShowcase : MonoBehaviour
 
     private void Update()
     {
+        // A car can be reactivated after OnDisable restored its stock meshes,
+        // before the player opens the engine category again.
+        if (!definition) return;
         openness = Mathf.MoveTowards(openness, opening ? 1 : 0, Time.unscaledDeltaTime / .45f);
         float angle = Mathf.SmoothStep(0, 1, openness) * definition.openAngle;
         foreach (var panel in panels)
             if (panel.pivot) panel.pivot.localRotation = Quaternion.Euler(angle, 0, 0);
     }
 
-    private void Restore()
+    private void Restore(bool deferEditorDestruction = false)
     {
         foreach (var panel in panels)
             if (panel.filter) panel.filter.sharedMesh = panel.original;
@@ -151,9 +154,25 @@ public sealed class CarEngineShowcase : MonoBehaviour
             if (item)
             {
                 item.SetActive(false);
-                item.transform.SetParent(null, false);
+                // OnDisable can run inside the car/ancestor's SetActive call,
+                // when Unity forbids reparenting children. Retire in place.
+                // Renaming also keeps a same-frame reopen's Transform.Find
+                // from resolving the old bay while Destroy is still pending.
+                item.name = "Retired " + item.name;
                 if (Application.isPlaying) Destroy(item);
-                else DestroyImmediate(item);
+                else
+                {
+#if UNITY_EDITOR
+                    if (deferEditorDestruction)
+                    {
+                        // DestroyImmediate must likewise wait until activation
+                        // callbacks have finished in the editor.
+                        UnityEditor.EditorApplication.delayCall += () => { if (item) DestroyImmediate(item); };
+                        continue;
+                    }
+#endif
+                    DestroyImmediate(item);
+                }
             }
         generated.Clear();
         definition = null;
@@ -162,6 +181,6 @@ public sealed class CarEngineShowcase : MonoBehaviour
         opening = false;
     }
 
-    private void OnDisable() => Restore();
-    private void OnDestroy() => Restore();
+    private void OnDisable() => Restore(true);
+    private void OnDestroy() => Restore(true);
 }

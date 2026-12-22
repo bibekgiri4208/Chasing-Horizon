@@ -46,6 +46,28 @@ public sealed class GaragePanelGraphic : MaskableGraphic
     private static readonly Vector2[] Square = { new(0, 0), new(1, 0), new(1, 1), new(0, 1) };
     private static readonly Vector2[] Circle = MakeCircle();
 
+    // Same inner silhouette used by the painted frame. Useful for verifying
+    // labels against the real angular border instead of its rectangular bounds.
+    public bool ContainsContentPoint(Vector2 localPoint, float inset = 18f)
+    {
+        Vector2[] path;
+        float width, height;
+        if (profile == Profile.Garage) { path = Garage; width = 578; height = 519; }
+        else if (profile == Profile.Customize) { path = Customize; width = 722; height = 562; }
+        else return rectTransform.rect.Contains(localPoint);
+        Rect r = rectTransform.rect;
+        float x = (localPoint.x - r.xMin - inset) / (r.width - inset * 2) * width;
+        float y = (r.yMax - inset - localPoint.y) / (r.height - inset * 2) * height;
+        bool inside = false;
+        for (int i = 0, j = path.Length - 1; i < path.Length; j = i++)
+        {
+            Vector2 a = path[i], b = path[j];
+            if ((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)
+                inside = !inside;
+        }
+        return inside;
+    }
+
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();

@@ -1,0 +1,10 @@
+72 settled green leaves in one cached batch; no colliders or physics simulation.
+Sparse depth distribution: 1 foreground leaves, 66 leaves in the farther parking-bay band.
+16 airborne leaves; upper-frame coverage is included.
+Drift changes the airborne mesh while the ground mesh stays fixed.
+60 simulated seconds: every airborne leaf stays inside the Main Camera frustum.
+Visible upper-frame leaves in 59/60 sampled seconds.
+No ground leaves beneath any of the eleven showcase cars, including a 30-degree rotation.
+Unrelated-camera render is unchanged; no leaf batches leak into other cameras.
+Landscape/4:3/portrait framing, camera-only rendering, shader compilation and cleanup pass.
+PASS: green ground scatter and drifting leaves are limited to the visible parking-lot frame.

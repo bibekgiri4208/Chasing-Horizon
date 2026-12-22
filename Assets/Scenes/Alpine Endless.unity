@@ -431,6 +431,8 @@ MonoBehaviour:
   hillForestDensity: 0.94
   poleImpactSound: {fileID: 8300000, guid: 59c1562977754566bc5275f9639ad81b, type: 3}
   streamingBudgetMilliseconds: 1.5
+  tougeDownhill: 0
+  finishDisplayCars: []
   waterMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0004, type: 2}
   bridgeMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0005, type: 2}
 --- !u!4 &141386822
@@ -479,6 +481,9 @@ MonoBehaviour:
   raySteps: 24
   downsample: 3
   sunShadows: 1
+  farBlurStart: 18
+  farBlurEnd: 64
+  farBlurRadius: 0
 --- !u!1 &246367738
 GameObject:
   m_ObjectHideFlags: 0
@@ -1209,7 +1214,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
-  labelFont: {fileID: 11400000, guid: 3261a865ff8222f4798a1e4a45c79f69, type: 2}
+  labelFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
 --- !u!4 &1747856287
 Transform:

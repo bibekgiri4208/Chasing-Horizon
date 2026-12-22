@@ -207,7 +207,7 @@ public sealed partial class AlpineEndlessRoad
         if (run && run.labelFont) label.font = run.labelFont;
         label.text = text; label.color = PaddockPaper;
         label.fontSize = fontSize; label.alignment = TextAlignmentOptions.Center;
-        label.fontStyle = FontStyles.Bold | FontStyles.Italic;
+        label.fontStyle = FontStyles.Normal; // The UI source face is already ExtraBold Italic.
         label.rectTransform.sizeDelta = size;
         label.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }

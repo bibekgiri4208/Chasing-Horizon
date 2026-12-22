@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,7 +16,9 @@ internal sealed class SessionOverlay
 
     public SessionOverlay(string name, Transform parent, Font font, Color background)
     {
-        this.font = font ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var uiFont = TMP_Settings.defaultFontAsset;
+        this.font = font ? font : uiFont && uiFont.sourceFontFile ?
+            uiFont.sourceFontFile : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         var go = new GameObject(name, typeof(RectTransform), typeof(Canvas),
             typeof(CanvasScaler), typeof(GraphicRaycaster));
         go.transform.SetParent(parent, false);
