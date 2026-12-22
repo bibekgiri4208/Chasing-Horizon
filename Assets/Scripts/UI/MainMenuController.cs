@@ -145,6 +145,21 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (navigation)
             foreach (var motion in navigation.GetComponentsInChildren<MenuButtonMotion>(true))
                 motion.immediateFocus = true;
+        MenuPanelMotion.Attach(navigation, true);
+        MenuPanelMotion.Attach(gameModePanel);
+        MenuPanelMotion.Attach(garagePanel);
+        MenuPanelMotion.Attach(customizePanel);
+        MenuPanelMotion.Attach(upgradePanel);
+        MenuPanelMotion.Attach(settingsPanel);
+        UseRedMenuHover(gameModePanel, true);
+        UseRedMenuHover(garagePanel);
+        UseRedMenuHover(upgradePanel);
+        MenuValueMotion.Attach(garageName);
+        MenuValueMotion.Attach(garageInfo);
+        MenuValueMotion.Attach(customizeHeading);
+        MenuValueMotion.Attach(customizeOption);
+        MenuValueMotion.Attach(upgradeDescription);
+        MenuValueMotion.Attach(volumeValue);
         // Hover Play as soon as the menu appears, including when it reloads
         // from a drive, so the first confirm press opens the game modes.
         Select(playButton);
@@ -154,6 +169,23 @@ public sealed partial class MainMenuController : MonoBehaviour
     }
 
     private void LateUpdate() => riderReaction?.Refresh(!loading);
+
+    private static void UseRedMenuHover(GameObject panel, bool singleSelection = false)
+    {
+        if (!panel) return;
+        foreach (var motion in panel.GetComponentsInChildren<MenuButtonMotion>(true))
+        {
+            motion.UseRedHover();
+            motion.selectOnHover = singleSelection;
+            // Mode choices are not permanently equipped/primary actions.
+            // Also repair scenes authored with an always-red Alpine button.
+            if (singleSelection && motion.TryGetComponent<MenuCardGraphic>(out var card))
+            {
+                card.primary = false;
+                card.SetVerticesDirty();
+            }
+        }
+    }
 
     private void Update()
     {

@@ -11,6 +11,7 @@ public sealed class MenuCardGraphic : MaskableGraphic
     public bool toonOutline;
     public bool navigationCard;
     private readonly List<Vector2> outline = new List<Vector2>(48);
+    private readonly List<Vector2> insetOutline = new List<Vector2>(48);
     private readonly List<Color> fringeColors = new List<Color>(48);
     private float focus;
     private bool hovered;
@@ -41,15 +42,7 @@ public sealed class MenuCardGraphic : MaskableGraphic
         Rect r = rectTransform.rect;
         if (navigationCard)
         {
-            var edge = new Color32(9, 7, 12, 255);
-            Draw(vh, Expand(r, 4f), new Vector2(1f, -7f), edge, edge);
-            Draw(vh, Expand(r, 4f), Vector2.zero, edge, edge);
-            Draw(vh, r, Vector2.zero,
-                PrimaryLook ? new Color32(255, 74, 102, 255) : new Color32(255, 249, 240, 255),
-                PrimaryLook ? new Color32(149, 6, 29, 255) : new Color32(179, 166, 155, 255));
-            Draw(vh, Expand(r, -2f), Vector2.zero,
-                PrimaryLook ? new Color32(255, 18, 62, 255) : new Color32(244, 239, 232, 255),
-                PrimaryLook ? new Color32(206, 0, 31, 255) : new Color32(223, 215, 206, 255));
+            DrawNavigation(vh, r);
             return;
         }
         Draw(vh, r, new Vector2(3f, -10f),
@@ -85,9 +78,58 @@ public sealed class MenuCardGraphic : MaskableGraphic
     private static Rect Expand(Rect rect, float width) =>
         Rect.MinMaxRect(rect.xMin - width, rect.yMin - width, rect.xMax + width, rect.yMax + width);
 
-    private void Draw(VertexHelper vh, Rect r, Vector2 offset, Color top, Color bottom)
+    private void DrawNavigation(VertexHelper vh, Rect r)
+    {
+        var ink = new Color32(16, 20, 29, 255);
+        var shadow = new Color32(9, 12, 19, 210);
+        Draw(vh, Expand(r, 4f), new Vector2(1f, -7f), shadow, shadow);
+        Draw(vh, Expand(r, 4f), Vector2.zero, ink, ink);
+        if (PrimaryLook)
+        {
+            // A bright inset keyline around a darker red face, not an outer
+            // focus halo. The geometric inset keeps the sloping edges parallel.
+            Draw(vh, r, Vector2.zero, new Color32(255, 65, 88, 255), new Color32(244, 27, 61, 255));
+            Draw(vh, r, Vector2.zero, new Color32(235, 13, 48, 255), new Color32(157, 4, 30, 255), 5.5f);
+            DrawMountain(vh, r);
+        }
+        else
+        {
+            Draw(vh, r, Vector2.zero, new Color32(251, 251, 252, 255), new Color32(182, 184, 196, 255));
+            Draw(vh, r, Vector2.zero, new Color32(243, 243, 246, 255), new Color32(208, 209, 219, 255), 1.5f);
+        }
+    }
+
+    private void DrawMountain(VertexHelper vh, Rect r)
+    {
+        // Quiet, faceted mountain watermark in the lower-right of the red face.
+        // Separate shards leave the dark face visible between the ridgelines.
+        Color ridge = new Color32(255, 80, 100, 125);
+        Color facet = new Color32(250, 58, 83, 100);
+        MountainTriangle(vh, r, new Vector2(342, 18), new Vector2(397, 45), new Vector2(407, 38), facet);
+        MountainTriangle(vh, r, new Vector2(342, 18), new Vector2(407, 38), new Vector2(393, 34), facet);
+        MountainTriangle(vh, r, new Vector2(397, 35), new Vector2(454, 76), new Vector2(433, 43), ridge);
+        MountainTriangle(vh, r, new Vector2(404, 19), new Vector2(433, 43), new Vector2(454, 76), facet);
+        MountainTriangle(vh, r, new Vector2(404, 19), new Vector2(431, 30), new Vector2(443, 48), ridge);
+        MountainTriangle(vh, r, new Vector2(454, 76), new Vector2(492, 40), new Vector2(471, 49), ridge);
+        MountainTriangle(vh, r, new Vector2(454, 76), new Vector2(471, 49), new Vector2(462, 48), facet);
+        MountainTriangle(vh, r, new Vector2(486, 46), new Vector2(497, 54), new Vector2(523, 32), facet);
+        MountainTriangle(vh, r, new Vector2(486, 46), new Vector2(523, 32), new Vector2(500, 41), facet);
+    }
+
+    private void MountainTriangle(VertexHelper vh, Rect r, Vector2 a, Vector2 b, Vector2 c, Color tint)
+    {
+        Vector2 scale = new Vector2(r.width / 560f, r.height / 120f);
+        int start = vh.currentVertCount;
+        vh.AddVert(r.position + Vector2.Scale(a, scale), Tint(tint), Vector2.zero);
+        vh.AddVert(r.position + Vector2.Scale(b, scale), Tint(tint), Vector2.zero);
+        vh.AddVert(r.position + Vector2.Scale(c, scale), Tint(tint), Vector2.zero);
+        vh.AddTriangle(start, start + 1, start + 2);
+    }
+
+    private void Draw(VertexHelper vh, Rect r, Vector2 offset, Color top, Color bottom, float inset = 0f)
     {
         MakeOutline(r, offset);
+        if (inset > 0f) InsetOutline(inset);
         int start = vh.currentVertCount;
         Vector2 center = r.center + offset;
         vh.AddVert(center, Tint(Color.Lerp(bottom, top, 0.5f)), Vector2.zero);
@@ -106,6 +148,23 @@ public sealed class MenuCardGraphic : MaskableGraphic
 
     private Color Tint(Color value) => value * color;
 
+    private void InsetOutline(float distance)
+    {
+        insetOutline.Clear();
+        for (int i = 0; i < outline.Count; i++)
+        {
+            Vector2 point = outline[i];
+            Vector2 incoming = (point - outline[(i + outline.Count - 1) % outline.Count]).normalized;
+            Vector2 outgoing = (outline[(i + 1) % outline.Count] - point).normalized;
+            // Clockwise boundary: the right-hand normals point into the card.
+            Vector2 a = new Vector2(incoming.y, -incoming.x);
+            Vector2 b = new Vector2(outgoing.y, -outgoing.x);
+            insetOutline.Add(point + (a + b) * (distance / Mathf.Max(.1f, 1f + Vector2.Dot(a, b))));
+        }
+        outline.Clear();
+        outline.AddRange(insetOutline);
+    }
+
     private void MakeOutline(Rect r, Vector2 offset)
     {
         outline.Clear();
@@ -114,15 +173,22 @@ public sealed class MenuCardGraphic : MaskableGraphic
         Vector2 scale = new Vector2(r.width / 560f, r.height / 120f);
         if (navigationCard)
         {
-            Add(new Vector2(51, 120), origin, scale);
-            Add(new Vector2(544, 120), origin, scale);
+            // Swept sides with short, softly faceted chamfers, as on the
+            // reference's stacked rally buttons (no deep lower-right scoop).
+            Add(new Vector2(53, 120), origin, scale);
+            Add(new Vector2(539, 120), origin, scale);
+            Add(new Vector2(545, 118), origin, scale);
+            Add(new Vector2(558, 104), origin, scale);
             Add(new Vector2(560, 98), origin, scale);
-            Add(new Vector2(535, 35), origin, scale);
-            Add(new Vector2(523, 16), origin, scale);
-            Add(new Vector2(502, 0), origin, scale);
-            Add(new Vector2(14, 0), origin, scale);
-            Add(new Vector2(0, 19), origin, scale);
-            Add(new Vector2(26, 99), origin, scale);
+            Add(new Vector2(527, 15), origin, scale);
+            Add(new Vector2(520, 5), origin, scale);
+            Add(new Vector2(510, 0), origin, scale);
+            Add(new Vector2(18, 0), origin, scale);
+            Add(new Vector2(12, 2), origin, scale);
+            Add(new Vector2(1, 15), origin, scale);
+            Add(new Vector2(0, 21), origin, scale);
+            Add(new Vector2(36, 105), origin, scale);
+            Add(new Vector2(44, 116), origin, scale);
             return;
         }
         // Straight chamfers keep the button silhouette crisp; the lower-right

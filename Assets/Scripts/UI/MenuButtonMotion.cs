@@ -4,23 +4,51 @@ using UnityEngine.UI;
 using TMPro;
 
 [DisallowMultipleComponent]
-public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPointerDownHandler,
-    IPointerUpHandler, ISelectHandler, IDeselectHandler
+public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler,
+    IPointerUpHandler, IPointerClickHandler, ISubmitHandler, ISelectHandler, IDeselectHandler
 {
     private RectTransform rect;
     private Selectable selectable;
-    private Button button;
     private MenuCardGraphic card;
     private MenuComicOutline outline;
     public Color focusOutlineColor;
     public bool suppressCardFocus;
     public bool hoverPrimaryCard;
+    public bool selectOnHover;
     public bool immediateFocus;
     public Color hoverGraphicColor = Color.clear;
     private bool hoverGraphicApplied;
     private Color baseGraphicColor;
     private TMP_Text[] hoverLabels;
     private MenuIconGraphic[] hoverIcons;
+    private RectTransform feedbackRect;
+    private Vector3 restScale = Vector3.one;
+    private CanvasGroup entranceGroup;
+    private bool entranceEnabled, entering, pointerInside;
+    private float entranceDelay, entranceStarted, clickedAt = -1f;
+
+    public void ConfigureEntrance(float delay)
+    {
+        entranceEnabled = true;
+        entranceDelay = delay;
+        // An existing CanvasGroup may belong to gameplay's locked/disabled
+        // state. Only own a new per-control group, never overwrite that alpha.
+        if (!entranceGroup && !GetComponent<CanvasGroup>())
+            entranceGroup = gameObject.AddComponent<CanvasGroup>();
+        if (rect && isActiveAndEnabled) BeginEntrance();
+    }
+
+    private void BeginEntrance()
+    {
+        entering = true;
+        entranceStarted = Time.unscaledTime;
+        if (entranceGroup) entranceGroup.alpha = 0f;
+    }
+
+    private void OnEnable()
+    {
+        if (entranceEnabled) BeginEntrance();
+    }
 
     public void SetRestPosition(Vector2 position)
     {
@@ -28,6 +56,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
         origin = position;
         rect.anchoredPosition = position;
         offsetVelocity = Vector2.zero;
+        animatedOffset = Vector2.zero;
     }
 
     public void SyncBaseGraphicColor(Color color)
@@ -49,29 +78,30 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
 
     private Vector2 origin;
     private Vector2 offsetVelocity;
+    private Vector2 animatedOffset;
     private float scaleVelocity;
     private float focusVelocity;
     private float focus;
     private bool pressed;
     private bool CanFocus => isActiveAndEnabled && selectable && selectable.gameObject.activeInHierarchy &&
-        selectable.enabled && selectable.interactable;
+        selectable.enabled && selectable.IsInteractable();
 
     private void Awake()
     {
         rect = (RectTransform)transform;
         origin = rect.anchoredPosition;
         selectable = GetComponent<Selectable>();
-        button = selectable as Button;
         if (selectable)
         {
-            // Mouse movement only highlights through Unity's built-in color
-            // tint. Keep that tint neutral; selection and keyboard/gamepad
-            // focus are shown by this component's own motion and focus band.
+            // Keep Unity's pointer tint neutral; this component owns hover
+            // motion, selection styling and keyboard/gamepad focus feedback.
             ColorBlock colors = selectable.colors;
             colors.highlightedColor = colors.normalColor;
             selectable.colors = colors;
         }
         card = GetComponent<MenuCardGraphic>();
+        feedbackRect = card ? rect : selectable && selectable.targetGraphic ? selectable.targetGraphic.rectTransform : null;
+        if (feedbackRect) restScale = feedbackRect.localScale;
         if (card && hoverPrimaryCard)
         {
             hoverLabels = GetComponentsInChildren<TMP_Text>(true);
@@ -93,19 +123,38 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
     {
         var selection = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
         bool active = CanFocus && selection == gameObject;
+        bool hover = entranceEnabled && CanFocus && pointerInside;
 
         // Damped motion keeps the same authored endpoints but removes the
         // first-frame snap when focus moves between gamepad, keys, and mouse.
         float delta = Mathf.Min(Time.unscaledDeltaTime, .05f);
-        Vector2 targetOffset = active ? Vector2.right * 7f : Vector2.zero;
-        float targetScale = pressed ? .985f : active ? 1.018f : 1f;
+        Vector2 targetOffset = active ? Vector2.right * 7f : hover ? Vector2.right * 3f : Vector2.zero;
+        float targetScale = pressed && CanFocus ? (entranceEnabled ? .965f : .985f) :
+            active ? 1.018f : hover ? 1.01f : 1f;
         float targetFocus = active ? 1f : 0f;
+        float entrance = 1f;
+        if (entering)
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - entranceStarted - entranceDelay) / .28f);
+            entrance = 1f - Mathf.Pow(1f - t, 3f);
+            if (entranceGroup) entranceGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 1.35f));
+            if (t >= 1f) entering = false;
+        }
+        float click = clickedAt < 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - clickedAt) / .22f);
+        float rebound = Mathf.Sin(click * Mathf.PI) * .025f;
         if (card)
         {
-            rect.anchoredPosition = Vector2.SmoothDamp(rect.anchoredPosition, origin + targetOffset,
-                ref offsetVelocity, .12f, 64f, delta);
-            float scale = Mathf.SmoothDamp(rect.localScale.x, targetScale, ref scaleVelocity, .1f, 6f, delta);
-            rect.localScale = Vector3.one * scale;
+            animatedOffset = Vector2.SmoothDamp(animatedOffset, targetOffset,
+                ref offsetVelocity, .12f, 300f, delta);
+            // Keep entrance translation separate from the damped focus state.
+            rect.anchoredPosition = origin + animatedOffset + Vector2.left * (18f * (1f - entrance));
+        }
+        if (feedbackRect && (card || entranceEnabled))
+        {
+            float current = restScale.x != 0f ? feedbackRect.localScale.x / restScale.x : 1f;
+            float scale = Mathf.SmoothDamp(current, targetScale + rebound,
+                ref scaleVelocity, .08f, 8f, delta);
+            feedbackRect.localScale = restScale * scale;
         }
         focus = immediateFocus ? targetFocus :
             Mathf.SmoothDamp(focus, targetFocus, ref focusVelocity, .11f, 8f, delta);
@@ -114,7 +163,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
             card.SetFocus(suppressCardFocus ? 0f : focus);
             if (hoverPrimaryCard)
             {
-                card.SetHovered(active);
+                card.SetHovered(active || (hover && !card.navigationCard && !selectOnHover));
                 Color contentColor = card.PrimaryLook ? Color.white : RallyMenuTheme.Ink;
                 if (hoverLabels != null)
                     foreach (TMP_Text label in hoverLabels)
@@ -144,14 +193,19 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
         else if (outline)
         {
             if (focusOutlineColor.a > 0f) outline.SetInsideColor(focusOutlineColor);
-            outline.SetIntensity(focus);
+            outline.SetIntensity(hoverPrimaryCard ? 0f : focus);
         }
     }
 
     private void OnDisable()
     {
         pressed = false;
+        pointerInside = false;
+        entering = false;
+        clickedAt = -1f;
+        if (entranceGroup) entranceGroup.alpha = 1f;
         offsetVelocity = Vector2.zero;
+        animatedOffset = Vector2.zero;
         scaleVelocity = focusVelocity = 0f;
         focus = 0f;
         if (card)
@@ -175,9 +229,8 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
             }
         }
         if (outline) outline.SetIntensity(0f);
-        if (!rect || !card) return;
-        rect.anchoredPosition = origin;
-        rect.localScale = Vector3.one;
+        if (rect && card) rect.anchoredPosition = origin;
+        if (feedbackRect) feedbackRect.localScale = restScale;
     }
 
     private void SetImmediateFocus(bool active)
@@ -189,13 +242,39 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerExitHandler, IPoin
         else if (outline)
         {
             if (focusOutlineColor.a > 0f) outline.SetInsideColor(focusOutlineColor);
-            outline.SetIntensity(focus);
+            outline.SetIntensity(hoverPrimaryCard ? 0f : focus);
         }
     }
 
     public void OnSelect(BaseEventData e) => SetImmediateFocus(CanFocus);
     public void OnDeselect(BaseEventData e) => SetImmediateFocus(false);
-    public void OnPointerExit(PointerEventData e) => pressed = false;
-    public void OnPointerDown(PointerEventData e) => pressed = true;
+    public void OnPointerExit(PointerEventData e)
+    {
+        pointerInside = false;
+        pressed = false;
+    }
+    public void OnPointerEnter(PointerEventData e)
+    {
+        pointerInside = CanFocus;
+        // Navigation and game modes share one highlight across input devices.
+        // Other submenus retain their existing preview/selection behavior.
+        if (card && (card.navigationCard || selectOnHover) && CanFocus && EventSystem.current)
+            EventSystem.current.SetSelectedGameObject(gameObject, e);
+    }
+
+    public void OnPointerDown(PointerEventData e)
+    {
+        if (e.button == PointerEventData.InputButton.Left && CanFocus) pressed = true;
+    }
+
     public void OnPointerUp(PointerEventData e) => pressed = false;
+    public void OnPointerClick(PointerEventData e)
+    {
+        if (entranceEnabled && e.button == PointerEventData.InputButton.Left && CanFocus) clickedAt = Time.unscaledTime;
+    }
+
+    public void OnSubmit(BaseEventData e)
+    {
+        if (entranceEnabled && CanFocus) clickedAt = Time.unscaledTime;
+    }
 }

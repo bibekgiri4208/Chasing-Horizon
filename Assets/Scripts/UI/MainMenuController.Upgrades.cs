@@ -150,6 +150,7 @@ public sealed partial class MainMenuController
         engineShowcase.Open(preview, GarageBodyKit.Get(preview), draftEngine);
         FrameShowcase();
         RefreshEngineOptions();
+        MenuPanelMotion.RevealControls(engineOptionGroup.gameObject);
         Select(engineOptions[draftEngine]);
         lastEngineSelection = engineOptions[draftEngine];
     }

@@ -274,7 +274,7 @@ public static class MainMenuBuilder
         RallyMenuTheme.FitText(panel.Find("GAME MODE header/Heading").GetComponent<TMP_Text>(), 55);
         Shape(panel, "Mode surround", 50, 288, 722, 550, GaragePanelGraphic.Profile.Customize);
         c.alpineButton = GarageButton(panel, "Alpine Endless", "ALPINE ENDLESS", new Vector2(111, 400),
-            new Vector2(500, 78), true, c.PlayAlpineEndless, 46);
+            new Vector2(500, 78), false, c.PlayAlpineEndless, 46);
         c.tougeButton = GarageButton(panel, "Touge Downhill", "TOUGE DOWNHILL", new Vector2(111, 496),
             new Vector2(500, 78), false, c.PlayTougeDownhill, 46);
         c.trainingButton = GarageButton(panel, "Training Track", "TRAINING TRACK", new Vector2(111, 592),
