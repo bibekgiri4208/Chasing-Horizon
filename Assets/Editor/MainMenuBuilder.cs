@@ -111,7 +111,8 @@ public static class MainMenuBuilder
             body.useGravity = false;
         }
         foreach (Collider collider in car.GetComponentsInChildren<Collider>()) collider.enabled = false;
-        foreach (Light light in car.GetComponentsInChildren<Light>()) light.enabled = false;
+        foreach (Light light in car.GetComponentsInChildren<Light>())
+            if (light != RenderSettings.sun) light.enabled = false;
         foreach (LensFlareComponentSRP flare in car.GetComponentsInChildren<LensFlareComponentSRP>()) flare.enabled = false;
         // Keep the coupe's ink material so the factory paint and saved garage
         // swatches both use the same cel shading as the rest of the lineup.
@@ -166,7 +167,8 @@ public static class MainMenuBuilder
         RenderSettings.ambientGroundColor = new Color(0.24f, 0.25f, 0.28f);
         RenderSettings.ambientIntensity = 1f;
         RenderSettings.fog = false;
-        Light sun = scene.GetRootGameObjects().Select(go => go.GetComponent<Light>()).First(l => l != null);
+        Light sun = RenderSettings.sun ? RenderSettings.sun :
+            scene.GetRootGameObjects().Select(go => go.GetComponent<Light>()).First(l => l && l.type == LightType.Directional);
         sun.transform.rotation = Quaternion.Euler(43f, -35f, 0f);
         sun.color = new Color(1f, 0.96f, 0.91f);
         sun.intensity = 1.25f;

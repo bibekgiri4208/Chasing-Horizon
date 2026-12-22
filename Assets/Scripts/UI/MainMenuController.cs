@@ -116,6 +116,10 @@ public sealed partial class MainMenuController : MonoBehaviour
     private void Start()
     {
         Time.timeScale = 1f;
+        // A scene sun parented to the coupe must survive garage model switches.
+        var sun = RenderSettings.sun;
+        if (sun && redShowcase && sun.transform.IsChildOf(redShowcase))
+            sun.transform.SetParent(null, true);
         originalCarRotation = displayCar != null ? displayCar.rotation : Quaternion.identity;
         foreach (GarageCar car in System.Enum.GetValues(typeof(GarageCar)))
             if (ShowcaseFor(car)) garageCars.Add(car);
@@ -510,7 +514,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         Vector3 outward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
         showcaseRestRotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(-2.2f, 0f, 0f);
         // Match CanvasScaler.Expand without dollying the camera away from the
-        // painted set: reveal more sky and road on narrow displays, sides on wide ones.
+        // parking bay: reveal more sky and road on narrow displays, sides on wide ones.
         float tangent = Mathf.Tan(showcaseFieldOfView * .5f * Mathf.Deg2Rad);
         menuCamera.fieldOfView = 2f * Mathf.Atan(tangent * Mathf.Max(1f, designAspect / menuCamera.aspect)) * Mathf.Rad2Deg;
         float width = 2f * showcaseDistance * tangent * designAspect;

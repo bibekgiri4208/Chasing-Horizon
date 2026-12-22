@@ -617,21 +617,39 @@ public static class MainMenuValidation
     private static void ValidateParkingLot()
     {
         var lot = GameObject.Find("Sakura Parking Lot");
-        Require(lot && lot.GetComponent<MeshFilter>().sharedMesh, "Parking surface and backdrop are present");
-        var renderer = lot.GetComponent<MeshRenderer>();
-        Require(renderer.enabled && renderer.receiveShadows && renderer.sharedMaterial.mainTexture &&
-            renderer.sharedMaterial.shader.name == "Chasing Horizon/Sakura Parking" &&
-            !ShaderUtil.ShaderHasError(renderer.sharedMaterial.shader), "Parking art and shadow receiver are ready");
-        var menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
-        var camera = menu.menuCamera;
-        camera.aspect = 1672f / 941f;
-        menu.FrameShowcase();
-        foreach (var p in new[] { new Vector3(.05f, .95f), new Vector3(.95f, .95f),
-                     new Vector3(.05f, .05f), new Vector3(.95f, .05f) })
+        Require(lot && !lot.GetComponent<MeshRenderer>(), "The lot is a group of independent 3D props");
+        foreach (string path in new[] { "Asphalt", "Perimeter/North wall", "Perimeter/Drinks machine",
+                     "Parking bays/Wheel stop", "Parking bays/Entrance walk/Curb stones", "Power and banners/Utility pole",
+                     "Village/Plaster house/Kawara roof", "Village/Plaster house/Entry", "Village/Plaster house/Window",
+                     "Village/Shrine approach/Torii", "Gardens/Maple garden/Maple", "Perimeter/East wall" })
         {
-            Require(renderer.bounds.IntersectRay(camera.ViewportPointToRay(p)), "Parking lot covers corner " + p);
+            var prop = lot.transform.Find(path);
+            Require(prop && prop.gameObject.activeInHierarchy, "Missing scenery: " + path);
+            var renderer = prop.GetComponent<MeshRenderer>();
+            var mesh = prop.GetComponent<MeshFilter>().sharedMesh;
+            Require(mesh && mesh.bounds.size.x > 0 && mesh.bounds.size.y > 0 && mesh.bounds.size.z > 0 &&
+                renderer.enabled && renderer.sharedMaterial && !ShaderUtil.ShaderHasError(renderer.sharedMaterial.shader),
+                "Solid mesh and working material: " + path);
         }
-        camera.ResetAspect();
+        var menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+        var pavement = lot.transform.Find("Asphalt").GetComponent<MeshRenderer>();
+        Require(pavement.receiveShadows && Mathf.Abs(pavement.bounds.max.y-menu.showcaseCenter.y) < .002f,
+            "Asphalt receives shadows at tire height");
+        var bays = lot.transform.Find("Parking bays");
+        Require(Vector3.Distance(bays.position,menu.showcaseCenter) < .01f &&
+            Vector3.Dot(-bays.forward,menu.displayCar.forward) > .999f, "Bay is centered and parallel to the car");
+        var rear = lot.transform.Find("Perimeter/North wall");
+        var east = lot.transform.Find("Perimeter/East wall");
+        var drinks = lot.transform.Find("Perimeter/Drinks machine");
+        Require(Vector3.Dot(bays.forward,rear.forward) > .999f &&
+            Vector3.Dot(rear.right,east.forward) > .999f &&
+            Vector3.Dot(drinks.forward,east.forward) > .999f, "Perpendicular parking and vending walls");
+        Vector3 rearEnd = rear.TransformPoint(Vector3.right*rear.GetComponent<MeshFilter>().sharedMesh.bounds.max.x);
+        Vector3 eastEnd = east.TransformPoint(Vector3.right*east.GetComponent<MeshFilter>().sharedMesh.bounds.min.x);
+        Require(Vector3.Distance(rearEnd,eastEnd) < .17f,"Both walls terminate at the same corner pier");
+        var sky = RenderSettings.skybox;
+        Require(sky && !ShaderUtil.ShaderHasError(sky.shader) && sky.GetTexture("_Panorama"),
+            "Fuji horizon panorama");
     }
 
     private static void ValidateSkylineExhaust()

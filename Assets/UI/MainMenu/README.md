@@ -17,11 +17,12 @@
   **Options** shares the main menu's volume and fullscreen preferences, and
   **Exit to Main Menu** leaves the current drive.
 
-The main layout uses a 1672 × 941 design frame. `Sakura Parking.png` contains the
-empty parking lot, including extra scenery around the 1678 × 937 reference crop.
-The painting is projected onto a floor and wall so the live showcase can cast
-shadows on the asphalt. The camera and canvas reveal more of the surroundings
-on wider or taller screens without shifting the car out of its bay.
+The main layout uses a 1672 × 941 design frame. `Sakura Parking Lot` is an
+editable 3D set. The asphalt, stripes, wheel stops, walls, street furniture,
+houses, torii and trees can be inspected in the Scene view. The rear wall follows
+the parking bays and the vending wall returns at 90°. Parking bays use the
+showcase center and heading. The foreground uses vertex colours and real shadows.
+Only the sky, Mount Fuji and distant hills use the `Fuji horizon.jpg` panorama.
 Cards and icons are vector UI meshes; text uses the bundled OFL-licensed Barlow
 Condensed Bold Italic font (see `Fonts/OFL.txt`).
 
@@ -34,9 +35,10 @@ On **Main Menu Controller**, set **Showcase Sway** to zero for a static camera.
 
 ## Authoring
 
-**Tools → Chasing Horizon → Build Sakura Parking Lot** reprojects the artwork
-after changes to the showcase framing. The mesh stores three-component projective
-UVs; keep the painting's 2400 × 1364 dimensions and disable NPOT resizing.
+**Tools → Chasing Horizon → Build Sakura Parking Lot** rebuilds the generated
+hierarchy and mesh sub-assets in `Sakura Parking Lot.asset`. It replaces manual
+edits under that root. Edit `SakuraParkingLot.cs`, `SakuraVillage.cs`,
+`SakuraStreetProps.cs` or `SakuraLandscape.cs` to keep changes across rebuilds.
 
 Use **Tools → Chasing Horizon → Build Main Menu** to rebuild the generated UI,
 showcase framing and scene-only lighting. Save any scene edits first. This command
