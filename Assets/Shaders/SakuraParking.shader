@@ -23,9 +23,11 @@ Shader "Chasing Horizon/Sakura Parking"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "LandscapeWeather.hlsl"
+            #include "MenuParkingLighting.hlsl"
 
             TEXTURE2D(_Aggregate); SAMPLER(sampler_Aggregate);
             TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
@@ -122,6 +124,8 @@ Shader "Chasing Horizon/Sakura Parking"
                 half mid = smoothstep(-.12h-feather,-.12h+feather,ndl);
                 half lit = smoothstep(.48h-feather,.48h+feather,ndl);
                 half3 key = min(sun.color,1.5h)*sun.distanceAttenuation;
+                bool parkingSun = _MenuParkingLight.x > .5h && !landscape && !cloud;
+                if (parkingSun) key = MenuParkingSunKey(sun.color)*sun.distanceAttenuation;
                 if (cloud)
                 {
                     half3 skyLight = lerp(half3(.54,.67,.89),half3(1,.99,.96),mid);
@@ -132,6 +136,7 @@ Shader "Chasing Horizon/Sakura Parking"
                 float2 uv = GetNormalizedScreenSpaceUV(input.positionCS);
                 AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(uv);
                 fill *= lerp(1,ao.indirectAmbientOcclusion,.64h);
+                if (parkingSun) fill += MenuParkingBounce(n)*ao.indirectAmbientOcclusion;
                 half3 light = fill + key*(.18h*mid+.40h*lit)*lerp(.32h,1,shadow)*ao.directAmbientOcclusion;
                 light *= lerp(half3(.61,.68,.77),half3(1,1,1),shadow);
                 if (road || stripe) light *= .76h+.28h*saturate(ndl);
@@ -146,6 +151,15 @@ Shader "Chasing Horizon/Sakura Parking"
                 #endif
                 float depth = distance(input.positionWS,_WorldSpaceCameraPos);
                 half3 result = paint*light*1.1h;
+                if (parkingSun && (road || stripe || finish == 192 || finish == 96))
+                {
+                    // Dry asphalt stays rough; concrete/paint picks up a little
+                    // more of the sunlit lot, never a mirror-like wet surface.
+                    half roughness = road ? .82h : stripe ? .70h : .57h;
+                    half strength = road ? .50h : stripe ? .35h : .65h;
+                    result += MenuParkingReflection(n,GetWorldSpaceNormalizeViewDir(input.positionWS),
+                        input.positionWS,uv,roughness,ao.indirectAmbientOcclusion,strength);
+                }
                 half terrainBlend=landscape?smoothstep(55,110,depth):0;
                 if(landscape)
                 {

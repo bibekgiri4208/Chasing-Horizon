@@ -84,7 +84,7 @@ public sealed partial class MainMenuController : MonoBehaviour
     public float showcaseYaw = 16f;
     [Range(30f, 80f)] public float showcaseFieldOfView = 55f;
     [Range(0f, 0.3f)] public float showcaseHorizontalOffset = 0.11f;
-    [SerializeField, Range(0f, 1f)] private float showcaseSway = 1f;
+    [SerializeField, Range(0f, 1f)] private float showcaseSway = 0f;
 
     [Header("Settings")]
     public Slider volume;

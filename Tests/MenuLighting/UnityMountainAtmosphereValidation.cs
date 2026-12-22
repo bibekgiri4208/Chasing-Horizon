@@ -30,8 +30,8 @@ public static class UnityMountainAtmosphereValidation
         Require(air.raySteps <= 24 && air.downsample >= 2, "Bounded volumetric rendering cost");
         Require(menu.menuCamera.GetUniversalAdditionalCameraData().renderPostProcessing,
             "Post-processing stays enabled");
-        Require(Mathf.Abs(new SerializedObject(menu).FindProperty("showcaseSway").floatValue - .58f) < .0001f,
-            "Camera sway is retained");
+        Require(Mathf.Abs(new SerializedObject(menu).FindProperty("showcaseSway").floatValue) < .0001f,
+            "Menu camera sway is disabled");
 
         Vector3 cardPosition = card.transform.position;
         Vector3 cardScale = card.transform.localScale;

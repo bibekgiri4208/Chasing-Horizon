@@ -67,8 +67,10 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "MenuParkingLighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
             struct Attributes { float3 pos:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; half4 color:COLOR; };
@@ -94,8 +96,12 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 if (_ToonGlass>.5h || embeddedGlass)
                 {
                     // Painted glass is a single tint, not a collection of lit
-                    // triangles. Ignore baked reflection ramps and face normals.
+                    // triangles. Ignore the atlas's baked reflection ramps;
+                    // only the menu camera may add a restrained live-view reflection.
                     half3 tint=_ToonGlass>.5h ? _BaseColor.rgb : _ToonGlassColor.rgb;
+                    if (_MenuParkingLight.x > .5h)
+                        tint += MenuParkingReflection(SafeNormalize(i.normal),
+                            GetWorldSpaceNormalizeViewDir(i.ws),i.ws,GetNormalizedScreenSpaceUV(i.pos),.29h,1,1.15h);
                     return half4(MixFog(tint,i.fog),1);
                 }
                 // Same palette and faceted lighting as the non-ink material.
@@ -137,7 +143,8 @@ Shader "Chasing Horizon/Matte Facets Ink"
                     paint=max(lerp(luminance.xxx,paint,_PaintSaturation),0.0h);
                     // Preserve the model's authored panel normals instead of
                     // exposing its internal triangle tessellation as diamonds.
-                    // Diffuse only: no clearcoat, specular or rim highlights.
+                    // Driving remains diffuse-only. The menu camera can add a
+                    // broad rough reflection, without clearcoat or rim outlines.
                     half3 normal=SafeNormalize(i.normal);
                     // Broad, soft changes in pigment explain the body planes.
                     // No curvature edge detector, painted strokes or rim ink.
@@ -150,6 +157,11 @@ Shader "Chasing Horizon/Matte Facets Ink"
                     half3 formFill=lerp(half3(.30h,.35h,.45h),half3(.60h,.67h,.78h),upward);
                     half3 fill=lerp(half3(.58h,.65h,.78h),formFill,_BodyShadingStrength);
                     half3 key=min(sun.color,half3(1.5h,1.5h,1.5h));
+                    if (_MenuParkingLight.x > .5h)
+                    {
+                        key=MenuParkingSunKey(sun.color);
+                        fill+=MenuParkingBounce(normal);
+                    }
                     AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));
                     // Contact shade settles into real recesses/overlaps. On
                     // renderers without SSAO these factors are simply one.
@@ -158,6 +170,9 @@ Shader "Chasing Horizon/Matte Facets Ink"
                     // Cast shadows stay coloured and readable, not muddy black.
                     cel*=lerp(.8h,1.0h,sun.shadowAttenuation);
                     result=paint*cel*_PaintBrightness;
+                    if (_MenuParkingLight.x > .5h)
+                        result+=MenuParkingReflection(normal,GetWorldSpaceNormalizeViewDir(i.ws),
+                            i.ws,GetNormalizedScreenSpaceUV(i.pos),.5h,ao.indirectAmbientOcclusion,.75h);
                     #if defined(_ADDITIONAL_LIGHTS)
                         uint count=GetAdditionalLightsCount();
                         for (uint index=0u;index<count;index++)
