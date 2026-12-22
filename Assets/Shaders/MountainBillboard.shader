@@ -11,6 +11,7 @@ Shader "Chasing Horizon/Mountain Billboard"
         _MistDensity ("Valley mist density", Range(0,.015)) = .00075
         _MistHeight ("Valley mist scale height", Float) = 62
         _MistBaseHeight ("Valley mist base height", Float) = 14
+        [Toggle(_MOUNTAIN_MIST_LOW)] _LowCostMist ("Low cost backdrop mist", Float) = 0
         _ClearDistance ("Keep foreground air clear", Float) = 90
         _FogColor ("Cool mountain air", Color) = (.69,.79,.87,1)
         [HideInInspector] _WeatherTime ("Weather preview time (-1 = live)", Float) = -1
@@ -30,6 +31,7 @@ Shader "Chasing Horizon/Mountain Billboard"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma shader_feature_local_fragment _MOUNTAIN_MIST_LOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "LandscapeWeather.hlsl"
@@ -86,11 +88,17 @@ Shader "Chasing Horizon/Mountain Billboard"
                 float mistTau = 0;
                 float marchEnd = min(distanceToMountain,1600);
                 float3 drift = float3(-.65,0,-.18) * weatherTime;
-                // Eight broad, height-integrated strata: stable with camera
-                // sway, no animated grain, no temporal-history dependency.
-                [unroll] for (int i = 0; i < 8; i++)
+                // Visible cloud particles provide the moving wisps. The menu
+                // can use four underlying strata instead of eight without
+                // changing the height integral, haze or painted mountain UVs.
+                #if defined(_MOUNTAIN_MIST_LOW)
+                    const int mistSteps = 4;
+                #else
+                    const int mistSteps = 8;
+                #endif
+                [unroll] for (int i = 0; i < mistSteps; i++)
                 {
-                    float a = i / 8.0, b = (i + 1) / 8.0;
+                    float a = i / (float)mistSteps, b = (i + 1) / (float)mistSteps;
                     float ta = lerp(start,marchEnd,a*a);
                     float tb = lerp(start,marchEnd,b*b);
                     float3 p = _WorldSpaceCameraPos + ray * ((ta + tb) * .5);

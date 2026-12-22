@@ -25,7 +25,7 @@ this is not newly generated or geographically verified panorama art.
 ## Lighting and atmosphere
 
 The mountain material now separates warm painted snow lights from cool
-shadow facets, with broad drifting cloud light. Its eight-stratum,
+shadow facets, with broad drifting cloud light. Its four-stratum,
 height-integrated mist and aerial haze render on the transparent card
 itself, since the scene's opaque volumetric pass cannot fog that card.
 The mountain remains a billboard, not dynamically relit 3D geometry.
@@ -54,3 +54,9 @@ alpha, does not write depth or cast shadows, and fades intersections against
 the atmosphere feature's complete opaque depth. Nearby trees, roofs, the
 car and UI naturally remain in front. The peak area has no cloud emitters.
 The effect is entirely additive to the existing fog/lighting profile.
+
+The menu's underlying volumetric mist now uses the existing lightweight
+six-sample integration at one-third resolution, rather than 24 samples at
+half resolution. The mountain material enables `_MOUNTAIN_MIST_LOW` for
+four strata instead of eight. All 30 visible drifting cloud particles,
+their motion, opacity and soft intersections are unchanged.

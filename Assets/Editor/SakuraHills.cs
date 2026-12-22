@@ -323,9 +323,9 @@ public sealed partial class SakuraParkingLot
         air.clearDistance=90;
         air.nearFadeDistance=120;
         air.sunScattering=.32f;
-        air.lightweightMist=false;
-        air.raySteps=24;
-        air.downsample=2;
+        air.lightweightMist=true;
+        air.raySteps=12;
+        air.downsample=3;
         air.sunShadows=false;
         air.farBlurStart=180;
         air.farBlurEnd=1400;
@@ -341,6 +341,8 @@ public sealed partial class SakuraParkingLot
         if(menu && menu.gameObject.scene==lot.gameObject.scene)
         {
             menu.menuCamera.farClipPlane=2400;
+            if(!menu.menuCamera.GetComponent<MenuRenderBudget>())
+                menu.menuCamera.gameObject.AddComponent<MenuRenderBudget>();
             EditorUtility.SetDirty(menu.menuCamera);
         }
     }

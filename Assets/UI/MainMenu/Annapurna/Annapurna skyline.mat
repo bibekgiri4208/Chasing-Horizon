@@ -10,7 +10,8 @@ Material:
   m_Name: Annapurna skyline
   m_Shader: {fileID: 4800000, guid: c30d1c1bc96e47098123e952ad2770ab, type: 3}
   m_Parent: {fileID: 0}
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _MOUNTAIN_MIST_LOW
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -36,6 +37,7 @@ Material:
     - _MistDensity: 0.00075
     - _MistHeight: 62
     - _MistBaseHeight: 14
+    - _LowCostMist: 1
     - _ClearDistance: 90
     m_Colors:
     - _FogColor: {r: 0.69, g: 0.79, b: 0.87, a: 1}
