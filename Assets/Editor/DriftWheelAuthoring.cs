@@ -87,8 +87,7 @@ public static class DriftWheelAuthoring
         UnityEngine.Object.DestroyImmediate(mirroredRoot);
         definition.materials = materials;
         definition.factoryFits = new[] {
-            BuildFactoryFit("Assets/Prefab/Cars/Red Coupe.prefab", "Cast alloy", .70f, .066f, .912f, .078f, .026f, .300f),
-            BuildFactoryFit("Assets/Prefab/Cars/Tofu86.prefab", "Eight six alloy", .89f, .425f, .90f, .388f, .276f, .425f)
+            BuildFactoryFit("Assets/Prefab/Cars/Red Coupe.prefab", "Cast alloy", .70f, .066f, .912f, .078f, .026f, .300f)
         };
         EditorUtility.SetDirty(definition);
         AssetDatabase.SaveAssets();
@@ -130,7 +129,7 @@ public static class DriftWheelAuthoring
             return nearest;
         }
         // Select the measured spoke-to-barrel join, not the most outward bead
-        // flange. The two source wheels have different authored seat depths.
+        // flange. All cars, including Tofu86, now use the shared stock rim.
         var connection = new List<Vector3>();
         foreach (var v in canonical)
         {

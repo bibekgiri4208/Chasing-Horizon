@@ -97,8 +97,7 @@ public static class GarageAuthoring
         importer.SaveAndReimport();
 
         var paint = Faceted("Panda ivory and graphite", Color.white, AssetDatabase.LoadAssetAtPath<Texture2D>(path));
-        var alloy = Faceted("Eight six alloy", new Color32(176, 181, 176, 255),
-            AssetDatabase.LoadAssetAtPath<Texture2D>(Textures + "WheelsTex/WheelsTexture_001.png"));
+        var alloy = Tofu86StockWheelAuthoring.SharedRim.GetComponent<MeshRenderer>().sharedMaterial;
         var rubber = AssetDatabase.LoadAssetAtPath<Material>(Facets + "Charcoal rubber.mat");
         var car = PrefabUtility.LoadPrefabContents(Tofu);
         try
@@ -108,6 +107,7 @@ public static class GarageAuthoring
                 Material mat = r.name switch { "Car body" => paint, "WheelsBase" => alloy, "TireBase" => rubber, _ => null };
                 if (mat) r.sharedMaterials = Enumerable.Repeat(mat, r.sharedMaterials.Length).ToArray();
             }
+            Tofu86StockWheelAuthoring.ApplyToCar(car.transform);
             PrefabUtility.SaveAsPrefabAsset(car, Tofu);
         }
         finally { PrefabUtility.UnloadPrefabContents(car); }

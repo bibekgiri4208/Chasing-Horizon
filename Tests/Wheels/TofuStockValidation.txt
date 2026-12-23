@@ -1,0 +1,6 @@
+PASS: prefab and copied showroom share the other cars' exact stock rim mesh and material.
+PASS: original rim envelope, tire meshes/materials, wheel mounts, camber, body, and colliders retained.
+PASS: repeated authoring does not accumulate offsets, rotations, or scale.
+PASS: Tofu86 shared stock rims load on Training Track and Alpine Endless; custom rim preview and Factory restore work.
+PASS: full regression passes all 448 car/body-kit/custom-rim combinations with the shared Tofu86 base.
+PASS: 17-entry wheel menu, icons, scrolling, preview/equip, per-car saves, and driving-mode loading still pass.

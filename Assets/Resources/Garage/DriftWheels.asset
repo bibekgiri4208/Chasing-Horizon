@@ -48,14 +48,3 @@ MonoBehaviour:
     hubPlane: 0.07804249
     minimumHubPlane: 0.025993515
     maximumConnectionPlane: 0.30028114
-  - sourceRim: {fileID: 7919144645147276815, guid: 1dcb7a274f11e7949af16f067082df89, type: 3}
-    barrel: {fileID: 4300000, guid: 844f38357ef69e14f9dcbd71ee1d168d, type: 2}
-    center: {x: 0, y: 0, z: 0}
-    scale: {x: 0.1463, y: 0.1463, z: 0.19556}
-    rotation: {x: -0.00000003090862, y: 0.70710677, z: 0.70710677, w: -0.00000003090862}
-    faceRadiusScale: 0.97826123
-    outerFaceRadiusScale: 1.0273813
-    connectionPlane: 0.42518935
-    hubPlane: 0.38803867
-    minimumHubPlane: 0.27556768
-    maximumConnectionPlane: 0.42518917

@@ -73,7 +73,10 @@ retained instead of flattening these details to meet those estimates.
 - Mounted wheels retain the actual factory tire-contact bead, rolled lip,
   inner barrel geometry, UVs and original shaded material. Only the spoke/hub
   design changes. Factory UV islands belonging to the old spokes are excluded.
-- Separate measured profiles cover the cast-alloy and Tofu86 source wheels.
+- All cars, including Tofu86, use the shared cast-alloy stock rim and its
+  measured customization profile. Tofu86's rim children adapt the shared mesh
+  to its original tire envelope and local-Y axle; the tire and wheel mounts
+  stay unchanged. Its copied showroom hierarchy uses the same mesh/material.
   Spoke attachments sit just behind the outer lip, as in the earlier outward
   iteration, rather than at the recessed factory hub plane. The approved
   concavity and thickness scales remain unchanged; attachment ends meet the
@@ -83,7 +86,19 @@ retained instead of flattening these details to meet those estimates.
   Fitted mesh instances are cached and released with the car.
 - Faces are oriented outwards for both import-axis conventions. Turbine has
   a separate mirrored model for the opposite side.
-- No original car prefab or mesh is overwritten.
+- Equipping custom rims never overwrites car prefabs or source meshes.
+
+### Tofu86 stock rim
+
+**Tools > Chasing Horizon > Use Shared Stock Rims on Tofu86** explicitly updates
+the Tofu86 prefab and its four copied showroom rim children. It uses the exact
+stock mesh and material from Red Coupe, also used by the other cars, rather
+than generating an approximation. Its import-axis rotation, radius/width
+scales, and authored-origin compensation preserve the former rim envelope.
+Repeated application does not accumulate transforms. Garage authoring retains
+this setup, and wheel-pack rebuilding uses the shared cast-alloy profile.
+Original Tofu86 source assets are retained, but no longer used as its default
+rim or customization barrel.
 
 ## Assets and rebuilding
 

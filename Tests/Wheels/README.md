@@ -26,6 +26,12 @@ unchanged. Only the attachment ends are matched to the lip's flared opening.
 
 Run `Tests/Wheels/RunValidation.ps1` to prepare and validate a silent disposable
 project, including images. It never opens or saves the working editor's scene.
+Use `Tests/Wheels/RunValidation.ps1 -TofuStock` for the Tofu86 stock-rim
+migration checks: exact shared mesh/material in prefab and showroom, retained
+rim/tire envelopes and mounts, unchanged body/colliders, idempotent authoring,
+and stock/custom/Factory restore on Training Track and Alpine Endless.
+Results and before/after close-ups are checked in as `TofuStockValidation.txt`
+and `TofuStock-Before.png` / `TofuStock-After.png`.
 
 Use a disposable project copy, never the working editor (the test uses its own
 PlayerPrefs company namespace). Copy `UnityDriftWheelValidation.cs`,
