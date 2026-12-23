@@ -1256,6 +1256,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 1
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!222 &48820002
@@ -4410,6 +4411,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &179956215
@@ -5032,6 +5034,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &210898694
@@ -5708,6 +5711,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &231964789
@@ -6111,6 +6115,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &249586274
@@ -6919,6 +6924,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &279349501
@@ -7515,6 +7521,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &298383693
@@ -7671,6 +7678,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &300645341
@@ -9060,6 +9068,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &344861018
@@ -9477,6 +9486,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &349020527
@@ -10144,6 +10154,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!1 &380427217
@@ -12926,7 +12937,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 61
+  m_fontSize: 55.85
   m_fontSizeBase: 61
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -13335,6 +13346,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &530244277
@@ -13481,6 +13493,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 1
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &532628206
@@ -14360,6 +14373,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &582178842
@@ -15130,6 +15144,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &624126344
@@ -17148,6 +17163,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &684309519
@@ -17360,6 +17376,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &688093319
@@ -21478,6 +21495,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!1 &856413397
@@ -23806,6 +23824,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &936343422
@@ -24184,6 +24203,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &953199404
@@ -28215,6 +28235,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1091200603
@@ -28438,6 +28459,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1097128904
@@ -29507,6 +29529,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1147651598
@@ -30612,6 +30635,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1196443876
@@ -31232,6 +31256,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1223799986
@@ -31827,6 +31852,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1251499562
@@ -34345,6 +34371,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1353203607
@@ -35002,6 +35029,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1373418899
@@ -37685,6 +37713,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!1 &1488604731
@@ -39366,6 +39395,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 1
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!222 &1521577607
@@ -39455,6 +39485,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1525483587
@@ -40695,6 +40726,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1580704376
@@ -42043,7 +42075,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 61
+  m_fontSize: 56.5
   m_fontSizeBase: 61
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -43537,6 +43569,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1668443275
@@ -44504,6 +44537,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1706796659
@@ -45061,6 +45095,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 1
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1727661702
@@ -46181,6 +46216,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1769756966
@@ -46518,6 +46554,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1786030236
@@ -46854,6 +46891,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1795565332
@@ -48335,7 +48373,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 61
+  m_fontSize: 56.5
   m_fontSizeBase: 61
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -49361,6 +49399,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   suppressCardFocus: 0
   hoverPrimaryCard: 0
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &1858140712
@@ -52987,7 +53026,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 79
+  m_fontSize: 70
   m_fontSizeBase: 79
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -54200,6 +54239,7 @@ MonoBehaviour:
   focusOutlineColor: {r: 0, g: 0, b: 0, a: 0}
   suppressCardFocus: 1
   hoverPrimaryCard: 1
+  selectOnHover: 0
   immediateFocus: 0
   hoverGraphicColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!114 &2036188141
