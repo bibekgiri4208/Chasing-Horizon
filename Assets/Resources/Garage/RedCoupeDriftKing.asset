@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4c8117e7214ac0b02699264deb4ab6, type: 3}
+  m_Name: RedCoupeDriftKing
+  m_EditorClassIdentifier: Assembly-CSharp::RedCoupeBodyKitDefinition
+  kitPrefab: {fileID: 8057750985409128760, guid: 931f04c1dd1cb15498599c5794484d33, type: 3}
+  body: {fileID: 4300000, guid: e578fbae3de04f74c949a105e42c20fe, type: 2}
+  headlights: {fileID: 4300000, guid: 1fd70bf881856fe488a9468de7be9f02, type: 2}
+  bodyInk: {fileID: 4300000, guid: a20f613a06199874da1d90b2ce3b9060, type: 2}
+  brakeInk: {fileID: 4300000, guid: 8a6bd776478affe4da14a2bff7907d06, type: 2}
+  wheelOffsets:
+  - {x: -0.05696422, y: -0, z: -0}
+  - {x: 0.05696428, y: 0, z: 0}
+  - {x: -0.07296425, y: -0, z: -0}
+  - {x: 0.07296431, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.46243185, y: -0.11001444, z: -1.3636336}
+  - {x: -0.37270626, y: -0.11001444, z: -1.3636336}
+  - {x: 0.37270626, y: -0.11001444, z: -1.3636336}
+  - {x: 0.46243185, y: -0.11001444, z: -1.3636336}

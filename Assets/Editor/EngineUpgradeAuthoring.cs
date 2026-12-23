@@ -39,6 +39,15 @@ public static partial class EngineUpgradeAuthoring
         Debug.Log("Engine upgrade showroom assets and menu authored.\n" + report);
     }
 
+    internal static void BakeDriftKing(System.Text.StringBuilder report)
+    {
+        var existing = AssetDatabase.LoadAssetAtPath<EngineBayDefinition>(Folder + "/RedCoupe-1.asset");
+        dark = existing.hoodLiner;
+        Bake(AssetDatabase.LoadAssetAtPath<GameObject>(RedCoupeWidebodyAuthoring.Source),
+            GarageCar.RedCoupe, GarageBodyKit.DriftKing, existing.defaultEngine, existing.turboEngine, report);
+        AssetDatabase.SaveAssets();
+    }
+
     public static void RefreshMenu()
     {
         EditorSceneManager.OpenScene(Scene);

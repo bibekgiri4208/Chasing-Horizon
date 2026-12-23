@@ -169,7 +169,7 @@ public static class RedCoupeWidebodyAuthoring
         return mesh;
     }
 
-    private static Mesh StripStockParts(Mesh source,out string summary)
+    internal static Mesh StripStockParts(Mesh source,out string summary)
     {
         var p=source.vertices;var all=source.triangles;
         var weld=new Dictionary<Vector3Int,int>();var ids=new int[p.Length];

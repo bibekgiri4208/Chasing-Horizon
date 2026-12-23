@@ -7,10 +7,12 @@ public static class GarageBodyKit
     public const int Widebody = 1;
     public const int DragSpec = 2;
     public const int AeroStyle = 2; // Skyline's car-specific third slot.
+    public const int DriftKing = 2; // Red Coupe's car-specific third slot.
     public const int Count = 3;
     private const string Prefix = "Garage.BodyKit.";
     private const string Resource = "Garage/RedCoupeWidebody";
     private static RedCoupeBodyKitDefinition definition;
+    private static RedCoupeBodyKitDefinition driftKingDefinition;
     private static SkylineBodyKitDefinition skylineDefinition;
     private static SkylineBodyKitDefinition skylineAeroDefinition;
     private static RoadsterBodyKitDefinition roadsterDefinition;
@@ -32,12 +34,14 @@ public static class GarageBodyKit
         car == GarageCar.Syclone || car == GarageCar.Peugeot || car == GarageCar.DodgeViper || car == GarageCar.Wrangler ||
         car == GarageCar.Porsche911;
     public static int CountFor(GarageCar car) =>
-        car == GarageCar.Skyline || car == GarageCar.Syclone || car == GarageCar.Peugeot || car == GarageCar.BmwM3 ? Count : Supports(car) ? 2 : 1;
+        car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Syclone ||
+        car == GarageCar.Peugeot || car == GarageCar.BmwM3 ? Count : Supports(car) ? 2 : 1;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, DragSpec);
     public static int Clamp(GarageCar car, int option) => Mathf.Clamp(option, Factory, CountFor(car) - 1);
     public static string Name(int option) => Clamp(option) == DragSpec ? "DRAG SPEC" :
         Clamp(option) == Widebody ? "RIVETED WIDEBODY" : "FACTORY";
     public static string Name(GarageCar car, int option) =>
+        car == GarageCar.RedCoupe && Clamp(car, option) == DriftKing ? "DRIFT KING" :
         car == GarageCar.Porsche911 && Clamp(car, option) == Widebody ? "GT WIDEBODY" :
         car == GarageCar.Skyline && Clamp(car, option) == AeroStyle ? "AERO STYLE" : Name(Clamp(car, option));
     public static int Get(GarageCar car) => Supports(car) ? Clamp(car, PlayerPrefs.GetInt(Prefix + car, Factory)) : Factory;
@@ -90,7 +94,13 @@ public static class GarageBodyKit
             }
         }
         if (!visual.IsInitialized) return false;
-        visual.SetWidebody(option == Widebody);
+        if (option == DriftKing)
+        {
+            if (!driftKingDefinition)
+                driftKingDefinition = Resources.Load<RedCoupeBodyKitDefinition>("Garage/RedCoupeDriftKing");
+            if (!visual.InitializeDriftKing(driftKingDefinition)) return false;
+        }
+        visual.SetOption(option);
         return true;
     }
 
@@ -424,7 +434,7 @@ public static class GarageBodyKit
         if (type == GarageCar.RedCoupe)
         {
             var visual = car.GetComponent<RedCoupeBodyKitVisual>();
-            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+            return visual && visual.Option != Factory ? visual.PaintRenderers : null;
         }
         return null;
     }

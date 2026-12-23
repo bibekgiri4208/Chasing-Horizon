@@ -19,9 +19,10 @@ public static class RedCoupeBodyKitValidation
 
     public static void Run()
     {
-        if (!Application.isBatchMode) throw new InvalidOperationException("Run this test in an isolated batch-mode editor.");
+        if (!Application.isBatchMode || !File.Exists("RedCoupeValidation.disposable"))
+            throw new InvalidOperationException("Use a disposable project copy containing RedCoupeValidation.disposable.");
         PlayerSettings.companyName = "Chasing Horizon Body Kit Validation";
-        RedCoupeBodyKitSetup.Build();
+        RedCoupeDriftKingAuthoring.ValidateSavedKit();
         ValidateRoundTrip();
         GarageChoice.Equip(GarageCar.RedCoupe);
         GarageBodyKit.Save(GarageCar.RedCoupe, GarageBodyKit.Factory);
@@ -35,6 +36,8 @@ public static class RedCoupeBodyKitValidation
     private static void Resume()
     {
         if (!SessionState.GetBool(Key, false)) return;
+        AudioListener.pause = true;
+        AudioListener.volume = 0;
         stage = frames = 0;
         started = EditorApplication.timeSinceStartup;
         EditorApplication.update += Tick;
@@ -67,8 +70,40 @@ public static class RedCoupeBodyKitValidation
             var instance = visual.KitRoot;
             GarageBodyKit.Apply(car.transform, GarageCar.RedCoupe, 1);
             Require(visual.KitRoot == instance, "Repeated application never duplicates the kit");
+            var rivetedBody = body.sharedMesh;
+            Require(GarageBodyKit.Apply(car.transform, GarageCar.RedCoupe, 2), "Drift King fits");
+            var driftKing = visual.KitRoot;
+            Require(visual.IsDriftKing && driftKing != instance && !instance.gameObject.activeSelf &&
+                driftKing.childCount == RedCoupeDriftKingAuthoring.PartCount && body.sharedMesh != rivetedBody,
+                "Drift King is a separate fitted shell and assembly");
+            for (int i = 0; i < 4; i++)
+            {
+                var sourceWheel = asset.transform.Find(originalWheels[i].name);
+                Require(originalWheels[i].localScale == scales[i] &&
+                    originalWheels[i].GetComponent<MeshFilter>().sharedMesh == sourceWheel.GetComponent<MeshFilter>().sharedMesh &&
+                    originalWheels[i].GetComponent<Renderer>().sharedMaterials.SequenceEqual(sourceWheel.GetComponent<Renderer>().sharedMaterials),
+                    "Default wheel meshes, scale and materials are retained");
+            }
+            for (int paint = 0; paint < GarageLivery.Count; paint++)
+            {
+                GarageLivery.Apply(car.transform, GarageCar.RedCoupe, paint);
+                ValidatePaint(visual, paint);
+            }
+            var hood = driftKing.Find("Drift King Twin Vent Hood").GetComponent<MeshFilter>();
+            var closed = hood.sharedMesh;
+            var engine = car.AddComponent<CarEngineShowcase>();
+            engine.Open(GarageCar.RedCoupe, 2, 0);
+            Require(engine.IsOpen && hood.sharedMesh != closed, "Drift King has its own opening showroom hood");
+            engine.Close();
+            Require(hood.sharedMesh == closed, "Showroom restores the fitted hood");
+            GarageBodyKit.Apply(car.transform, GarageCar.RedCoupe, 1);
+            Require(visual.IsWidebody && visual.KitRoot == instance && body.sharedMesh == rivetedBody &&
+                !driftKing.gameObject.activeSelf, "Riveted Widebody remains independently selectable");
+            GarageBodyKit.Apply(car.transform, GarageCar.RedCoupe, 2);
+            Require(visual.KitRoot == driftKing, "Reuses Drift King on repeated changes");
             GarageBodyKit.Apply(car.transform, GarageCar.RedCoupe, 0);
-            Require(body.sharedMesh == stockMesh && !visual.KitRoot.gameObject.activeSelf, "Factory restores the exact original body");
+            Require(body.sharedMesh == stockMesh && !visual.KitRoot.gameObject.activeSelf &&
+                !driftKing.gameObject.activeSelf, "Factory restores the exact original body");
             Require(afterfire.GetOutletPositions().SequenceEqual(outlets), "Factory restores original exhaust emitters");
             for (int i = 0; i < 4; i++)
                 Require(originalWheels[i].localPosition == positions[i] && originalWheels[i].localScale == scales[i],
@@ -97,7 +132,7 @@ public static class RedCoupeBodyKitValidation
                 menu.OpenGarage();
                 menu.PreviewGarageIndex(0);
                 menu.OpenCustomize();
-                Require(menu.customizeCategories.Length == 7, "Body Kit is appended to the category list");
+                Require(menu.customizeCategories.Length > MainMenuController.BodyKitCategory, "Body Kit category exists");
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
                 Require(menu.customizeHeading.text == "BODY KIT" && menu.customizeApply.interactable,
                     "Red Coupe Body Kit submenu is available");
@@ -113,6 +148,9 @@ public static class RedCoupeBodyKitValidation
                 Require(GarageBodyKit.Get(GarageCar.RedCoupe) == 1 && menu.customizeOption.text.EndsWith("APPLIED"),
                     "Apply equips and saves the kit");
                 var options = menu.customizePanel.transform.Find("Body Kit Options").GetComponentsInChildren<Button>();
+                Require(options.Length == 3 && options[1].GetComponentInChildren<TMPro.TMP_Text>().text == "RIVETED WIDEBODY" &&
+                    options[2].GetComponentInChildren<TMPro.TMP_Text>().text == "DRIFT KING", "Three separately labeled kit cards");
+                MainMenuValidation.ValidateBodyKitLayout(menu);
                 options[0].onClick.Invoke();
                 Require(GarageBodyKit.Get(GarageCar.RedCoupe) == 0, "Factory card equips immediately");
                 options[1].onClick.Invoke();
@@ -123,8 +161,8 @@ public static class RedCoupeBodyKitValidation
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
                 menu.NavigateHorizontal(true);
                 Require(GarageBodyKit.Get(GarageCar.RedCoupe) == 1 &&
-                    !menu.displayCar.GetComponent<RedCoupeBodyKitVisual>().IsWidebody,
-                    "Keyboard/gamepad arrows preview Factory without saving");
+                    menu.displayCar.GetComponent<RedCoupeBodyKitVisual>().IsDriftKing,
+                    "Keyboard/gamepad arrows preview Drift King without saving");
                 menu.CloseCustomize();
                 Require(menu.displayCar.GetComponent<RedCoupeBodyKitVisual>().IsWidebody, "Saved widebody is restored after cancel");
                 menu.PreviewGarageIndex(4);
@@ -139,13 +177,26 @@ public static class RedCoupeBodyKitValidation
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
                 Require(menu.ReturnToCategories() && !menu.customizeApply.interactable, "Body kit obeys submenu locking");
                 menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
+                options[2].onClick.Invoke();
+                Require(GarageBodyKit.Get(GarageCar.RedCoupe) == 2 &&
+                    menu.displayCar.GetComponent<RedCoupeBodyKitVisual>().IsDriftKing, "Drift King card saves");
+                menu.NavigateHorizontal(true);
+                Require(menu.displayCar.GetComponent<RedCoupeBodyKitVisual>().Option == 0, "Third card wraps to Factory");
+                menu.CloseCustomize();
+                Require(menu.displayCar.GetComponent<RedCoupeBodyKitVisual>().IsDriftKing, "Cancel restores Drift King");
+                menu.OpenCustomize();
+                menu.customizeCategories[0].onClick.Invoke();
+                menu.ChooseLivery(0);
+                menu.customizeCategories[MainMenuController.BodyKitCategory].onClick.Invoke();
+                menu.PreviewBodyKit(2); menu.ApplyCustomize();
+                Require(menu.customizeOption.text == "DRIFT KING APPLIED", "Correct garage confirmation");
                 stage = 1; frames = 0;
             }
             else if (stage == 1)
             {
                 MainMenuBuilder.CapturePreview();
                 File.Copy(Path.Combine(Path.GetTempPath(), "opencode", "chasing-horizon-main-menu.png"),
-                    Path.Combine(Path.GetTempPath(), "opencode", "red-coupe-body-kit-menu.png"), true);
+                    "Library/RedCoupeDriftKingMenu.png", true);
                 GarageChoice.Equip(GarageCar.RedCoupe);
                 SceneManager.LoadScene("Track");
                 stage = 2; frames = 0;
@@ -155,11 +206,12 @@ public static class RedCoupeBodyKitValidation
                 var grid = Object.FindAnyObjectByType<TrackCarSelection>();
                 Require(grid && grid.redCoupe.activeInHierarchy, "Red Coupe is selected on track");
                 var visual = grid.redCoupe.GetComponent<RedCoupeBodyKitVisual>();
-                Require(visual && visual.IsWidebody && visual.KitRoot.childCount == 13, "Equipped widebody survives scene loading");
+                Require(visual && visual.IsDriftKing && visual.KitRoot.childCount == RedCoupeDriftKingAuthoring.PartCount,
+                    "Equipped Drift King survives scene loading");
                 Require(grid.redCoupe.GetComponent<ArcadeCarController>().isActiveAndEnabled &&
                     grid.redCoupe.GetComponent<ExhaustAfterfire>().GetOutletPositions().Length == 4,
                     "Gameplay controller and quad afterfire remain connected");
-                ValidatePaint(visual, 4);
+                ValidatePaint(visual, 0);
                 GarageBodyKit.Save(GarageCar.RedCoupe, 0);
                 SceneManager.LoadScene("Track");
                 stage = 3; frames = 0;
@@ -172,7 +224,7 @@ public static class RedCoupeBodyKitValidation
                     AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Cars/Red Coupe.prefab")
                         .transform.Find("Car body").GetComponent<MeshFilter>().sharedMesh,
                     "Factory gameplay uses the untouched original mesh");
-                GarageBodyKit.Save(GarageCar.RedCoupe, 1);
+                GarageBodyKit.Save(GarageCar.RedCoupe, 2);
                 SceneManager.LoadScene("Alpine Endless");
                 stage = 4; frames = 0;
             }
@@ -180,10 +232,10 @@ public static class RedCoupeBodyKitValidation
             {
                 var grid = Object.FindAnyObjectByType<TrackCarSelection>();
                 Require(grid && grid.redCoupe.activeInHierarchy &&
-                    grid.redCoupe.GetComponent<RedCoupeBodyKitVisual>().IsWidebody,
-                    "Saved widebody is also fitted on the default Alpine Endless course");
-                ValidatePaint(grid.redCoupe.GetComponent<RedCoupeBodyKitVisual>(), 4);
-                Finish(true, "PASS: reversible Factory/Widebody; saved choice; garage preview/apply/cancel; option cards; keyboard; other-car restriction; paint on kit only; original controller, four exhaust outlets, Track reload and Alpine Endless.");
+                    grid.redCoupe.GetComponent<RedCoupeBodyKitVisual>().IsDriftKing,
+                    "Saved Drift King is fitted on Alpine Endless");
+                ValidatePaint(grid.redCoupe.GetComponent<RedCoupeBodyKitVisual>(), 0);
+                Finish(true, "PASS: separate Factory/Riveted Widebody/Drift King; saved choice; garage preview/apply/cancel, cards and keyboard; all eight paints; default wheel art and scale; showroom hood; controller, outlets, Track reload and Alpine Endless.");
             }
         }
         catch (Exception e) { Finish(false, e.ToString()); }
@@ -195,7 +247,7 @@ public static class RedCoupeBodyKitValidation
         foreach (var renderer in visual.PaintRenderers)
         {
             renderer.GetPropertyBlock(properties, 0);
-            Require(properties.GetFloat(GarageLivery.Enabled) == 1 &&
+            Require(properties.GetFloat(GarageLivery.Enabled) == (option == 0 ? 0 : 1) &&
                 properties.GetColor(GarageLivery.PaintColor) == GarageLivery.ColorFor(GarageCar.RedCoupe, option),
                 "Every kit paint submesh follows the selected paint");
             renderer.GetPropertyBlock(properties, 4);
