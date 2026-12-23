@@ -214,12 +214,13 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
                         yield return step;
                     StartupProgress = .50f + .24f * tiles.Count / 28;
                 }
-            for (int band = -2; band <= 8; band++)
+            for (int band = -2; band < TougeBackdropBands - 2; band++)
             {
                 int key = band;
                 foreach (var step in Steps(BuildRidgeSteps(key, root => ridges.Add(key, root)))) yield return step;
-                StartupProgress = .74f + .25f * ridges.Count / 11;
+                StartupProgress = .74f + .25f * ridges.Count / TougeBackdropBands;
             }
+            BuildTougeHillBillboards();
             foreach (var step in Steps(BuildTougeFinishPaddockSteps(background))) yield return step;
             foreach (var step in Steps(BuildTougeVisibleForestSteps())) yield return step;
             foreach (var step in Steps(BuildTougeVergeVegetationSteps())) yield return step;

@@ -217,10 +217,14 @@ public sealed class AlpineMesh
     public void RoadQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d,
         Vector3 startNormal, Vector3 endNormal, Color color, Vector2 startUV, Vector2 endUV, bool wood)
     {
-        int first = vertices.Count;
         SmoothTriangle(a, b, c, startNormal, endNormal, endNormal, color);
         SmoothTriangle(a, c, d, startNormal, endNormal, startNormal, color);
-        if (!wood) return;
+        if (wood) SetLastQuadUV(startUV, endUV);
+    }
+
+    public void SetLastQuadUV(Vector2 startUV, Vector2 endUV)
+    {
+        int first = vertices.Count - 6;
         uv[first] = new Vector2(startUV.x, startUV.y);
         uv[first + 1] = new Vector2(startUV.x, endUV.y);
         uv[first + 2] = new Vector2(endUV.x, endUV.y);

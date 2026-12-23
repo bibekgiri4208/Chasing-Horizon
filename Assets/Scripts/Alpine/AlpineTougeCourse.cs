@@ -33,31 +33,26 @@ public sealed partial class AlpineEndlessRoad
                 Mathf.Sin(px * .025f + pz * .011f) * 1.2f;
             slope += meadowFold;
             if (slope > 300) slope = 300 + 100 * (1 - Mathf.Exp(-(slope - 300) / 100));
+            // Break up the formerly ruler-straight horizon at either end
+            // of the lake. These shoulders sit beyond the outermost coves.
+            if (Mathf.Abs(px) > 1950)
+            {
+                float shoulder = Mathf.SmoothStep(0, 1, (Mathf.Abs(px) - 1950) / 850);
+                float fold = Mathf.PerlinNoise(px * .002f + 94, pz * .0018f + 32);
+                slope += shoulder * (90 + 240 * fold + 55 * relief);
+            }
             float coast = 35 + Mathf.Max(inland, lake.shoreDistance) * .12f;
             return Mathf.Lerp(coast, Mathf.Max(coast, slope),
                 Mathf.SmoothStep(0, 1, inland / 230));
         }
         if (pz < farBank) return 35 + lake.shoreDistance * .12f;
-        // Independent, overlapping ridge axes with uneven crests and valleys.
-        // No summed Gaussian humps and no single straight green horizon wall.
+        // Only the low, irregular shoreline needs real relief. The forested
+        // skyline beyond it is painted on three distant billboard arcs.
         float beyond = pz - farBank;
-        float first = Ridge(210, 380, 75, 110, 17);
-        float second = Ridge(800, 690, 90, 360, 71);
-        float third = Ridge(1650, 1000, 110, 490, 137);
         float sideCoast = Mathf.Max(0, Mathf.Abs(px) - 1950) * .12f;
-        float shelf = 22 * (1 - Mathf.Exp(-beyond / 120));
-        return 35 + Mathf.Max(sideCoast, shelf +
-            Mathf.Max(first, Mathf.Max(second, third)) * Mathf.SmoothStep(0, 1, beyond / 95));
-
-        float Ridge(float axis, float width, float low, float variation, float phase)
-        {
-            float crest = Mathf.PerlinNoise(px * .0012f + phase, phase) * .65f +
-                Mathf.PerlinNoise(px * .0037f + phase, phase + 11) * .25f +
-                Mathf.PerlinNoise(px * .011f + phase, phase + 31) * .10f;
-            float bend = (Mathf.PerlinNoise(px * .0019f + phase, 91) - .5f) * width * .65f;
-            float profile = Mathf.Max(0, 1 - Mathf.Abs(beyond - axis - bend) / width);
-            return (low + variation * crest) * Mathf.Pow(profile, 1.25f);
-        }
+        float shelf = (7 + 48 * Mathf.PerlinNoise(px * .004f + 17, pz * .005f) +
+            9 * Mathf.PerlinNoise(px * .026f, pz * .022f)) * (1 - Mathf.Exp(-beyond / 105));
+        return 35 + Mathf.Max(sideCoast, shelf);
     }
 
     private static void TougeLakeBanks(float x, out float near, out float far)

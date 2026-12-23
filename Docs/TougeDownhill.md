@@ -66,9 +66,8 @@ real-time lights.
 The scene reuses Alpine's sky, atmosphere renderer, grade, pause flow and all
 eleven garage car instances. Sun rotation, colour, intensity and ambient colours
 match the authored Alpine scene; the height of the valley air fits this course.
-It references the **same**
-asphalt, meadow, pine, rock, prop, water and forest assets; it does not duplicate
-or change those materials or the car physics.
+It shares Alpine's asphalt, meadow, pine, rock, prop and forest assets. The
+lake has its own depth-writing material, `Assets/Touge/Valley Lake.mat`.
 The chase camera uses Alpine's close framing: 3.6 m distance, 1.1 m height and
 60–68° FOV. It must not be pulled back to conceal scenery-design problems.
 The latest reference replaces the island/snow-peak composition: one continuous
@@ -77,8 +76,13 @@ below the left-hand drop, and layered fog-softened ridges rise across the far sh
 The near downhill face keeps meadow clearings toward the water. Full tree meshes
 are restricted to 32 m from the road. A thin, road-visible forest edge uses
 billboards 42–175 m from the route, with tighter spacing and extra nearby fill.
-No trees are placed across the lake or on
-distant hills; those shapes are handled by terrain and atmospheric depth.
+Across the water only the low bank is terrain. Three fixed arcs of painted
+hill billboards sit behind it, reusing the project's Woodland spurs, Terraced
+forest and Cedar heights artwork. Their separate radii give the ridges parallax
+as the car descends. Their bases slope forward into the bank and their ends
+curl down behind the 3D shoulders outside the coves. Both surfaces use the
+same world-space canopy shading where they meet. The cards write depth for
+valley lighting and have no colliders, shadow casters or individual tree instances.
 The far bank has broad uneven coves and projecting headlands rather than one
 nearly straight shoreline.
 Dense grass is concentrated in irregular clumps along the nearby verge, using
@@ -95,10 +99,10 @@ The snow-cone background and miniature villages are no longer generated.
 The primitive lookout, hillside course banners and decorative clouds
 are no longer generated. The mainland follows the route's overall slope rather
 than the lake's wavy shoreline, avoiding separate earth mounds around every bend.
-Water still shares Alpine's material and shader, but opts into an open-lake
-treatment through renderer property blocks: a deeper basin, blue depth colour,
-sky-coloured reflection, wind bands, glints and subdued shore foam. The ordinary
-Alpine shader defaults and shared material files are not changed.
+`TougeLake.shader` draws before the volumetric pass. The lake mesh supplies
+depth below the surface for the narrow band of shallows. `TougeLake.hlsl`
+uses the three ridge textures and approximate arc intersections for muted
+reflections, with cloud shadows, wind distortion and broken sun glints.
 
 ### Alpine art parity, visible ink and atmospheric depth
 
@@ -117,15 +121,18 @@ Alpine shader defaults and shared material files are not changed.
 - Every generated tree registers a contact/cast-shadow footprint, projected in
   the sun's direction and baked into terrain vertices. This remains visible
   beyond the real shadow cascades without per-tree projectors or shadow maps.
-- Valley air uses the existing 3D-noise ray marcher with 24 samples at one-third
+- Valley air uses the existing 3D-noise ray marcher with 32 samples at one-third
   resolution, height-dependent density, sun-shadow sampling and depth-aware
-  upsampling. Its base is 115 m with a 60 m falloff, rather than a thin layer
-  below the road. Higher forest rows and ridges blend into Alpine's sky haze.
-  Transparent lake shading receives the same atmosphere parameters.
+  upsampling. Its base is 68 m with a 78 m falloff. A second broken layer
+  drifts along the upper slopes. Sun shafts follow openings projected along
+  the directional light. The same march reaches up to 2,650 m across the bay
+  and stops at the nearest visible terrain, hill artwork or water surface.
 - Rails have explicit dark edge-prism meshes in a separate ink renderer. They
   do not rely on URP drawing a second pass of the surface shader.
 - Render tests disable rail ink and volumetric mist separately, saving the
   ablations and requiring visible pixel differences from the driving camera.
+  Shaft tests check both sides of the waterline. `Touge-bank-left.png` and
+  `Touge-bank-right.png` show where the painted hills meet the terrain.
   `Alpine-original-close.png` captures the unmodified Alpine scene for comparison.
 
 The fixed route is generated once, never extended, trimmed or origin-shifted.
@@ -151,7 +158,7 @@ tree-shadow bake data is released afterwards.
 - Scene: `Assets/Scenes/Touge Downhill.unity`.
 - Shared generator: `Assets/Scripts/Alpine/AlpineRoadPath.cs` (opt-in finite path)
   and `AlpineTougeCourse.cs` (hillside, lake and rails).
-- `AlpineTougePanorama.cs`: forest coverage/clearing field.
+- `AlpineTougePanorama.cs`: forest coverage, hill cards and lake reflection data.
 - `AlpineTougeForestVisibility.cs`: roadside population, terrain/front-layer bake
   and diagnostic view coverage.
 - `AlpineTougeGuardrailPhysics.cs`: continuous rail collision and supported verge.
@@ -174,7 +181,8 @@ tree-shadow bake data is released afterwards.
 project with project-level audio disabled. It checks finite generation,
 downhill grades, returning hairpins, straight-transfer length, route clearance,
 road collision across the full course, shared shaders/assets, removal of rejected
-race props, lake area/winding/UV data and basin depth, original foliage treatment,
+race props, lake area/winding/UV data and basin depth, rendered water motion
+and hill visibility, original foliage treatment,
 visible rail ink and volumetric-mist ablations, bounded mesh/billboard populations,
 bounded stable-union submissions, road-cell continuity captures, depth-colour
 ablation, rail-verge support, bidirectional rail sliding across former collision batch

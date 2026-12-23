@@ -4,6 +4,87 @@ using UnityEngine;
 
 public sealed partial class AlpineEndlessRoad
 {
+    // Eight 512 m bands from -1024 to 3072 cover the lake and its low shelf.
+    private const int TougeBackdropBands = 8;
+    public Material tougeHillMaterial;
+
+    // Radius, artwork height, repeats per radian and skyline offset. The
+    // water shader intersects the same cylinders for camera-correct mirrors.
+    private static readonly Vector4[] HillArcs = {
+        new Vector4(2480, 505, .57f, .22f),
+        new Vector4(3210, 840, .48f, .66f),
+        new Vector4(4270, 1300, .43f, .36f)
+    };
+    private static readonly string[] HillMaps = { "_HillNear", "_HillMiddle", "_HillFar" };
+    private const float HillCentreZ = 420;
+
+    private void BuildTougeHillBillboards()
+    {
+        if (!tougeHillMaterial) return;
+        const int segments = 128;
+        const int rows = 5;
+        var left = new (Vector3 position, Color data)[rows + 1];
+        var right = new (Vector3 position, Color data)[rows + 1];
+        var mesh = RentMesh();
+        try
+        {
+            for (int layer = 0; layer < HillArcs.Length; layer++)
+            {
+                Vector4 arc = HillArcs[layer];
+                mesh.Reuse(default);
+                // Fold the foot of each painted strip forward onto the shelf.
+                // The two wings curl back inside the generated terrain, then
+                // descend below it without vertically squashing the artwork.
+                for (int i = 0; i <= segments; i++)
+                {
+                    float angle = Mathf.Lerp(-1.9f, 1.9f, (float)i / segments);
+                    float wing = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.41f, 1.9f, Mathf.Abs(angle)));
+                    float radius = Mathf.Lerp(arc.x, Mathf.Min(arc.x, 3450), wing);
+                    float x = Mathf.Sin(angle), z = Mathf.Cos(angle);
+                    // At the side coves an inward step changes both x and z.
+                    // Keep the entire skirt outside the lake's radial envelope.
+                    float reach = Mathf.Min(radius - 2360, 280 + 170 * Mathf.PerlinNoise(angle * 6 + 20, layer + .5f));
+                    for (int row = 0; row <= rows; row++)
+                    {
+                        float v = (float)row / rows;
+                        float r = radius - reach * (1 - Mathf.SmoothStep(0, 1, v / .6f));
+                        var p = new Vector3(x * r, (v - wing) * arc.y, HillCentreZ + z * r);
+                        // Interpolate signed clearance so both surfaces use
+                        // identical world-space canopy colour at the join.
+                        float clearance = p.y - TougeGroundHeight(p.x, p.z);
+                        right[row] = (p, new Color(clearance, 0, 0));
+                        if (i == 0 || row == 0) continue;
+                        var a = left[row - 1]; var b = left[row];
+                        var c = right[row]; var d = right[row - 1];
+                        Vector3 n = new Vector3(-x, 0, -z);
+                        mesh.SmoothTriangle(a.position, b.position, c.position, n, n, n, a.data, b.data, c.data);
+                        mesh.SmoothTriangle(a.position, c.position, d.position, n, n, n, a.data, c.data, d.data);
+                        float u = angle * arc.z + arc.w;
+                        mesh.SetLastQuadUV(new Vector2(u - 3.8f * arc.z / segments, v - 1f / rows), new Vector2(u, v));
+                    }
+                    (left, right) = (right, left);
+                }
+                var card = mesh.Bake("Touge Hill Billboards " + layer, generated, tougeHillMaterial, false, false);
+                var block = new MaterialPropertyBlock();
+                block.SetTexture("_BaseMap", tougeHillMaterial.GetTexture(HillMaps[layer]));
+                block.SetFloat("_LayerDepth", layer * .5f);
+                card.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+            }
+        }
+        finally { ReturnMesh(mesh); }
+    }
+
+    private void BindTougeReflections(MeshRenderer renderer)
+    {
+        var block = new MaterialPropertyBlock();
+        renderer.GetPropertyBlock(block);
+        block.SetFloat("_HillCentreZ", HillCentreZ);
+        block.SetVectorArray("_HillArcs", HillArcs);
+        foreach (string map in HillMaps)
+            block.SetTexture(map, tougeHillMaterial.GetTexture(map));
+        renderer.SetPropertyBlock(block);
+    }
+
     private static float TougeForestCoverage(float x, float z)
     {
         float grove = Mathf.PerlinNoise(x * .0035f + 51, z * .0035f + 19);

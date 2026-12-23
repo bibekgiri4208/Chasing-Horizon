@@ -40,9 +40,10 @@ public static class TougeDownhillValidation
                 course.forestMaterial.name == "Alpine Forest", "Not sharing Alpine assets.");
             Require(Mathf.Abs(course.roadHalfWidth - 2.4f) < .001f, "Road no longer has Alpine's narrow 4.8m width.");
             Require(course.asphaltMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat") &&
-                course.waterMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Toon Water.mat"),
-                "Road/water must use the actual shared Alpine materials.");
-            Require(!course.waterMaterial.HasProperty("_TougeVista"), "Touge-specific water shading still exists.");
+                course.waterMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Valley Lake.mat"),
+                "Expected Alpine asphalt and the depth-writing valley lake.");
+            Require(course.tougeHillMaterial && !ShaderUtil.ShaderHasError(course.tougeHillMaterial.shader),
+                "Missing or invalid painted hill material.");
             foreach (var renderer in course.GetComponentsInChildren<MeshRenderer>())
                 if (renderer.sharedMaterial == course.asphaltMaterial)
                 {
@@ -91,7 +92,10 @@ public static class TougeDownhillValidation
                 {
                     var properties = new MaterialPropertyBlock();
                     renderer.GetPropertyBlock(properties);
-                    Require(properties.GetFloat("_LakeSurface") > .5f, "Open-lake shading missing from a water partition.");
+                    Require(renderer.sharedMaterial.renderQueue <= 2500, "Lake must render before valley air.");
+                    foreach (string map in new[] { "_HillNear", "_HillMiddle", "_HillFar" })
+                        Require(properties.GetTexture(map) && properties.GetTexture(map) == course.tougeHillMaterial.GetTexture(map),
+                            "A lake partition is missing its matching reflection: " + map);
                     var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
                     Require(mesh.uv2.Length == mesh.vertexCount, "Water partition lost its wave UVs.");
                     var vertices = mesh.vertices;
@@ -115,8 +119,9 @@ public static class TougeDownhillValidation
             Require(waterArea > 3800000 && waterArea < 4500000,
                 "Lake surface is incomplete or overlaps itself: " + waterArea + " square metres.");
             var air = course.GetComponent<AlpineAtmosphere>();
-            Require(!air.lightweightMist && air.mistDensity >= .001f && air.sunShadows &&
-                air.mistBaseHeight > 100 && air.mistHeight >= 50, "Fog volume is below the forest/course.");
+            Require(!air.lightweightMist && air.mistDensity > 0 && air.sunShadows && air.mistDistance > 2200 &&
+                air.mistBaseHeight > 35 && air.mistBaseHeight + 2 * air.mistHeight > 200,
+                "Fog volume must reach from the lake to the wooded slopes.");
             Require(RenderSettings.sun && RenderSettings.sun.enabled &&
                 RenderSettings.sun.color.r > RenderSettings.sun.color.b * 1.1f &&
                 Quaternion.Angle(RenderSettings.sun.transform.rotation,
@@ -287,12 +292,18 @@ public static class TougeDownhillValidation
             camera.transform.position = new Vector3(-125, 265, -65);
             camera.transform.LookAt(new Vector3(0, 140, 400));
             Capture(camera, "Captures/Touge-overview.png");
+            foreach (int side in new[] { -1, 1 })
+            {
+                camera.transform.position = course.SampleAtDistance(160).position + Vector3.up * 3;
+                camera.transform.LookAt(new Vector3(side * 2000, 145, 910));
+                Capture(camera, "Captures/Touge-bank-" + (side < 0 ? "left" : "right") + ".png");
+            }
             camera.transform.position = new Vector3(-65, 215, -35);
             camera.transform.LookAt(new Vector3(80, 145, 310));
             Capture(camera, "Captures/Touge-reference-panorama.png");
             camera.transform.position = new Vector3(-100, 100, 700);
             camera.transform.LookAt(new Vector3(100, 35, 1350));
-            Capture(camera, "Captures/Touge-lake.png");
+            ValidateLakeVista(course, camera, Water);
             // A one-sided mountainside naturally faces uphill in some corners.
             // Count actual close-camera frustum views, not rays from a raised
             // 3.5m observer to points that might not even be on the water.
@@ -330,6 +341,58 @@ public static class TougeDownhillValidation
             EditorApplication.Exit(0);
         }
         catch (Exception e) { File.WriteAllText("TougeAuthoringResult.txt", e.ToString()); Debug.LogException(e); EditorApplication.Exit(1); }
+    }
+
+    private static void ValidateLakeVista(AlpineEndlessRoad course, Camera camera,
+        Func<double, double, AlpineLandscape.Water> water)
+    {
+        var cards = course.GetComponentsInChildren<MeshRenderer>()
+            .Where(r => r.sharedMaterial == course.tougeHillMaterial).ToArray();
+        Require(cards.Length > 1, "Missing layered hill billboards.");
+        foreach (var card in cards)
+        {
+            Require(!card.GetComponent<Collider>(), "Hill artwork has collision.");
+            foreach (var vertex in card.GetComponent<MeshFilter>().sharedMesh.vertices)
+            {
+                var p = card.transform.TransformPoint(vertex);
+                Require(water(p.x, p.z).shoreDistance > 100, "Billboard intrudes into the lake: " + p);
+            }
+        }
+        var original = course.waterMaterial.GetFloat("_WaterTimeOverride");
+        var air = course.GetComponent<AlpineAtmosphere>();
+        float shafts = air.valleySunShafts;
+        try
+        {
+            course.waterMaterial.SetFloat("_WaterTimeOverride", 0);
+            var lake = Capture(camera, "Captures/Touge-lake.png");
+            air.valleySunShafts = 0;
+            var diffuse = Capture(camera, "Captures/Touge-without-shafts.png");
+            air.valleySunShafts = shafts;
+            foreach (var card in cards) card.enabled = false;
+            var bare = Capture(camera, "Captures/Touge-without-hills.png");
+            foreach (var card in cards) card.enabled = true;
+            course.waterMaterial.SetFloat("_WaterTimeOverride", 2);
+            var ripples = Capture(camera, "Captures/Touge-lake-wind.png");
+            // ReadPixels starts at the bottom. Separate water motion in the
+            // lower third from the skyline and sun shafts above the horizon.
+            int changed = Enumerable.Range(0, lake.Length / 3).Count(i =>
+                Math.Abs(lake[i].g - ripples[i].g) + Math.Abs(lake[i].b - ripples[i].b) > 20);
+            int hills = Enumerable.Range(lake.Length / 2, lake.Length / 2).Count(i =>
+                Math.Abs(lake[i].r - bare[i].r) + Math.Abs(lake[i].g - bare[i].g) > 24);
+            int lit = Enumerable.Range(lake.Length / 2, lake.Length / 2).Count(i =>
+                lake[i].r - diffuse[i].r > 6);
+            int waterLit = Enumerable.Range(0, lake.Length / 2).Count(i => lake[i].r - diffuse[i].r > 4);
+            Require(changed > 12000, "Water reads as a stationary solid: " + changed);
+            Require(hills > 40000, "Painted hills lost in fog or missing: " + hills);
+            Require(lit > 8000, "Sun shafts are not lighting the valley mist: " + lit);
+            Require(waterLit > 8000, "Lake is bypassing the volumetric lighting: " + waterLit);
+        }
+        finally
+        {
+            course.waterMaterial.SetFloat("_WaterTimeOverride", original);
+            air.valleySunShafts = shafts;
+            foreach (var card in cards) card.enabled = true;
+        }
     }
 
     private static void ValidateFinishPaddock(AlpineEndlessRoad course, Camera camera)

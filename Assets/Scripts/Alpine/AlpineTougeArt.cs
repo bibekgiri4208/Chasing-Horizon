@@ -80,9 +80,12 @@ public sealed partial class AlpineEndlessRoad
         foreach (var filter in generated.GetComponentsInChildren<MeshFilter>(true))
         {
             if (!filter.TryGetComponent<MeshRenderer>(out var renderer)) continue;
+            if (renderer.sharedMaterial == waterMaterial && tougeHillMaterial)
+                BindTougeReflections(renderer);
             SetFlag(filter.transform, "_TougeToon", renderer.sharedMaterial == PropMaterial ? 1 : 0);
             if (renderer.sharedMaterial != MeadowMaterial) continue;
-            SetFlag(filter.transform, "_WoodlandBackdrop", 0);
+            // Keep the far bank's woodland tint where it meets the painted
+            // treeline. Detailed meadow renderers use the default (zero).
             SetFlag(filter.transform, "_ToonStrength", .58f);
             SetFlag(filter.transform, "_DetailStrength", 1.35f);
             Mesh mesh = filter.sharedMesh;

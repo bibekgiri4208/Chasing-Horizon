@@ -101,7 +101,8 @@ public static class TougeDownhillBuilder
     private static void ConfigureRoadAssets(AlpineEndlessRoad course)
     {
         course.asphaltMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat");
-        course.waterMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Toon Water.mat");
+        course.waterMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Valley Lake.mat");
+        course.tougeHillMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Lake Hills.mat");
     }
 
     private static void ConfigureVista(AlpineEndlessRoad course, Camera camera)
@@ -119,22 +120,26 @@ public static class TougeDownhillBuilder
         chase.FindProperty("motionStrength").floatValue = .45f;
         chase.ApplyModifiedPropertiesWithoutUndo();
         var air = course.GetComponent<AlpineAtmosphere>();
-        air.hazeDensity = .00042f;
-        air.hazeColor = new Color(.69f, .79f, .85f);
+        air.hazeDensity = .00017f;
+        air.hazeColor = new Color(.57f, .71f, .83f);
         air.hazeHeight = 1100;
         air.maximumDistance = 6200;
-        air.mistDensity = .001f;
-        air.mistColor = new Color(.69f, .79f, .85f);
-        air.mistBaseHeight = 115;
-        air.mistHeight = 60;
-        air.mistDistance = 3500;
-        air.noiseRepeatDistance = 900;
-        air.patchiness = .6f;
+        air.mistDensity = .00068f;
+        air.mistColor = new Color(.41f, .56f, .67f);
+        air.mistBaseHeight = 68;
+        air.mistHeight = 78;
+        air.mistDistance = 2650;
+        air.noiseRepeatDistance = 3100;
+        air.patchiness = .91f;
+        air.clearDistance = 12;
+        air.nearFadeDistance = 56;
         air.lightweightMist = false;
-        air.raySteps = 24;
+        air.raySteps = 32;
         air.downsample = 3;
         air.sunShadows = true;
-        air.sunScattering = .45f;
+        air.sunScattering = .25f;
+        air.valleySunShafts = .3f;
+        air.ridgeMist = .78f;
         var sun = course.gameObject.scene.GetRootGameObjects()
             .SelectMany(g => g.GetComponentsInChildren<Light>(true))
             .First(l => l.type == LightType.Directional);

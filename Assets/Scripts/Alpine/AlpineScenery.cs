@@ -313,7 +313,6 @@ public sealed partial class AlpineEndlessRoad
             SetFlag(root.transform.Find("Faceted Meadow"),"_ForestFloorData",UnifiedForestEnabled?1:0);
             foreach (var step in Steps(waterMesh.BakeSteps("Turquoise Alpine Water", root.transform, waterMaterial, false, false))) yield return step;
             var waterSurface = root.transform.Find("Turquoise Alpine Water");
-            if (tougeDownhill) SetFlag(waterSurface, "_LakeSurface", 1);
             if (waterSurface&&waterSurface.TryGetComponent<MeshFilter>(out var waterFilter))
             {
                 var mesh = waterFilter.sharedMesh;

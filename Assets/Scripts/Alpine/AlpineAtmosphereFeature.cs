@@ -104,8 +104,6 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             public Material material;
             public TextureHandle source, depth;
             public int pass;
-            public Vector4 waterHaze, waterMist;
-            public Color waterAirColor;
         }
 
         public AtmospherePass(Material material, Shader copyShader, Shader foregroundShader)
@@ -134,12 +132,6 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             // that can omit stylized materials without DepthNormals passes.
             RTHandle depth = data.depth;
             data.material.SetTexture(AirDepthId, depth.rt);
-            if (data.pass == 0)
-            {
-                context.cmd.SetGlobalVector("_AlpineOpenWaterHaze", data.waterHaze);
-                context.cmd.SetGlobalVector("_AlpineOpenWaterMist", data.waterMist);
-                context.cmd.SetGlobalVector("_AlpineOpenWaterAirColor", data.waterAirColor);
-            }
             Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.material, data.pass);
         }
 
@@ -162,6 +154,8 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
                 0, origin.z / repeat - (float)(time * s.wind.y / repeat % 1), 0));
             air.SetInt("_RaySteps", Mathf.Clamp(s.raySteps, 12, 40));
             air.SetFloat("_SunShadows", s.sunShadows ? 1 : 0);
+            air.SetFloat("_ValleySunShafts", s.valleySunShafts);
+            air.SetFloat("_RidgeMist", s.ridgeMist);
             air.SetFloat("_LightweightMist",s.lightweightMist?1:0);
             air.SetVector("_FarBlur",new Vector4(s.farBlurStart,
                 Mathf.Max(s.farBlurStart+1,s.farBlurEnd),s.farBlurRadius,0));
@@ -237,11 +231,6 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
                 data.material = air; data.source = depth; data.depth = depth; data.pass = local ? 4 : 0;
                 if (!local)
                 {
-                    var s = settings;
-                    data.waterHaze = new Vector4(s.hazeDensity, s.hazeHeight, s.maximumDistance, s.clearDistance);
-                    data.waterMist = new Vector4(s.mistDensity, s.mistBaseHeight, s.mistHeight, s.mistDistance);
-                    data.waterAirColor = WorkingColor(s.hazeColor);
-                    builder.AllowGlobalStateModification(true);
                     builder.SetGlobalTextureAfterPass(depth, WaterDepthId);
                 }
                 builder.UseTexture(data.source);

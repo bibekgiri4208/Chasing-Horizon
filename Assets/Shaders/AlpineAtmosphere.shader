@@ -16,6 +16,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
         half4 _HazeColor, _MistColor;
         int _RaySteps;
         float _SunShadows;
+        float _ValleySunShafts, _RidgeMist;
         float _LightweightMist;
         float4 _FarBlur;
         float4 _LocalAir, _LocalBufferSize, _ShaftSlope;
@@ -74,6 +75,9 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             float phase = .6975 / pow(max(.1, 1.3025 - 1.1 * mu), 1.5);
             half3 sunTint = sun.color * (_Haze.w * .14 * phase);
             half3 hazeLight = _HazeColor.rgb + sunTint;
+            float2 sunSlope = sun.direction.xz / max(.15, sun.direction.y);
+            half3 shaftLight = sun.color * half3(1, .79, .5) * _ValleySunShafts *
+                smoothstep(.05, .3, sun.direction.y) * (.42 + 1.35 * saturate(mu));
             float transmittance = 1;
             half3 scattering = 0;
             float lengthToMarch = min(distance, _Mist.w);
@@ -102,6 +106,19 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                 patch = lerp(1, patch * 1.8, _AirShape.y);
                 float integral=HeightIntegral(_WorldSpaceCameraPos.y+ray.y*a*lengthToMarch-_Mist.y,ray.y,dt,_Mist.z);
                 float density = _Mist.x * patch * integral/max(.001,dt);
+                // Wind stretches a second, broken layer along the high slopes.
+                // Integrate it in the same depth-clipped march as the lake fog.
+                float ridge = 0;
+                if (_RidgeMist > 0)
+                {
+                    float h = (p.y - _Mist.y) / _Mist.z;
+                    ridge = smoothstep(1, 2.1, h) * (1 - smoothstep(3.7, 6, h));
+                    ridge *= _RidgeMist * smoothstep(320, 850, t);
+                    float bank = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise,
+                        q * float3(.35, 3.1, .43) + .43, 0).r;
+                    ridge *= smoothstep(.5, .8, bank * .86 + broad * .14);
+                    density += _Mist.x * ridge;
+                }
                 density *= smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, t);
                 density *= 1 - smoothstep(_Mist.w * .65, _Mist.w, t);
                 density *= skyWeight;
@@ -109,7 +126,19 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                     if (_LightweightMist<.5 && _SunShadows > .5 && (i % 4) == 0)
                         visibility = lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), 1, GetMainLightShadowFade(p));
                 #endif
-                half3 light = _MistColor.rgb * lerp(.78, 1, visibility) + sunTint * visibility;
+                half3 light = lerp(_MistColor.rgb, _HazeColor.rgb, ridge) *
+                    lerp(.78, 1, visibility) + sunTint * visibility;
+                if (_ValleySunShafts > 0)
+                {
+                    // Drift cloud openings across the valley. Points along
+                    // one sun ray share an opening, including beyond cascades.
+                    float2 projected = (p.xz - p.y * sunSlope) * _AirShape.x + _AirOffset.xz;
+                    // Long breaks between the cloud banks cast ribbons of
+                    // light rather than evenly brightening the whole valley.
+                    float beam = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise,
+                        float3(projected * float2(1.36, .21), .32), 0).r;
+                    light += shaftLight * visibility * smoothstep(.58, .87, beam) * (1 + 1.5 * ridge);
+                }
                 float stepT = exp(-density * dt);
                 scattering += transmittance * (1 - stepT) * light;
                 transmittance *= stepT;

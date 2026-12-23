@@ -24,6 +24,8 @@ public sealed class AlpineAtmosphere : MonoBehaviour
     [Min(0f)] public float clearDistance = 28f;
     [Min(1f)] public float nearFadeDistance = 85f;
     [Range(0f, 1f)] public float sunScattering = .45f;
+    [Range(0f, 1f)] public float valleySunShafts;
+    [Range(0f, 1f)] public float ridgeMist;
 
     [Header("Local volumetric light (zero density disables the pass)")]
     [Range(0f, .03f)] public float localFogDensity;

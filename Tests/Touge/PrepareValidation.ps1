@@ -15,6 +15,7 @@ $audio = [regex]::Replace($audio, '(?m)^  m_Volume: .*$', '  m_Volume: 0')
 Copy-Item "$root/Assets/Scripts" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/Scripts.meta" "$Destination/Assets/" -Force
 Copy-Item "$root/Assets/Editor/TougeDownhillBuilder.cs*" "$Destination/Assets/Editor/" -Force
+Copy-Item "$root/Assets/Editor/MenuTypographyAuthoring.cs*" "$Destination/Assets/Editor/" -Force
 Copy-Item "$root/Assets/Editor/TougeFinishPaddockAuthoring.cs*" "$Destination/Assets/Editor/" -Force
 Copy-Item "$PSScriptRoot/TougeDownhillValidation.cs" "$Destination/Assets/Editor/" -Force
 $index = @{}

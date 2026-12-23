@@ -15,7 +15,6 @@ Shader "Chasing Horizon/Alpine Toon Water"
         _WaveHeight ("River wave height", Range(0,.15)) = .07
         [HideInInspector] _WaterTimeOverride ("Diagnostic time (-1 uses game time)", Float) = -1
         [HideInInspector] _DistantWater ("Distant river continuation", Float) = 0
-        [HideInInspector] _LakeSurface ("Scene-local open lake", Range(0,1)) = 0
     }
     SubShader
     {
@@ -39,11 +38,8 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 float _DepthRange, _FoamWidth, _RippleSpeed, _FlowSpeed, _WaveHeight, _DistantWater;
                 float _FoamBankWidth, _FoamSpeed, _FoamBreakup;
                 float _WaterTimeOverride;
-                float _LakeSurface;
             CBUFFER_END
             float4 _AlpineWaterBounds;
-            float4 _AlpineOpenWaterHaze, _AlpineOpenWaterMist;
-            half4 _AlpineOpenWaterAirColor;
             struct A { float3 position:POSITION; float2 uv:TEXCOORD0; float2 stream:TEXCOORD1; half4 color:COLOR; };
             struct V { float4 position:SV_POSITION; float3 ws:TEXCOORD0; float2 uv:TEXCOORD1; half depth:TEXCOORD2; float3 flow:TEXCOORD3; float2 stream:TEXCOORD4; };
             float WaterTime() { return _WaterTimeOverride>=0 ? _WaterTimeOverride : _Time.y; }
@@ -75,16 +71,6 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 float2 c=floor(p), f=frac(p); f=f*f*(3-2*f);
                 return lerp(lerp(hash(c),hash(c+float2(1,0)),f.x),
                     lerp(hash(c+float2(0,1)),hash(c+1),f.x),f.y);
-            }
-            float LakeAirIntegral(float y,float dy,float distance,float height)
-            {
-                height=max(1,height);
-                if(abs(dy)<.0001)return distance*exp(-max(y,0)/height);
-                float endY=y+dy*distance;
-                if(y<0&&endY<0)return distance;
-                float below=0;
-                if(y<0||endY<0)below=(y<0?-y:-endY)/abs(dy);
-                return below+height*(exp(-max(y,0)/height)-exp(-max(endY,0)/height))/dy;
             }
             half4 Frag(V i):SV_Target
             {
@@ -131,17 +117,11 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 color+=half3(.13,.24,.18)*lightWash*.22*exp(-depth*.24);
                 // Two coherent travelling ripple slopes add restrained glints
                 // and Fresnel colour, without a reflection/render-texture pass.
-                float surfaceScale=lerp(1,.22,_LakeSurface);
-                float2 swell=stream*surfaceScale;
+                float2 swell=stream;
                 float u=swell.x*1.4+sin(swell.y*.8)*.9;
                 float v=swell.y*1.6+swell.x*.2;
                 float du=cos(u)*1.4+cos(v)*.12;
                 float dv=cos(u)*cos(swell.y*.8)*.72+cos(v)*.96;
-                if (_LakeSurface>.5)
-                {
-                    float filter=1-smoothstep(.25,1.4,max(length(ddx(swell)),length(ddy(swell))));
-                    du*=filter; dv*=filter;
-                }
                 float3 n=normalize(float3(-(flow.x*du+across.x*dv)*.055,1,
                     -(flow.y*du+across.y*dv)*.055));
                 float3 view=normalize(_WorldSpaceCameraPos-i.ws);
@@ -152,39 +132,6 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 float highlightAA=max(fwidth(highlight),.001);
                 float glint=smoothstep(.987-highlightAA,.998+highlightAA,highlight);
                 color+=half3(.65,.85,.79)*glint*.10;
-                if (_LakeSurface>.5)
-                {
-                    // An open lake needs readable reflection and wind at
-                    // hundreds of metres, not the river's matte shallow wash.
-                    depth=max(depth,i.depth);
-                    depthBlend=smoothstep(0,8,depth);
-                    half3 waterBody=lerp(half3(.03,.31,.31),half3(.012,.11,.23),depthBlend);
-                    float painted=noise(stream*.011+17);
-                    waterBody*=lerp(.91,1.07,smoothstep(.43,.53,painted));
-                    float3 reflected=reflect(-view,n);
-                    half3 sky=lerp(half3(.06,.16,.29),half3(.035,.12,.28),
-                        saturate(reflected.y*1.7));
-                    float reflection=.16+fresnel*.32;
-                    color=lerp(waterBody,sky,reflection);
-                    // Metre-scale wind bands remain legible from the road.
-                    float2 windUV=stream*float2(.025,.18)+float2(-WaterTime()*.008,WaterTime()*.02);
-                    float wind=noise(windUV+noise(stream*.011)*1.7);
-                    float footprint=max(length(ddx(windUV)),length(ddy(windUV)));
-                    float windFade=1-smoothstep(.4,1.5,footprint);
-                    float streak=smoothstep(.56,.77,wind);
-                    color+=half3(.025,.065,.085)*streak*windFade;
-                    // Sparse, tapered brush-like crests, never a repeated grid.
-                    float2 q=stream/float2(23,7);
-                    float2 cell=floor(q),local=frac(q)-.5;
-                    local-=float2(hash(cell+17),hash(cell+39))*.24-.12;
-                    float width=lerp(.10,.26,hash(cell+51));
-                    float aa=max(fwidth(q.y),.002);
-                    float stroke=1-smoothstep(.012-aa,.012+aa,abs(local.y+sin(local.x*10)*.02));
-                    stroke*=1-smoothstep(width*.7,width,abs(local.x));
-                    stroke*=step(.78,hash(cell))*(1-smoothstep(.13,.4,aa));
-                    color=lerp(color,half3(.20,.46,.52),stroke*.55);
-                    color+=half3(.85,.74,.46)*glint*.23;
-                }
                 // Advect ALONG the bank, but evolve the domain separately too.
                 // Translation alone gives a moving texture with frozen shapes.
                 // Lake foam has its own visible, slower drift, not river speed.
@@ -236,30 +183,17 @@ Shader "Chasing Horizon/Alpine Toon Water"
                 fleck*=1-smoothstep(.10,.30,length(fwidth(q)));
                 float floatingFoam=fleck*lerp(.65,.95,river);
                 float totalFoam=saturate(foam+floatingFoam);
-                if (_LakeSurface>.5) totalFoam=foam*.42;
                 color=lerp(color,_FoamColor.rgb,totalFoam);
                 // Transparent, matte water: visible submerged geometry, no
                 // reflection probe, SSR, refraction copy or realistic highlights.
                 half alpha=lerp(.60,.96,depthBlend);
                 alpha=lerp(alpha,1,totalFoam);
-                alpha=lerp(alpha,.98,_LakeSurface);
                 // The opaque atmosphere renders before transparents. Apply the
                 // same gentle blue aerial perspective here, without fogging the
                 // shoreline at the depth of the riverbed behind it.
                 float distanceToCamera=distance(i.ws,_WorldSpaceCameraPos);
-                float air=1-exp(-max(0,distanceToCamera-35)*lerp(.00032,.000065,_LakeSurface));
+                float air=1-exp(-max(0,distanceToCamera-35)*.00032);
                 half3 airColor=half3(.44,.59,.69);
-                if (_LakeSurface>.5)
-                {
-                    float dy=(i.ws.y-_WorldSpaceCameraPos.y)/max(1,distanceToCamera);
-                    float hazeTau=_AlpineOpenWaterHaze.x*LakeAirIntegral(
-                        _WorldSpaceCameraPos.y,dy,distanceToCamera,_AlpineOpenWaterHaze.y);
-                    float mistTau=_AlpineOpenWaterMist.x*.7*LakeAirIntegral(
-                        _WorldSpaceCameraPos.y-_AlpineOpenWaterMist.y,dy,
-                        min(distanceToCamera,_AlpineOpenWaterMist.w),_AlpineOpenWaterMist.z);
-                    air=1-exp(-hazeTau-mistTau);
-                    airColor=_AlpineOpenWaterAirColor.rgb;
-                }
                 color=lerp(color,airColor,air);
                 return half4(color,alpha);
             }

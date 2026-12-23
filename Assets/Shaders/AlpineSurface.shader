@@ -56,6 +56,7 @@ Shader "Chasing Horizon/Alpine Surface"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
+            #include "LandscapeWeather.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half _Asphalt;
@@ -391,14 +392,8 @@ Shader "Chasing Horizon/Alpine Surface"
                 half3 result=pigment*light;
                 if (_WoodlandBackdrop>.5 && _TougeToon<.5 && _SurfaceType>.5 && _SurfaceType<1.5)
                 {
-                    float forest=smoothstep(1250,2150,i.ws.z);
-                    float stand=filteredNoise(i.uv*.0025+17);
-                    half3 woods=lerp(half3(.025,.075,.060),half3(.060,.140,.105),stand);
-                    woods*=.95+filteredNoise(i.uv*.04)*.10;
-                    woods*=.70+saturate(dot(normal,sun.direction))*.30;
-                    float distanceAir=1-exp(-max(0,distance(i.ws,_WorldSpaceCameraPos)-1100)*.00027);
-                    woods=lerp(woods,half3(.15,.28,.34),distanceAir);
-                    result=lerp(result,woods,forest);
+                    float forest=max(smoothstep(1240,1640,i.ws.z),smoothstep(1250,1950,abs(i.ws.x)));
+                    if (forest > 0) result=lerp(result,TougeBankCanopy(i.ws, _Time.y),forest);
                 }
                 if (_SurfaceType>1.5 && _SurfaceType<2.5 && i.color.r>.99)
                 {

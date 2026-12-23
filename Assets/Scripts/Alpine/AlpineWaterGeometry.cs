@@ -118,10 +118,7 @@ public sealed partial class AlpineEndlessRoad
             SetFlag(parent.Find("Distant Ground Continuation"),"_ForestFloorData",tougeDownhill||UnifiedForestEnabled?1:0);
             SetFlag(parent.Find("Distant Water Continuation"),"_DistantWater",1);
             if (tougeDownhill)
-            {
-                SetFlag(parent.Find("Distant Water Continuation"), "_LakeSurface", 1);
                 SetFlag(parent.Find("Distant Ground Continuation"), "_WoodlandBackdrop", 1);
-            }
 
             float X(int x) => x < 72 ? -3840 + x*32 : x <= 264 ? -1536 + (x-72)*16 : 1536 + (x-264)*32;
             Vector3 Point(float x,float z) => new Vector3(x,DistantGroundHeight(x,zBase+z),z);

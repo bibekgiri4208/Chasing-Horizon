@@ -22,6 +22,18 @@ float LandscapeCloudLight(float3 positionWS, float time)
     return lerp(.77, 1, smoothstep(.27, .72, broad * .78 + soft * .22));
 }
 
+// One continuous field over the 3D bank and the sloping foot of the artwork.
+// World projection keeps colour and drifting cloud shadows aligned at joins.
+half3 TougeBankCanopy(float3 ws, float time)
+{
+    float2 p = ws.xz + float2(.28, .74) * ws.y;
+    float grove = LandscapeWeatherNoise(p * .007 + 17);
+    float crowns = LandscapeWeatherNoise(p * .027);
+    float lit = smoothstep(.51, .72, grove * .64 + crowns * .36);
+    half3 color = lerp(half3(.012, .049, .055), half3(.083, .16, .089), lit);
+    return color * (.74 + .46 * crowns) * LandscapeCloudLight(ws, time);
+}
+
 // Analytic integral of exp(-max(height, 0) / scaleHeight), including
 // horizontal rays and rays crossing the mist floor. Units are world metres.
 float LandscapeHeightIntegral(float y, float dy, float length, float scaleHeight)

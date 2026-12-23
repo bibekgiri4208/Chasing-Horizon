@@ -433,6 +433,7 @@ MonoBehaviour:
   poleImpactSound: {fileID: 8300000, guid: 59c1562977754566bc5275f9639ad81b, type: 3}
   streamingBudgetMilliseconds: 1.5
   tougeDownhill: 1
+  tougeHillMaterial: {fileID: 2100000, guid: 461244915c994581a4343566d98df10e, type: 2}
   finishDisplayCars:
   - {fileID: 7117630548744882237, guid: 0ea9194806a0d8940bd836f0b10aee73, type: 3}
   - {fileID: 575970990146709048, guid: cac462ef1743c34449adc75a3446231d, type: 3}
@@ -440,7 +441,7 @@ MonoBehaviour:
   - {fileID: 3639297082643693121, guid: 2cb982a4c4e9c784599914a0dd82f786, type: 3}
   - {fileID: 4528008075307334546, guid: 6537ca7ee3ae30449bf1e6b5aee2daae, type: 3}
   - {fileID: 5735397536038418819, guid: 139b2a274f8163b46a14e0b301112025, type: 3}
-  waterMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0004, type: 2}
+  waterMaterial: {fileID: 2100000, guid: efcd4767361844d29623c451ecbe96eb, type: 2}
   bridgeMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0005, type: 2}
 --- !u!4 &141386822
 Transform:
@@ -469,23 +470,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a17e0010199a471d846aacd40f311001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
-  hazeColor: {r: 0.69, g: 0.79, b: 0.85, a: 1}
-  hazeDensity: 0.00042
+  hazeColor: {r: 0.57, g: 0.71, b: 0.83, a: 1}
+  hazeDensity: 0.00017
   hazeHeight: 1100
   maximumDistance: 6200
-  mistColor: {r: 0.69, g: 0.79, b: 0.85, a: 1}
-  mistDensity: 0.001
-  mistBaseHeight: 115
-  mistHeight: 60
-  mistDistance: 3500
-  noiseRepeatDistance: 900
-  patchiness: 0.6
+  mistColor: {r: 0.41, g: 0.56, b: 0.67, a: 1}
+  mistDensity: 0.00068
+  mistBaseHeight: 68
+  mistHeight: 78
+  mistDistance: 2650
+  noiseRepeatDistance: 3100
+  patchiness: 0.91
   wind: {x: 0.65, y: 0.22}
-  clearDistance: 28
-  nearFadeDistance: 85
-  sunScattering: 0.45
+  clearDistance: 12
+  nearFadeDistance: 56
+  sunScattering: 0.25
+  valleySunShafts: 0.3
+  ridgeMist: 0.78
   lightweightMist: 0
-  raySteps: 24
+  raySteps: 32
   downsample: 3
   sunShadows: 1
 --- !u!114 &141386824
