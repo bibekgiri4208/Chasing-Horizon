@@ -10552,7 +10552,7 @@ Transform:
   m_GameObject: {fileID: 385899969}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.19, y: 0, z: 3.69}
+  m_LocalPosition: {x: 1.07, y: 0.092, z: 3.579}
   m_LocalScale: {x: 0.766, y: 0.766, z: 0.766}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23015,8 +23015,8 @@ MonoBehaviour:
   clearDistance: 90
   nearFadeDistance: 120
   sunScattering: 0.32
-  localFogDensity: 0
-  shaftStrength: 0
+  localFogDensity: 0.0026
+  shaftStrength: 0.56
   shaftColor: {r: 1, g: 0.84, b: 0.61, a: 1}
   shaftSlope: {x: 0.483, y: -1.56253}
   sunOpenings:

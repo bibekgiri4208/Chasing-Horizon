@@ -29,7 +29,12 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _HighlightStrength: 0.1
+    - _OutlineStrength: 1
+    - _OutlineWidth: 1.3
+    - _ShadowStrength: 0.28
     - _WeatherTime: -1
-    m_Colors: []
+    m_Colors:
+    - _OutlineColor: {r: 0.11, g: 0.075, b: 0.13, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
