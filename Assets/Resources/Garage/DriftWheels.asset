@@ -21,6 +21,14 @@ MonoBehaviour:
   - {fileID: 4300000, guid: c95e5d981759f0041b8c1ebd030859da, type: 2}
   - {fileID: 4300000, guid: 5b5d64d0f1b8e334080378e61034308f, type: 2}
   - {fileID: 4300000, guid: f52e4551296d65d47bef26c9f3131e10, type: 2}
+  - {fileID: 4300000, guid: ace1d63fb64b55f4bb5b4e09b0fde3a2, type: 2}
+  - {fileID: 4300000, guid: a8c462589be27994ea2b8cec9c78d8a0, type: 2}
+  - {fileID: 4300000, guid: 01fa27ca4ecfe924797fa0e4706d1a18, type: 2}
+  - {fileID: 4300000, guid: 536eb1dea8617f14fb1713708f7e8d6e, type: 2}
+  - {fileID: 4300000, guid: 40ccde33d4e7b2e49b26f8e209d9edc8, type: 2}
+  - {fileID: 4300000, guid: ab1a58be4364b7444b0acd79be6d9062, type: 2}
+  - {fileID: 4300000, guid: 750013a530ebbae478616f3850c37ea4, type: 2}
+  - {fileID: 4300000, guid: 56705ab50fbf0584987212a7392b5094, type: 2}
   mirroredTurbine: {fileID: 4300000, guid: 8ef9898f86dc85b42a2db44ab2740473, type: 2}
   materials:
   - {fileID: 2100000, guid: df8e4bbf15b5d1642b6a13cffaa8221b, type: 2}

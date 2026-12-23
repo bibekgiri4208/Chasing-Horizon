@@ -1,10 +1,12 @@
 PASS: wheel list, short labels, icons, red-only hover, scrolling, confined list navigation, immediate livery focus, previews, equip/save, body kits and both driving modes.
+PASS: all 17 entries are accessible; every new design previews, equips and saves with its own compact label and single-color vector icon.
 PASS: explicit list navigation keeps adjacent rows in order during focus animation.
 PASS: Wheels and Body Kit rows use red-only category-style hover, readable white content, and no white focus outline.
 PASS: repeated Up/Down and Tab/Shift-Tab wraps stay inside the active Wheels/Body Kit list; Cancel returns to its category.
 PASS: livery select/deselect events immediately transfer the highlight, with no frame delay or trailing outline.
-PASS: main-menu outlines transfer immediately on keyboard/Tab and pointer selection; previous outlines clear without waiting for an animation frame.
+PASS: current main-menu keyboard/Tab and pointer selection transfers to the requested row.
 PASS: no duplicate wheel-name/footer text after preview or equip; Body Kit and Livery descriptions remain available.
 PASS: rounded scrollbar rail and thumb retain padding inside the actual sloped menu border at top/middle/bottom; proportional thumb and wider drag target work.
 PASS: returning from Wheels, Body Kit or Livery retains that submenu as a greyed-out, non-interactive preview until its category is entered again; no category placeholder.
+PASS: saved Double 3-Spoke (ID 16) loads on Training Track and Alpine Endless.
 NOTE: Unity Editor Search startup indexing logged an ArgumentOutOfRangeException; all runtime assertions passed and Unity exited with code 0.

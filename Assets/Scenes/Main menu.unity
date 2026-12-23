@@ -23016,7 +23016,7 @@ MonoBehaviour:
   nearFadeDistance: 120
   sunScattering: 0.32
   localFogDensity: 0.0026
-  shaftStrength: 0.56
+  shaftStrength: 1.23
   shaftColor: {r: 1, g: 0.84, b: 0.61, a: 1}
   shaftSlope: {x: 0.483, y: -1.56253}
   sunOpenings:

@@ -46,7 +46,8 @@ public static class UnityDriftWheelDepthValidation
         var target = new RenderTexture(512, 512, 24);
         camera.targetTexture = target;
         var report = new List<string>();
-        var angledSheet = new Texture2D(2048, 1024, TextureFormat.RGB24, false);
+        int rows = Mathf.CeilToInt(pack.designs.Length / 4f);
+        var angledSheet = new Texture2D(2048, rows * 512, TextureFormat.RGB24, false);
         for (int i = 0; i < pack.designs.Length; i++)
         {
             var mesh = pack.designs[i];
@@ -62,7 +63,7 @@ public static class UnityDriftWheelDepthValidation
             renderer.enabled = true;
             wireRenderer.enabled = false;
             var tile = Render(camera, target);
-            angledSheet.SetPixels(i % 4 * 512, (1 - i / 4) * 512, 512, 512, tile.GetPixels());
+            angledSheet.SetPixels(i % 4 * 512, (rows - 1 - i / 4) * 512, 512, 512, tile.GetPixels());
             File.WriteAllBytes(Path.Combine(folder, mesh.name + " - angled.png"), tile.EncodeToPNG());
             Object.DestroyImmediate(tile);
             camera.transform.position = new Vector3(4, .55f, .1f);

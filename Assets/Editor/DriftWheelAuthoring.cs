@@ -6,7 +6,7 @@ using System.Text;
 using UnityEditor;
 using UnityEngine;
 
-// All eight are actual bevelled 3D rims; no image planes or wheel decals.
+// Actual bevelled 3D rims; no image planes or wheel decals.
 public static class DriftWheelAuthoring
 {
     public const string Folder = "Assets/Resources/Garage/DriftWheelPack";
@@ -23,11 +23,11 @@ public static class DriftWheelAuthoring
             Material("Inner barrel", new Color32(81, 75, 93, 255)),
             Material("Spoke sides", new Color32(116, 109, 126, 255))
         };
-        var meshes = new Mesh[8];
+        var meshes = new Mesh[GarageWheels.Count - 1];
         for (int i = 0; i < meshes.Length; i++)
         {
             var mesh = Create(i + 1);
-            // Verify the six-spoke prototype before building the other seven.
+            // Verify the approved six-spoke prototype before building the rest.
             if (i == 0 && (Vector3.Distance(mesh.bounds.size, new Vector3(2, 2, 1)) > .00001f ||
                 mesh.uv2.Length != mesh.vertexCount || mesh.subMeshCount != 5))
                 throw new InvalidOperationException("Six-spoke prototype failed its normalized fit check.");
@@ -322,6 +322,8 @@ public static class DriftWheelAuthoring
 
     public static Mesh Create(int option)
     {
+        if (option <= GarageWheels.Factory || option >= GarageWheels.Count)
+            throw new ArgumentOutOfRangeException(nameof(option));
         var b = new Builder();
         // PDF dimensions: outer/inner lip 1/.91 R, 32 radial segments,
         // one lip bevel. The barrel alone scales axially to match the original.
@@ -396,6 +398,53 @@ public static class DriftWheelAuthoring
                         b.Loft(centers, tangents, widths, depths, .14f);
                     }
                     break;
+                case 9: // Three broad, gently swept retro spokes.
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var centers = new Vector2[5];
+                        var tangents = new Vector2[5];
+                        var widths = new[] { .145f, .18f, .195f, .215f, .245f };
+                        var depths = new float[5];
+                        for (int j = 0; j < centers.Length; j++)
+                        {
+                            float t = j / 4f, angle = -90 + i * 120 + 3 * Mathf.Sin(t * Mathf.PI);
+                            centers[j] = Polar(Mathf.Lerp(.23f, .90f, t), angle);
+                            tangents[j] = Polar(1, angle + 90);
+                            depths[j] = Mathf.Lerp(.34f, .48f, t);
+                        }
+                        b.Loft(centers, tangents, widths, depths, .14f);
+                    }
+                    break;
+                case 10:
+                    Spokes(b, 4, .17f, .17f, .36f, .48f, side, 0, false, .23f);
+                    break;
+                case 11: // Four rounded petal-shaped openings through a solid face.
+                    b.PerforatedDish(4, .61f, .275f, .255f, 2, .34f);
+                    break;
+                case 12:
+                    Spokes(b, 4, .17f, .17f, .36f, .48f, side, 0, false, .23f);
+                    // A separate assembly flange and twenty seated fasteners.
+                    b.Annulus(.84f, .94f, .475f, .385f, 0, 360, side, 0, 40);
+                    b.AssemblyBolts();
+                    break;
+                case 13:
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Vector2 radial = Polar(1, 90 + i * 72), tangent = Polar(1, 180 + i * 72);
+                        b.Loft(new[] { radial * .23f, radial * .45f, radial * .70f, radial * .90f },
+                            new[] { tangent, tangent, tangent, tangent },
+                            new[] { .13f, .12f, .17f, .22f }, new[] { .34f, .39f, .44f, .48f }, .14f);
+                    }
+                    break;
+                case 14:
+                    b.SlottedSpokes(5, 90, .37f, .18f, .69f, .18f, .042f);
+                    break;
+                case 15:
+                    b.PerforatedDish(12, .775f, .115f, .062f, 6, .34f);
+                    break;
+                case 16:
+                    b.SlottedSpokes(3, 90, .38f, .20f, .63f, .255f, .044f);
+                    break;
             }
             float hubZ = .5f - GarageWheels.HubRecess(option);
             b.Hub(hubZ);
@@ -410,16 +459,16 @@ public static class DriftWheelAuthoring
     }
 
     private static void Spokes(Builder b, int count, float innerWidth, float outerWidth,
-        float hubZ, float outerZ, int side, float phase, bool concave = false)
+        float hubZ, float outerZ, int side, float phase, bool concave = false, float rootRadius = .27f)
     {
         for (int i = 0; i < count; i++)
         {
             float a = (phase + i * 360f / count) * Mathf.Deg2Rad;
             var radial = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             var tangent = new Vector2(-radial.y, radial.x);
-            float t = (.57f - .27f) / (.92f - .27f);
-            b.Loft(concave ? new[] { radial * .27f, radial * .57f, radial * .92f } :
-                    new[] { radial * .27f, radial * .92f },
+            float t = (.57f - rootRadius) / (.92f - rootRadius);
+            b.Loft(concave ? new[] { radial * rootRadius, radial * .57f, radial * .92f } :
+                    new[] { radial * rootRadius, radial * .92f },
                 concave ? new[] { tangent, tangent, tangent } : new[] { tangent, tangent },
                 concave ? new[] { innerWidth, Mathf.Lerp(innerWidth, outerWidth, t), outerWidth } :
                     new[] { innerWidth, outerWidth },
@@ -610,6 +659,115 @@ public static class DriftWheelAuthoring
                         Quad(ibb, obb, ofb, ifb, 4);
                     }
                 }
+            }
+        }
+
+        // Build a continuous plate around each real opening. Adjacent sectors
+        // share their boundary; only the holes have extruded walls/chamfers.
+        public void PerforatedDish(int count, float holeRadius, float radialHalfWidth,
+            float tangentHalfWidth, float power, float hubZ)
+        {
+            int edgeSteps = count >= 8 ? 2 : 4;
+            for (int sector = 0; sector < count; sector++)
+            {
+                float angle = 90 + (sector + .5f) * 360f / count, half = 180f / count;
+                var boundary = new List<Vector2>();
+                for (int j = 0; j < edgeSteps; j++)
+                    boundary.Add(Polar(Mathf.Lerp(.27f, .94f, j / (float)edgeSteps), angle - half));
+                for (int j = 0; j < edgeSteps; j++)
+                    boundary.Add(Polar(.94f, angle - half + 2 * half * j / edgeSteps));
+                for (int j = 0; j < edgeSteps; j++)
+                    boundary.Add(Polar(Mathf.Lerp(.94f, .27f, j / (float)edgeSteps), angle + half));
+                for (int j = 0; j < edgeSteps; j++)
+                    boundary.Add(Polar(.27f, angle + half - 2 * half * j / edgeSteps));
+                Vector2 radial = Polar(1, angle), tangent = Polar(1, angle + 90);
+                Vector2 center = radial * holeRadius;
+                var hole = new List<Vector2>();
+                for (int j = 0; j < boundary.Count; j++)
+                {
+                    Vector2 direction = Polar(1, j * 360f / boundary.Count - 135);
+                    hole.Add(center +
+                        radial * (radialHalfWidth * Mathf.Sign(direction.x) * Mathf.Pow(Mathf.Abs(direction.x), 2 / power)) +
+                        tangent * (tangentHalfWidth * Mathf.Sign(direction.y) * Mathf.Pow(Mathf.Abs(direction.y), 2 / power)));
+                }
+                PiercedPlate(boundary, hole, p => Mathf.Lerp(hubZ, .48f,
+                    Mathf.InverseLerp(.27f, .94f, p.magnitude)), .14f, false);
+            }
+        }
+
+        public void SlottedSpokes(int count, float phase, float hubZ, float halfWidth,
+            float slotRadius, float slotHalfLength, float slotHalfWidth)
+        {
+            for (int spoke = 0; spoke < count; spoke++)
+            {
+                Vector2 radial = Polar(1, phase + spoke * 360f / count);
+                Vector2 tangent = Polar(1, phase + spoke * 360f / count + 90);
+                // Counterclockwise outline, including end midpoints so the
+                // slot reaches its full length and has rounded end sections.
+                var outline = new[] {
+                    new Vector2(.23f, -halfWidth * .70f), new Vector2(.48f, -halfWidth * .80f),
+                    new Vector2(.68f, -halfWidth), new Vector2(.91f, -halfWidth),
+                    new Vector2(.93f, -halfWidth * .70f), new Vector2(.93f, 0),
+                    new Vector2(.93f, halfWidth * .70f),
+                    new Vector2(.91f, halfWidth), new Vector2(.68f, halfWidth),
+                    new Vector2(.48f, halfWidth * .80f), new Vector2(.23f, halfWidth * .70f),
+                    new Vector2(.23f, 0)
+                };
+                var boundary = new List<Vector2>();
+                var hole = new List<Vector2>();
+                for (int j = 0; j < outline.Length; j++)
+                {
+                    Vector2 p = outline[j];
+                    boundary.Add(radial * p.x + tangent * p.y);
+                    Vector2 direction = Polar(1, j * 360f / outline.Length - 150);
+                    Vector2 h = new Vector2(slotRadius +
+                        slotHalfLength * Mathf.Sign(direction.x) * Mathf.Pow(Mathf.Abs(direction.x), 1f / 3),
+                        slotHalfWidth * Mathf.Sign(direction.y) * Mathf.Pow(Mathf.Abs(direction.y), 1f / 3));
+                    hole.Add(radial * h.x + tangent * h.y);
+                }
+                PiercedPlate(boundary, hole, p => Mathf.Lerp(hubZ - .02f, .48f,
+                    Mathf.InverseLerp(.23f, .93f, p.magnitude)), .14f, true);
+            }
+        }
+
+        private void PiercedPlate(List<Vector2> boundary, List<Vector2> hole,
+            Func<Vector2, float> depth, float thickness, bool outerWalls)
+        {
+            Vector2 center = Vector2.zero;
+            foreach (var p in hole) center += p;
+            center /= hole.Count;
+            for (int i = 0; i < boundary.Count; i++)
+            {
+                int j = (i + 1) % boundary.Count;
+                Vector2 a = boundary[i], b = boundary[j], h = hole[i], k = hole[j];
+                Vector2 c = k + (k - center).normalized * .012f;
+                Vector2 d = h + (h - center).normalized * .012f;
+                Vector2 fa = outerWalls ? a + (center - a).normalized * .012f : a;
+                Vector2 fb = outerWalls ? b + (center - b).normalized * .012f : b;
+                Quad(P(fa, depth(fa), 1), P(fb, depth(fb), 1), P(c, depth(c), 1), P(d, depth(d), 1), 0);
+                Quad(P(d, depth(d), 1), P(c, depth(c), 1),
+                    P(k, depth(k) - .012f, 1), P(h, depth(h) - .012f, 1), 0);
+                Quad(P(h, depth(h) - .012f, 1), P(k, depth(k) - .012f, 1),
+                    P(k, depth(k) - thickness, 1), P(h, depth(h) - thickness, 1), 4);
+                Quad(P(a, depth(a) - thickness, 1), P(h, depth(h) - thickness, 1),
+                    P(k, depth(k) - thickness, 1), P(b, depth(b) - thickness, 1), 4);
+                if (!outerWalls) continue;
+                Quad(P(a, depth(a) - .012f, 1), P(b, depth(b) - .012f, 1),
+                    P(fb, depth(fb), 1), P(fa, depth(fa), 1), 0);
+                Quad(P(a, depth(a) - thickness, 1), P(b, depth(b) - thickness, 1),
+                    P(b, depth(b) - .012f, 1), P(a, depth(a) - .012f, 1), 4);
+            }
+        }
+
+        public void AssemblyBolts()
+        {
+            for (int bolt = 0; bolt < 20; bolt++)
+            {
+                Vector2 center = Polar(.885f, 9 + bolt * 18);
+                // Solid dark socket with a raised hex head and a machined edge.
+                Cylinder(center, .027f, .480f, .463f, 8, 2, 4);
+                Cylinder(center, .017f, .487f, .477f, 6, 1, 2);
+                Cylinder(center, .008f, .488f, .485f, 6, 2, 2);
             }
         }
 

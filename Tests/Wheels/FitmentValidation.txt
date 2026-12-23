@@ -6,12 +6,23 @@ Y-SPOKE: 1058 triangles
 8-SPOKE: 810 triangles
 DISH: 874 triangles
 TURBINE: 870 triangles
-PASS: RedCoupe: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
-PASS: Tofu86: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
-PASS: BmwM3: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
-PASS: Roadster: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
-PASS: LancerEvo: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
-PASS: Skyline: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
-PASS: Syclone: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
-PASS: Peugeot: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.
-PASS: 160 car/kit/design combinations; independent per-car saves.
+3-SPOKE RETRO: 818 triangles
+4-SPOKE CROSS: 730 triangles
+4-PETAL: 1162 triangles
+3-PIECE 4-SPOKE: 2250 triangles
+TRIANGLE 5-SPOKE: 870 triangles
+STAR 5-SPOKE: 1370 triangles
+SLOTTED 12: 1418 triangles
+DOUBLE 3-SPOKE: 1082 triangles
+PASS: RedCoupe: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: Tofu86: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: BmwM3: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: Roadster: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: LancerEvo: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: Skyline: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: Syclone: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: Peugeot: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: Wrangler: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: Porsche911: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: DodgeViper: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
+PASS: 448 car/kit/design combinations; independent per-car saves.

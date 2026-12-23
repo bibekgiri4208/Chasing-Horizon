@@ -1,7 +1,9 @@
 # Drift wheel pack
 
-The written specifications in `Chasing_Horizon_Drift_Wheels.pdf` are the
-authority; the supplied images are conceptual and have inconsistent counts.
+The original eight rims follow the written specifications in
+`Chasing_Horizon_Drift_Wheels.pdf` (its concept images have inconsistent counts).
+Eight additional rims follow `Chasing Horizon Drift Wheel Pack.png`; their
+actual spoke/slot counts match that selected reference sheet.
 
 | Design | Construction | Hub recess | Root / tip width |
 | --- | --- | --- | --- |
@@ -13,6 +15,27 @@ authority; the supplied images are conceptual and have inconsistent counts.
 | 8-Spoke | Eight tapered rectangles, 45° spacing | 0.10 R | 0.130 / 0.100 R |
 | Dish | Solid face with eight actual peripheral slots | 0.18 R | — |
 | Turbine | Five directional blades, four radial sections | 0.12 R | 0.180 / 0.270 R |
+
+## Additional selected designs
+
+The existing IDs 0–8 are unchanged, including Factory. The additions use IDs
+9–16, so existing per-car wheel saves remain compatible.
+
+| ID | Design | Construction | Hub recess |
+| --- | --- | --- | --- |
+| 9 | 3-Spoke Retro | Three broad, gently swept bevelled spokes | 0.14 R |
+| 10 | 4-Spoke Cross | Four thick, square-ended cross spokes | 0.12 R |
+| 11 | 4-Petal | Continuous dished plate with four rounded through-openings | 0.16 R |
+| 12 | 3-Piece 4-Spoke | Four cross spokes, assembly flange, twenty modeled fasteners | 0.12 R |
+| 13 | Triangle 5-Spoke | Five tapered spokes with flared outer shoulders | 0.14 R |
+| 14 | Star 5-Spoke | Five broad spokes with elongated through-slots | 0.13 R |
+| 15 | Slotted 12 | Solid dished face with twelve peripheral through-slots | 0.16 R |
+| 16 | Double 3-Spoke | Three paired spokes separated by long through-slots | 0.12 R |
+
+The additions use the same five materials, dimensional envelope, face-fitting
+metadata, five recessed lug wells, raised center cap, and structural thickness
+as the original pack. Hole walls and chamfers are geometry, not dark decals.
+Every design has its own single-color menu pictogram and compact label.
 
 Shared dimensions: outer/inner lip 1.00/0.91 R, spoke connection 0.92 R,
 hub 0.29 R, cap 0.14 R, five 0.038 R lug wells on a 0.21 R circle.
@@ -43,7 +66,7 @@ retained instead of flattening these details to meet those estimates.
 - Wheels and Body Kit navigation wraps within the active list, including Tab
   and Shift-Tab. Enter/gamepad confirm equips the focused row; Escape/gamepad
   cancel returns to categories. Mouse category and footer buttons still work.
-- Saves are independent per car. Both driving scenes load the selected rims.
+- Saves are independent per car. Driving scenes load the selected rims.
 - The four existing alloy meshes define each fit, not a generic wheel diameter.
   Original tires, brake children, pivots, axle transforms, camber, suspension
   and body-kit stance are retained.
@@ -74,10 +97,13 @@ vertex/normal/face model files and do not reference image textures.
 Use **Tools > Chasing Horizon > Build Drift Wheel Pack** explicitly.
 Nothing generates during compilation, editor updates or `OnValidate`.
 The six-spoke prototype's normalized bounds and fitting metadata are checked
-before the other designs are generated.
+before the other fifteen designs are generated.
 **Tools > Chasing Horizon > Export Drift Wheel OBJ Models** exports the current
 pack without regenerating it.
 
 See `Tests/Wheels/README.md` for the disposable-project Unity validation runner.
 Angled, side, wireframe and fitted-wheel depth captures are also produced,
 so verification is not limited to a front-facing silhouette.
+The runner checks all sixteen designs across every current car/body-kit
+combination, seventeen menu entries, the new through-openings, independent
+new-ID saves, and the Double 3-Spoke on both driving maps.

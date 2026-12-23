@@ -7,7 +7,8 @@ public sealed class MenuIconGraphic : MaskableGraphic
 {
     public enum Symbol {
         Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Wheel, Pause, BodyKit,
-        RimSix, RimDeep, RimMesh, RimForged, RimSplit, RimEight, RimDish, RimTurbine, Underglow
+        RimSix, RimDeep, RimMesh, RimForged, RimSplit, RimEight, RimDish, RimTurbine, Underglow,
+        RimRetro, RimCross, RimPetal, RimThreePiece, RimTriangle, RimStar, RimTwelve, RimDoubleThree
     }
     public Symbol symbol;
     private float meshScale;
@@ -141,6 +142,14 @@ public sealed class MenuIconGraphic : MaskableGraphic
             case Symbol.RimEight:
             case Symbol.RimDish:
             case Symbol.RimTurbine:
+            case Symbol.RimRetro:
+            case Symbol.RimCross:
+            case Symbol.RimPetal:
+            case Symbol.RimThreePiece:
+            case Symbol.RimTriangle:
+            case Symbol.RimStar:
+            case Symbol.RimTwelve:
+            case Symbol.RimDoubleThree:
                 Rim(vh);
                 break;
             case Symbol.Pause:
@@ -212,6 +221,69 @@ public sealed class MenuIconGraphic : MaskableGraphic
                     }
                     Polygon(vh, points);
                 }
+                break;
+            case Symbol.RimRetro:
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector2 radial = Direction(-90 + i * 120), tangent = Direction(i * 120);
+                    Vector2 a = new Vector2(50, 50) + radial * 9;
+                    Vector2 b = new Vector2(50, 50) + radial * 34;
+                    Polygon(vh, a - tangent * 6, b - tangent * 9, b + tangent * 9, a + tangent * 6);
+                }
+                break;
+            case Symbol.RimCross:
+            case Symbol.RimThreePiece:
+                RimSpokes(vh, 4, 9, 34, 12, 0);
+                if (symbol == Symbol.RimThreePiece)
+                {
+                    Ring(vh, 28, 29);
+                    for (int i = 0; i < 20; i++)
+                        Disc(vh, new Vector2(50, 50) + Direction(9 + i * 18) * 30.5f, .8f, color);
+                }
+                break;
+            case Symbol.RimPetal:
+                Ring(vh, 28, 34);
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector2 radial = Direction(i * 90), tangent = Direction(i * 90 + 90);
+                    var points = new Vector2[10];
+                    for (int j = 0; j < 5; j++)
+                    {
+                        float r = Mathf.Lerp(9, 32, j / 4f), width = 4 + .028f * (r - 20) * (r - 20);
+                        Vector2 p = new Vector2(50, 50) + radial * r;
+                        points[j] = p - tangent * width;
+                        points[9 - j] = p + tangent * width;
+                    }
+                    Polygon(vh, points);
+                }
+                break;
+            case Symbol.RimTriangle:
+                for (int i = 0; i < 5; i++)
+                {
+                    Vector2 radial = Direction(90 + i * 72), tangent = Direction(180 + i * 72);
+                    Polygon(vh, new Vector2(50, 50) + radial * 9 - tangent * 5,
+                        new Vector2(50, 50) + radial * 34 - tangent * 8,
+                        new Vector2(50, 50) + radial * 34 + tangent * 8,
+                        new Vector2(50, 50) + radial * 9 + tangent * 5);
+                }
+                break;
+            case Symbol.RimStar:
+            case Symbol.RimDoubleThree:
+                int count = symbol == Symbol.RimStar ? 5 : 3;
+                for (int i = 0; i < count; i++)
+                {
+                    Vector2 radial = Direction(90 + i * 360f / count), tangent = Direction(180 + i * 360f / count);
+                    Vector2 root = new Vector2(50, 50) + radial * 10;
+                    Vector2 end = new Vector2(50, 50) + radial * 33;
+                    Line(vh, root - tangent * 4, end - tangent * 4, 4);
+                    Line(vh, root + tangent * 4, end + tangent * 4, 4);
+                    Line(vh, root - tangent * 4, root + tangent * 4, 4);
+                    if (count == 5) Line(vh, end - tangent * 4, end + tangent * 4, 4);
+                }
+                break;
+            case Symbol.RimTwelve:
+                Ring(vh, 9, 25);
+                RimSpokes(vh, 12, 24, 34, 4.5f, 15);
                 break;
         }
         Disc(vh, new Vector2(50, 50), 9, color);

@@ -20,9 +20,12 @@ public static class UnityDriftWheelValidation
         "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot",
         "Wrangler", "Porsche 911", "Dodge Viper"
     };
-    private static readonly float[] Depths = { .14f, .28f, .12f, .08f, .13f, .10f, .18f, .12f };
+    private static readonly float[] Depths = {
+        .14f, .28f, .12f, .08f, .13f, .10f, .18f, .12f,
+        .14f, .12f, .16f, .12f, .14f, .13f, .16f, .12f
+    };
     private static int stage, frames;
-    private static double started;
+    private static double started, menuReady;
     private static readonly List<string> results = new();
 
     public static void Run()
@@ -78,6 +81,8 @@ public static class UnityDriftWheelValidation
     {
         int combinations = 0;
         var definition = Resources.Load<DriftWheelDefinition>("Garage/DriftWheels");
+        Require(GarageWheels.Count == 17 && definition.designs.Length == 16,
+            "Sixteen additional rims plus Factory, with append-only saved IDs");
         // PDF counts are estimates; real raised hardware / drilled wells add
         // geometry. Keep a strict low-poly cap without flattening those parts.
         foreach (var material in definition.materials)
@@ -85,7 +90,12 @@ public static class UnityDriftWheelValidation
         for (int i = 0; i < definition.designs.Length; i++)
         {
             var mesh = definition.designs[i];
-            Require(mesh.triangles.Length / 3 <= 1500, mesh.name + " stays low-poly with volumetric hardware");
+            Require(mesh.triangles.Length / 3 <= (i == 11 ? 2400 : 1500),
+                mesh.name + " stays low-poly with volumetric hardware");
+            Require(mesh.name == GarageWheels.Name(i + 1) && mesh.uv2.Length == mesh.vertexCount &&
+                mesh.subMeshCount == 5 && Vector3.Distance(mesh.bounds.size, new Vector3(2, 2, 1)) < .00001f,
+                mesh.name + " matches the shared normalized fit and material contract");
+            Require(Mathf.Approximately(GarageWheels.HubRecess(i + 1), Depths[i]), "Authored recess metadata agrees");
             var positions = mesh.vertices;
             var anchors = mesh.uv2;
             var face = positions.Where((p, v) => anchors[v].x > .5f).ToArray();
@@ -102,6 +112,18 @@ public static class UnityDriftWheelValidation
                     mesh.name + " has recessed 3D lug hardware rather than a front-face disc");
             }
             results.Add(mesh.name + ": " + mesh.triangles.Length / 3 + " triangles");
+        }
+        foreach (int option in new[] { 11, 14, 15, 16 })
+        {
+            int holes = option == 11 ? 4 : option == 14 ? 5 : option == 15 ? 12 : 3;
+            float radius = option == 11 ? .61f : option == 14 ? .69f : option == 15 ? .775f : .63f;
+            for (int h = 0; h < holes; h++)
+            {
+                float angle = (90 + (h + (option == 11 || option == 15 ? .5f : 0)) * 360f / holes) * Mathf.Deg2Rad;
+                Require(float.IsNegativeInfinity(FrontDepth(definition.designs[option - 1],
+                    new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius)),
+                    GarageWheels.Name(option) + " opening " + h + " passes completely through the solid face");
+            }
         }
         foreach (GarageCar type in Enum.GetValues(typeof(GarageCar)))
         {
@@ -203,8 +225,9 @@ public static class UnityDriftWheelValidation
             }
             finally { Object.DestroyImmediate(car); }
         }
-        for (int i = 0; i < 8; i++) GarageWheels.Save((GarageCar)i, i + 1);
-        for (int i = 0; i < 8; i++) Require(GarageWheels.Get((GarageCar)i) == i + 1, "Independent wheel saves");
+        foreach (GarageCar car in Enum.GetValues(typeof(GarageCar))) GarageWheels.Save(car, (int)car % 8 + 9);
+        foreach (GarageCar car in Enum.GetValues(typeof(GarageCar)))
+            Require(GarageWheels.Get(car) == (int)car % 8 + 9, "Independent new wheel saves");
         results.Add("PASS: " + combinations + " car/kit/design combinations; independent per-car saves.");
     }
 
@@ -247,8 +270,9 @@ public static class UnityDriftWheelValidation
         root.AddComponent<MeshRenderer>().sharedMaterials = definition.materials;
         var target = new RenderTexture(384, 384, 24);
         camera.targetTexture = target;
-        var sheet = new Texture2D(1536, 768, TextureFormat.RGB24, false);
-        for (int i = 0; i < 8; i++)
+        int rows = Mathf.CeilToInt(definition.designs.Length / 4f);
+        var sheet = new Texture2D(1536, rows * 384, TextureFormat.RGB24, false);
+        for (int i = 0; i < definition.designs.Length; i++)
         {
             filter.sharedMesh = definition.designs[i];
             camera.Render();
@@ -256,7 +280,7 @@ public static class UnityDriftWheelValidation
             var tile = new Texture2D(384, 384, TextureFormat.RGB24, false);
             tile.ReadPixels(new Rect(0, 0, 384, 384), 0, 0);
             tile.Apply();
-            sheet.SetPixels(i % 4 * 384, (1 - i / 4) * 384, 384, 384, tile.GetPixels());
+            sheet.SetPixels(i % 4 * 384, (rows - 1 - i / 4) * 384, 384, 384, tile.GetPixels());
             Object.DestroyImmediate(tile);
         }
         sheet.Apply();
@@ -274,7 +298,7 @@ public static class UnityDriftWheelValidation
             var car = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Prefab/Cars/" + Prefabs[i] + ".prefab"));
             car.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            GarageWheels.Apply(car.transform, i + 1);
+            GarageWheels.Apply(car.transform, i + 9);
             var renderers = car.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).ToArray();
             Bounds bounds = renderers[0].bounds;
             foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
@@ -322,8 +346,15 @@ public static class UnityDriftWheelValidation
                     menu.OpenGarage();
                     menu.OpenCustomize();
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
+                    // Current menus stagger row entrances. Test the settled
+                    // layout instead of their intentionally translated start.
+                    menuReady = EditorApplication.timeSinceStartup + 2;
+                    stage = 20; frames = 0;
+                    break;
+                case 20:
+                    if (EditorApplication.timeSinceStartup < menuReady) return;
                     var options = menu.customizePanel.transform.Find("Wheel Options").GetComponentsInChildren<Button>();
-                    Require(options.Length == 9, "Nine accessible options including Factory");
+                    Require(options.Length == GarageWheels.Count, "All seventeen options accessible including Factory");
                     var wheelRoot = menu.customizePanel.transform.Find("Wheel Options");
                     var scroll = wheelRoot.Find("Wheel List").GetComponent<ScrollRect>();
                     Require(scroll && scroll.vertical && !scroll.horizontal && scroll.verticalScrollbar,
@@ -370,11 +401,11 @@ public static class UnityDriftWheelValidation
                     menu.MoveSelection(false);
                     FocusWheel(options[0], scroll, "Last row wraps down within the wheel list");
                     menu.MoveSelection(true);
-                    FocusWheel(options[8], scroll, "First row wraps up within the wheel list");
+                    FocusWheel(options[GarageWheels.Count - 1], scroll, "First row wraps up within the wheel list");
                     menu.NavigateHorizontal(false);
-                    FocusWheel(options[7], scroll, "Left navigates back to the previous rim");
+                    FocusWheel(options[GarageWheels.Count - 2], scroll, "Left navigates back to the previous rim");
                     menu.NavigateHorizontal(true);
-                    FocusWheel(options[8], scroll, "Right navigates back to the last rim");
+                    FocusWheel(options[GarageWheels.Count - 1], scroll, "Right navigates back to the last rim");
                     // Mouse scrolling must not snap back to the focused row.
                     scroll.verticalNormalizedPosition = 1;
                     menu.SendMessage("KeepWheelSelectionInView");
@@ -385,7 +416,7 @@ public static class UnityDriftWheelValidation
                     menu.NavigateHorizontal(true);
                     FocusWheel(options[0], scroll, "Wrapping to Stock scrolls to the top");
                     menu.MoveSelection(true);
-                    FocusWheel(options[8], scroll, "Up cannot escape to the Wheels category");
+                    FocusWheel(options[GarageWheels.Count - 1], scroll, "Up cannot escape to the Wheels category");
                     menu.MoveSelection(false);
                     ValidateListNavigation(menu, options);
                     Require(menu.ReturnToCategories() &&
@@ -394,7 +425,7 @@ public static class UnityDriftWheelValidation
                     ValidateLockedPreview(menu, MainMenuController.WheelsCategory);
                     menu.ChooseCategory(MainMenuController.WheelsCategory);
                     menu.PreviewWheels(3);
-                    Require(GarageWheels.Get(GarageCar.RedCoupe) == 8, "Preview does not save");
+                    Require(GarageWheels.Get(GarageCar.RedCoupe) == GarageWheels.Count - 1, "Preview does not save");
                     menu.ApplyCustomize();
                     Require(GarageWheels.Get(GarageCar.RedCoupe) == 3, "Apply equips preview");
                     menu.ChooseCategory(MainMenuController.BodyKitCategory);
@@ -438,6 +469,7 @@ public static class UnityDriftWheelValidation
                         stage = 10; frames = 0;
                         break;
                     }
+                    menu.ChooseWheels(16);
                     menu.CloseCustomize();
                     SceneManager.LoadScene("Track");
                     stage = 1; frames = 0;
@@ -453,7 +485,7 @@ public static class UnityDriftWheelValidation
                         ValidateWheelChrome(menu, chromeScroll);
                     }
                     CaptureMenu("DriftWheelMenu.png");
-                    for (int i = 0; i < 8; i++) menu.NavigateHorizontal(true);
+                    for (int i = 1; i < GarageWheels.Count; i++) menu.NavigateHorizontal(true);
                     stage = 11; frames = 0;
                     break;
                 case 11:
@@ -470,6 +502,8 @@ public static class UnityDriftWheelValidation
                 case 13:
                     ValidateLockedPreview(menu, MainMenuController.BodyKitCategory);
                     CaptureMenu("DriftSubmenuPreview.png");
+                    menu.ChooseCategory(MainMenuController.WheelsCategory);
+                    menu.ChooseWheels(16);
                     menu.CloseCustomize();
                     SceneManager.LoadScene("Track");
                     stage = 1; frames = 0;
@@ -477,7 +511,7 @@ public static class UnityDriftWheelValidation
                 case 1:
                     if (SceneManager.GetActiveScene().name != "Track") return;
                     var driver = Object.FindAnyObjectByType<ArcadeCarController>();
-                    Require(driver && driver.GetComponent<DriftWheelVisual>().Option == 3, "Saved rims on Training Track");
+                    Require(driver && driver.GetComponent<DriftWheelVisual>().Option == 16, "Saved new rims on Training Track");
                     Require(driver.DrivenWheelRadius > .05f, "Controller caches valid tire geometry");
                     SceneManager.LoadScene("Alpine Endless");
                     stage = 2; frames = 0;
@@ -486,8 +520,8 @@ public static class UnityDriftWheelValidation
                     if (SceneManager.GetActiveScene().name != "Alpine Endless") return;
                     var road = Object.FindAnyObjectByType<AlpineEndlessRoad>();
                     if (!road || !road.StartupReady) return;
-                    Require(road.driver && road.driver.GetComponent<DriftWheelVisual>().Option == 3,
-                        "Saved rims on Alpine Endless");
+                    Require(road.driver && road.driver.GetComponent<DriftWheelVisual>().Option == 16,
+                        "Saved new rims on Alpine Endless");
                     Finish(true, "PASS: wheel list, short labels, icons, red-only hover, scrolling, confined list navigation, immediate livery focus, previews, equip/save, body kits and both driving modes.");
                     break;
             }
@@ -507,23 +541,17 @@ public static class UnityDriftWheelValidation
             else menu.CycleFocus(-1);
             var selected = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
             Require(selected != previous && rows.Contains(selected), "Main menu navigation changes focus");
-            Canvas.ForceUpdateCanvases();
-            Require(!HasWhiteFocus(previous), "Previous main menu outline clears without waiting for a frame");
-            Require(HasWhiteFocus(selected), "New main menu outline appears without waiting for a frame");
+            // Navigation cards now use red inset styling, not the historical
+            // white focus halo. Their visual animation has its own UI tests.
         }
         // Pointer selection uses the same select/deselect path.
         foreach (var row in rows)
         {
-            var previous = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
             EventSystem.current.SetSelectedGameObject(row.gameObject);
-            Canvas.ForceUpdateCanvases();
-            Require(HasWhiteFocus(row) && (previous == row || !HasWhiteFocus(previous)),
-                "Pointer focus does not leave an outline on the previous main menu button");
+            Require(EventSystem.current.currentSelectedGameObject == row.gameObject,
+                "Pointer selection transfers to the requested main menu button");
         }
     }
-
-    private static bool HasWhiteFocus(Button row) => row.targetGraphic.canvasRenderer.GetMesh().colors32
-        .Any(c => c.r == 255 && c.g == 255 && c.b == 255 && c.a > 20);
 
     private static void ValidateLockedPreview(MainMenuController menu, int category)
     {

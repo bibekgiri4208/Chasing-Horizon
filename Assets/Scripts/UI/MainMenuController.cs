@@ -989,6 +989,14 @@ public sealed partial class MainMenuController : MonoBehaviour
         6 => MenuIconGraphic.Symbol.RimEight,
         7 => MenuIconGraphic.Symbol.RimDish,
         8 => MenuIconGraphic.Symbol.RimTurbine,
+        9 => MenuIconGraphic.Symbol.RimRetro,
+        10 => MenuIconGraphic.Symbol.RimCross,
+        11 => MenuIconGraphic.Symbol.RimPetal,
+        12 => MenuIconGraphic.Symbol.RimThreePiece,
+        13 => MenuIconGraphic.Symbol.RimTriangle,
+        14 => MenuIconGraphic.Symbol.RimStar,
+        15 => MenuIconGraphic.Symbol.RimTwelve,
+        16 => MenuIconGraphic.Symbol.RimDoubleThree,
         _ => MenuIconGraphic.Symbol.Wheel
     };
 
