@@ -6,6 +6,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
         _HillInkColor ("Distant hill ink", Color) = (.08,.16,.20,.85)
         _PropPixels ("Tree/house outline pixels", Range(.5,4)) = 2.2
         _HillPixels ("Hill outline pixels", Range(.5,2.5)) = 1.2
+        [HideInInspector] _TreeInkReach ("Course tree ink fade distance", Float) = 0
     }
     SubShader
     {
@@ -25,7 +26,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _InkColor, _HillInkColor;
-                float _PropPixels, _HillPixels;
+                float _PropPixels, _HillPixels, _TreeInkReach;
             CBUFFER_END
             struct Attributes
             {
@@ -51,8 +52,15 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 // the original open hill surfaces rather than blackening them.
                 float2 pixelsPerMetre = (direction.xy*clip.w-clip.xy*direction.w) /
                     (w*w) * _ScreenParams.xy*.5;
-                float hill = input.style.r;
-                float width = lerp(_PropPixels,_HillPixels,hill)*input.style.g;
+                // The course draws the welded colour mesh again for ink;
+                // only the combined menu hull stores style IDs in RGB.
+                float hill = _TreeInkReach > 0 ? 0 : input.style.r;
+                float width = _TreeInkReach > 0 ? _PropPixels : lerp(_PropPixels,_HillPixels,hill)*input.style.g;
+                // Close trees use the parking-lot line weight. Taper the line
+                // before small crowns merge into black silhouettes on the pass.
+                float strength = _TreeInkReach > 0 ?
+                    1-smoothstep(_TreeInkReach*.2,_TreeInkReach,distance(world,_WorldSpaceCameraPos)) : 1;
+                width *= strength;
                 float eyeDepth = max(.01,-TransformWorldToView(world).z);
                 float metresPerPixel = 2*lerp(eyeDepth,1,unity_OrthoParams.w) /
                     max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
@@ -64,7 +72,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 float fade = lerp(1-smoothstep(100,240,depth),
                     lerp(.9,.35,smoothstep(200,2200,depth)),hill);
                 output.ink = lerp(_InkColor,_HillInkColor,hill);
-                output.ink.a *= fade;
+                output.ink.a *= fade * strength;
                 return output;
             }
             half4 Frag(Varyings input) : SV_Target

@@ -489,7 +489,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         CancelStreaming();
         surfaceContactNormals.Clear();
         System.Threading.Interlocked.Exchange(ref correctedSurfaceEdges, 0);
-        if (generated) AlpineMesh.Release(generated.gameObject);
+        if (generated) AlpineMesh.Release(generated.gameObject, borrowedTreeMeshes);
+        borrowedTreeMeshes.Clear();
         ClearTougeRailPhysics();
         ClearRoadsideProps();
         generated = null; path = null;

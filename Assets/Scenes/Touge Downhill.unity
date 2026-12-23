@@ -428,7 +428,12 @@ MonoBehaviour:
   grassPerTile: 1100
   stonesPerTile: 26
   layoutRevision: 4
-  forestMaterial: {fileID: 2100000, guid: db11bd9209d046d4bd7f33c8f49223e3, type: 2}
+  forestMaterial: {fileID: 2100000, guid: fc76c74cd7484d25bbadb6e844180748, type: 2}
+  tougeMaples:
+  - {fileID: 4300000, guid: a3ff5e11a7b6b7d4a9ab1fbfb8aee09d, type: 2}
+  - {fileID: 4300000, guid: 555a52cd0c0326f4d80030883d3de1c9, type: 2}
+  tougeMapleMaterial: {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
+  tougeMapleInk: {fileID: 2100000, guid: 909c7f62f2674712be1447734c44dc99, type: 2}
   hillForestDensity: 0.94
   poleImpactSound: {fileID: 8300000, guid: 59c1562977754566bc5275f9639ad81b, type: 3}
   streamingBudgetMilliseconds: 1.5

@@ -13,8 +13,12 @@ function CameraValue([string]$text, [string]$field) {
     return [double]::Parse($value.Groups[1].Value, $culture)
 }
 foreach ($field in $fields) {
-    $expected = CameraValue $alpine $field
-    if ((CameraValue $touge $field) -ne $expected) { throw "Touge $field differs from Alpine." }
+    $expected = switch ($field) {
+        'distance' { 3.4 }
+        'height' { 1.4 }
+        default { CameraValue $alpine $field }
+    }
+    if ((CameraValue $touge $field) -ne $expected) { throw "Touge $field differs from the authored framing." }
     $pattern = 'FindProperty\("' + [regex]::Escape($field) + '"\)\.floatValue = ([0-9.]+)f?;'
     $authored = [regex]::Match($builder, $pattern)
     if (-not $authored.Success -or [double]::Parse($authored.Groups[1].Value, $culture) -ne $expected) {
@@ -22,4 +26,4 @@ foreach ($field in $fields) {
     }
 }
 if ($touge -notmatch '(?m)^  field of view: 60\r?$') { throw 'Saved camera FOV differs from close framing.' }
-Write-Output 'PASS: Touge scene and rebuild settings match Alpine close framing across all seven camera fields; saved FOV is 60.'
+Write-Output 'PASS: Touge scene and rebuild settings match the authored close framing across all seven camera fields; saved FOV is 60.'

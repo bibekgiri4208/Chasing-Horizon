@@ -689,11 +689,12 @@ public sealed class AlpineMesh
         }
     }
 
-    public static void Release(GameObject root)
+    public static void Release(GameObject root, HashSet<Mesh> borrowedMeshes = null)
     {
         if (!root) return;
         foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
-            if (filter.sharedMesh && !SharedPostMesh(filter, filter.sharedMesh)) Destroy(filter.sharedMesh);
+            if (filter.sharedMesh && (borrowedMeshes == null || !borrowedMeshes.Contains(filter.sharedMesh))
+                && !SharedPostMesh(filter, filter.sharedMesh)) Destroy(filter.sharedMesh);
         Destroy(root);
     }
 

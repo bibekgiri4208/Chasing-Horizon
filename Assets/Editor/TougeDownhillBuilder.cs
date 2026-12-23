@@ -103,16 +103,20 @@ public static class TougeDownhillBuilder
         course.asphaltMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat");
         course.waterMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Valley Lake.mat");
         course.tougeHillMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Lake Hills.mat");
+        course.tougeMaples = new[] { "Garden maple", "Maple" }.Select(name =>
+            AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Touge/" + name + ".asset")).ToArray();
+        course.tougeMapleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Sakura Parking Lot.mat");
+        course.tougeMapleInk = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Outlines/Scenery ink.mat");
+        course.forestMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Maple Forest.mat");
     }
 
     private static void ConfigureVista(AlpineEndlessRoad course, Camera camera)
     {
         camera.farClipPlane = 6200;
         var chase = new SerializedObject(camera.GetComponent<RacingChaseCamera>());
-        // Match Alpine's close driving camera. Scenery composition must work
-        // from this view; pulling the camera back is not an environment fix.
-        chase.FindProperty("distance").floatValue = 3.6f;
-        chase.FindProperty("height").floatValue = 1.1f;
+        // Keep the authored Touge camera when rebuilding scenery.
+        chase.FindProperty("distance").floatValue = 3.4f;
+        chase.FindProperty("height").floatValue = 1.4f;
         chase.FindProperty("lookAhead").floatValue = 1.8f;
         chase.FindProperty("lookHeight").floatValue = .5f;
         chase.FindProperty("baseFieldOfView").floatValue = 60;

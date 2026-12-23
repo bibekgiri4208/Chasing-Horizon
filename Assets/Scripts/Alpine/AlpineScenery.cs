@@ -261,7 +261,13 @@ public sealed partial class AlpineEndlessRoad
                     if (slope < .69f || clearing < .22f ||
                         Next() > Mathf.SmoothStep(0, 1, (grove - .52f + setting.forest * .28f) / .24f)) continue;
                     float h = 2.8f + Next() * 4.8f;
-                    if (tougeDownhill) RegisterTougeMeshTree(new Vector3((float)xBase + x, height, (float)zBase + z), h);
+                    if (tougeDownhill)
+                    {
+                        Vector3 tree = root.transform.position + p;
+                        PlantTougeMaple(root.transform, tree, h);
+                        AddTougeSaplings(root.transform, tree, h);
+                        continue;
+                    }
                     Color green = Color.Lerp(new Color(.30f, .41f, .31f), new Color(.49f, .56f, .38f), Next());
                     float width=h*(.18f+Next()*.035f),angle=Next()*Mathf.PI;
                     // Preserve original roadside trees and their RNG sequence;

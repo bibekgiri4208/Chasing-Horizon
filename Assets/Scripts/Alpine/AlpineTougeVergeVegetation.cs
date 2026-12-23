@@ -54,9 +54,15 @@ public sealed partial class AlpineEndlessRoad
                             if (!TryTougePlantGround(p, .87f, out var hit)) continue;
                             p = hit.point - Vector3.up * .025f;
                             float height = .23f + ((hash >> 24) & 255) / 255f * .24f;
-                            Color green = Color.Lerp(new Color(.48f, .62f, .30f),
-                                new Color(.77f, .79f, .43f), ((hash >> 16) & 255) / 255f);
-                            grass.GrassClump(p - origin, height, (hash % 628) * .01f, green);
+                            Color green = Color.Lerp(new Color(.27f, .46f, .22f),
+                                new Color(.69f, .76f, .37f), ((hash >> 16) & 255) / 255f);
+                            float phase = (hash % 628) * .01f;
+                            grass.GrassClump(p - origin, height, phase, green);
+                            // A few sunny patches flower together. Use the
+                            // grounded blade itself as the stem, in its batch.
+                            float bloom = Mathf.PerlinNoise(p.x * .12f + 93, p.z * .12f + 41);
+                            if (bloom > .56f && (hash & 1) == 0)
+                                TougeWildflower(grass, p - origin, height, phase, bloom > .65f);
                             tougeGrassRoots.Add(p);
                         }
                     yield return null;
@@ -100,6 +106,23 @@ public sealed partial class AlpineEndlessRoad
                     false, false, maximumUploadVertices: 12288))) yield return step;
             }
             finally { ReturnMesh(bushes); ReturnMesh(grass); }
+        }
+    }
+
+    private static void TougeWildflower(AlpineMesh mesh, Vector3 root, float height, float phase, bool gold)
+    {
+        Vector3 lean = new Vector3(Mathf.Cos(phase), 0, Mathf.Sin(phase));
+        float h = height * .72f;
+        Vector3 center = root + lean * (.055f + h * .34f) + Vector3.up * h;
+        Color petals = gold ? new Color(1, .72f, .18f) : new Color(1, .98f, .82f);
+        for (int i = 0; i < 5; i++)
+        {
+            float a = phase + i * Mathf.PI * .4f;
+            Vector3 radial = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            Vector3 edge = center + radial * .064f + Vector3.up * (.032f - .026f * Vector3.Dot(radial, lean));
+            Vector3 width = Vector3.Cross(radial, Vector3.up) * .032f;
+            mesh.Triangle(center, edge + width, edge - width, petals);
+            mesh.Triangle(center, edge - width, edge + width, petals * .85f);
         }
     }
 

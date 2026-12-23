@@ -4,6 +4,10 @@ using UnityEngine;
 
 public sealed partial class AlpineEndlessRoad
 {
+    public Mesh[] tougeMaples;
+    public Material tougeMapleMaterial;
+    public Material tougeMapleInk;
+    private readonly HashSet<Mesh> borrowedTreeMeshes = new HashSet<Mesh>();
     private const float TougeForestReach = 175;
     private const float TougeMeshTreeReach = 32;
     private const float TougeForestViewSpacing = 8;
@@ -37,19 +41,68 @@ public sealed partial class AlpineEndlessRoad
         for (double d = 0; d <= CourseLength; d += TougeForestViewSpacing)
         {
             var sample = SampleAtDistance(d);
-            Vector3 forward = (sample.forward * 5.4f - Vector3.up * .6f).normalized;
+            // SnapToTarget uses yaw only, a 3.4 m arm and 1.8 m look-ahead.
+            Vector3 heading = Vector3.ProjectOnPlane(sample.forward, Vector3.up).normalized;
+            Vector3 forward = (heading * 5.2f - Vector3.up * .9f).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
             tougeForestViews.Add(new TougeForestView {
-                road = sample.position, eye = sample.position - sample.forward * 3.6f + Vector3.up * 1.45f,
+                road = sample.position, eye = sample.position - heading * 3.4f + Vector3.up * 1.75f,
                 forward = forward, right = right, up = Vector3.Cross(forward, right)
             });
         }
     }
 
-    private void RegisterTougeMeshTree(Vector3 root, float height)
+    private void PlantTougeMaple(Transform parent, Vector3 root, float height)
     {
+        // Share the two refined parking-lot meshes. Broad crowns
+        // narrow slightly near the road to keep the driving line clear.
+        uint hash = ForestHash(Mathf.RoundToInt(root.x * 4), Mathf.RoundToInt(root.z * 4), seed);
+        int variant = (int)(hash % tougeMaples.Length);
+        Mesh mesh = tougeMaples[variant];
+        float scale = height / mesh.bounds.max.y;
+        Nearest(root, out float clearance, out _, false);
+        float width = Mathf.Min(scale * (.75f + ((hash >> 8) & 255) / 1400f),
+            (clearance - roadHalfWidth) / (mesh.bounds.extents.x + Mathf.Abs(mesh.bounds.center.x)));
+        var tree = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
+        tree.transform.SetParent(parent, false);
+        tree.transform.SetPositionAndRotation(root - Vector3.up * .07f, Quaternion.Euler(0, hash % 360, 0));
+        tree.transform.localScale = new Vector3(width, scale, width);
+        tree.GetComponent<MeshFilter>().sharedMesh = mesh;
+        tree.GetComponent<MeshRenderer>().sharedMaterial = tougeMapleMaterial;
+        SetFlag(tree.transform, "_ValleyTree", 1);
+        var ink = new GameObject(mesh.name + " ink", typeof(MeshFilter), typeof(MeshRenderer));
+        ink.transform.SetParent(tree.transform, false);
+        ink.GetComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = ink.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = tougeMapleInk;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        SetFlag(ink.transform, "_TreeInkReach", 55);
+        // Course teardown owns the instances, never the imported geometry.
+        borrowedTreeMeshes.Add(mesh);
         tougeMeshTreeRoots.Add(root);
         AddTougeTreeShadow(root, height);
+    }
+
+    private void AddTougeSaplings(Transform tile, Vector3 parent, float height)
+    {
+        // Small groups on the high side of a bend connect lone roadside
+        // maples to the forest edge. Never fill the drop toward the lake.
+        Nearest(parent, out _, out var road, false);
+        if (parent.y < road.y + 2 || height < 4.5f) return;
+        uint hash = ForestHash(Mathf.FloorToInt(parent.x), Mathf.FloorToInt(parent.z), seed + 903);
+        for (int i = 0; i < 2; i++)
+        {
+            float a = (hash & 255) * .0123f + i * 2.15f;
+            float radius = 2.8f + ((hash >> (8 + i * 4)) & 15) * .16f;
+            Vector3 q = parent + new Vector3(Mathf.Cos(a), 0, -Mathf.Sin(a)) * radius;
+            Nearest(q, out float clearance, out var nearest, false);
+            if (clearance < 9 || clearance > TougeMeshTreeReach || InTougePaddock(q, 2)) continue;
+            q.y = TerrainMeshHeight(q.x, q.z);
+            if (q.y < nearest.y + 1.5f || Mathf.Abs(q.y - parent.y) > radius * .65f) continue;
+            float h = height * (.48f + ((hash >> (16 + i * 8)) & 255) / 640f);
+            PlantTougeMaple(tile, q, h);
+        }
     }
 
     public int TougeVisibleForestCount(int view)
@@ -94,17 +147,26 @@ public sealed partial class AlpineEndlessRoad
                 var root = new Vector3(x, 0, z);
                 float clearance = TougeForestRoadClearance(root);
                 if (clearance < 42 || clearance > TougeForestReach) continue;
-                float nearFill = .10f * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(42, 95, clearance)));
-                if (((hash >> 16) & 255) / 255f > Mathf.Clamp01(TougeForestCoverage(x, z) * .9f + nearFill)) continue;
+                // Vary the leading edge by grove. A single hard 42 m boundary
+                // read as a row of planted trees when seen up the hillside.
+                float stand = Mathf.PerlinNoise(x * .022f + 18, z * .022f + 51);
+                float edge = 42 + 46 * Mathf.SmoothStep(1, 0, Mathf.InverseLerp(.30f, .60f, stand));
+                float fill = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(edge - 4, edge + 7, clearance));
+                float nearFill = .13f * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(42, 95, clearance)));
+                if (((hash >> 16) & 255) / 255f > fill * Mathf.Clamp01(TougeForestCoverage(x, z) * .9f + nearFill)) continue;
                 root.y = TerrainMeshHeight(x, z) - .2f;
                 float age = Mathf.PerlinNoise(x * .007f + seed % 97, z * .007f + 43);
-                float height = Mathf.Lerp(8, 13, age) + ((hash >> 16) & 255) / 255f * 1.5f - .75f;
-                if (((hash >> 24) & 7) == 0) height *= .78f;
-                int variant = ((int)(age * 3.99f) + (((hash >> 24) & 7) == 1 ? 1 : 0)) % 4;
+                float height = Mathf.Lerp(7, 14, age) + ((hash >> 24) & 255) / 255f * 4 - 2;
+                // Saplings cluster at the grove edge, with a mix of both
+                // maple silhouettes even where the stand is the same age.
+                if (((hash >> 24) & 7) < 3) height *= Mathf.Lerp(.53f, .78f, fill);
+                int variant = (int)((hash >> 27) & 3);
                 candidates.Add(new TougeForestCandidate {
                     root = root, hash = hash, views = new ulong[words],
+                    // Z sizes the camera-facing quad. Maple frames have twice
+                    // the aspect ratio of the shared forest unit quad.
                     scale = new Vector3(height * (.78f + variant * .12f), height,
-                        height * (1.07f + ((hash >> 8) & 255) / 255f * .16f))
+                        height * (1.82f + ((hash >> 8) & 255) / 255f * .28f))
                 });
             }
             yield return null;
@@ -131,7 +193,7 @@ public sealed partial class AlpineEndlessRoad
                 // interpolation; actual runtime frustum culling remains tighter.
                 float horizontal = Vector3.Dot(delta, view.right) / (depth * 2.145f);
                 float vertical = Vector3.Dot(delta, view.up) / (depth * .9f);
-                float radiusX = tree.scale.z * .40f / (depth * 2.145f);
+                float radiusX = tree.scale.z * .25f / (depth * 2.145f);
                 float radiusY = tree.scale.y * .48f / (depth * .9f);
                 if (Mathf.Abs(horizontal) > 1 + radiusX || Mathf.Abs(vertical) > 1 + radiusY) continue;
                 Vector3 top = tree.root + Vector3.up * tree.scale.y;

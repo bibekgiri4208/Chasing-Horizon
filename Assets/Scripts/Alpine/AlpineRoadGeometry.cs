@@ -141,8 +141,8 @@ public sealed partial class AlpineEndlessRoad
                     {
                         p.y = TerrainMeshHeight(p.x + origin.x + originX, p.z + origin.z + originZ) - origin.y;
                         float h = 3.9f + variation * 2.4f;
-                        if (tougeDownhill) RegisterTougeMeshTree(p + origin, h);
-                        pines.Pine(p, h, h * .19f, slot * 1.9f,
+                        if (tougeDownhill) PlantTougeMaple(root.transform, p + origin, h);
+                        else pines.Pine(p, h, h * .19f, slot * 1.9f,
                              Color.Lerp(new Color(.32f, .43f, .32f), new Color(.49f, .56f, .38f), variation),
                              pineInk);
                     }

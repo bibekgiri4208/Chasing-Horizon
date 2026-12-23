@@ -28,6 +28,7 @@ Shader "Chasing Horizon/Alpine Surface"
         [HideInInspector] _SceneUnlit ("Scene-local unlit scenery", Float) = 0
         [HideInInspector] _RoadRelief ("Scene-local asphalt relief", Range(0,1)) = 0
         [HideInInspector] _WoodlandBackdrop ("Scene-local wooded ridges", Range(0,1)) = 0
+        [HideInInspector] _TougeHillside ("Mountain pass turf and cuts", Float) = 0
         [HideInInspector] _TougeToon ("Scene-local unified toon lighting", Range(0,1)) = 0
     }
     SubShader
@@ -69,7 +70,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _WoodlandBackdrop;
+                float _RoadRelief, _WoodlandBackdrop, _TougeHillside;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
@@ -175,6 +176,44 @@ Shader "Chasing Horizon/Alpine Surface"
                 float fibres=filteredNoise(p*float2(1.8,4.3)+53);
                 return grass*(.92+brush*.12+(fibres-.5)*.07);
             }
+            half3 TougeHillside(half3 meadow, float3 ws, half3 normal, half shade)
+            {
+                // Retain the painted grass fibres. Larger patches should still
+                // read as separate sunlit clearings from across a switchback.
+                float2 p = ws.xz + float2(.27, .63) * ws.y;
+                float brush = filteredNoise(p * .12 + 17);
+                float grove = filteredNoise(p * .025 + brush * .31);
+                float warmth = smoothstep(.31, .65, grove * .78 + brush * .22);
+                half3 turf = meadow * lerp(half3(.38,.61,.73), half3(.85,.94,.86), warmth);
+                turf *= lerp(half3(1,1,1), half3(.4,.64,.86), smoothstep(.02,.35,shade));
+                // Broken seams of exposed slate follow the cut, with a thin
+                // strip of moss between the stone and the intact meadow.
+                float2 strata = float2(ws.x + ws.z * .67 - ws.y * .48, ws.y + ws.x * .17 - ws.z * .13);
+                float2 grainUV = strata * float2(.46,.88);
+                float2 dx = ddx(grainUV), dy = ddy(grainUV);
+                float cut = 1 - normal.y + (brush - .5) * .18 + (grove - .5) * .12;
+                [branch] if (cut > .07)
+                {
+                    // Stagger the bedding and break its edges into chips. Use
+                    // explicit gradients since gentle ground skips this work.
+                    float3 grain = SAMPLE_TEXTURE2D_GRAD(_DirtMap,sampler_DirtMap,grainUV,dx,dy).rgb;
+                    float chip = noise(grainUV * 3.7);
+                    float split = noise(grainUV * float2(2.2,.87) + chip * .18);
+                    float joint = noise(grainUV * float2(.56,2.6) + brush * 1.7 + split * .37);
+                    float face = joint * .60 + split * .31 + chip * .09;
+                    half3 stone = lerp(half3(.05,.068,.067), half3(.125,.142,.126), smoothstep(.32,.40,face));
+                    stone = lerp(stone,half3(.205,.206,.165),smoothstep(.55,.59,face));
+                    stone *= .73 + grain.g * .68 + (chip - .5) * .22;
+                    float seam = abs(joint - .4);
+                    stone *= .67 + .33 * smoothstep(.009,.045,seam);
+                    float fracture = cut + (face - .5) * .20 + (chip - .5) * .09;
+                    half3 moss = turf * half3(.50,.59,.66);
+                    half3 bank = lerp(moss, stone, smoothstep(.185,.23,fracture));
+                    turf = lerp(turf,bank,smoothstep(.07,.19,cut) * smoothstep(.095,.17,fracture));
+                }
+                half sun = smoothstep(.80,.98,LandscapeCloudLight(ws,_Time.y));
+                return turf * lerp(half3(.65,.76,.89), half3(1.04,1.02,.97), sun);
+            }
             half4 Frag(V i):SV_Target
             {
                 AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
@@ -252,6 +291,13 @@ Shader "Chasing Horizon/Alpine Surface"
                         #endif
                         float bankExposure=smoothstep(.24,.64,1-normal.y);
                         pigment=lerp(pigment,bankStone*(.94+filteredNoise(i.uv*.27)*.12)*_BaseColor.rgb,bankExposure);
+                        if (_TougeHillside > .5)
+                        {
+                            float mainland = (1 - smoothstep(690,1030,i.ws.z)) *
+                                (1 - smoothstep(640,1200,abs(i.ws.x)));
+                            pigment = lerp(pigment,TougeHillside(pigment,i.ws,normal,i.color.b),
+                                mainland * smoothstep(.12,.92,i.color.a));
+                        }
                     }
                     else
                     {
@@ -504,7 +550,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _WoodlandBackdrop;
+                float _RoadRelief, _WoodlandBackdrop, _TougeHillside;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
@@ -567,7 +613,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _WoodlandBackdrop;
+                float _RoadRelief, _WoodlandBackdrop, _TougeHillside;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END

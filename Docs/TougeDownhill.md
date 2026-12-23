@@ -66,16 +66,17 @@ real-time lights.
 The scene reuses Alpine's sky, atmosphere renderer, grade, pause flow and all
 eleven garage car instances. Sun rotation, colour, intensity and ambient colours
 match the authored Alpine scene; the height of the valley air fits this course.
-It shares Alpine's asphalt, meadow, pine, rock, prop and forest assets. The
+It shares Alpine's asphalt, meadow, rock, shrub and prop assets. The
 lake has its own depth-writing material, `Assets/Touge/Valley Lake.mat`.
-The chase camera uses Alpine's close framing: 3.6 m distance, 1.1 m height and
+The chase camera uses Touge's close framing: 3.4 m distance, 1.4 m height and
 60–68° FOV. It must not be pulled back to conceal scenery-design problems.
 The latest reference replaces the island/snow-peak composition: one continuous
 grassy mountainside rises behind/right of the road, a broad irregular lake lies
 below the left-hand drop, and layered fog-softened ridges rise across the far shore.
 The near downhill face keeps meadow clearings toward the water. Full tree meshes
 are restricted to 32 m from the road. A thin, road-visible forest edge uses
-billboards 42–175 m from the route, with tighter spacing and extra nearby fill.
+billboards 42–175 m from the route. Its edge varies by grove, leaving pockets
+of meadow between taller stands and smaller trees.
 Across the water only the low bank is terrain. Three fixed arcs of painted
 hill billboards sit behind it, reusing the project's Woodland spurs, Terraced
 forest and Cedar heights artwork. Their separate radii give the ridges parallax
@@ -87,6 +88,8 @@ The far bank has broad uneven coves and projecting headlands rather than one
 nearly straight shoreline.
 Dense grass is concentrated in irregular clumps along the nearby verge, using
 the existing folded-blade mesh and grass material instead of transparent cards.
+Small white and gold wildflowers grow on the blade tips in patches, sharing
+the grass batches.
 It replaces the old sparse roadside tufts and tile-wide random grass/shrubs on
 Touge, rather than adding foliage across distant slopes.
 The existing three-lobed Alpine bushes appear only on gentle, supported ground:
@@ -106,13 +109,20 @@ reflections, with cloud shadows, wind distortion and broken sun glints.
 
 ### Alpine art parity, visible ink and atmospheric depth
 
-- The rejected flat-colour meadow replacement is disabled. Ground uses Alpine's
-  painted meadow/verge textures, with moderate toon-light bands, low rolling
-  folds, shorter grass clumps and baked tree shadows.
-- Tree palette overrides are removed. Near trees use the original pine/branch
-  meshes and materials; distant trees use Alpine's unchanged world-lit atlas,
-  original 8–14 m sizes and four crown variants rather than one enlarged shape.
-   The sun direction matches the atlas's baked light.
+- The track hillside uses Alpine's painted meadow texture with cooler greens
+  beneath the maples and drifting cloud shade. On steep cuts, moss gives way
+  to fractured slate painted directly onto the bank in world space.
+- `TougeMapleBaker` uses the parking lot's `Maple` and `Garden maple` as its
+  source. It keeps the branch geometry and blends the eight-sided leaf clumps
+  into rounded, continuous crowns with interpolated vertex colours. Each of
+  the two baked meshes is shared by both the colour and outline renderers.
+- `Sakura Parking Lot.mat` uses the course sun for the leaf bands: cool shaded
+  undersides, green midtones and broken golden highlights. `Scenery ink.mat`
+  uses the menu's outline width up close and fades by 55 m. The trees receive
+  valley fog instead of the parking lot's short-range haze.
+- **Tools → Chasing Horizon → Bake Touge Maple Impostors** refreshes both
+  mesh assets and `Assets/Touge/Maple Views.png` using the course sun. Eight angles
+  of four maple variants include the painted colour and a thinner ink line.
 - Touge billboards add continuous camera-depth colouring (warmer/darker nearby,
   cooler and softly hazed farther away) and subtle crown-side shading. The original
   atlas detail is retained; Alpine's shared material keeps its default appearance.
@@ -129,7 +139,7 @@ reflections, with cloud shadows, wind distortion and broken sun glints.
   and stops at the nearest visible terrain, hill artwork or water surface.
 - Rails have explicit dark edge-prism meshes in a separate ink renderer. They
   do not rely on URP drawing a second pass of the surface shader.
-- Render tests disable rail ink and volumetric mist separately, saving the
+- Render tests disable tree ink, hillside shading, rail ink and mist separately, saving the
   ablations and requiring visible pixel differences from the driving camera.
   Shaft tests check both sides of the waterline. `Touge-bank-left.png` and
   `Touge-bank-right.png` show where the painted hills meet the terrain.
@@ -148,8 +158,8 @@ Small 64 m batches retain conservative frustum culling, with the distance cutoff
 beyond the finite course's viewing distances (1,200 m) and no billboard shadow casters.
 This deliberately submits more of the small retained forest than the previous
 per-section masks, rather than buying lower counts with visible popping.
-No terrain is built or retired during this finite descent. Rails and vegetation
-are batched meshes, not individually updating objects.
+No terrain is built or retired during this finite descent. Rails and verge plants
+are batched; roadside maples share their mesh assets and require no update scripts.
 Visibility/terrain queries run only during preparation, not per frame. Temporary
 tree-shadow bake data is released afterwards.
 
@@ -162,7 +172,7 @@ tree-shadow bake data is released afterwards.
 - `AlpineTougeForestVisibility.cs`: roadside population, terrain/front-layer bake
   and diagnostic view coverage.
 - `AlpineTougeGuardrailPhysics.cs`: continuous rail collision and supported verge.
-- `AlpineTougeVergeVegetation.cs`: dense roadside grass and fully grounded shrubs.
+- `AlpineTougeVergeVegetation.cs`: grounded verge plants and wildflowers.
 - `AlpineTougeFinishPaddock.cs`: finish terrace, rally architecture and displays.
 - `TougeFinishCrowd.cs`: bounded, batched cheering spectators.
 - `TougeParkedCar.cs`: native display mesh ownership and paint.
@@ -173,7 +183,7 @@ tree-shadow bake data is released afterwards.
 - Rebuild transient geometry using **Rebuild Alpine Preview** on the course.
   Rebuilding does not overwrite the scene's shared Alpine assets.
 - **Rebuild Reference Touge and Lake Panorama** updates this scene's spawn,
-  finite course, warm sun, valley atmosphere and close Alpine chase-camera framing.
+  finite course, warm sun, valley atmosphere and close Touge chase-camera framing.
 
 ## Validation
 

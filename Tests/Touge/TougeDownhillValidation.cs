@@ -36,8 +36,34 @@ public static class TougeDownhillValidation
             Require(course.GetComponent<TougeDownhillRun>(), "Missing finite run.");
             Require(scene.GetRootGameObjects().SelectMany(g =>
                 g.GetComponentsInChildren<ArcadeCarController>(true)).Count() == 11, "Missing garage cars.");
-            Require(course.asphaltMaterial.name == "Alpine Asphalt" &&
-                course.forestMaterial.name == "Alpine Forest", "Not sharing Alpine assets.");
+            var originals = AssetDatabase.LoadAllAssetsAtPath("Assets/UI/MainMenu/Sakura Parking Lot.asset")
+                .OfType<Mesh>().Where(m => m.name == "Maple" || m.name == "Garden maple").ToArray();
+            var maples = originals.Select(m => AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Touge/" + m.name + ".asset")).ToArray();
+            foreach (var original in originals)
+            {
+                var refined = maples.Single(m => m && m.name == original.name);
+                var sourcePaint = original.colors32;
+                var refinedPaint = refined.colors32;
+                var branches = refined.vertices.Where((_, i) => refinedPaint[i].a != 64).ToHashSet();
+                Require(original.vertices.Where((_, i) => sourcePaint[i].a != 64).All(branches.Contains) &&
+                    refinedPaint.Where(c => c.a == 64).Select(c => c.g).Distinct().Count() > 50,
+                    "Missing original maple branches or blended leaf pigments: " + original.name);
+            }
+            var mapleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Sakura Parking Lot.mat");
+            var mapleInk = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Outlines/Scenery ink.mat");
+            var roadside = course.GetComponentsInChildren<MeshFilter>()
+                .Where(f => maples.Contains(f.sharedMesh) && f.GetComponent<MeshRenderer>().sharedMaterial != mapleInk).ToArray();
+            Require(maples.Length == 2 && maples.All(m => roadside.Any(f => f.sharedMesh == m)) &&
+                roadside.Length == course.TougeMeshTreeRoots.Count && roadside.All(f =>
+                    f.GetComponent<MeshRenderer>().sharedMaterial == mapleMaterial && !f.GetComponent<Collider>()),
+                "Roadside trees must use both refined parking lot maples and their painted material.");
+            Require(mapleInk && mapleMaterial && roadside.All(f =>
+                f.GetComponentsInChildren<MeshRenderer>().Any(r => r.sharedMaterial == mapleInk &&
+                    r.GetComponent<MeshFilter>().sharedMesh == f.sharedMesh)),
+                "Missing matching menu outline hull on a roadside maple.");
+            var views = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Touge/Maple Views.png");
+            Require(views && course.forestMaterial.GetTexture("_TreeAtlas") == views &&
+                course.forestMaterial.enableInstancing, "Missing instanced maple views.");
             Require(Mathf.Abs(course.roadHalfWidth - 2.4f) < .001f, "Road no longer has Alpine's narrow 4.8m width.");
             Require(course.asphaltMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat") &&
                 course.waterMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Valley Lake.mat"),
@@ -77,7 +103,8 @@ public static class TougeDownhillValidation
             var descendants = course.GetComponentsInChildren<Transform>(true);
             foreach (string rejected in new[] { "Touge Timing Gates", "Touge Checkered Lines",
                 "SUMMIT / START", "VALLEY / FINISH", "Bend Chevrons and Reflectors",
-                "Outlined Verge Stones", "Scattered Limestone" })
+                "Outlined Verge Stones", "Scattered Limestone", "Angular Alpine Pines", "Drawn Branch Edges",
+                "Roadside Pine Silhouettes", "Pine Branch Ink" })
                 Require(!descendants.Any(t => t.name == rejected), "Rejected scenery still generated: " + rejected);
             Require(course.GetComponentsInChildren<AlpineRoadsidePost>(true).Length == 0,
                 "Roadside delineator poles still generated.");
@@ -135,7 +162,7 @@ public static class TougeDownhillValidation
                 if (renderer.sharedMaterial == course.foliageMaterial)
                     Require(properties.GetFloat("_TougeToon") == 0 &&
                         properties.GetVector("_FoliageShadow") == Vector4.zero,
-                        "Alpine tree appearance is still overridden.");
+                        "Alpine shrub appearance is overridden.");
                 if (renderer.sharedMaterial == course.meadowMaterial)
                     Require(properties.GetFloat("_TougeToon") == 0,
                         "The flat meadow replacement is still active.");
@@ -169,7 +196,7 @@ public static class TougeDownhillValidation
                 }
             }
             foreach (var material in new[] { course.asphaltMaterial, course.meadowMaterial,
-                course.mountainMaterial, course.foliageMaterial, course.forestMaterial, course.waterMaterial })
+                course.mountainMaterial, course.foliageMaterial, course.forestMaterial, mapleMaterial, mapleInk, course.waterMaterial })
                 Require(!ShaderUtil.ShaderHasError(material.shader), "Shader error: " + material.name);
             foreach (var label in course.GetComponentsInChildren<TMPro.TextMeshPro>(true))
             {
@@ -253,7 +280,28 @@ public static class TougeDownhillValidation
                     Quaternion.LookRotation(s.forward));
                 camera.GetComponent<RacingChaseCamera>().SetTarget(course.driver);
                 camera.GetComponent<RacingChaseCamera>().SnapToTarget();
-                Capture(camera, "Captures/Touge-" + (int)d + ".png");
+                var view = Capture(camera, "Captures/Touge-" + (int)d + ".png");
+                if (d == 280)
+                {
+                    var meadow = course.GetComponentsInChildren<MeshRenderer>()
+                        .Where(r => r.sharedMaterial == course.meadowMaterial).ToArray();
+                    var block = new MaterialPropertyBlock();
+                    void Hillside(float strength)
+                    {
+                        foreach (var r in meadow)
+                        {
+                            r.GetPropertyBlock(block);
+                            block.SetFloat("_TougeHillside", strength);
+                            r.SetPropertyBlock(block);
+                        }
+                    }
+                    Hillside(0);
+                    var bare = Capture(camera, "Captures/Touge-without-hillside.png");
+                    Hillside(1);
+                    int exposed = Enumerable.Range(view.Length / 2, view.Length / 2).Count(i =>
+                        Math.Abs(view[i].g - bare[i].g) > 12);
+                    Require(exposed > 30000, "No visible hillside treatment on the uphill cut: " + exposed);
+                }
                 maximumSubmittedTrees = Mathf.Max(maximumSubmittedTrees, AlpineForestPatch.LastCameraTrees);
             }
             Require(maximumSubmittedTrees < 1024, "Stable-union tree submission budget exceeded: " + maximumSubmittedTrees);
@@ -328,7 +376,7 @@ public static class TougeDownhillValidation
                 menu.tougeButton.navigation.selectOnDown == menu.trainingButton, "Menu navigation missing.");
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
                 " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
-                "11 garage cars; exact Alpine asphalt texture/shader; original Alpine tree rendering/sun direction; " +
+                "11 garage cars; exact Alpine asphalt texture/shader; parking lot maples, toon ink and matching atlas; " +
                 billboardCount + " retained roadside billboards; " + meshTreeCount + " near-road mesh trees; " +
                 maximumSubmittedTrees + " maximum submitted billboards; coves/headlands; no far-shore trees; " +
                 railProbes + " supported rail-verge probes; " +
@@ -762,6 +810,13 @@ public static class TougeDownhillValidation
             Quaternion.LookRotation(depthPose.forward));
         chase.SnapToTarget();
         var full = Capture(camera, "Captures/Touge-tree-depth.png");
+        var outlines = course.GetComponentsInChildren<MeshRenderer>()
+            .Where(r => r.sharedMaterial == course.tougeMapleInk).ToArray();
+        foreach (var r in outlines) r.enabled = false;
+        var noInk = Capture(camera, "Captures/Touge-without-maple-ink.png");
+        foreach (var r in outlines) r.enabled = true;
+        int inkPixels = Enumerable.Range(0, full.Length).Count(i => noInk[i].g - full[i].g > 30);
+        Require(inkPixels > 1000, "Parking-lot toon ink is not visible on the road: " + inkPixels);
         material.SetFloat("_RoadsideDepth", 0);
         var flat = Capture(camera, "Captures/Touge-without-tree-depth.png");
         material.SetFloat("_RoadsideDepth", 1);
@@ -911,7 +966,7 @@ public static class TougeDownhillValidation
     }
 
     private static int stage, waits, checkpoint, railSlides;
-    private static double deadline;
+    private static double deadline, spawnTime;
     private static TougeDownhillRun run;
     public static void Runtime()
     {
@@ -955,7 +1010,10 @@ public static class TougeDownhillValidation
             if (!course.StartupReady || TrackSceneLoader.IsLoading) return;
             if (stage == 0)
             {
-                if (++waits < 100) return;
+                // ResetCar clears all wheel contacts. In headless runs the
+                // editor can tick 100 times before the suspension settles.
+                if (waits++ == 0) spawnTime = Time.fixedTimeAsDouble;
+                if (Time.fixedTimeAsDouble - spawnTime < .5) return;
                 Require(course.driver.name.Contains("Skyline"), "Selected garage car not active.");
                 Require(course.driver.enabled && !course.driver.Body.isKinematic, "Driver still held.");
                 Require(course.driver.GroundedFraction >= .5f, "Spawn is not grounded.");

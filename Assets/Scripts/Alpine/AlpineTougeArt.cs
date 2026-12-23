@@ -36,8 +36,11 @@ public sealed partial class AlpineEndlessRoad
         int index = tougeTreeShadows.Count;
         tougeTreeShadows.Add(shade);
         Vector2 end = shade.root + forestShadowAxis * shade.length;
-        Vector2 low = Vector2.Min(shade.root, end) - Vector2.one * shade.width * 1.5f;
-        Vector2 high = Vector2.Max(shade.root, end) + Vector2.one * shade.width * 1.5f;
+        // Cover the soft falloff as well as the narrow cast shadow. At five
+        // widths the canopy term is below a single vertex-colour step.
+        Vector2 spread = Vector2.one * shade.width * 5;
+        Vector2 low = Vector2.Min(shade.root - spread, end - Vector2.one * shade.width);
+        Vector2 high = Vector2.Max(shade.root + spread, end + Vector2.one * shade.width);
         for (int x = Mathf.FloorToInt(low.x / 32); x <= Mathf.FloorToInt(high.x / 32); x++)
             for (int z = Mathf.FloorToInt(low.y / 32); z <= Mathf.FloorToInt(high.y / 32); z++)
             {
@@ -59,7 +62,10 @@ public sealed partial class AlpineEndlessRoad
             {
                 var tree = tougeTreeShadows[index];
                 Vector2 delta = new Vector2(point.x, point.z) - tree.root;
-                float contact = Mathf.Exp(-delta.sqrMagnitude / (tree.width * tree.width)) * .52f;
+                float radiusSquared = delta.sqrMagnitude / (tree.width * tree.width);
+                // The four-metre terrain lattice can miss an entire trunk.
+                // Include the cooler bed of needles under the spread of the crown.
+                float contact = Mathf.Exp(-radiusSquared) * .44f + Mathf.Exp(-radiusSquared * .18f) * .32f;
                 float along = Vector2.Dot(delta, forestShadowAxis) / tree.length;
                 float across = (-delta.x * forestShadowAxis.y + delta.y * forestShadowAxis.x) /
                     (tree.width * Mathf.Lerp(1, .12f, Mathf.Clamp01(along)));
@@ -74,20 +80,19 @@ public sealed partial class AlpineEndlessRoad
 
     private IEnumerator FinishTougeArtSteps()
     {
-        // Use Alpine's real foliage/terrain treatment. Do not recolour its
-        // world-lit atlas or replace the meadow texture with a flat palette.
-        // Rail ink is an actual separate renderer, not a second shader pass.
+        // Only track props use the extra toon bands. The parking-lot maples
+        // already have their own painted shader and welded ink hull.
         foreach (var filter in generated.GetComponentsInChildren<MeshFilter>(true))
         {
             if (!filter.TryGetComponent<MeshRenderer>(out var renderer)) continue;
+            if (borrowedTreeMeshes.Contains(filter.sharedMesh)) continue;
             if (renderer.sharedMaterial == waterMaterial && tougeHillMaterial)
                 BindTougeReflections(renderer);
             SetFlag(filter.transform, "_TougeToon", renderer.sharedMaterial == PropMaterial ? 1 : 0);
             if (renderer.sharedMaterial != MeadowMaterial) continue;
-            // Keep the far bank's woodland tint where it meets the painted
-            // treeline. Detailed meadow renderers use the default (zero).
             SetFlag(filter.transform, "_ToonStrength", .58f);
             SetFlag(filter.transform, "_DetailStrength", 1.35f);
+            SetFlag(filter.transform, "_TougeHillside", 1);
             Mesh mesh = filter.sharedMesh;
             var vertices = mesh.vertices;
             var colors = mesh.colors;

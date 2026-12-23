@@ -92,7 +92,7 @@ public sealed partial class AlpineEndlessRoad
         float corridor = Mathf.Exp(-Mathf.Pow(Mathf.Abs(x) / 110, 4)) *
             Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-100, 0, z)) *
             (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(650, 850, z)));
-        // The reference's downhill face is an open meadow with scattered pines,
+        // The downhill face is an open meadow with scattered maples,
         // not a tree wall between the close chase camera and the water.
         float meadow = Mathf.Exp(-Mathf.Pow(Mathf.Abs(x) / 420, 4)) *
             Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-60, 80, z)) *

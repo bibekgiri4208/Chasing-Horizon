@@ -1,12 +1,12 @@
 PASS: roadside-only vegetation; all roots match actual collision surfaces.
 grassClumps=9501
 bushes=50
-triangles=126012
-rendererBatches=66
+triangles=139342
+rendererBatches=69
 minimumBushFootprintUp=0.9850022
 maximumBushFootprintHeightSpread=0.318924
 plantShadowCasters=0
 plantColliders=0
 captureDistance=1182
-visibleGrassPixels=7025
-visibleShrubPixels=1028
+visibleGrassPixels=8179
+visibleShrubPixels=3317
