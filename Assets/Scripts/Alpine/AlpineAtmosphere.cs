@@ -25,6 +25,15 @@ public sealed class AlpineAtmosphere : MonoBehaviour
     [Min(1f)] public float nearFadeDistance = 85f;
     [Range(0f, 1f)] public float sunScattering = .45f;
 
+    [Header("Local volumetric light (zero density disables the pass)")]
+    [Range(0f, .03f)] public float localFogDensity;
+    [Range(0f, 3f)] public float shaftStrength = 1f;
+    public Color shaftColor = new Color(1f, .88f, .66f);
+    [Tooltip("World XZ offset toward the canopy per metre of height. Zero follows the main light.")]
+    public Vector2 shaftSlope;
+    [Tooltip("Up to eight openings: world X, Z at ground level, radius in metres, intensity.")]
+    public Vector4[] sunOpenings = System.Array.Empty<Vector4>();
+
     [Header("Rendering cost")]
     [Tooltip("Six height-integrated noise samples, without volumetric shadow marching. Retains the same depth-aware composite.")]
     public bool lightweightMist = true;

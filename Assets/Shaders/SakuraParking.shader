@@ -4,6 +4,7 @@ Shader "Chasing Horizon/Sakura Parking"
     {
         [NoScaleOffset] _Aggregate ("Asphalt aggregate", 2D) = "gray" {}
         [NoScaleOffset][Normal] _Relief ("Asphalt relief", 2D) = "bump" {}
+        [NoScaleOffset] _CanopyLight ("Sunlight through leaves", 2D) = "black" {}
         _LandscapeDepth ("Distant terrain lighting depth", Range(0,1)) = 0
         [HideInInspector] _WeatherTime ("Weather preview time (-1 = live)", Float) = -1
     }
@@ -31,6 +32,7 @@ Shader "Chasing Horizon/Sakura Parking"
 
             TEXTURE2D(_Aggregate); SAMPLER(sampler_Aggregate);
             TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
+            TEXTURE2D(_CanopyLight); SAMPLER(sampler_CanopyLight);
             CBUFFER_START(UnityPerMaterial)
                 half _LandscapeDepth;
                 float _WeatherTime;
@@ -215,6 +217,22 @@ Shader "Chasing Horizon/Sakura Parking"
                     if (leaves) ink *= .76h;
                 }
                 result = lerp(result,half3(.005,.009,.014),ink*.94h*(1-smoothstep(8,18,depth)));
+                if (parkingSun && (road || stripe) && n.y > .9h)
+                {
+                    // One world-space canopy mask crosses asphalt and painted lines.
+                    float2 canopyUV = (input.positionWS.xz - float2(19,0)) / 8;
+                    half gap = SAMPLE_TEXTURE2D(_CanopyLight,sampler_CanopyLight,canopyUV).r;
+                    half sunPatch = gap * shadow * ao.directAmbientOcclusion;
+                    result *= road ? half3(.43,.46,.59) : half3(.91,.85,.95);
+                    result += sunPatch * half3(1.31,.56,.245) * min(1.2h,key.r);
+                }
+                if (parkingSun && leaves)
+                {
+                    // Warm sun-facing edges where the low backlight catches the crown.
+                    half edgeLight = saturate(dot(n, half3(.25,.52,-.815)));
+                    half exposure = smoothstep(.32h,.86h,edgeLight) * smoothstep(1.15,1.85,input.positionWS.y);
+                    result += half3(1,.66,.14) * exposure * (paint.g + .1h) * 1.1h;
+                }
                 // Distant planes lose ink first, then contrast.
                 half air = 1-exp2(-max(0,depth-9)*.025);
                 half3 sky = half3(.32,.54,.79)*(.32h+.44h*sun.color);

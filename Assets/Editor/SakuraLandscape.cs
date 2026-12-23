@@ -9,9 +9,7 @@ public sealed partial class SakuraParkingLot
         var hills=Group(root,"Highlands");
         Prop(hills,"Mount Fuji",new Vector3(54,0,79),Fuji,0,false)
             .localScale=new Vector3(3.03f,2.57f,1.93f);
-        Prop(hills,"Blue ridges",Vector3.zero,BlueRidges,0,false).localScale=FarHillScale;
-        Prop(hills,MiddleHillName,Vector3.zero,MiddleHills,0,false).localScale=MiddleHillScale;
-        Prop(hills,NearHillName,Vector3.zero,NearHills,0,false).localScale=NearHillScale;
+        PaintedHills(hills);
         Prop(hills,ValleyName,Vector3.zero,OpenValley,0,false);
         Prop(hills,GroveName,Vector3.zero,ValleyWoodland,0,false);
         for(int i=0;i<14;i++)

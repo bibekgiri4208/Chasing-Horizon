@@ -35,8 +35,8 @@ public static class MenuSceneryOutlineAuthoring
             if (t.name == "Maple" || t.name == "Garden maple") return Kind.Tree;
             if (t.name.EndsWith(" house",StringComparison.OrdinalIgnoreCase)) return Kind.House;
             if (t.name == "Utility pole") return Kind.Pole;
-            if (t.name is "Blue ridges" or "Foothills - near" or "Foothills - middle" or "Valley woodland")
-                return Kind.Hill;
+            // The ridge billboards have painted contours. A hull would ink the entire card.
+            if (t.name == "Valley woodland") return Kind.Hill;
         }
         return Kind.None;
     }

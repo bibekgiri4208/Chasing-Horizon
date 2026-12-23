@@ -18,6 +18,10 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
         float _SunShadows;
         float _LightweightMist;
         float4 _FarBlur;
+        float4 _LocalAir, _LocalBufferSize, _ShaftSlope;
+        half4 _ShaftColor;
+        float4 _SunOpenings[8];
+        int _OpeningCount;
 
         float AirDepth(float2 uv)
         {
@@ -116,31 +120,121 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             return half4(scattering, transmittance * hazeT);
         }
 
-        half4 Composite(Varyings input) : SV_Target
+        float SunVisibility(float3 p)
+        {
+            #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+                return lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), 1, GetMainLightShadowFade(p));
+            #else
+                return 1;
+            #endif
+        }
+
+        half4 IntegrateLocal(Varyings input) : SV_Target
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+            float2 uv = input.texcoord;
+            float3 eye = _WorldSpaceCameraPos;
+            float3 endWS = ComputeWorldSpacePosition(uv, DeviceDepth(AirDepth(uv)), UNITY_MATRIX_I_VP);
+            float3 ray = normalize(endWS - eye);
+            float limit = min(length(endWS - eye), _LocalAir.w);
+            Light sun = GetMainLight();
+            half3 direct = _ShaftColor.rgb * sun.color * smoothstep(.05, .32, sun.direction.y);
+            float2 slope = dot(_ShaftSlope.xy, _ShaftSlope.xy) > .0001
+                ? _ShaftSlope.xy : sun.direction.xz / max(.05, sun.direction.y);
+            float facing = saturate(dot(ray, normalize(float3(slope.x, 1, slope.y))));
+
+            // Short, shadowed march in metres, independent of the kilometre-scale
+            // valley sampling. Leave a pocket of clear air around the camera.
+            const int steps = 12;
+            float dt = limit / steps;
+            float jitter = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(.06711056,.00583715))));
+            float tau = 0, litTau = 0, veil = 0;
+            [loop] for (int i = 0; i < steps; i++)
+            {
+                float t = (i + .32 + .36 * jitter) * dt;
+                float3 p = eye + t * ray;
+                float height = max(0, p.y - _LocalAir.z);
+                float3 q = p / 64 + _AirOffset.xyz * 4;
+                float mist = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, q, 0).r;
+                float density = exp2(-height * .52) * lerp(.55, 1.45, mist);
+                density *= smoothstep(1.8, 5.5, t) * (1 - smoothstep(11, _LocalAir.w, t));
+                tau += density;
+                float visibility = SunVisibility(p);
+                litTau += density * visibility;
+                // Sunlit pockets of mist above the wall, behind the showcase.
+                float layer = (height - 2.25) * 1.65;
+                veil += exp2(-layer * layer) * smoothstep(4, 9, t) * (1 - smoothstep(14, _LocalAir.w, t))
+                      * smoothstep(.12,.83,mist) * lerp(.28, 1, visibility);
+            }
+            float transmittance = exp(-(tau + veil * 3) * dt * _LocalAir.x);
+            half3 fog = _MistColor.rgb * .7h + direct * (.16 * litTau / max(.001, tau));
+            float glow = veil * dt * (.64 + 5 * pow(facing, 5));
+
+            // Project the view ray along the sun onto the ground. Integrate the
+            // narrow openings analytically so a thin shaft cannot fall between
+            // march samples. The opaque endpoint clips each lit interval.
+            float2 start = eye.xz - (eye.y - _LocalAir.z) * slope;
+            float2 delta = ray.xz - ray.y * slope;
+            float invSpeed = rsqrt(max(.0001, dot(delta, delta)));
+            float2 axis = delta * invSpeed;
+            float shafts = 0, glints = 0;
+            [loop] for (int j = 0; j < _OpeningCount; j++)
+            {
+                float4 opening = _SunOpenings[j];
+                float2 offset = opening.xy - start;
+                float radius = max(.01, opening.z);
+                float mid = dot(offset, axis) * invSpeed;
+                float span = radius * invSpeed;
+                float side = dot(offset, float2(-axis.y, axis.x)) / radius;
+                if (abs(side) > 3 || mid < -2*span || mid > limit + 2*span) continue;
+                float coverage = smoothstep(-1.6, 1.6, (limit - mid) / span)
+                               - smoothstep(-1.6, 1.6, -mid / span);
+                float3 p = eye + ray * clamp(mid, 0, limit);
+                float h = max(0, p.y - _LocalAir.z);
+                float halo = exp2(-side * side);
+                float profile = halo * (.14 + .86 * halo * halo);
+                float drift = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, p / 36 + _AirOffset.xyz * 6, 0).r;
+                float light = opening.w * (.78 + .44 * drift);
+                float falloff = smoothstep(.92, 1.75, h) * (1 - smoothstep(3.4, 5.8, h));
+                falloff *= .3 + .7 * smoothstep(.4, .92, facing);
+                shafts += profile * coverage * light * falloff * min(1.8, invSpeed);
+                // Concentrate the gold at the first canopy surface the beam grazes.
+                float contact = (limit - mid) / span;
+                glints += halo * exp2(-contact * contact * .55) * falloff * light;
+            }
+            half3 scattered = direct * _LocalAir.x * _LocalAir.y *
+                (shafts * 9 + glow + half3(18,19,6) * glints);
+            return half4(fog * (1 - transmittance) + scattered, transmittance);
+        }
+
+        half4 Upsample(Varyings input, float4 bufferSize, bool local)
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
             float2 uv = input.texcoord;
             float depth = SurfaceDepth(AirDepth(uv));
-            float2 texel = uv * _AirBufferSize.xy - .5;
+            float2 texel = uv * bufferSize.xy - .5;
             float2 corner = floor(texel), f = frac(texel);
             half4 sum = 0;
             float total = 0;
             [unroll] for (int y = 0; y < 2; y++) [unroll] for (int x = 0; x < 2; x++)
             {
-                float2 tap = clamp((corner + float2(x, y) + .5) * _AirBufferSize.zw,
-                    _AirBufferSize.zw * .5, 1 - _AirBufferSize.zw * .5);
+                float2 tap = clamp((corner + float2(x, y) + .5) * bufferSize.zw,
+                    bufferSize.zw * .5, 1 - bufferSize.zw * .5);
                 float tapDepth = SurfaceDepth(AirDepth(tap));
                 float weight = (x == 0 ? 1 - f.x : f.x) * (y == 0 ? 1 - f.y : f.y);
-                weight *= exp(-abs(tapDepth - depth) / max(1, depth * .025));
+                weight *= exp(-abs(tapDepth - depth) / max(local ? .16 : 1, depth * .025));
                 sum += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, tap, 0) * weight;
                 total += weight;
             }
             // Thin objects with no matching low-res sample get a cheap analytic
             // fallback, never the background's dense fog bleeding over the car.
+            if (local) return total > .0001 ? sum / total : half4(0,0,0,1);
             float tau = _Haze.x * depth * smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, depth);
             half t = exp(-tau);
             return total > .0001 ? sum / total : half4(_HazeColor.rgb * (1 - t), t);
         }
+        half4 Composite(Varyings input) : SV_Target { return Upsample(input, _AirBufferSize, false); }
+        half4 CompositeLocal(Varyings input) : SV_Target { return Upsample(input, _LocalBufferSize, true); }
 
         half4 DistantBlur(Varyings input,float2 axis)
         {
@@ -206,6 +300,26 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment BlurVertical
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Shadowed local air and sun shafts"
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment IntegrateLocal
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Local depth aware upsample"
+            Blend One SrcAlpha, Zero One
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment CompositeLocal
             ENDHLSL
         }
     }

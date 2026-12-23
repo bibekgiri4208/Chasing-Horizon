@@ -67,10 +67,10 @@ public sealed partial class SakuraParkingLot
         var baseMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
         if (!baseMesh)
         {
-            baseMesh = new Mesh();
+            baseMesh = new Mesh { name = Name };
             AssetDatabase.CreateAsset(baseMesh,MeshPath);
         }
-        baseMesh.name = "Asphalt";
+        baseMesh.name = Name;
         foreach (var mesh in AssetDatabase.LoadAllAssetsAtPath(MeshPath).OfType<Mesh>())
             meshes[mesh.name] = mesh;
         finish = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
@@ -82,6 +82,7 @@ public sealed partial class SakuraParkingLot
         var asphalt=AssetDatabase.LoadAssetAtPath<Material>(Folder+"Countryside/Sun-worn asphalt.mat");
         finish.SetTexture("_Aggregate",asphalt.GetTexture("_BaseMap"));
         finish.SetTexture("_Relief",asphalt.GetTexture("_BumpMap"));
+        finish.SetTexture("_CanopyLight",AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"Countryside/Lighting/Canopy light.png"));
         if (!finish.GetTexture("_Aggregate") || !finish.GetTexture("_Relief"))
             throw new InvalidOperationException("Missing menu road textures");
         EditorUtility.SetDirty(finish);
@@ -221,7 +222,7 @@ public sealed partial class SakuraParkingLot
 
     void Paving(Transform bays)
     {
-        var asphalt = Prop(root,"Asphalt",bays.localPosition,Asphalt);
+        var asphalt = Prop(root,"Asphalt",bays.localPosition,Asphalt,meshName: Name);
         asphalt.rotation = bays.rotation;
         const int white = WhitePaint;
         for (int i=First;i<=Last+1;i++)

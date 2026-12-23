@@ -7,30 +7,31 @@ using static UnityEngine.Mathf;
 
 public sealed partial class SakuraParkingLot
 {
-    const string NearHillName="Foothills - near";
-    const string MiddleHillName="Foothills - middle";
     const string ValleyName="Open valley";
     const string GroveName="Valley woodland";
-    static readonly Vector3 NearHillScale=new Vector3(5,4.2f,5);
-    static readonly Vector3 MiddleHillScale=new Vector3(10,10,10);
-    static readonly Vector3 FarHillScale=new Vector3(20,20,20);
     static readonly Vector3 VillageApronScale=new Vector3(1,.07f,1);
 
-    // Broad, overlapping mountain regions establish the composition. Their
-    // crests come from a continuous terrain field, not connected cone tips.
-    static float Massif(Vector2 p,float x,float z,float width,float depth,float yaw,float height)
+    void PaintedHills(Transform highlands)
     {
-        p-=new Vector2(x,z);
-        float a=yaw*Deg2Rad;
-        float u=(p.x*Cos(a)-p.y*Sin(a))/width;
-        float v=(p.x*Sin(a)+p.y*Cos(a))/depth;
-        return height*Exp(-1.65f*(u*u+v*v));
-    }
+        const string folder=Folder+"Annapurna/";
+        var strip=AssetDatabase.LoadAssetAtPath<Mesh>(folder+"Panoramic ridge.asset");
+        // Centre the cylindrical cards on the authored showcase lens in lot space.
+        // Keep them fixed in the world for parallax and rear-facing garage views.
+        var origin=new Vector3(-.995791f,.666f,-.73304f);
+        void Layer(string name,string art,float radius)
+        {
+            var layer=Group(highlands,name,origin,11);
+            layer.localScale=Vector3.one*radius;
+            if(!layer.TryGetComponent(out MeshFilter filter)) filter=layer.gameObject.AddComponent<MeshFilter>();
+            if(!layer.TryGetComponent(out MeshRenderer renderer)) renderer=layer.gameObject.AddComponent<MeshRenderer>();
+            filter.sharedMesh=strip;
+            renderer.sharedMaterial=AssetDatabase.LoadAssetAtPath<Material>(folder+art+".mat");
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
 
-    static float RoundedUnion(float a,float b,float blend)
-    {
-        float overlap=Max(0,blend-Abs(a-b))/blend;
-        return Max(a,b)+overlap*overlap*blend*.25f;
+        Layer("Blue ridges","Cedar heights",720);
+        Layer("Foothills - middle","Terraced forest",315);
+        Layer("Foothills - near","Woodland spurs",105);
     }
 
     static float Fold(Vector2 p)
@@ -51,108 +52,6 @@ public sealed partial class SakuraParkingLot
             .30f*Fold(p*.087f+new Vector2(37,6))+
             .15f*Mathf.PerlinNoise(p.x*.19f+13,p.y*.19f+43);
     }
-
-    static float MountainHeight(float x,float z)
-    {
-        var p=new Vector2(x,z);
-        float region=Massif(p,-27,58,31,23,-23,23);
-        region=RoundedUnion(region,Massif(p,12,65,38,25,-10,24),3);
-        region=RoundedUnion(region,Massif(p,48,53,30,22,28,19),3);
-        region=RoundedUnion(region,Massif(p,62,10,25,34,35,22),3);
-        region=RoundedUnion(region,Massif(p,43,-46,34,24,-27,23),3);
-        region=RoundedUnion(region,Massif(p,-8,-63,33,25,12,22),3);
-        region=RoundedUnion(region,Massif(p,-56,-26,26,36,30,25),3);
-        region=RoundedUnion(region,Massif(p,-59,18,26,25,-10,20),3);
-        float foot=SmoothStep(0,1,InverseLerp(25,35,p.magnitude));
-        return -1.4f+region*(.54f+.58f*MountainRelief(p))*foot;
-    }
-
-    static void BlueRidges(ParkingMesh mesh)
-    {
-        const int columns=320, rows=37;
-        // An open, inward-facing strip. Omit the hidden rear skirt, but keep
-        // the valley between ridges covered for the elevated engine cameras.
-        // Panoramic coverage also supports the rear-engine garage view.
-        mesh.Landform(columns,rows,(i,j)=>
-        {
-            float a=i*2*PI/columns;
-            float radius=Lerp(25,83,j/(float)(rows-1));
-            float x=Sin(a)*radius,z=Cos(a)*radius;
-            return new Vector3(x,MountainHeight(x,z),z);
-        },p=>
-        {
-            float distance=new Vector2(p.x,p.z).magnitude;
-            Color low=Color.Lerp(RGB(0x36544f),RGB(0x587582),InverseLerp(31,75,distance));
-            Color high=Color.Lerp(RGB(0x496961),RGB(0x6b8492),InverseLerp(31,75,distance));
-            Color32 c=Color.Lerp(low,high,InverseLerp(0,18,p.y));
-            return (c.r<<16)|(c.g<<8)|c.b|ParkingMesh.Landscape;
-        },true,(i,j)=>
-        {
-            float a=i*2*PI/columns,radius=Lerp(25,83,j/(float)(rows-1));
-            return HeightNormal(Sin(a)*radius,Cos(a)*radius,MountainHeight);
-        });
-    }
-
-    static float MiddleHillHeight(float x,float z)
-    {
-        var p=new Vector2(x,z);
-        p+=new Vector2(Mathf.PerlinNoise(x*.075f+7,z*.075f+29)-.5f,
-            Mathf.PerlinNoise(x*.075f+43,z*.075f+11)-.5f)*6;
-        float hills=Massif(p,-31,37,23,13,-22,9.4f);
-        hills=RoundedUnion(hills,Massif(p,13,44,25,13,18,12.2f),1.2f);
-        hills=RoundedUnion(hills,Massif(p,37,28,20,14,-28,10.8f),1.2f);
-        hills=RoundedUnion(hills,Massif(p,43,-13,16,25,17,11.4f),1.2f);
-        hills=RoundedUnion(hills,Massif(p,15,-43,25,14,-16,10.6f),1.2f);
-        hills=RoundedUnion(hills,Massif(p,-28,-37,24,15,31,12),1.2f);
-        hills=RoundedUnion(hills,Massif(p,-43,4,16,25,-12,10),1.2f);
-        float foot=SmoothStep(0,1,InverseLerp(30,37,p.magnitude));
-        return -1.1f+hills*(.7f+.6f*MountainRelief(p+new Vector2(31,67)))*foot;
-    }
-
-    static float NearHillHeight(float x,float z)
-    {
-        var p=new Vector2(x,z);
-        p+=new Vector2(Mathf.PerlinNoise(x*.09f+19,z*.09f+37)-.5f,
-            Mathf.PerlinNoise(x*.09f+53,z*.09f+5)-.5f)*4.5f;
-        float hills=Massif(p,-15,29,17,10,-24,8.5f);
-        hills=RoundedUnion(hills,Massif(p,10,31,17,10,24,6.5f),.8f);
-        hills=RoundedUnion(hills,Massif(p,29,15,13,14,-18,8.7f),.8f);
-        hills=RoundedUnion(hills,Massif(p,27,-19,14,17,29,7.4f),.8f);
-        hills=RoundedUnion(hills,Massif(p,-4,-32,20,11,-12,8.2f),.8f);
-        hills=RoundedUnion(hills,Massif(p,-29,-14,13,18,22,7.8f),.8f);
-        hills=RoundedUnion(hills,Massif(p,-29,15,13,16,-16,7.2f),.8f);
-        float foot=SmoothStep(0,1,InverseLerp(22,28,p.magnitude));
-        return -.55f+hills*(.68f+.64f*MountainRelief(p+new Vector2(73,11)))*foot;
-    }
-
-    static void LayeredHills(ParkingMesh mesh,bool near)
-    {
-        const int columns=256,rows=25;
-        float inner=near?22:30,outer=near?49:67;
-        Func<float,float,float> height=near?NearHillHeight:MiddleHillHeight;
-        Vector3 Point(int i,int j)
-        {
-            float a=i*2*PI/columns,radius=Lerp(inner,outer,j/(float)(rows-1));
-            float x=Sin(a)*radius,z=Cos(a)*radius;
-            return new Vector3(x,height(x,z),z);
-        }
-        mesh.Landform(columns,rows,Point,p=>
-        {
-            // Separate colour families make the overlapping silhouettes read
-            // even after the menu's distance haze softens their surface detail.
-            Color low=RGB(near?0x254a3b:0x426758),high=RGB(near?0x4c6947:0x6a8370);
-            float grove=Mathf.PerlinNoise(p.x*.19f+17,p.z*.19f+31);
-            Color32 tone=Color.Lerp(low,high,InverseLerp(0,near?9:13,p.y))*Lerp(.94f,1.04f,grove);
-            return (tone.r<<16)|(tone.g<<8)|tone.b|ParkingMesh.Landscape;
-        },true,(i,j)=>
-        {
-            Vector3 p=Point(i,j);
-            return HeightNormal(p.x,p.z,height);
-        });
-    }
-
-    static void NearHills(ParkingMesh mesh)=>LayeredHills(mesh,true);
-    static void MiddleHills(ParkingMesh mesh)=>LayeredHills(mesh,false);
 
     static float ValleyHeight(float x,float z)
     {
@@ -198,42 +97,6 @@ public sealed partial class SakuraParkingLot
         }
     }
 
-    static float WoodlandGround(Vector2 point)
-    {
-        float ground=ValleyHeight(point.x,point.y);
-        Vector2 p=point/NearHillScale.x;
-        float radius=p.magnitude;
-        if(radius<22 || radius>49)return ground;
-        const int columns=256,rows=25;
-        int column=FloorToInt(Repeat(Atan2(p.x,p.y),2*PI)*columns/(2*PI));
-        int row=FloorToInt((radius-22)/(49-22)*(rows-1));
-        Vector3 Vertex(int i,int j)
-        {
-            float a=i*2*PI/columns,r=Lerp(22,49,j/(float)(rows-1));
-            float x=Sin(a)*r,z=Cos(a)*r;
-            return new Vector3(x,NearHillHeight(x,z),z);
-        }
-        bool Sample(Vector3 a,Vector3 b,Vector3 c,out float height)
-        {
-            var ab=new Vector2(b.x-a.x,b.z-a.z);
-            var ac=new Vector2(c.x-a.x,c.z-a.z);
-            var ap=p-new Vector2(a.x,a.z);
-            float det=ab.x*ac.y-ab.y*ac.x;
-            float u=(ap.x*ac.y-ap.y*ac.x)/det,v=(ab.x*ap.y-ab.y*ap.x)/det;
-            height=(a.y+(b.y-a.y)*u+(c.y-a.y)*v)*NearHillScale.y;
-            return u>=-.0001f && v>=-.0001f && u+v<=1.0001f;
-        }
-        // Match the actual rendered grid triangles, not a smoother height
-        // function that can leave tree trunks hovering over their hillside.
-        for(int j=Max(0,row-1);j<=Min(rows-2,row+1);j++)
-        {
-            Vector3 a=Vertex(column,j),b=Vertex(column+1,j),
-                c=Vertex(column+1,j+1),d=Vertex(column,j+1);
-            if(Sample(a,d,c,out float h) || Sample(a,c,b,out h))return Max(ground,h);
-        }
-        return ground;
-    }
-
     static void ValleyWoodland(ParkingMesh mesh)
     {
         // Actual metre-sized trees are scale cues, not giant canopy mounds.
@@ -248,7 +111,7 @@ public sealed partial class SakuraParkingLot
             for(int tree=0;tree<trees;tree++)
             {
                 var p=center+new Vector2(Range(-11,11),Range(-8,8));
-                float ground=WoodlandGround(p);
+                float ground=ValleyHeight(p.x,p.y);
                 float height=Range(3.2f,5.8f),width=Range(1.15f,1.8f);
                 var foot=new Vector3(p.x,ground,p.y);
                 mesh.Rod(foot,foot+Vector3.up*(height*.54f),.085f,0x4d5341|ParkingMesh.Landscape,5);
@@ -323,6 +186,21 @@ public sealed partial class SakuraParkingLot
         air.clearDistance=90;
         air.nearFadeDistance=120;
         air.sunScattering=.32f;
+        air.localFogDensity=.0065f;
+        air.shaftStrength=2.4f;
+        air.shaftColor=new Color(1,.84f,.61f);
+        air.shaftSlope=new Vector2(.483f,-1.56253f);
+        air.sunOpenings=new[]
+        {
+            new Vector4(25.2007f,7.6301f,.067f,1.15f),
+            new Vector4(25.02f,7.7433f,.082f,1.4f),
+            new Vector4(25.1362f,7.5575f,.036f,.25f),
+            new Vector4(23.9006f,7.2514f,.38f,.84f),
+            new Vector4(23.5853f,7.4183f,.145f,.75f),
+            new Vector4(23.3467f,7.7799f,.095f,.21f),
+            new Vector4(22.4744f,8.1714f,.125f,.19f),
+            new Vector4(23.4551f,6.8428f,.12f,.46f)
+        };
         air.lightweightMist=true;
         air.raySteps=12;
         air.downsample=3;
@@ -367,7 +245,6 @@ public sealed partial class SakuraParkingLot
             EditorUtility.SetDirty(mesh);
             return mesh;
         }
-        UpdateMesh("Blue ridges",BlueRidges);
         var highlands=lot.Find("Highlands");
         void UpdateLayer(string name,Action<ParkingMesh> draw,Vector3 scale)
         {
@@ -383,9 +260,7 @@ public sealed partial class SakuraParkingLot
             renderer.sharedMaterial=AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        highlands.Find("Blue ridges").localScale=FarHillScale;
-        UpdateLayer(MiddleHillName,MiddleHills,MiddleHillScale);
-        UpdateLayer(NearHillName,NearHills,NearHillScale);
+        new SakuraParkingLot().PaintedHills(highlands);
         UpdateLayer(ValleyName,OpenValley,Vector3.one);
         UpdateLayer(GroveName,ValleyWoodland,Vector3.one);
         foreach(var filter in lot.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="Coppice"))

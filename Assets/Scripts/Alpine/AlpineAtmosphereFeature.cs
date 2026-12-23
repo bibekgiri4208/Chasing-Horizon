@@ -12,6 +12,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
     private Material material;
     private Texture3D noise;
     private AtmospherePass pass;
+    private LocalAirPass localAir;
 
     public override void Create()
     {
@@ -38,6 +39,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         noise.Apply(false, true);
         material.SetTexture("_AirNoise", noise);
         pass = new AtmospherePass(material, depthCopyShader);
+        localAir = new LocalAirPass(pass);
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
@@ -48,6 +50,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         pass.settings = atmosphere;
         pass.requiresIntermediateTexture = atmosphere.farBlurRadius > 0;
         renderer.EnqueuePass(pass);
+        if (atmosphere.localFogDensity > 0) renderer.EnqueuePass(localAir);
     }
 
     protected override void Dispose(bool disposing)
@@ -57,11 +60,41 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         pass?.Dispose();
     }
 
+    // Carry the opaque depth across transparent scenery in this camera's graph.
+    // Shafts must be in front of the mountain cards but stop at the car and town.
+    private sealed class AirFrame : ContextItem
+    {
+        public TextureHandle depth;
+        public override void Reset() => depth = TextureHandle.nullHandle;
+    }
+
+    private sealed class LocalAirPass : ScriptableRenderPass
+    {
+        private readonly AtmospherePass atmosphere;
+        public LocalAirPass(AtmospherePass atmosphere)
+        {
+            this.atmosphere = atmosphere;
+            renderPassEvent = RenderPassEvent.AfterRenderingTransparents;
+        }
+
+        public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+        {
+            var depth = frame.GetOrCreate<AirFrame>().depth;
+            if (!depth.IsValid()) return;
+            var resources = frame.Get<UniversalResourceData>();
+            var descriptor = graph.GetTextureDesc(depth);
+            descriptor.width = (descriptor.width + 1) / 2;
+            descriptor.height = (descriptor.height + 1) / 2;
+            atmosphere.RenderAir(graph, resources, depth, descriptor, true);
+        }
+    }
+
     private sealed class AtmospherePass : ScriptableRenderPass
     {
         public AlpineAtmosphere settings;
         private readonly Material air;
         private readonly CopyDepthPass depthCopy;
+        private readonly Vector4[] openings = new Vector4[8];
         private static readonly int AirDepthId = Shader.PropertyToID("_AirSceneDepth");
         private static readonly int WaterDepthId = Shader.PropertyToID("_AlpineWaterSceneDepth");
         private sealed class PassData
@@ -134,43 +167,22 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             var depth = graph.CreateTexture(descriptor);
             depthCopy.Render(graph, frame, depth, resources.activeDepthTexture, false, "Alpine opaque depth resolve");
 
-            descriptor.name = "Alpine integrated air (low resolution)";
+            if (s.localFogDensity > 0)
+            {
+                frame.GetOrCreate<AirFrame>().depth = depth;
+                air.SetVector("_LocalAir", new Vector4(s.localFogDensity, s.shaftStrength, s.transform.position.y, 18));
+                air.SetColor("_ShaftColor", WorkingColor(s.shaftColor));
+                air.SetVector("_ShaftSlope", new Vector4(s.shaftSlope.x, s.shaftSlope.y, 0, 0));
+                int count = Mathf.Min(s.sunOpenings.Length, openings.Length);
+                System.Array.Copy(s.sunOpenings, openings, count);
+                air.SetVectorArray("_SunOpenings", openings);
+                air.SetInt("_OpeningCount", count);
+            }
+
             int divisor = Mathf.Clamp(s.downsample, 2, 4);
             descriptor.width = Mathf.Max(1, (descriptor.width + divisor - 1) / divisor);
             descriptor.height = Mathf.Max(1, (descriptor.height + divisor - 1) / divisor);
-            descriptor.colorFormat = GraphicsFormat.R16G16B16A16_SFloat;
-            descriptor.depthBufferBits = DepthBits.None;
-            descriptor.msaaSamples = MSAASamples.None;
-            descriptor.clearBuffer = false;
-            descriptor.filterMode = FilterMode.Point;
-            var fog = graph.CreateTexture(descriptor);
-            air.SetVector("_AirBufferSize", new Vector4(descriptor.width, descriptor.height, 1f / descriptor.width, 1f / descriptor.height));
-
-            using (var builder = graph.AddRasterRenderPass<PassData>("Alpine volumetric integration", out var data))
-            {
-                data.material = air; data.source = depth; data.depth = depth; data.pass = 0;
-                data.waterHaze = new Vector4(s.hazeDensity, s.hazeHeight, s.maximumDistance, s.clearDistance);
-                data.waterMist = new Vector4(s.mistDensity, s.mistBaseHeight, s.mistHeight, s.mistDistance);
-                data.waterAirColor = WorkingColor(s.hazeColor);
-                builder.AllowGlobalStateModification(true);
-                builder.UseTexture(data.source);
-                // Reuse this complete, resolved opaque depth for shoreline/rock
-                // foam. URP's SSAO prepass can omit our stylized surfaces.
-                builder.SetGlobalTextureAfterPass(depth, WaterDepthId);
-                if (resources.mainShadowsTexture.IsValid()) builder.UseTexture(resources.mainShadowsTexture);
-                builder.SetRenderAttachment(fog, 0, AccessFlags.Write);
-                builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Draw(d, ctx));
-            }
-            using (var builder = graph.AddRasterRenderPass<PassData>("Alpine depth-aware air composite", out var data))
-            {
-                data.material = air; data.source = fog; data.depth = depth; data.pass = 1;
-                builder.UseTexture(fog);
-                builder.UseTexture(depth);
-                // Hardware blending: scattering + existing scene * transmittance.
-                // No temporal history/ghost trails.
-                builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
-                builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Draw(d, ctx));
-            }
+            RenderAir(graph, resources, depth, descriptor, false);
             if (s.farBlurRadius <= 0) return;
             descriptor=graph.GetTextureDesc(resources.activeColorTexture);
             descriptor.name="Distant atmosphere softening";
@@ -192,6 +204,48 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
                 builder.UseTexture(depth);
                 builder.SetRenderAttachment(axis==0 ? softened : resources.activeColorTexture,0,AccessFlags.Write);
                 builder.SetRenderFunc(static (PassData d,RasterGraphContext ctx)=>Draw(d,ctx));
+            }
+        }
+
+        public void RenderAir(RenderGraph graph, UniversalResourceData resources,
+            TextureHandle depth, TextureDesc descriptor, bool local)
+        {
+            descriptor.name = local ? "Local sunlit mist" : "Alpine integrated air (low resolution)";
+            descriptor.colorFormat = GraphicsFormat.R16G16B16A16_SFloat;
+            descriptor.depthBufferBits = DepthBits.None;
+            descriptor.msaaSamples = MSAASamples.None;
+            descriptor.clearBuffer = false;
+            descriptor.filterMode = FilterMode.Point;
+            var fog = graph.CreateTexture(descriptor);
+            air.SetVector(local ? "_LocalBufferSize" : "_AirBufferSize",
+                new Vector4(descriptor.width, descriptor.height, 1f / descriptor.width, 1f / descriptor.height));
+
+            using (var builder = graph.AddRasterRenderPass<PassData>(local ? "Local volumetric lighting" : "Alpine volumetric integration", out var data))
+            {
+                data.material = air; data.source = depth; data.depth = depth; data.pass = local ? 4 : 0;
+                if (!local)
+                {
+                    var s = settings;
+                    data.waterHaze = new Vector4(s.hazeDensity, s.hazeHeight, s.maximumDistance, s.clearDistance);
+                    data.waterMist = new Vector4(s.mistDensity, s.mistBaseHeight, s.mistHeight, s.mistDistance);
+                    data.waterAirColor = WorkingColor(s.hazeColor);
+                    builder.AllowGlobalStateModification(true);
+                    builder.SetGlobalTextureAfterPass(depth, WaterDepthId);
+                }
+                builder.UseTexture(data.source);
+                if (resources.mainShadowsTexture.IsValid()) builder.UseTexture(resources.mainShadowsTexture);
+                builder.SetRenderAttachment(fog, 0, AccessFlags.Write);
+                builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Draw(d, ctx));
+            }
+            using (var builder = graph.AddRasterRenderPass<PassData>(local ? "Local mist composite" : "Alpine depth-aware air composite", out var data))
+            {
+                data.material = air; data.source = fog; data.depth = depth; data.pass = local ? 5 : 1;
+                builder.UseTexture(fog);
+                builder.UseTexture(depth);
+                // Hardware blending: scattering + existing scene * transmittance.
+                // No temporal history/ghost trails.
+                builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
+                builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Draw(d, ctx));
             }
         }
     }
