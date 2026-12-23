@@ -19,6 +19,7 @@ internal sealed class ParkingMesh
     readonly List<Color32> colors = new();
     readonly List<int> indices = new();
     readonly List<Vector2> panel = new();
+    int clothStart = -1;
     readonly List<(int first,int end,Vector3 center,Vector3 radius)> crowns = new();
     readonly List<(int first,Vector3 a,Vector3 b)> roundSides = new();
     readonly List<int> branchSides = new();
@@ -36,7 +37,13 @@ internal sealed class ParkingMesh
             while (panel.Count<points.Count) panel.Add(Vector2.zero);
             mesh.SetUVs(0,panel);
         }
-        mesh.SetTriangles(indices, 0);
+        if (clothStart < 0) mesh.SetTriangles(indices, 0);
+        else
+        {
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(indices, 0, clothStart, 0);
+            mesh.SetTriangles(indices, clothStart, indices.Count-clothStart, 1);
+        }
         mesh.RecalculateNormals();
         if (crowns.Count>0 || roundSides.Count>0 || branchSides.Count>0 || landformNormals.Count>0)
         {
@@ -71,6 +78,13 @@ internal sealed class ParkingMesh
             mesh.normals=normals;
         }
         mesh.RecalculateBounds();
+        if (clothStart >= 0)
+        {
+            // Include the flag's full wind displacement in renderer culling.
+            var bounds = mesh.bounds;
+            bounds.Expand(new Vector3(.1f,.32f,.42f));
+            mesh.bounds = bounds;
+        }
     }
 
     void Vertex(Vector3 p, int rgb)
@@ -139,6 +153,20 @@ internal sealed class ParkingMesh
             indices.Add(a);indices.Add(d);indices.Add(c);
             indices.Add(a);indices.Add(c);indices.Add(b);
         }
+    }
+
+    // Append a UV-mapped sheet as the last submesh so the hardware stays rigid.
+    public void Cloth(Vector3 corner, float width, float height, int color)
+    {
+        const int across = 32, up = 10;
+        clothStart = indices.Count;
+        while (panel.Count < points.Count) panel.Add(Vector2.zero);
+        Landform(across+1,up+1,(i,j) =>
+        {
+            var uv = new Vector2(i/(float)across,j/(float)up);
+            panel.Add(uv);
+            return corner + new Vector3(uv.x*width,uv.y*height,0);
+        }, _ => color);
     }
 
     public void Box(float x, float y, float z, float width, float height, float depth, int color)

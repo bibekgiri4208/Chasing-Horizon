@@ -10551,7 +10551,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 385899969}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.104528464, z: 0, w: 0.9945219}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.19, y: 0, z: 3.69}
   m_LocalScale: {x: 0.766, y: 0.766, z: 0.766}
   m_ConstrainProportionsScale: 0
@@ -10584,6 +10584,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
+  - {fileID: 2100000, guid: f5576a2ceb514ecc86aebfb9f6c9ff4c, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -23014,18 +23015,18 @@ MonoBehaviour:
   clearDistance: 90
   nearFadeDistance: 120
   sunScattering: 0.32
-  localFogDensity: 0.0065
-  shaftStrength: 2.4
+  localFogDensity: 0.03
+  shaftStrength: 0.96
   shaftColor: {r: 1, g: 0.84, b: 0.61, a: 1}
   shaftSlope: {x: 0.483, y: -1.56253}
   sunOpenings:
-  - {x: 25.2007, y: 7.6301, z: 0.067, w: 1.15}
-  - {x: 25.02, y: 7.7433, z: 0.082, w: 1.4}
-  - {x: 25.1362, y: 7.5575, z: 0.036, w: 0.25}
-  - {x: 23.9006, y: 7.2514, z: 0.38, w: 0.84}
-  - {x: 23.5853, y: 7.4183, z: 0.145, w: 0.75}
-  - {x: 23.3467, y: 7.7799, z: 0.095, w: 0.21}
-  - {x: 22.4744, y: 8.1714, z: 0.125, w: 0.19}
+  - {x: 24, y: 4.3, z: 0.65, w: 1.15}
+  - {x: 6.8, y: 9.25, z: 0.47, w: 1.4}
+  - {x: 0, y: 7.5575, z: 0.036, w: 0.25}
+  - {x: 23.9006, y: 5.55, z: 0.03, w: 0.84}
+  - {x: 23.5853, y: 6.89, z: 0.23, w: 0.75}
+  - {x: 24.4, y: 7.39, z: 0.15, w: 0.21}
+  - {x: 22.6, y: 7.04, z: 0.43, w: 0.19}
   - {x: 23.4551, y: 6.8428, z: 0.12, w: 0.46}
   lightweightMist: 1
   raySteps: 12

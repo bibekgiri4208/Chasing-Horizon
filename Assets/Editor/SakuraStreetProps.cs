@@ -137,32 +137,12 @@ public sealed partial class SakuraParkingLot
     static void Banner(ParkingMesh m)
     {
         m.Rod(Vector3.zero,Vector3.up*3.41f,.036f,0x724439);
-        m.Box(.297f,3.24f,0,.863f,.054f,.054f,0x69413a);
-        for (int j=0;j<3;j++) m.Box(.13f+j*.242f,3.2f,0,.025f,.132f,.023f,0x372e41);
-        Vector3 Cloth(float x,float y) => new Vector3(.37f+x,y,
-            .031f*Sin(14*x+.75f*y)+.016f*Sin(7*y+4*x));
-        for(int k=-8;k<8;k++)
+        m.Rod(Vector3.up*3.37f,Vector3.up*3.43f,.047f,0x423443);
+        foreach (float y in new[]{2.20f,2.68f,3.16f})
         {
-            float x=k*.034f, u=x+.034f;
-            for(int j=0;j<8;j++)
-            {
-                Vector3 Point(float a,int row) => Cloth(a,Lerp(2.16f-.51f*Abs(a),3.163f,row/8f));
-                m.Quad(Point(x,j),Point(x,j+1),Point(u,j+1),Point(u,j),j==7?0xa31f25:0xc52b28);
-            }
+            m.Rod(Vector3.up*(y-.022f),Vector3.up*(y+.022f),.044f,0x372e41);
+            m.Box(.059f,y,0,.065f,.038f,.018f,0x372e41);
         }
-        Vector2[] petal={new(0,.032f),new(-.058f,.102f),new(-.063f,.165f),
-            new(-.021f,.203f),new(0,.181f),new(.021f,.203f),new(.063f,.165f),new(.058f,.102f)};
-        for(int side=-1;side<=1;side+=2)
-        for(int j=0;j<5;j++)
-        {
-            var rotation=Quaternion.Euler(0,0,72*j);
-            Vector3 Blossom(Vector2 a)
-            {
-                Vector3 p=rotation*a;
-                return Cloth(p.x,p.y+2.65f)+Vector3.forward*(.012f*side);
-            }
-            for(int k=0;k<petal.Length;k++)
-                m.Tri(Blossom(new Vector2(0,.122f)),Blossom(petal[k]),Blossom(petal[(k+1)%petal.Length]),0xfff6ee | Luminous);
-        }
+        m.Cloth(new Vector3(.08f,2.14f,0),2.16f,1.08f,0xcc2525);
     }
 }

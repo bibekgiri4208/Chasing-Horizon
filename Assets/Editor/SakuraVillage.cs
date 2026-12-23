@@ -91,8 +91,15 @@ public sealed partial class SakuraParkingLot
                 }
             }
         });
-        Prop(street,"Festival banner",new Vector3(.19f,0,3.69f),Banner,-12).localScale=Vector3.one*.766f;
-        Prop(street,"Festival banner",new Vector3(5.46f,0,3.69f),Banner,29).localScale=Vector3.one*.681f;
+        var fabric = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(Folder+"Horizon flag.mat");
+        void Flag(float x, float yaw, float scale)
+        {
+            var flag = Prop(street,"Festival banner",new Vector3(x,0,3.69f),Banner,yaw);
+            flag.localScale = Vector3.one*scale;
+            flag.GetComponent<MeshRenderer>().sharedMaterials = new[]{finish,fabric};
+        }
+        Flag(.19f,0,.766f);
+        Flag(5.46f,29,.681f);
     }
 
     const int Timber = 0x543647;
