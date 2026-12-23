@@ -33,6 +33,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 float3 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 half4 style : COLOR;
+                float2 joinMask : TEXCOORD0;
             };
             struct Varyings
             {
@@ -52,7 +53,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 // the original open hill surfaces rather than blackening them.
                 float2 pixelsPerMetre = (direction.xy*clip.w-clip.xy*direction.w) /
                     (w*w) * _ScreenParams.xy*.5;
-                // The course draws the welded colour mesh again for ink;
+                // The course draws the original colour mesh again for ink;
                 // only the combined menu hull stores style IDs in RGB.
                 float hill = _TreeInkReach > 0 ? 0 : input.style.r;
                 float width = _TreeInkReach > 0 ? _PropPixels : lerp(_PropPixels,_HillPixels,hill)*input.style.g;
@@ -60,6 +61,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 // before small crowns merge into black silhouettes on the pass.
                 float strength = _TreeInkReach > 0 ?
                     1-smoothstep(_TreeInkReach*.2,_TreeInkReach,distance(world,_WorldSpaceCameraPos)) : 1;
+                if (_TreeInkReach > 0) strength *= 1-smoothstep(.02,.6,input.joinMask.x);
                 width *= strength;
                 float eyeDepth = max(.01,-TransformWorldToView(world).z);
                 float metresPerPixel = 2*lerp(eyeDepth,1,unity_OrthoParams.w) /

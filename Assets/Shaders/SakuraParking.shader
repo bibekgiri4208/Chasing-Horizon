@@ -81,42 +81,6 @@ Shader "Chasing Horizon/Sakura Parking"
                 return lerp(lerp(h.x,h.y,f.x),lerp(h.z,h.w,f.x),f.y);
             }
 
-            // Break the edge of each cel band into overlapping sprays. Both
-            // projections stay fixed on the tree as the chase camera turns.
-            half3 MapleLeaves(float3 world, half3 n, half3 paint, half sunFacing,
-                half shadow, half3 key, half occlusion)
-            {
-                float2 p = float2(world.x + .63*world.z, world.y*1.52 + .37*world.z);
-                float2 q = float2(world.z - .54*world.x, world.y*1.36 - .47*world.x);
-                half broad = LandscapeNoise(p*2.2);
-                half leaves = LandscapeNoise(q*7.5 + broad*1.7);
-                half stroke = LandscapeNoise(p*13 + leaves*1.5);
-                half detail = 1-smoothstep(.025,.11,max(length(ddx(world)),length(ddy(world))));
-                half fleck = (broad-.5h)*.20h + ((leaves-.5h)*.23h + (stroke-.5h)*.16h)*detail;
-                // The parking lot's lower branches have a cooler pigment.
-                // Let that paint cross the lighting bands instead of tinting
-                // every sunlit crown the same yellow.
-                half warmth = smoothstep(.038h,.31h,paint.r);
-                half exposure = .36h + n.y*.15h + sunFacing*.18h +
-                    (paint.g-.21h)*.67h + fleck - (1-shadow)*.19h;
-                half feather = max(.023h, fwidth(exposure)*.43h);
-                half middle = smoothstep(.32h-feather,.36h+feather,exposure);
-                half lit = smoothstep(.56h-feather,.59h+feather,exposure);
-                half gold = smoothstep(.79h-feather,.84h+feather,exposure);
-                half3 cool = lerp(half3(.009,.041,.042),half3(.037,.14,.079),smoothstep(-.09h,.28h,exposure));
-                half3 green = lerp(half3(.041,.188,.083),half3(.105,.265,.070),warmth);
-                half3 lime = lerp(half3(.14,.35,.088),half3(.32,.498,.091),warmth);
-                half3 colour = lerp(lerp(cool,green,middle),lime,lit);
-                colour = lerp(colour,half3(.69,.70,.157),gold*.72h);
-                // Soft golden leaf tips, with the course key in place of
-                // the menu camera's fixed parking-lot backlight direction.
-                half tips = smoothstep(.67h,.78h,stroke) * smoothstep(.41h,.67h,leaves) * detail;
-                colour += lerp(half3(.036,.073,.033),half3(.22,.16,.038),lit) * tips;
-                colour += half3(1,.66,.14) * .115h * gold * saturate(sunFacing);
-                colour *= .88h + .26h*saturate(exposure) + fleck*.42h;
-                return colour * lerp(1,occlusion,.55h) * (.76h + .16h*key);
-            }
-
             half4 Frag(Varyings input, FRONT_FACE_TYPE side : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 // Alpha is a per-face finish ID in the vertex-colour mesh.
@@ -175,8 +139,6 @@ Shader "Chasing Horizon/Sakura Parking"
                 half3 fill = lerp(half3(.58,.65,.78),form,.85h);
                 float2 uv = GetNormalizedScreenSpaceUV(input.positionCS);
                 AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(uv);
-                if (leaves && _ValleyTree > .5h)
-                    return half4(MapleLeaves(input.positionWS,n,paint,ndl,shadow,key,ao.indirectAmbientOcclusion),1);
                 fill *= lerp(1,ao.indirectAmbientOcclusion,.64h);
                 if (parkingSun) fill += MenuParkingBounce(n)*ao.indirectAmbientOcclusion;
                 half3 light = fill + key*(.18h*mid+.40h*lit)*lerp(.32h,1,shadow)*ao.directAmbientOcclusion;
@@ -255,6 +217,8 @@ Shader "Chasing Horizon/Sakura Parking"
                     half width = min(.32h,fwidth(edge));
                     ink = 1-smoothstep(.012h+width*.64h,.036h+width*1.86h,edge);
                     if (leaves) ink *= .76h;
+                    if (leaves && _ValleyTree > .5h)
+                        ink *= 1-smoothstep(.02h,.6h,input.panel.x);
                 }
                 result = lerp(result,half3(.005,.009,.014),ink*.94h*(1-smoothstep(8,18,depth)));
                 if (parkingSun && (road || stripe) && n.y > .9h)

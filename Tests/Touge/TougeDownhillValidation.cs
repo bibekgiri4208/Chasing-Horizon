@@ -44,10 +44,15 @@ public static class TougeDownhillValidation
                 var refined = maples.Single(m => m && m.name == original.name);
                 var sourcePaint = original.colors32;
                 var refinedPaint = refined.colors32;
-                var branches = refined.vertices.Where((_, i) => refinedPaint[i].a != 64).ToHashSet();
-                Require(original.vertices.Where((_, i) => sourcePaint[i].a != 64).All(branches.Contains) &&
-                    refinedPaint.Where(c => c.a == 64).Select(c => c.g).Distinct().Count() > 50,
-                    "Missing original maple branches or blended leaf pigments: " + original.name);
+                var joins = refined.uv;
+                var originalNormals = original.normals;
+                var refinedNormals = refined.normals;
+                Require(original.vertices.SequenceEqual(refined.vertices) &&
+                    original.triangles.SequenceEqual(refined.triangles) && sourcePaint.SequenceEqual(refinedPaint) &&
+                    joins.Length == original.vertexCount && joins.Any(j => j.x > 0) &&
+                    Enumerable.Range(0, joins.Length).All(i => joins[i].x > 0
+                        ? sourcePaint[i].a == 64 : originalNormals[i] == refinedNormals[i]),
+                    "Only inner leaf joins may change shading; keep the menu silhouette and paint: " + original.name);
             }
             var mapleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Sakura Parking Lot.mat");
             var mapleInk = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Outlines/Scenery ink.mat");

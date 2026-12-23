@@ -81,7 +81,7 @@ public sealed partial class AlpineEndlessRoad
     private IEnumerator FinishTougeArtSteps()
     {
         // Only track props use the extra toon bands. The parking-lot maples
-        // already have their own painted shader and welded ink hull.
+        // already have their own painted shader and outline renderer.
         foreach (var filter in generated.GetComponentsInChildren<MeshFilter>(true))
         {
             if (!filter.TryGetComponent<MeshRenderer>(out var renderer)) continue;

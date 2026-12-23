@@ -112,12 +112,11 @@ reflections, with cloud shadows, wind distortion and broken sun glints.
 - The track hillside uses Alpine's painted meadow texture with cooler greens
   beneath the maples and drifting cloud shade. On steep cuts, moss gives way
   to fractured slate painted directly onto the bank in world space.
-- `TougeMapleBaker` uses the parking lot's `Maple` and `Garden maple` as its
-  source. It keeps the branch geometry and blends the eight-sided leaf clumps
-  into rounded, continuous crowns with interpolated vertex colours. Each of
-  the two baked meshes is shared by both the colour and outline renderers.
-- `Sakura Parking Lot.mat` uses the course sun for the leaf bands: cool shaded
-  undersides, green midtones and broken golden highlights. `Scenery ink.mat`
+- `TougeMapleBaker` copies the menu's `Maple` and `Garden maple` positions,
+  triangles and paint exactly. It blends normals and fades ink only where
+  foliage sections overlap, using a baked UV mask to preserve the angular outline.
+- `Sakura Parking Lot.mat` shades the leaves with the menu's cel bands under
+  the course sun. `Scenery ink.mat`
   uses the menu's outline width up close and fades by 55 m. The trees receive
   valley fog instead of the parking lot's short-range haze.
 - **Tools → Chasing Horizon → Bake Touge Maple Impostors** refreshes both
