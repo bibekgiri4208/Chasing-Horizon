@@ -274,7 +274,7 @@ public static class SycloneDragSpecValidation
             foreach (GarageCar other in Enum.GetValues(typeof(GarageCar)))
             {
                 if (other == GarageCar.Syclone) continue;
-                int count = other == GarageCar.Peugeot || other == GarageCar.BmwM3 ||
+                int count = other == GarageCar.Peugeot || other == GarageCar.BmwM3 || other == GarageCar.LancerEvo ||
                     other == GarageCar.Skyline || other == GarageCar.RedCoupe ? 3 : 2;
                 Require(GarageBodyKit.CountFor(other) == count && GarageBodyKit.Clamp(other, 2) == count - 1,
                     "Other cars keep their own available body kit slots.");

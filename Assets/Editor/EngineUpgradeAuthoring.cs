@@ -41,10 +41,14 @@ public static partial class EngineUpgradeAuthoring
 
     internal static void BakeDriftKing(System.Text.StringBuilder report)
     {
-        var existing = AssetDatabase.LoadAssetAtPath<EngineBayDefinition>(Folder + "/RedCoupe-1.asset");
+        BakeVariant(RedCoupeWidebodyAuthoring.Source, GarageCar.RedCoupe, GarageBodyKit.DriftKing, report);
+    }
+
+    internal static void BakeVariant(string source, GarageCar car, int kit, System.Text.StringBuilder report)
+    {
+        var existing = AssetDatabase.LoadAssetAtPath<EngineBayDefinition>($"{Folder}/{car}-1.asset");
         dark = existing.hoodLiner;
-        Bake(AssetDatabase.LoadAssetAtPath<GameObject>(RedCoupeWidebodyAuthoring.Source),
-            GarageCar.RedCoupe, GarageBodyKit.DriftKing, existing.defaultEngine, existing.turboEngine, report);
+        Bake(AssetDatabase.LoadAssetAtPath<GameObject>(source), car, kit, existing.defaultEngine, existing.turboEngine, report);
         AssetDatabase.SaveAssets();
     }
 
@@ -95,7 +99,7 @@ public static partial class EngineUpgradeAuthoring
         }
     }
 
-    private static Bounds HoodBox(GarageCar car)
+    private static Bounds HoodBox(GarageCar car, int kit)
     {
         // Root-local dimensions match each car's authored hood, not its spoiler
         // or a guessed world-space renderer AABB.
@@ -103,6 +107,7 @@ public static partial class EngineUpgradeAuthoring
             GarageCar.Tofu86 => (.32f, .61f, 1.10f, .20f, .35f),
             GarageCar.BmwM3 => (.34f, .55f, 1.17f, .39f, .58f),
             GarageCar.Roadster => (.36f, .44f, 1.18f, .25f, .56f),
+            GarageCar.LancerEvo when kit == GarageBodyKit.DragSpec => (.35f, .74f, 1.14f, .45f, .68f),
             GarageCar.LancerEvo => (.35f, .74f, 1.14f, .45f, .59f),
             GarageCar.Skyline => (.35f, .55f, 1.18f, .40f, .61f),
             GarageCar.Syclone => (.34f, .74f, 1.20f, .55f, .70f),
@@ -137,7 +142,7 @@ public static partial class EngineUpgradeAuthoring
             }
             definition.car = type;
             definition.bodyKit = kit;
-            definition.opening = HoodBox(type);
+            definition.opening = HoodBox(type, kit);
             definition.defaultEngine = stock;
             definition.turboEngine = turbo;
             definition.hoodLiner = dark;

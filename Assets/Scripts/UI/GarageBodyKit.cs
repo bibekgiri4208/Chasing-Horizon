@@ -20,6 +20,7 @@ public static class GarageBodyKit
     private static BmwM3BodyKitDefinition bmwM3DragDefinition;
     private static Tofu86BodyKitDefinition tofu86Definition;
     private static LancerEvoBodyKitDefinition lancerEvoDefinition;
+    private static LancerEvoBodyKitDefinition lancerEvoDragDefinition;
     private static SycloneBodyKitDefinition sycloneDefinition;
     private static SycloneBodyKitDefinition sycloneDragDefinition;
     private static PeugeotBodyKitDefinition peugeotDefinition;
@@ -35,7 +36,7 @@ public static class GarageBodyKit
         car == GarageCar.Porsche911;
     public static int CountFor(GarageCar car) =>
         car == GarageCar.RedCoupe || car == GarageCar.Skyline || car == GarageCar.Syclone ||
-        car == GarageCar.Peugeot || car == GarageCar.BmwM3 ? Count : Supports(car) ? 2 : 1;
+        car == GarageCar.Peugeot || car == GarageCar.BmwM3 || car == GarageCar.LancerEvo ? Count : Supports(car) ? 2 : 1;
     public static int Clamp(int option) => Mathf.Clamp(option, Factory, DragSpec);
     public static int Clamp(GarageCar car, int option) => Mathf.Clamp(option, Factory, CountFor(car) - 1);
     public static string Name(int option) => Clamp(option) == DragSpec ? "DRAG SPEC" :
@@ -220,25 +221,13 @@ public static class GarageBodyKit
     {
         var visual = car.GetComponent<LancerEvoBodyKitVisual>();
         if (!visual && option == Factory) return true;
-        if (!visual)
-        {
-            const string resource = "Garage/LancerEvoWidebody";
-            if (!lancerEvoDefinition) lancerEvoDefinition = Resources.Load<LancerEvoBodyKitDefinition>(resource);
-            if (!lancerEvoDefinition)
-            {
-                Debug.LogError("Lancer Evo body kit definition is missing: Resources/" + resource, car);
-                return false;
-            }
-            visual = car.gameObject.AddComponent<LancerEvoBodyKitVisual>();
-            if (!visual.Initialize(lancerEvoDefinition))
-            {
-                Object.Destroy(visual);
-                return false;
-            }
-        }
-        if (!visual.IsInitialized) return false;
-        visual.SetWidebody(option == Widebody);
-        return true;
+        if (option == Widebody && !lancerEvoDefinition)
+            lancerEvoDefinition = Resources.Load<LancerEvoBodyKitDefinition>("Garage/LancerEvoWidebody");
+        if (option == DragSpec && !lancerEvoDragDefinition)
+            lancerEvoDragDefinition = Resources.Load<LancerEvoBodyKitDefinition>("Garage/LancerEvoDragSpec");
+        if (!visual) visual = car.gameObject.AddComponent<LancerEvoBodyKitVisual>();
+        return visual.SetOption(option, option == DragSpec ? lancerEvoDragDefinition :
+            option == Widebody ? lancerEvoDefinition : null);
     }
 
     private static bool ApplySyclone(Transform car, int option)
@@ -409,7 +398,7 @@ public static class GarageBodyKit
         if (type == GarageCar.LancerEvo)
         {
             var visual = car.GetComponent<LancerEvoBodyKitVisual>();
-            return visual && visual.IsWidebody ? visual.PaintRenderers : null;
+            return visual && visual.Option != Factory ? visual.PaintRenderers : null;
         }
         if (type == GarageCar.Tofu86)
         {

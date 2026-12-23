@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd1e153e8ed92d94f925ecb0711b89dc, type: 3}
+  m_Name: LancerEvoDragSpec
+  m_EditorClassIdentifier: Assembly-CSharp::LancerEvoBodyKitDefinition
+  kitPrefab: {fileID: 4235199972377340898, guid: e89dcb8680efe0b469bb7e5858aa4e25, type: 3}
+  body: {fileID: 4300000, guid: 31b8a2c35306893489251cbfd513b12c, type: 2}
+  bodyInk: {fileID: 4300000, guid: a76f83b6acb70494cac77c27137b8982, type: 2}
+  wheelOffsets:
+  - {x: -0.038627446, y: -0, z: -0}
+  - {x: 0.038627446, y: 0, z: 0}
+  - {x: -0.021000028, y: -0, z: -0}
+  - {x: 0.021000028, y: 0, z: 0}
+  wheelScaleMultipliers:
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  exhaustOutlets:
+  - {x: -0.396, y: 0.116, z: -1.44}
+  - {x: 0.396, y: 0.116, z: -1.44}
+  rearSlick: {fileID: 4300000, guid: 86856b33880d0a44ebd62c1096e0e5e4, type: 2}
+  rearSlickMaterials:
+  - {fileID: 2100000, guid: 172c2fcef025dca489c559ad41de545a, type: 2}
+  - {fileID: 2100000, guid: 15d4aec7eaed4954483db2d8612df4b0, type: 2}
+  - {fileID: 2100000, guid: d26e5fca7e649ae4c8069bf3765d6c4b, type: 2}

@@ -16,7 +16,7 @@ public static class LancerEvoWidebodyAuthoring
     public const string KitFolder = Output + "/Reference Kit";
     public const string ResourcePath = "Assets/Resources/Garage/LancerEvoWidebody.asset";
 
-    private static Mesh VehicleMesh(GameObject car)
+    internal static Mesh VehicleMesh(GameObject car)
     {
         var filter = car.transform.Find("Car body/Body").GetComponent<MeshFilter>();
         var mesh = Object.Instantiate(filter.sharedMesh);
@@ -27,7 +27,7 @@ public static class LancerEvoWidebodyAuthoring
         return mesh;
     }
 
-    private static void MakeVisualOnly(GameObject car)
+    internal static void MakeVisualOnly(GameObject car)
     {
         foreach (var c in car.GetComponentsInChildren<MonoBehaviour>(true).Where(c => !(c is ArcadeCarController))) Object.DestroyImmediate(c);
         foreach (var c in car.GetComponentsInChildren<ArcadeCarController>(true)) Object.DestroyImmediate(c);
@@ -35,7 +35,7 @@ public static class LancerEvoWidebodyAuthoring
         foreach (var c in car.GetComponentsInChildren<Rigidbody>(true)) Object.DestroyImmediate(c);
     }
 
-    private static Mesh StripStockAero(Mesh source, StringBuilder report)
+    internal static Mesh StripStockAero(Mesh source, StringBuilder report)
     {
         var points = source.vertices;
         var weld = new Dictionary<Vector3Int, int>();
@@ -89,11 +89,12 @@ public static class LancerEvoWidebodyAuthoring
         return mesh;
     }
 
-    private static void RetainBodyInk(GameObject car, List<Bounds> cuts, StringBuilder report)
+    internal static void RetainBodyInk(GameObject car, List<Bounds> cuts, StringBuilder report, string folder = KitFolder)
     {
-        var filter = car.transform.Find("Car body/Toon Panel Lines").GetComponent<MeshFilter>();
-        var source = filter.sharedMesh; var points = source.vertices; var triangles = source.triangles;
-        var matrix = car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+        var ink = car.transform.Find("Car body/Body/Toon Panel Lines") ?? car.transform.Find("Car body/Toon Panel Lines");
+        var lines = ink.GetComponent<MeshFilter>();
+        var source = lines.sharedMesh; var points = source.vertices; var triangles = source.triangles;
+        var matrix = car.transform.worldToLocalMatrix*ink.localToWorldMatrix;
         var kept = new List<int>();
         for (int i = 0; i < triangles.Length; i += 6)
         {
@@ -105,8 +106,8 @@ public static class LancerEvoWidebodyAuthoring
         var mesh = Object.Instantiate(source);
         mesh.name = "Lancer Evo - retained original panel ink";
         mesh.SetTriangles(kept, 0);
-        AssetDatabase.CreateAsset(mesh, KitFolder+"/Meshes/"+mesh.name+".asset");
-        filter.sharedMesh = mesh;
+        AssetDatabase.CreateAsset(mesh, folder+"/Meshes/"+mesh.name+".asset");
+        lines.sharedMesh = mesh;
         report.AppendLine("- Original cabin, doors and lamp ink retained outside replaced panels.");
     }
 
@@ -359,10 +360,11 @@ public static class LancerEvoWidebodyAuthoring
         return model;
     }
 
-    private static Model EvoFender(CoupeSurface surface, Vector3 wheel, float radius, int sign, bool rear)
+    internal static Model EvoFender(CoupeSurface surface, Vector3 wheel, float radius, int sign, bool rear, bool smooth = false)
     {
         const int segments = 32, rows = 6;
         float opening = radius+.019f, lip = surface.halfWidth+(rear ? .112f : .096f);
+        float shoulderWidth = smooth ? .064f : .086f;
         var grid = new Vector3[segments+1, rows];
         var inside = new Vector3[segments+1, rows];
         var model = new Model();
@@ -370,7 +372,7 @@ public static class LancerEvoWidebodyAuthoring
         {
             float angle = Mathf.Lerp(-24, 204, i/(float)segments)*Mathf.Deg2Rad;
             float sy = Mathf.Sin(angle), sz = Mathf.Cos(angle);
-            float mountY = wheel.y+sy*(opening+.086f), mountZ = wheel.z+sz*(opening+.086f), drop = 0;
+            float mountY = wheel.y+sy*(opening+shoulderWidth), mountZ = wheel.z+sz*(opening+shoulderWidth), drop = 0;
             if (sy > .15f && surface.Ray(new Vector3(sign*surface.halfWidth*.82f, 3, mountZ), Vector3.down, out var shoulder))
             {
                 float fitted = Mathf.Max(wheel.y+sy*(opening+.025f), Mathf.Min(mountY, shoulder.y-.005f));
@@ -379,9 +381,10 @@ public static class LancerEvoWidebodyAuthoring
             float stock = surface.Side(sign, mountY, mountZ, surface.halfWidth*.97f);
             for (int j = 0; j < rows; j++)
             {
-                float t = j/(float)(rows-1), r = Mathf.Lerp(opening+.086f, opening, t);
+                float t = j/(float)(rows-1), r = Mathf.Lerp(opening+shoulderWidth, opening, t);
                 float y = wheel.y+sy*r-drop*(1-t), z = wheel.z+sz*r;
                 float x = Mathf.Lerp(stock+.008f, lip, Mathf.Sin(t*Mathf.PI*.5f));
+                if (smooth) x = Mathf.Lerp(stock+.003f, lip, 1-Mathf.Pow(1-t,3));
                 if (surface.Ray(new Vector3(sign*3, y, z), Vector3.left*sign, out var skin) && Mathf.Abs(skin.x) > .46f)
                     x = Mathf.Max(x, Mathf.Abs(skin.x)+.008f);
                 grid[i,j] = new Vector3(sign*x, y, z);
@@ -405,11 +408,28 @@ public static class LancerEvoWidebodyAuthoring
             var b = grid[i+1,0]+Vector3.right*sign*.002f;
             model.Quad(a, b, b+new Vector3(0, b.y-wheel.y, b.z-wheel.z).normalized*.0025f,
                 a+new Vector3(0, a.y-wheel.y, a.z-wheel.z).normalized*.0025f, Vector3.right*sign, 1);
+            if (smooth)
+            {
+                // Shadow the exposed painted edge of the stock wheel tub,
+                // behind the rolled lip and clear of the moving tire.
+                Vector3 Liner(int index, float r)
+                {
+                    var radial = grid[index,rows-1]-wheel;
+                    radial.x = 0;
+                    return new Vector3(sign*(lip-.034f),wheel.y,wheel.z)+radial.normalized*r;
+                }
+                var start = Liner(i,radius+.0006f);
+                var end = Liner(i+1,radius+.0006f);
+                model.Quad(start,end,Liner(i+1,opening+.004f),Liner(i,opening+.004f),Vector3.right*sign,1);
+                var depth = Vector3.left*sign*.16f;
+                model.Quad(start,start+depth,end+depth,end,wheel-(start+end)*.5f,1);
+            }
         }
         foreach (int i in new[] { 0, segments })
             for (int j = 0; j < rows-1; j++)
                 model.Quad(grid[i,j], grid[i,j+1], inside[i,j+1], inside[i,j],
                     BodyKitFenderLinerAuthoring.EndNormal(i == 0 ? -24 : 204, i == 0));
+        if (smooth) return model;
         for (int bolt = 0; bolt <= 10; bolt++)
         {
             int i = Mathf.RoundToInt(segments*bolt/10f);

@@ -17,7 +17,8 @@ public static class UnityDriftWheelValidation
     private const string Running = "DriftWheelValidation.Running";
     private static readonly string[] Names = { "FL", "FR", "RL", "RR" };
     private static readonly string[] Prefabs = {
-        "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot"
+        "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot",
+        "Wrangler", "Porsche 911", "Dodge Viper"
     };
     private static readonly float[] Depths = { .14f, .28f, .12f, .08f, .13f, .10f, .18f, .12f };
     private static int stage, frames;
@@ -118,6 +119,8 @@ public static class UnityDriftWheelValidation
                 for (int kit = 0; kit < GarageBodyKit.CountFor(type); kit++)
                 {
                     Require(GarageBodyKit.Apply(car.transform, type, kit), type + " kit fits");
+                    bool dragEvo = type == GarageCar.LancerEvo && kit == GarageBodyKit.DragSpec;
+                    var slick = dragEvo ? Resources.Load<LancerEvoBodyKitDefinition>("Garage/LancerEvoDragSpec").rearSlick : null;
                     var positions = wheels.Select(w => w.localPosition).ToArray();
                     var rotations = wheels.Select(w => w.localRotation).ToArray();
                     var scales = wheels.Select(w => w.localScale).ToArray();
@@ -128,8 +131,10 @@ public static class UnityDriftWheelValidation
                         {
                             Require(wheels[i].localPosition == positions[i] && wheels[i].localRotation == rotations[i] &&
                                 wheels[i].localScale == scales[i], "Rim swap cannot alter stance");
-                            Require(tireFilters[i].sharedMesh == tireMeshes[i] &&
-                                tireFilters[i].GetComponent<Renderer>().enabled, "Original tire retained");
+                            bool fixedRear = dragEvo && i >= 2;
+                            Require(tireFilters[i].sharedMesh == (fixedRear ? slick : tireMeshes[i]) &&
+                                tireFilters[i].GetComponent<Renderer>().enabled, "Kit tire retained during rim changes");
+                            if (fixedRear) Require(slick && !rims[i].gameObject.activeSelf, "No custom rim over the Evo slick");
                             var fitted = rims[i].transform.Find("Equipped drift rim").GetComponent<MeshFilter>();
                             var barrel = rims[i].transform.Find("Factory rim barrel").GetComponent<MeshFilter>();
                             var visual = car.GetComponent<DriftWheelVisual>();
@@ -194,7 +199,7 @@ public static class UnityDriftWheelValidation
                 // Repeated application never allocates additional model instances.
                 Require(car.GetComponentsInChildren<MeshFilter>(true).Count(f => f.name == "Equipped drift rim") == 4,
                     "Exactly four persistent rim instances");
-                results.Add("PASS: " + type + ": all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; original tires/stance.");
+                results.Add("PASS: " + type + ": all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.");
             }
             finally { Object.DestroyImmediate(car); }
         }
