@@ -39,3 +39,21 @@ or unloaded; shared PC/mobile pipeline assets are never edited.
 Opening the scene in Edit mode does not switch the editor's pipeline.
 The isolated `UnityMenuRenderBudgetValidation` test explicitly applies
 the preview budget, checks preservation/restoration, and captures it.
+
+## Clear village silhouettes
+
+Local mist density and shaft strength are both **zero** in the saved menu
+and its scenery builder. Do not turn them back on when rebuilding scenery.
+The separate distant valley fog, cloud particles, hill softening and lighting stay enabled.
+
+`AlpineAtmosphere.protectForegroundEdges` opts the menu into nearest-sample
+MSAA depth for atmosphere only. URP's usual farthest-sample resolve can apply
+background fog to a partially covered wire/pole pixel, producing a pale fringe.
+Both renderer profiles reference `AtmosphereDepth.shader`; other scenes keep
+their existing resolve by default. No extra render pass, increased resolution
+or reduced antialiasing is needed.
+
+Validation: copy `Tests/MenuLighting/UnityTownForegroundValidation.cs` into
+the isolated project's `Assets/Editor`, then execute
+`UnityTownForegroundValidation.Run`. Its thin-cable fixture checks foreground
+coverage with 4x MSAA, unchanged distant fog and the non-MSAA path.

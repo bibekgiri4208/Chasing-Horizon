@@ -186,8 +186,10 @@ public sealed partial class SakuraParkingLot
         air.clearDistance=90;
         air.nearFadeDistance=120;
         air.sunScattering=.32f;
-        air.localFogDensity=.0065f;
-        air.shaftStrength=2.4f;
+        // Local fog and sun shafts are intentionally disabled in this menu.
+        // Rebuilding the scenery must not turn them back on.
+        air.localFogDensity=0;
+        air.shaftStrength=0;
         air.shaftColor=new Color(1,.84f,.61f);
         air.shaftSlope=new Vector2(.483f,-1.56253f);
         air.sunOpenings=new[]
@@ -205,6 +207,7 @@ public sealed partial class SakuraParkingLot
         air.raySteps=12;
         air.downsample=3;
         air.sunShadows=false;
+        air.protectForegroundEdges=true;
         air.farBlurStart=180;
         air.farBlurEnd=1400;
         air.farBlurRadius=.65f;

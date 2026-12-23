@@ -23015,8 +23015,8 @@ MonoBehaviour:
   clearDistance: 90
   nearFadeDistance: 120
   sunScattering: 0.32
-  localFogDensity: 0.03
-  shaftStrength: 0.96
+  localFogDensity: 0
+  shaftStrength: 0
   shaftColor: {r: 1, g: 0.84, b: 0.61, a: 1}
   shaftSlope: {x: 0.483, y: -1.56253}
   sunOpenings:
@@ -23032,6 +23032,7 @@ MonoBehaviour:
   raySteps: 12
   downsample: 3
   sunShadows: 0
+  protectForegroundEdges: 1
   farBlurStart: 180
   farBlurEnd: 1400
   farBlurRadius: 0.65

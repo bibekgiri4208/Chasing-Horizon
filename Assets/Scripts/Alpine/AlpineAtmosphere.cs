@@ -40,6 +40,8 @@ public sealed class AlpineAtmosphere : MonoBehaviour
     [Range(12, 40)] public int raySteps = 24;
     [Range(2, 4)] public int downsample = 3;
     public bool sunShadows = true;
+    [Tooltip("Keep thin foreground geometry in the atmosphere's MSAA depth resolve.")]
+    public bool protectForegroundEdges;
 
     [Header("Optional distant softening (off on driving tracks)")]
     [Min(0f)] public float farBlurStart = 18f;

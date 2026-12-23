@@ -20,7 +20,11 @@ public static class UnityMountainAtmosphereValidation
         var air = lot.GetComponent<AlpineAtmosphere>();
         var terrain = lot.transform.Find("Highlands/Blue ridges").GetComponent<MeshRenderer>().sharedMaterial;
         var mountain = card.GetComponent<MeshRenderer>().sharedMaterial;
-        Require(terrain.GetFloat("_LandscapeDepth") > .5f, "Menu terrain opts into depth lighting");
+        // Blue ridges can be 3D terrain or the scene's painted hill cards.
+        Require(terrain.HasProperty("_LandscapeDepth")
+            ? terrain.GetFloat("_LandscapeDepth") > .5f
+            : terrain.HasProperty("_AtmosphereStrength") && terrain.GetFloat("_AtmosphereStrength") > 0,
+            "Menu terrain or hill cards opt into depth lighting/atmosphere");
         Require(mountain.GetFloat("_AtmosphereStrength") > 0, "Transparent mountains receive their own air");
         Require(air.mistHeight > 40 && air.mistHeight < 100 && air.mistDistance >= 1400,
             "Mist reaches valleys without burying the summit");

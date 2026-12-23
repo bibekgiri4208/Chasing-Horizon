@@ -9,6 +9,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
 {
     [SerializeField] private Shader atmosphereShader = null;
     [SerializeField] private Shader depthCopyShader = null;
+    [SerializeField] private Shader foregroundDepthCopyShader = null;
     private Material material;
     private Texture3D noise;
     private AtmospherePass pass;
@@ -38,7 +39,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         noise.SetPixelData(values, 0);
         noise.Apply(false, true);
         material.SetTexture("_AirNoise", noise);
-        pass = new AtmospherePass(material, depthCopyShader);
+        pass = new AtmospherePass(material, depthCopyShader, foregroundDepthCopyShader);
         localAir = new LocalAirPass(pass);
     }
 
@@ -94,6 +95,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         public AlpineAtmosphere settings;
         private readonly Material air;
         private readonly CopyDepthPass depthCopy;
+        private readonly CopyDepthPass foregroundDepthCopy;
         private readonly Vector4[] openings = new Vector4[8];
         private static readonly int AirDepthId = Shader.PropertyToID("_AirSceneDepth");
         private static readonly int WaterDepthId = Shader.PropertyToID("_AlpineWaterSceneDepth");
@@ -106,18 +108,25 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             public Color waterAirColor;
         }
 
-        public AtmospherePass(Material material, Shader copyShader)
+        public AtmospherePass(Material material, Shader copyShader, Shader foregroundShader)
         {
             air = material;
             depthCopy = new CopyDepthPass(RenderPassEvent.BeforeRenderingTransparents, copyShader,
                 customPassName: "Alpine opaque depth resolve");
+            if (foregroundShader)
+                foregroundDepthCopy = new CopyDepthPass(RenderPassEvent.BeforeRenderingTransparents, foregroundShader,
+                    customPassName: "Atmosphere foreground depth resolve");
             // Fog opaque geometry and sky together; leave tire smoke/transparent
             // FX to render afterwards, rather than fogging them at terrain depth.
             renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
 
-        public void Dispose() => depthCopy.Dispose();
+        public void Dispose()
+        {
+            depthCopy.Dispose();
+            foregroundDepthCopy?.Dispose();
+        }
 
         private static void Draw(PassData data, RasterGraphContext context)
         {
@@ -165,7 +174,10 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             descriptor.clearBuffer = false;
             descriptor.filterMode = FilterMode.Point;
             var depth = graph.CreateTexture(descriptor);
-            depthCopy.Render(graph, frame, depth, resources.activeDepthTexture, false, "Alpine opaque depth resolve");
+            // The menu's thin cables must occlude distant fog even when they
+            // cover just one MSAA sample. Driving scenes keep their old resolve.
+            var copy = s.protectForegroundEdges && foregroundDepthCopy != null ? foregroundDepthCopy : depthCopy;
+            copy.Render(graph, frame, depth, resources.activeDepthTexture, false, "Alpine opaque depth resolve");
 
             if (s.localFogDensity > 0)
             {

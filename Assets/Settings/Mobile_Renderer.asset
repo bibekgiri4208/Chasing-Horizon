@@ -82,6 +82,7 @@ MonoBehaviour:
   m_Active: 1
   atmosphereShader: {fileID: 4800000, guid: a17e0010199a471d846aacd40f311003, type: 3}
   depthCopyShader: {fileID: 4800000, guid: d6dae50ee9e1bfa4db75f19f99355220, type: 3}
+  foregroundDepthCopyShader: {fileID: 4800000, guid: 7f681073da3641c497c85b92c26903c2, type: 3}
 --- !u!114 &3689348814741910325
 MonoBehaviour:
   m_ObjectHideFlags: 0
