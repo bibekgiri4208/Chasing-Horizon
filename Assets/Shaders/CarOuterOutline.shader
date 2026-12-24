@@ -3,6 +3,15 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" }
+        HLSLINCLUDE
+        // MenuParkingLighting publishes the chassis only for the Touge chase
+        // camera. Keep full line weight within 7 m, then follow perspective.
+        float4 _TougeChassis;
+        float InkScale(float inverseDepth)
+        {
+            return _TougeChassis.w > 0 ? saturate(8 * inverseDepth) : 1;
+        }
+        ENDHLSL
         Pass
         {
             Cull Off ZWrite Off ZTest Always
@@ -21,6 +30,24 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 float2(-.5,.866), float2(-.866,.5), float2(-1,0), float2(-.866,-.5),
                 float2(-.5,-.866), float2(0,-1), float2(.5,-.866), float2(.866,-.5)
             };
+            half OutlineCoverage(float2 center, float2 radius, float minimumDepth, out float nearest)
+            {
+                half coverage=0;
+                nearest=0;
+                [unroll] for(int direction=0;direction<12;direction++)
+                {
+                    [unroll] for(int ring=1;ring<=2;ring++)
+                    {
+                        float2 uv=center+Directions[direction]*radius*(ring*.5);
+                        float2 neighbor=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,uv).rg;
+                        // Depth is coverage-weighted at MSAA/bilinear fringes.
+                        float inverseDepth=neighbor.g/max(neighbor.r,.0001);
+                        coverage=max(coverage,neighbor.r*step(minimumDepth,inverseDepth));
+                        nearest=max(nearest,inverseDepth);
+                    }
+                }
+                return coverage;
+            }
             half4 Frag(Varyings i):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -32,17 +59,16 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 float eyeDepth=LinearEyeDepth(rawDepth,_ZBufferParams);
                 float minimumDepth=rcp(1+max(0,eyeDepth-.02));
                 float2 radius=_OuterOutlinePixels/_ScreenParams.xy;
-                half coverage=0;
-                [unroll] for(int direction=0;direction<12;direction++)
+                // The pixel outside the silhouette belongs to the background.
+                // Size the stroke from the car in the mask, never that background.
+                float nearest;
+                half coverage=OutlineCoverage(i.texcoord,radius,minimumDepth,nearest);
+                float scale=InkScale(nearest);
+                [branch] if(coverage>0 && scale<1)
                 {
-                    [unroll] for(int ring=1;ring<=2;ring++)
-                    {
-                        float2 uv=i.texcoord+Directions[direction]*radius*(ring*.5);
-                        float2 neighbor=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,uv).rg;
-                        // Depth is coverage-weighted at MSAA/bilinear fringes.
-                        float inverseDepth=neighbor.g/max(neighbor.r,.0001);
-                        coverage=max(coverage,neighbor.r*step(minimumDepth,inverseDepth));
-                    }
+                    float unused;
+                    coverage=OutlineCoverage(i.texcoord,radius*scale,minimumDepth,unused);
+                    coverage*=saturate(_OuterOutlinePixels*scale);
                 }
                 return half4(_OuterOutlineColor.rgb,coverage*(1-center)*_OuterOutlineColor.a);
             }
@@ -97,7 +123,8 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                     float wideChange=max(1-dot(FormNormal(wl),FormNormal(wr)),1-dot(FormNormal(wd),FormNormal(wu)));
                     shade=smoothstep(_BodyCreaseThreshold*.35,_BodyCreaseThreshold,wideChange)*_BodyDetailShadeStrength;
                 }
-                half fade=1-smoothstep(22,55,rcp(max(c.a,.001)));
+                // Body forms store 1/z; the exterior mask uses 1/(1+z).
+                half fade=(1-smoothstep(22,55,rcp(max(c.a,.001))))*InkScale(c.a/(1+c.a));
                 return half4(_OuterOutlineColor.rgb,max(ink,shade)*fade);
             }
             ENDHLSL
