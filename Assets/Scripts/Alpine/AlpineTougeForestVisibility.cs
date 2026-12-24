@@ -52,6 +52,17 @@ public sealed partial class AlpineEndlessRoad
         }
     }
 
+    // Use the course's live shrub palette for the meshes and the atlas bake.
+    public void ApplyTougeMapleShading(MeshRenderer renderer)
+    {
+        var block = new MaterialPropertyBlock();
+        block.SetFloat("_ValleyTree", 1);
+        block.SetColor("_FoliageShadow", FoliageMaterial.GetColor("_FoliageShadow"));
+        block.SetColor("_FoliageMid", FoliageMaterial.GetColor("_FoliageMid"));
+        block.SetColor("_FoliageLight", FoliageMaterial.GetColor("_FoliageLight"));
+        renderer.SetPropertyBlock(block);
+    }
+
     private void PlantTougeMaple(Transform parent, Vector3 root, float height)
     {
         // Share the two refined parking-lot meshes. Broad crowns
@@ -68,8 +79,9 @@ public sealed partial class AlpineEndlessRoad
         tree.transform.SetPositionAndRotation(root - Vector3.up * .07f, Quaternion.Euler(0, hash % 360, 0));
         tree.transform.localScale = new Vector3(width, scale, width);
         tree.GetComponent<MeshFilter>().sharedMesh = mesh;
-        tree.GetComponent<MeshRenderer>().sharedMaterial = tougeMapleMaterial;
-        SetFlag(tree.transform, "_ValleyTree", 1);
+        var canopy = tree.GetComponent<MeshRenderer>();
+        canopy.sharedMaterial = tougeMapleMaterial;
+        ApplyTougeMapleShading(canopy);
         var ink = new GameObject(mesh.name + " ink", typeof(MeshFilter), typeof(MeshRenderer));
         ink.transform.SetParent(tree.transform, false);
         ink.GetComponent<MeshFilter>().sharedMesh = mesh;

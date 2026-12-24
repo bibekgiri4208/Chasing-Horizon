@@ -15,8 +15,8 @@ internal static class TougeMapleBaker
         AlpinePineImpostorBaker.BakeViews(TougeDownhillBuilder.ScenePath, trees);
     }
 
-    // Keep the angular canopy. Only the shading where two clumps meet
-    // changes. ParkingMesh.Clump emits 8 wedges of 6 unshared triangles.
+    // Keep the angular canopy. ParkingMesh.Clump emits 8 wedges of 6
+    // unshared triangles. UV.x controls inner ink; UV.y stores canopy cover.
     static Mesh SoftenJoins(Mesh source)
     {
         const int stride = 8 * 6 * 3;
@@ -53,6 +53,13 @@ internal static class TougeMapleBaker
                 var p = points[i] - other.bounds.center;
                 var r = other.bounds.extents;
                 var q = new Vector3(p.x / r.x, p.y / r.y, p.z / r.z);
+                // Nearby lobes above or facing this point block more sky.
+                // Take the strongest blocker so overlapping lobes of the same
+                // branch don't accumulate into a black patch.
+                Vector3 toward = -q.normalized;
+                float facing = Mathf.Max(toward.y * .86f, Vector3.Dot(normals[i], toward));
+                float cover = Mathf.Clamp01(facing + .15f) / Mathf.Max(1, q.sqrMagnitude);
+                joins[i].y = Mathf.Max(joins[i].y, cover);
                 if (q.sqrMagnitude >= 1.21f) continue;
                 float contact = Mathf.SmoothStep(0, 1, (1.1f - q.magnitude) / .25f);
                 sum += new Vector3(q.x / r.x, q.y / r.y, q.z / r.z).normalized * contact;
@@ -61,6 +68,7 @@ internal static class TougeMapleBaker
             }
             if (weight > 0)
                 normals[i] = Vector3.Lerp(normals[i], sum / weight, .48f * joins[i].x).normalized;
+            joins[i].y = Mathf.Max(joins[i].y, joins[i].x * .8f);
         }
 
         string path = "Assets/Touge/" + source.name + ".asset";

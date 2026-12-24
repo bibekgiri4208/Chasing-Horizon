@@ -115,13 +115,14 @@ reflections, with cloud shadows, wind distortion and broken sun glints.
 - `TougeMapleBaker` copies the menu's `Maple` and `Garden maple` positions,
   triangles and paint exactly. It blends normals and fades ink only where
   foliage sections overlap, using a baked UV mask to preserve the angular outline.
-- `Sakura Parking Lot.mat` shades the leaves with the menu's cel bands under
-  the course sun. `Scenery ink.mat`
-  uses the menu's outline width up close and fades by 55 m. The trees receive
+- Touge maples use the roadside shrubs' shadow, olive and sunlit colours and
+  the same cel bands from `AlpineFoliage.hlsl`. Baked canopy cover in UV.y
+  deepens shadows under overlapping foliage. `Scenery ink.mat` uses the
+  menu's outline width up close and fades by 55 m. The trees receive
   valley fog instead of the parking lot's short-range haze.
 - **Tools → Chasing Horizon → Bake Touge Maple Impostors** refreshes both
   mesh assets and `Assets/Touge/Maple Views.png` using the course sun. Eight angles
-  of four maple variants include the painted colour and a thinner ink line.
+  of four maple variants include the shrub palette, inner shadows and a thinner ink line.
 - Touge billboards add continuous camera-depth colouring (warmer/darker nearby,
   cooler and softly hazed farther away) and subtle crown-side shading. The original
   atlas detail is retained; Alpine's shared material keeps its default appearance.

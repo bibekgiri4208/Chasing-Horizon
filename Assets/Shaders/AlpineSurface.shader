@@ -58,6 +58,7 @@ Shader "Chasing Horizon/Alpine Surface"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             #include "LandscapeWeather.hlsl"
+            #include "AlpineFoliage.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half _Asphalt;
@@ -361,10 +362,8 @@ Shader "Chasing Horizon/Alpine Surface"
                     if (needles)
                     {
                         half key=dot(normal,sun.direction);
-                        half mid=smoothstep(-.08,.02,key);
-                        half lit=smoothstep(.42,.50,key)*shadow;
-                        half3 palette=lerp(_FoliageShadow.rgb,_FoliageMid.rgb,mid);
-                        pigment=lerp(palette,_FoliageLight.rgb,lit)*_BaseColor.rgb;
+                        pigment=AlpineFoliageBands(key,shadow,_FoliageShadow.rgb,
+                            _FoliageMid.rgb,_FoliageLight.rgb)*_BaseColor.rgb;
                         pigment*=.89+brush*.23*_DetailStrength;
                         light=half3(1,1,1);
                     }

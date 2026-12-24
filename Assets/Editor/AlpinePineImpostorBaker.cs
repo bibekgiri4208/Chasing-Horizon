@@ -36,8 +36,7 @@ public static class AlpinePineImpostorBaker
             farFoliage=new Material(maples?course.tougeMapleMaterial:course.foliageMaterial) {
                 name="Distant tree bake",hideFlags=HideFlags.HideAndDontSave
             };
-            if(maples)farFoliage.SetFloat("_ValleyTree",1);
-            else farFoliage.SetFloat("_OutlinePixels",0);
+            if(!maples)farFoliage.SetFloat("_OutlinePixels",0);
             int width=maples?240:160,height=maples?192:256;
             const int views=8,variants=4,layer=31;
             atlas=new Texture2D(width*views,height*variants,TextureFormat.RGBA32,false);
@@ -60,7 +59,9 @@ public static class AlpinePineImpostorBaker
                     Mesh maple=mapleMeshes[variant%2];
                     body=new GameObject("Maple view",typeof(MeshFilter),typeof(MeshRenderer));
                     body.GetComponent<MeshFilter>().sharedMesh=maple;
-                    body.GetComponent<MeshRenderer>().sharedMaterial=farFoliage;
+                    var canopy=body.GetComponent<MeshRenderer>();
+                    canopy.sharedMaterial=farFoliage;
+                    course.ApplyTougeMapleShading(canopy);
                     float widthScale=variant<2?.76f:.87f;
                     body.transform.localScale=new Vector3(widthScale,1,widthScale)*(8/maple.bounds.max.y);
                     body.transform.rotation=Quaternion.Euler(0,variant*137.5f,0);

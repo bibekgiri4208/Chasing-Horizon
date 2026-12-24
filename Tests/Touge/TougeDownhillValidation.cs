@@ -52,7 +52,10 @@ public static class TougeDownhillValidation
                     joins.Length == original.vertexCount && joins.Any(j => j.x > 0) &&
                     Enumerable.Range(0, joins.Length).All(i => joins[i].x > 0
                         ? sourcePaint[i].a == 64 : originalNormals[i] == refinedNormals[i]),
-                    "Only inner leaf joins may change shading; keep the menu silhouette and paint: " + original.name);
+                    "Only inner leaf joins may change normals; keep the menu silhouette and paint: " + original.name);
+                var cover = joins.Where((_, i) => sourcePaint[i].a == 64).Select(j => j.y);
+                Require(cover.Min() < .2f && cover.Max() > .7f,
+                    "Missing exposed and sheltered foliage in the maple bake: " + original.name);
             }
             var mapleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Sakura Parking Lot.mat");
             var mapleInk = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Outlines/Scenery ink.mat");
@@ -68,7 +71,8 @@ public static class TougeDownhillValidation
                 "Missing matching menu outline hull on a roadside maple.");
             var views = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Touge/Maple Views.png");
             Require(views && course.forestMaterial.GetTexture("_TreeAtlas") == views &&
-                course.forestMaterial.enableInstancing, "Missing instanced maple views.");
+                course.forestMaterial.enableInstancing && course.forestMaterial.GetFloat("_ForestPaletteStrength") == 0,
+                "Instanced maple views must preserve the baked foliage colours.");
             Require(Mathf.Abs(course.roadHalfWidth - 2.4f) < .001f, "Road no longer has Alpine's narrow 4.8m width.");
             Require(course.asphaltMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat") &&
                 course.waterMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Valley Lake.mat"),

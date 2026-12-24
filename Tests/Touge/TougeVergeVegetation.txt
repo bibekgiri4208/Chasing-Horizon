@@ -8,5 +8,5 @@ maximumBushFootprintHeightSpread=0.318924
 plantShadowCasters=0
 plantColliders=0
 captureDistance=1182
-visibleGrassPixels=8179
-visibleShrubPixels=3317
+visibleGrassPixels=8188
+visibleShrubPixels=3353

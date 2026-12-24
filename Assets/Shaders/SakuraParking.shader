@@ -7,6 +7,9 @@ Shader "Chasing Horizon/Sakura Parking"
         [NoScaleOffset] _CanopyLight ("Sunlight through leaves", 2D) = "black" {}
         _LandscapeDepth ("Distant terrain lighting depth", Range(0,1)) = 0
         [HideInInspector] _ValleyTree ("Use course atmosphere", Float) = 0
+        [HideInInspector] _FoliageShadow ("Shrub shade", Color) = (.23,.34,.25,1)
+        [HideInInspector] _FoliageMid ("Shrub midtone", Color) = (.43,.52,.29,1)
+        [HideInInspector] _FoliageLight ("Shrub sunlight", Color) = (.68,.68,.33,1)
         [HideInInspector] _WeatherTime ("Weather preview time (-1 = live)", Float) = -1
     }
     SubShader
@@ -30,6 +33,7 @@ Shader "Chasing Horizon/Sakura Parking"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "LandscapeWeather.hlsl"
             #include "MenuParkingLighting.hlsl"
+            #include "AlpineFoliage.hlsl"
 
             TEXTURE2D(_Aggregate); SAMPLER(sampler_Aggregate);
             TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
@@ -37,6 +41,7 @@ Shader "Chasing Horizon/Sakura Parking"
             CBUFFER_START(UnityPerMaterial)
                 half _LandscapeDepth;
                 half _ValleyTree;
+                half4 _FoliageShadow, _FoliageMid, _FoliageLight;
                 float _WeatherTime;
             CBUFFER_END
 
@@ -155,6 +160,17 @@ Shader "Chasing Horizon/Sakura Parking"
                 #endif
                 float depth = distance(input.positionWS,_WorldSpaceCameraPos);
                 half3 result = paint*light*1.1h;
+                if (_ValleyTree > .5h && leaves)
+                {
+                    // Use the same light response as the shrubs. A neighbouring
+                    // crown screens the key and darkens the recess underneath.
+                    half cover = smoothstep(.08h,.90h,input.panel.y);
+                    half facing = ndl - cover*.48h;
+                    result = AlpineFoliageBands(facing,shadow,_FoliageShadow.rgb,
+                        _FoliageMid.rgb,_FoliageLight.rgb);
+                    result *= lerp(1,half3(.48h,.57h,.66h),cover);
+                    result *= lerp(.78h,1.04h,saturate(n.y*.5h+.5h)) * lerp(.8h,1,ao.indirectAmbientOcclusion);
+                }
                 if (parkingSun && (road || stripe || finish == 192 || finish == 96))
                 {
                     // Dry asphalt stays rough; concrete/paint picks up a little
