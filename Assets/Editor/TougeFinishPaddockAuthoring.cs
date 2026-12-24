@@ -18,6 +18,9 @@ public static class TougeFinishPaddockAuthoring
         GarageCar[] kinds = { GarageCar.RedCoupe, GarageCar.Tofu86, GarageCar.Porsche911,
             GarageCar.Skyline, GarageCar.Roadster, GarageCar.BmwM3 };
         int[] paints = { 6, 1, 3, 5, 4, 1 };
+        course.finishFlagMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Horizon flag.mat");
+        if (!course.finishFlagMaterial) throw new InvalidOperationException("Missing Chasing Horizon festival flag material.");
+        if (!course.BindFinishWallMeshes()) throw new InvalidOperationException("Missing Sakura Parking Lot wall meshes.");
         course.finishDisplayCars = new GameObject[sources.Length];
         for (int i=0;i<sources.Length;i++)
         {

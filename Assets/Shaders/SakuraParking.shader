@@ -7,6 +7,7 @@ Shader "Chasing Horizon/Sakura Parking"
         [NoScaleOffset] _CanopyLight ("Sunlight through leaves", 2D) = "black" {}
         _LandscapeDepth ("Distant terrain lighting depth", Range(0,1)) = 0
         [HideInInspector] _ValleyTree ("Use course atmosphere", Float) = 0
+        [HideInInspector] _PaddockInk ("Finish prop ink scale", Float) = 0
         [HideInInspector] _FoliageShadow ("Shrub shade", Color) = (.23,.34,.25,1)
         [HideInInspector] _FoliageMid ("Shrub midtone", Color) = (.43,.52,.29,1)
         [HideInInspector] _FoliageLight ("Shrub sunlight", Color) = (.68,.68,.33,1)
@@ -41,6 +42,7 @@ Shader "Chasing Horizon/Sakura Parking"
             CBUFFER_START(UnityPerMaterial)
                 half _LandscapeDepth;
                 half _ValleyTree;
+                half _PaddockInk;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight;
                 float _WeatherTime;
             CBUFFER_END
@@ -71,6 +73,15 @@ Shader "Chasing Horizon/Sakura Parking"
             {
                 float2 width = max(fwidth(panel),.00001);
                 float2 pixels = (1-abs(panel))/width;
+                if (_PaddockInk > 0)
+                {
+                    // Keep the line weight in display pixels at the course's
+                    // render scale. Thin struts lose ink before they turn solid.
+                    float scale = _ScaledScreenParams.y/max(1,_ScreenParams.y);
+                    float stroke = _PaddockInk*scale;
+                    float size = 2/(max(width.x,width.y)*stroke);
+                    return (1-smoothstep(.65,1.75,min(pixels.x,pixels.y)/stroke))*smoothstep(2,6,size);
+                }
                 return (1-smoothstep(.76,1.87,min(pixels.x,pixels.y))) *
                        (1-smoothstep(.27,.85,max(width.x,width.y)));
             }
@@ -165,6 +176,17 @@ Shader "Chasing Horizon/Sakura Parking"
                 #endif
                 float depth = distance(input.positionWS,_WorldSpaceCameraPos);
                 half3 result = paint*light*1.1h;
+                if (_PaddockInk > 0 && finish == 255)
+                {
+                    // Painted metal, timber and canvas: three broad values
+                    // with a blue-violet shadow and warm sun-facing planes.
+                    half band = smoothstep(-.16h,-.08h,ndl);
+                    half sunlit = smoothstep(.42h,.50h,ndl);
+                    half3 cel = lerp(half3(.39,.44,.62),half3(.77,.82,.96),band);
+                    cel = lerp(cel,half3(1.23,1.14,.98),sunlit);
+                    result = paint*lerp(half3(.32,.37,.53),cel,shadow)*
+                        lerp(.68h,1.h,ao.indirectAmbientOcclusion);
+                }
                 if (_ValleyTree > .5h && leaves)
                 {
                     // Use the same light response as the shrubs. A neighbouring
@@ -241,7 +263,8 @@ Shader "Chasing Horizon/Sakura Parking"
                     if (leaves && _ValleyTree > .5h)
                         ink *= 1-smoothstep(.02h,.6h,input.panel.x);
                 }
-                result = lerp(result,half3(.005,.009,.014),ink*.94h*(1-smoothstep(8,18,depth)));
+                half reach = _PaddockInk > 0 ? 1-smoothstep(24,72,depth) : 1-smoothstep(8,18,depth);
+                result = lerp(result,half3(.005,.009,.014),ink*.94h*reach);
                 if (parkingSun && (road || stripe) && n.y > .9h)
                 {
                     // One world-space canopy mask crosses asphalt and painted lines.
@@ -260,7 +283,7 @@ Shader "Chasing Horizon/Sakura Parking"
                 }
                 // The pass road uses depth-clipped volume lighting instead of
                 // the parking lot's short-range aerial perspective.
-                if (_ValleyTree > .5h) return half4(result,1);
+                if (_ValleyTree > .5h || _PaddockInk > 0) return half4(result,1);
                 // Distant planes lose ink first, then contrast.
                 half air = 1-exp2(-max(0,depth-9)*.025);
                 half3 sky = half3(.32,.54,.79)*(.32h+.44h*sun.color);

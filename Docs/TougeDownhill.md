@@ -35,15 +35,31 @@ Endless remains endless.
 
 ## Finish paddock
 
-The finish follows `Touge Drift Finish Paddock.png`: a full-size braced steel
-gantry with a readable FINISH banner and checker stripe; left spectator terraces
-and a smaller right-side crowd behind safety fences; red/dark pit tents, a rear
-pit shelter, a timber office with windows and vending-machine props, parking sign,
-marked bays, checkered flags, cones, tire stacks and decorative floodlights.
+The road and apron meet at one shared cross-section. The shoulders widen
+with the asphalt, and the slope and banking ease to zero 2.5 m before the
+finish. The checker sits 1 mm above the surface and has no collider.
+
+The red and navy finish gantry carries two FINISH signs, a braced steel crown,
+signal panels and tilted floodlight arrays. Four rows of flat checks cross
+the asphalt, with exposed aggregate and two worn tyre paths. Six flags use
+the Main menu's `Horizon flag.mat` so the white Chasing Horizon wordmark
+follows the moving cloth on both faces.
+
+Covered spectator decks flank the gate behind reflector barriers. Beyond
+the stripe, arrows lead into numbered pit shelters, two tents and a timber
+race-control office. Each spectator tread has one visible top at shoe height,
+with separate risers and rails. The perimeter combines the Main menu's actual
+`North wall`, `Concrete pier`, `Downpipe` and `Wall light` meshes into five
+batches. The lower panels sit below the lake-facing apron to keep the view open.
+
+The walls and finish architecture share `Sakura Parking Lot.mat`. The finish
+opts into distance-faded panel outlines and cel lighting via `_PaddockInk`.
+Signed UVs trace each face perimeter, excluding triangulation diagonals and
+the spokes of the gantry's chamfered plates.
 The lot is a graded terrace with real asphalt collision and a clear central
 driving aisle. The finish does not freeze the car or create a results/timer HUD.
 The last switchback exits east beside a broad inlet. The waterline lies about
-51 m from the checker stripe and within 30 m of the lake-facing paddock fence.
+51 m from the checker stripe and within 30 m of the lake-facing paddock wall.
 Completion accepts the full 12 m checker stripe, while the summit/checkpoint
 crossings keep the narrow-road bounds and ordered-checkpoint shortcut protection.
 
@@ -54,9 +70,9 @@ static parking collision, but no driving controllers, rigidbodies, audio/effect
 stacks or changes to the player's garage preferences. Course teardown explicitly
 preserves their shared meshes.
 
-The 25-person rally crowd uses faceted clothed/capped spectators with faces and articulated
-cheering arms. Static bodies are batched, and one nearby-only controller updates
-the combined arm mesh at 24 Hz. There are no per-person Animators, scripts or
+The 34 spectators cheer, clap and pump their fists. Static bodies are batched.
+When the driver is within 160 m, one controller updates the combined arm mesh
+at up to 24 Hz. There are no per-person Animators, scripts or
 physics actors. Floodlights are painted luminous fixtures, not additional
 real-time lights.
 
@@ -194,6 +210,8 @@ tree-shadow bake data is released afterwards.
 - `AlpineTougeGuardrailPhysics.cs`: continuous rail collision and supported verge.
 - `AlpineTougeVergeVegetation.cs`: grounded verge plants and wildflowers.
 - `AlpineTougeFinishPaddock.cs`: finish terrace, rally architecture and displays.
+- `AlpineTougeFinishPortal.cs`: stripe, gantry, floodlights and flag cloth.
+- `AlpineTougeFinishStands.cs`: covered stands, walls, parking paint and pit shelter.
 - `TougeFinishCrowd.cs`: bounded, batched cheering spectators.
 - `TougeParkedCar.cs`: native display mesh ownership and paint.
 - `Assets/Editor/TougeFinishPaddockAuthoring.cs`: render-only widebody prefab bake.
@@ -256,13 +274,14 @@ using 126,478 triangles in 64 renderer batches, with no plant shadow casters or
 colliders. All 1,017 descent collision rays, 1,911 rail-verge support probes and
 88 bidirectional garage-chassis rail-slide checks pass on the shorter course.
 These checks are not GPU timing or FPS measurements.
-`TougeFinishPaddock.txt` and finish approach/close/overview captures cover the new
-finish composition, native widebody reuse, crowd articulation and clear paved
-driving aisle.
-The finish tests cover six native displays, all 25 spectator foot supports,
-42 clear driving-aisle probes, automatic nearby cheering, and successful finish
-crossing at a 4.5 m lateral offset. No additional driving controllers or
-real-time floodlights are added.
+See `TougeFinishPaddock.txt` and the [finish comparison](../Tests/Touge/Captures/Touge-finish-comparison.png)
+for the gate and paddock from the chase camera and above.
+The finish tests check paint support, compare the flag print at two wind
+phases, and render the chase view with and without architectural ink. They
+check for a single visible deck face and a supporting collider at all 34
+spectator positions, six native displays, 42 clear aisle probes, automatic
+cheering, and a finish crossing at a 4.5 m lateral offset. No additional
+driving controllers or real-time floodlights are added.
 
 For playtesting, drift through the forest-facing turns around 50 m and 500 m,
 including looking back/reversing: a road-section boundary must not toggle trees.

@@ -457,6 +457,11 @@ MonoBehaviour:
   streamingBudgetMilliseconds: 1.5
   tougeDownhill: 1
   tougeHillMaterial: {fileID: 2100000, guid: 461244915c994581a4343566d98df10e, type: 2}
+  finishFlagMaterial: {fileID: 2100000, guid: f5576a2ceb514ecc86aebfb9f6c9ff4c, type: 2}
+  finishWall: {fileID: -7872191333366768371, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
+  finishPier: {fileID: 6458339374731374007, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
+  finishDownpipe: {fileID: -2611553187594650695, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
+  finishSconce: {fileID: -5520386753131960715, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
   finishDisplayCars:
   - {fileID: 7117630548744882237, guid: 0ea9194806a0d8940bd836f0b10aee73, type: 3}
   - {fileID: 575970990146709048, guid: cac462ef1743c34449adc75a3446231d, type: 3}

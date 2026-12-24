@@ -1,0 +1,12 @@
+NVIDIA GeForce RTX 3060 Laptop GPU, 12th Gen Intel(R) Core(TM) i7-12700H, Direct3D11
+1920x1080, scale 1.5, MSAA 4, SubpixelMorphologicalAntiAliasing High, opaque copy requested: False
+Static chase views; uncapped; 60 warmup + 180 measured frames per view. Times in ms.
+7m: frame median 6.981 p95 8.316, GPU median 6.876 p95 8.042, visible ink 14/167 (95316 triangles)
+50m: frame median 6.756 p95 8.210, GPU median 6.670 p95 8.021, visible ink 18/167 (119332 triangles)
+160m: frame median 12.007 p95 17.013, GPU median 11.474 p95 14.810, visible ink 2/167 (14260 triangles)
+280m: frame median 5.939 p95 7.813, GPU median 5.818 p95 7.481, visible ink 4/167 (24016 triangles)
+500m: frame median 11.435 p95 15.076, GPU median 10.877 p95 13.576, visible ink 6/167 (42780 triangles)
+900m: frame median 6.196 p95 6.599, GPU median 6.112 p95 6.479, visible ink 8/167 (57040 triangles)
+1182m: frame median 6.796 p95 7.312, GPU median 6.706 p95 7.100, visible ink 9/167 (67548 triangles)
+1594m: frame median 10.424 p95 14.803, GPU median 9.696 p95 13.102, visible ink 2/167 (16512 triangles)
+All views: frame median 7.043 p95 13.601, GPU median 6.950 p95 12.591

@@ -28,6 +28,16 @@ half3 TougePavement(V i, half3 normal, Light sun, half shadow)
     {
         half3 paint = SRGBToLinear(i.color.rgb);
         half coverage = .95h - .32h*(1-smoothstep(.04h,.079h,chips)) + weather*.08h;
+        if (_FinishPaint > .5h)
+        {
+            // Enamel over coarse tarmac: exposed aggregate, with two softly
+            // worn tyre paths across the stripe. UVs are local metres.
+            float x = abs(i.uv.x + .08*sin(i.uv.y*2));
+            half rubber = (1-smoothstep(.09,.43,abs(x-.79))) * (1-smoothstep(1,1.2,abs(i.uv.y)));
+            half pores = 1-smoothstep(.043h,.083h,chips);
+            coverage = saturate(.98h - .43h*pores - rubber*(.19h+.23h*pores) + weather*.065h);
+            paint *= 1 + stone*.13h + weather*.09h;
+        }
         pigment = lerp(pigment,paint,coverage);
     }
     else if (_RoadHalfWidth > 0)

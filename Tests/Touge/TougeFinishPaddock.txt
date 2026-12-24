@@ -1,6 +1,12 @@
-PASS: reference-inspired truss/FINISH banner, checker stripe, spectator terraces, flags, pit tents/shelter, office, floodlight props and parking bays.
+PASS: two-sided FINISH gate, flat painted checker stripe, covered spectator terraces, waving flags, pit tents, race control, floodlight arrays and numbered parking bays.
 parkedNativeWidebodyCars=6
-cheeringSpectators=25
+printedFlags=6
+animatedPrintPixels=8555
+inkedPropPixels=31481
+menuWallBatches=5
+singleSurfaceDeckProbes=34
+cheeringSpectators=34
+finishCrossingProbes=1047
 drivingAisleCollisionProbes=42
 extraDrivingControllers=0
 extraRealtimeLights=0

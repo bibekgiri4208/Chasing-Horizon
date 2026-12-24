@@ -28,6 +28,7 @@ Shader "Chasing Horizon/Alpine Surface"
         [HideInInspector] _TougeVista ("Illustrated touge mountain palette", Float) = 0
         [HideInInspector] _SceneUnlit ("Scene-local unlit scenery", Float) = 0
         [HideInInspector] _RoadRelief ("Scene-local asphalt relief", Range(0,1)) = 0
+        [HideInInspector] _FinishPaint ("Paddock enamel and tyre wear", Float) = 0
         [HideInInspector] _WoodlandBackdrop ("Scene-local wooded ridges", Range(0,1)) = 0
         [HideInInspector] _TougeHillside ("Mountain pass turf and cuts", Float) = 0
         [HideInInspector] _TougeToon ("Scene-local unified toon lighting", Range(0,1)) = 0
@@ -73,7 +74,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside;
+                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside, _FinishPaint;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
@@ -543,7 +544,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside;
+                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside, _FinishPaint;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
@@ -606,7 +607,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside;
+                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside, _FinishPaint;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END

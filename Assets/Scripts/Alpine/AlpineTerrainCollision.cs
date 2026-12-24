@@ -67,7 +67,7 @@ public sealed partial class AlpineEndlessRoad
         Vector3 origin = new Vector3((float)(tile.x * (double)TileSize - originX), 0,
             (float)(tile.y * (double)TileSize - originZ));
         float outer = roadHalfWidth + VergeWidth;
-        float margin = outer + AlpineRoadPath.Step * 2;
+        float margin = (tougeDownhill ? GateHalfWidth + VergeWidth : outer) + AlpineRoadPath.Step * 2;
         int minX = Mathf.FloorToInt((origin.x - margin) / SearchCell);
         int maxX = Mathf.FloorToInt((origin.x + TileSize + margin) / SearchCell);
         int minZ = Mathf.FloorToInt((origin.z - margin) / SearchCell);
@@ -89,8 +89,16 @@ public sealed partial class AlpineEndlessRoad
                         float t=part/(float)AlpineRoadPath.SurfaceSubdivisions;
                         var a = path.SmoothSample(index,t);
                         var b = path.SmoothSample(index,t+1f/AlpineRoadPath.SurfaceSubdivisions);
+                        bool apron = tougeDownhill && index >= finishApproachIndex && a.distance < FinishDistance;
+                        if (apron)
+                        {
+                            a = FinishSection(a);
+                            b = FinishSection(b);
+                        }
                         bool elevated = IsBridge(a, b);
-                        float width = elevated ? roadHalfWidth + ShoulderWidth : outer;
+                        float width = apron ? FinishApproachWidth(a.distance) + VergeWidth :
+                            elevated ? roadHalfWidth + ShoulderWidth : outer;
+                        float endWidth = apron ? FinishApproachWidth(b.distance) + VergeWidth : width;
                         // Neighboring cuts overlap by millimetres so float clipping
                         // cannot leave collidable hairline slivers at spline joins.
                         bool afterBridge = !elevated && part == 0 && index > 0 &&
@@ -103,7 +111,7 @@ public sealed partial class AlpineEndlessRoad
                         Vector3 start = a.position - a.forward * (afterBridge ? 0 : .003f);
                         Vector3 end = b.position + b.forward * (beforeBridge ? 0 : .003f);
                         var cut = new RoadCollisionCut(start - a.Right * width - origin,
-                            end - b.Right * width - origin, end + b.Right * width - origin,
+                             end - b.Right * endWidth - origin, end + b.Right * endWidth - origin,
                             start + a.Right * width - origin, elevated);
                         if (cut.maxX < 0 || cut.minX > TileSize || cut.maxZ < 0 || cut.minZ > TileSize) continue;
                         result.Add(cut);

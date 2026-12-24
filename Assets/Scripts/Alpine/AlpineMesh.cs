@@ -62,6 +62,8 @@ public sealed class AlpineMesh
     }
     public int VertexCount => vertices.Count;
     public int VertexCapacity => vertices.Capacity;
+    // Sakura Parking reads signed face coordinates instead of world metres.
+    public bool UsePanelUVs { get; set; }
 
     // Clipping can leave micrometre-wide slivers. These may have zero or
     // unstable normals in PhysX even though a vertical ray still hits them.
@@ -80,6 +82,7 @@ public sealed class AlpineMesh
         vertices.Clear(); normals.Clear(); colors.Clear(); uv.Clear(); triangles.Clear();
         outlineNormals?.Clear(); hasOutlineNormals = false;
         flowUV?.Clear(); hasFlowUV=false;
+        UsePanelUVs = false;
         uvOffset = offset;
     }
 
@@ -100,6 +103,7 @@ public sealed class AlpineMesh
 
     public void Triangle(Vector3 a, Vector3 b, Vector3 c, Color color)
     {
+        if (UsePanelUVs) color.a = 1; // Alpha selects the menu shader's finish, not brightness.
         Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
         int first = vertices.Count;
         vertices.Add(a); vertices.Add(b); vertices.Add(c);
@@ -108,6 +112,12 @@ public sealed class AlpineMesh
             normals.Add(normal); colors.Add(color); triangles.Add(first + i);
             if (hasOutlineNormals) outlineNormals.Add(normal);
             if (hasFlowUV) flowUV.Add(Vector2.zero);
+        }
+        if (UsePanelUVs)
+        {
+            // Triangle fans: ink only the outer rim BC, never the radial joins.
+            uv.Add(Vector2.zero); uv.Add(Vector2.right); uv.Add(Vector2.right);
+            return;
         }
         uv.Add(new Vector2(a.x, a.z) + uvOffset);
         uv.Add(new Vector2(b.x, b.z) + uvOffset);
@@ -140,6 +150,7 @@ public sealed class AlpineMesh
     public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color)
     {
         Triangle(a, b, c, color); Triangle(a, c, d, color);
+        if (UsePanelUVs) SetLastQuadUV(-Vector2.one, Vector2.one);
     }
 
     public void SmoothTriangle(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color color)
@@ -159,7 +170,8 @@ public sealed class AlpineMesh
 
     // Paint follows the actual conformed asphalt triangles, including their
     // inserted terrain intersections, instead of floating over a different plane.
-    public void OverlayTriangle(AlpineMesh surface, int begin, int end, Vector3 a, Vector3 b, Vector3 c, Color color)
+    public void OverlayTriangle(AlpineMesh surface, int begin, int end, Vector3 a, Vector3 b, Vector3 c, Color color,
+        float lift = .009f)
     {
         if (clipA == null) { clipA = new Vector3[12]; clipB = new Vector3[12]; clipNormals = new Vector3[12]; }
         float minX = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), maxX = Mathf.Max(a.x, Mathf.Max(b.x, c.x));
@@ -180,7 +192,7 @@ public sealed class AlpineMesh
             {
                 Vector3 p = clipB[i];
                 float v = Cross2D(p - sa, sc - sa) / area, w = Cross2D(sb - sa, p - sa) / area, u = 1 - v - w;
-                p.y = sa.y * u + sb.y * v + sc.y * w + .009f;
+                p.y = sa.y * u + sb.y * v + sc.y * w + lift;
                 clipB[i] = p;
                 clipNormals[i] = surface.normals[vertex] * u + surface.normals[vertex + 1] * v + surface.normals[vertex + 2] * w;
             }

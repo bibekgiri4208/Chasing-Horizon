@@ -5,23 +5,97 @@ using UnityEngine;
 public sealed partial class AlpineEndlessRoad
 {
     [Header("Touge finish paddock")]
+    public Material finishFlagMaterial;
+    public Mesh finishWall, finishPier, finishDownpipe, finishSconce;
     public GameObject[] finishDisplayCars;
     private Vector3 tougePaddockOrigin;
     private Quaternion tougePaddockRotation;
+    private int finishApproachIndex;
+    private double FinishApproachStart => path.Samples[finishApproachIndex].distance;
+    private const float GateHalfWidth = 8.8f;
+    private const float PaddockPaintLift = .001f;
+    private const float PaddockPaintHeight = AsphaltHeight + PaddockPaintLift;
+    private float FinishApproachWidth(double distance) => Mathf.Lerp(roadHalfWidth, GateHalfWidth,
+        (float)((distance-FinishApproachStart)/(FinishDistance-FinishApproachStart)));
     public Transform FinishPaddock { get; private set; }
     public Vector3 PaddockPoint(Vector3 local) => tougePaddockOrigin + tougePaddockRotation * local;
     public Quaternion PaddockRotation => tougePaddockRotation;
-    private static readonly Color PaddockInk = new Color(.055f, .065f, .085f);
-    private static readonly Color PaddockSteel = new Color(.58f, .62f, .65f);
-    private static readonly Color PaddockPaper = new Color(.94f, .92f, .83f);
-    private static readonly Color PaddockRed = new Color(.72f, .12f, .16f);
+    private static readonly Color PaddockInk = new Color32(28, 34, 49, 255);
+    private static readonly Color PaddockSteel = new Color32(155, 169, 183, 255);
+    private static readonly Color PaddockPaper = new Color32(250, 246, 226, 255);
+    private static readonly Color PaddockRed = new Color32(234, 34, 55, 255);
+    private static readonly Color PaddockNavy = new Color32(49, 64, 86, 255);
+    private static readonly Color PaddockGold = new Color32(255, 170, 55, 255);
 
     private void PrepareTougePaddockFrame()
     {
+        // Share an exact spline knot with the final road chunk, including
+        // the grade and bank at both ends of the join.
+        finishApproachIndex = path.Samples.Count - 2;
+        while (finishApproachIndex > 0 && path.Samples[finishApproachIndex-1].distance >= FinishDistance-14)
+            finishApproachIndex--;
         var finish = SampleAtDistance(FinishDistance);
         tougePaddockOrigin = finish.position;
         tougePaddockRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(finish.forward, Vector3.up));
         FinishPaddock = null;
+    }
+
+    // The asphalt, shoulder and terrain cut share the same cross-sections.
+    // Ease the last bit of descent and banking out before the front wheels
+    // reach the checker, then keep the full gate and parking aisle level.
+    private AlpineRoadPath.Sample FinishSection(AlpineRoadPath.Sample sample)
+    {
+        if (sample.distance >= FinishDistance)
+        {
+            sample.distance = FinishDistance;
+            sample.position = tougePaddockOrigin;
+            sample.forward = tougePaddockRotation * Vector3.forward;
+            sample.crossfall = 0;
+            return sample;
+        }
+        float remaining = (float)(FinishDistance - sample.distance);
+        float t = Mathf.InverseLerp(2.5f, 8, remaining);
+        float scale = Mathf.SmoothStep(0, 1, t);
+        float height = sample.position.y - tougePaddockOrigin.y;
+        sample.position.y = tougePaddockOrigin.y + height * scale;
+        sample.forward.y = sample.forward.y * scale - height * (6 * t * (1 - t) / 5.5f);
+        sample.forward.Normalize();
+        sample.crossfall *= scale;
+        return sample;
+    }
+
+    private void FinishApproach(AlpineMesh floor, AlpineMesh paint, Color asphalt)
+    {
+        Quaternion inverse = Quaternion.Inverse(tougePaddockRotation);
+        Vector3 Point(AlpineRoadPath.Sample sample, float x) =>
+            inverse * (sample.position - tougePaddockOrigin + sample.Right*x) + Vector3.up*AsphaltHeight;
+        const int subdivisions = AlpineRoadPath.SurfaceSubdivisions;
+        var a = path.SmoothSample(finishApproachIndex,0);
+        Vector3 left = Point(a,-roadHalfWidth), right = Point(a,roadHalfWidth);
+        Vector3 normal = inverse*a.Normal;
+        for (int section=finishApproachIndex*subdivisions+1; a.distance < FinishDistance; section++)
+        {
+            var b = FinishSection(path.SmoothSample(section/subdivisions,(section%subdivisions)/(float)subdivisions));
+            float width = FinishApproachWidth(b.distance);
+            Vector3 nextLeft = Point(b,-width), nextRight = Point(b,width);
+            Vector3 nextNormal = inverse*b.Normal;
+            int begin = floor.VertexCount;
+            floor.RoadQuad(left,nextLeft,nextRight,right,normal,nextNormal,asphalt,default,default,false);
+            // Trim each edge line in gate space so neither overlaps the red border.
+            const float stop = -1.055f;
+            for (int side=-1;side<=1;side+=2)
+            {
+                float x = (roadHalfWidth-.17f)*side;
+                Vector3 p=Point(a,x-.045f), q=Point(b,x-.045f);
+                Vector3 r=Point(b,x+.045f), s=Point(a,x+.045f);
+                if (p.z >= stop && s.z >= stop) continue;
+                if (q.z > stop) q = Vector3.Lerp(p,q,Mathf.InverseLerp(p.z,q.z,stop));
+                if (r.z > stop) r = Vector3.Lerp(s,r,Mathf.InverseLerp(s.z,r.z,stop));
+                paint.OverlayTriangle(floor,begin,floor.VertexCount,p,q,r,PaddockPaper,PaddockPaintLift);
+                paint.OverlayTriangle(floor,begin,floor.VertexCount,p,r,s,PaddockPaper,PaddockPaintLift);
+            }
+            left=nextLeft; right=nextRight; normal=nextNormal; a=b;
+        }
     }
 
     public bool InTougePaddock(Vector3 world, float padding = 0)
@@ -54,105 +128,38 @@ public sealed partial class AlpineEndlessRoad
         var floor = RentMesh();
         var paint = RentMesh();
         var props = RentMesh();
+        props.UsePanelUVs = true;
         var bright = RentMesh();
         try
         {
             Color asphalt = new Color(.46f, .465f, .48f);
-            Quaternion inverse = Quaternion.Inverse(tougePaddockRotation);
-            for (double d = FinishDistance - 14; d < FinishDistance; d += .5)
-            {
-                var a = SampleAtDistance(d);
-                var b = SampleAtDistance(System.Math.Min(d + .5, FinishDistance));
-                float wa = Mathf.Lerp(roadHalfWidth, 8.8f, Mathf.InverseLerp((float)FinishDistance - 14, (float)FinishDistance, (float)d));
-                float wb = Mathf.Lerp(roadHalfWidth, 8.8f, Mathf.InverseLerp((float)FinishDistance - 14, (float)FinishDistance, (float)b.distance));
-                Vector3 al = inverse * (a.position - a.Right * wa + Vector3.up * .134f - tougePaddockOrigin);
-                Vector3 ar = inverse * (a.position + a.Right * wa + Vector3.up * .134f - tougePaddockOrigin);
-                Vector3 bl = inverse * (b.position - b.Right * wb + Vector3.up * .134f - tougePaddockOrigin);
-                Vector3 br = inverse * (b.position + b.Right * wb + Vector3.up * .134f - tougePaddockOrigin);
-                floor.RoadQuad(al, bl, br, ar, Vector3.up, Vector3.up, asphalt, default, default, false);
-            }
-            floor.Quad(new Vector3(-8.8f, .134f, 0), new Vector3(-22, .134f, 8),
-                new Vector3(22, .134f, 8), new Vector3(8.8f, .134f, 0), asphalt);
-            floor.Quad(new Vector3(-22, .134f, 8), new Vector3(-22, .134f, 40),
-                new Vector3(22, .134f, 40), new Vector3(22, .134f, 8), asphalt);
-            for (int row = 0; row < 2; row++)
-                for (int column = 0; column < 24; column++)
-                    PadBox(paint, new Vector3(-6 + (column + .5f) * .5f, .143f, -.5f + row * .5f),
-                        new Vector3(.5f, .008f, .5f), (row + column) % 2 == 0 ? PaddockPaper : PaddockInk);
-
-            // Full-scale triangular truss, with a clear 12 m vehicle opening.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float x = side * 6.8f;
-                PadCollider(root, "Finish gantry upright", new Vector3(x,2.9f,0),new Vector3(.9f,5.8f,.9f));
-                PadBox(props, new Vector3(x, .4f, 0), new Vector3(1.25f, .8f, 1.3f), PaddockInk);
-                for (int rail = -1; rail <= 1; rail += 2)
-                    PadBeam(props, new Vector3(x + rail * .36f, .7f, 0),
-                        new Vector3(x + rail * .36f, 5.8f, 0), .12f, PaddockSteel);
-                for (float y = .8f; y < 5.7f; y += .7f)
-                {
-                    PadBeam(props, new Vector3(x - .36f, y, 0), new Vector3(x + .36f, y + .7f, 0), .075f, PaddockSteel);
-                    PadBeam(props, new Vector3(x + .36f, y, 0), new Vector3(x - .36f, y + .7f, 0), .075f, PaddockSteel);
-                }
-                PadBox(props, new Vector3(x, 1.1f, -.25f), new Vector3(.72f, 1.5f, .5f), PaddockInk);
-                foreach (float y in new[] { .72f, .95f, 1.18f, 1.41f })
-                    PadBox(props, new Vector3(x, y, -.51f), new Vector3(.56f, .16f, .025f),
-                        y < 1 ? new Color(.96f, .63f, .10f) : PaddockPaper);
-            }
-            for (int rail = 0; rail < 2; rail++)
-                PadBeam(props, new Vector3(-7.15f, 5.2f + rail * .65f, 0), new Vector3(7.15f, 5.2f + rail * .65f, 0),
-                    .13f, PaddockSteel);
-            for (float x = -7; x < 7; x += .8f)
-            {
-                PadBeam(props, new Vector3(x, 5.2f, 0), new Vector3(x + .8f, 5.85f, 0), .07f, PaddockSteel);
-                PadBeam(props, new Vector3(x, 5.85f, 0), new Vector3(x + .8f, 5.2f, 0), .07f, PaddockSteel);
-            }
-            PadBox(props, new Vector3(0, 4.83f, -.1f), new Vector3(12.4f, 1.45f, .18f), new Color(.21f,.23f,.28f));
-            PaddockLabel(root, "FINISH", new Vector3(0, 4.83f, -.21f), new Vector2(8, 1.4f), 18);
-            foreach (float x in new[] { -4.85f, 4.85f })
-            {
-                CheckerPanel(bright, new Vector3(x, 4.83f, -.205f), 3, .24f);
-                props.Quad(new Vector3(x + 1.08f, 5.4f, -.22f), new Vector3(x + 1.55f, 5.4f, -.22f),
-                    new Vector3(x + .92f, 4.25f, -.22f), new Vector3(x + .64f, 4.25f, -.22f), PaddockRed);
-            }
-            foreach (float x in new[] { -4.2f, 4.2f }) PaddockLamp(props, bright, new Vector3(x, 5.85f, .2f), 0);
-            foreach (var p in new[] { new Vector3(-18, 0, 13), new Vector3(18, 0, 29), new Vector3(4, 0, 36) })
-                PaddockLamp(props, bright, p, 6.3f);
-
-            // Spectator terraces/fences: all crowd stays outside the approach.
-            PadBox(props, new Vector3(-10, .18f, -1.5f), new Vector3(5.7f, .36f, 15), new Color(.56f, .56f, .51f));
-            PadBox(props, new Vector3(-11, .55f, -1.5f), new Vector3(2.5f, 1.1f, 15), new Color(.48f, .49f, .46f));
-            PadBox(props, new Vector3(9.35f,.1f,-2),new Vector3(3,.6f,12),new Color(.56f,.56f,.51f));
-            PadCollider(root,"Left spectator terrace",new Vector3(-10,.18f,-1.5f),new Vector3(5.7f,.36f,15));
-            PadCollider(root,"Upper spectator terrace",new Vector3(-11,.55f,-1.5f),new Vector3(2.5f,1.1f,15));
-            PadCollider(root,"Right spectator terrace",new Vector3(9.35f,.1f,-2),new Vector3(3,.6f,12));
-            PaddockFence(props, new Vector3(-7.6f, .35f, -9), new Vector3(-7.6f, .35f, 6), 1.05f);
-            PaddockFence(props, new Vector3(-10, 1.1f, -9), new Vector3(-10, 1.1f, 6), .95f);
-            PaddockFence(props, new Vector3(7.8f, .13f, -8), new Vector3(7.8f, .13f, 4), .95f);
-            PadCollider(root, "Left crowd safety barrier", new Vector3(-7.75f, .85f, -1.5f), new Vector3(.32f, 1.4f, 15));
-            PadCollider(root, "Right crowd safety barrier", new Vector3(7.95f, .7f, -2), new Vector3(.32f, 1.4f, 12));
-            for (int i = 0; i < 5; i++)
-                PadBox(props, new Vector3(-6.6f, .43f, -11 + i * 1.9f), new Vector3(.65f, .7f, 1.75f),
-                    i % 2 == 0 ? PaddockRed : PaddockPaper);
-            PadCollider(root,"Finish approach safety blocks",new Vector3(-6.6f,.43f,-7.2f),new Vector3(.65f,.7f,9.5f));
+            FinishApproach(floor,paint,asphalt);
+            // Reach full width before the first bay and the feet of the pit tent.
+            const float apronStart = 3.5f;
+            floor.Quad(new Vector3(-GateHalfWidth, AsphaltHeight, 0), new Vector3(-22, AsphaltHeight, apronStart),
+                new Vector3(22, AsphaltHeight, apronStart), new Vector3(GateHalfWidth, AsphaltHeight, 0), asphalt);
+            floor.Quad(new Vector3(-22, AsphaltHeight, apronStart), new Vector3(-22, AsphaltHeight, 40),
+                new Vector3(22, AsphaltHeight, 40), new Vector3(22, AsphaltHeight, apronStart), asphalt);
+            FinishStripe(paint);
+            FinishPortal(root, props, bright);
+            yield return null;
+            SpectatorStand(root, props, bright, -1);
+            SpectatorStand(root, props, bright, 1);
             var crowd = new GameObject("Cheering rally spectators").AddComponent<TougeFinishCrowd>();
             crowd.transform.SetParent(root, false);
             crowd.Initialize(PropMaterial, this);
 
-            PaddockTent(props, new Vector3(-15, .14f, 7), 5.8f, 5.2f, PaddockRed);
-            PaddockTent(props, new Vector3(-10, .14f, 19), 4.5f, 4.7f, new Color(.25f, .28f, .35f));
-            PaddockShelter(props, new Vector3(-1, .14f, 33), 32, 8);
+            yield return null;
+            PaddockTent(props, new Vector3(-16, .14f, 8), 5.3f, 4.7f, PaddockRed);
+            PaddockTent(props, new Vector3(-12, .14f, 20), 5.3f, 4.7f, PaddockNavy);
+            PaddockShelter(root, props, bright);
             PaddockOffice(props, bright, root);
-            for (int i = 0; i < 7; i++)
-            {
-                float x = i < 3 ? -16 + i * 4.1f : -13 + (i - 3) * 8.5f;
-                float z = i < 3 ? 14 : 33;
-                ParkingBay(paint, x, z, i < 3 ? 3.8f : 4.5f);
-            }
-            ParkingBay(paint, 15, 7, 4.5f);
-            for (int i = 0; i < 6; i++)
-                PaddockFlag(props, bright, new Vector3(i % 2 == 0 ? -12.6f : 11.3f, .14f,
-                    -8 + i * 7), i * .2f);
+            ParkingMarkings(paint, props);
+            yield return null;
+            PaddockFlags(root, props);
+            Floodlight(root, props, bright, new Vector3(-20, .134f, 12), 8, -32);
+            Floodlight(root, props, bright, new Vector3(20, .134f, 28), 9, 42);
+            Floodlight(root, props, bright, new Vector3(1, .134f, 38), 8, 0);
             foreach (var p in new[] { new Vector3(-6, .14f, 5), new Vector3(-18, .14f, 22),
                 new Vector3(8, .14f, 22), new Vector3(19, .14f, 33) })
             {
@@ -161,21 +168,38 @@ public sealed partial class AlpineEndlessRoad
             foreach (var p in new[] { new Vector3(-5.5f, .14f, 5), new Vector3(5.5f, .14f, 5),
                 new Vector3(-5, .14f, 24), new Vector3(7, .14f, 27), new Vector3(13, .14f, 15) })
                 PaddockCone(props, p);
-            PaddockFence(props, new Vector3(-22, .14f, 8), new Vector3(-22, .14f, 40), 1.1f);
-            PaddockFence(props, new Vector3(-22, .14f, 40), new Vector3(22, .14f, 40), 1.1f);
-            PaddockFence(props, new Vector3(22, .14f, 8), new Vector3(22, .14f, 40), 1.1f);
-            PadCollider(root, "Paddock left perimeter", new Vector3(-22.2f, .65f, 24), new Vector3(.3f, 1.3f, 32));
-            PadCollider(root, "Paddock right perimeter", new Vector3(22.2f, .65f, 24), new Vector3(.3f, 1.3f, 32));
-            PadCollider(root, "Paddock back perimeter", new Vector3(0, .65f, 40.2f), new Vector3(44.5f, 1.3f, .3f));
+            yield return null;
+#if UNITY_EDITOR
+            if (!finishWall || !finishPier || !finishDownpipe || !finishSconce)
+                BindFinishWallMeshes();
+#endif
+            ParkingWall(root, new Vector3(-22, .134f, apronStart), Vector3.forward, 40-apronStart, true);
+            yield return null;
+            ParkingWall(root, new Vector3(-22, .134f, 40), Vector3.right, 44, false);
+            yield return null;
+            ParkingWall(root, new Vector3(22, .134f, 40), Vector3.back, 40-apronStart, false, endPier:true);
+            for (int side=-1; side<=1; side+=2)
+            {
+                float span = side<0 ? 9.7f : 10.7f;
+                yield return null;
+                ParkingWall(root, new Vector3(side<0 ? -22+span : 22, .134f, apronStart), Vector3.left, span, true,
+                    startPier:side<0, endPier:side>0);
+                PadCollider(root, "Paddock side wall", new Vector3(side*22, .65f, (40+apronStart)*.5f),
+                    new Vector3(.3f, 1.3f, 40-apronStart));
+                PadCollider(root, "Paddock return wall", new Vector3(side*(22-span*.5f), .53f, apronStart),
+                    new Vector3(span, .8f, .3f));
+            }
+            PadCollider(root, "Paddock back perimeter", new Vector3(0, .8f, 40), new Vector3(44.3f, 1.4f, .3f));
 
             foreach (var step in Steps(floor.BakeSteps("Finish Paddock Asphalt", root, asphaltMaterial, true, true,
                 background, tireSurface: TireEffectSurface.Kind.Road))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Finish checker and parking bays", root, paintMaterial, false, false))) yield return step;
-            foreach (var step in Steps(props.BakeSteps("Finish Rally Architecture", root, PropMaterial, false, true,
+            SetFlag(root.Find("Finish checker and parking bays"), "_FinishPaint", 1);
+            foreach (var step in Steps(props.BakeSteps("Finish Rally Architecture", root, tougeMapleMaterial, false, true,
                 maximumUploadVertices: 12288))) yield return step;
+            SetFlag(root.Find("Finish Rally Architecture"), "_PaddockInk", 1.3f);
             foreach (var step in Steps(bright.BakeSteps("Finish lamps and graphics", root, InkMaterial, false, false))) yield return step;
             SetFlag(root.Find("Finish lamps and graphics"), "_SceneUnlit", 1);
-            SetFlag(root, "_OutlinePixels", 0);
             SetFlag(root, "_DetailedGround", 0);
             PlaceFinishDisplayCars(root);
             foreach (var step in Steps(RegisterSurfaceContactSteps(root.gameObject))) yield return step;
@@ -200,22 +224,24 @@ public sealed partial class AlpineEndlessRoad
         }
     }
 
-    private void PaddockLabel(Transform parent, string text, Vector3 position, Vector2 size, float fontSize)
+    private void PaddockLabel(Transform parent, string text, Vector3 position, Vector2 size, float fontSize, float yaw = 0)
     {
         var label = new GameObject(text + " sign").AddComponent<TextMeshPro>();
         label.transform.SetParent(parent, false);
         label.transform.localPosition = position;
+        label.transform.localRotation = Quaternion.Euler(0, yaw, 0);
         var run = GetComponent<TougeDownhillRun>();
         if (run && run.labelFont) label.font = run.labelFont;
         label.text = text; label.color = PaddockPaper;
         label.fontSize = fontSize; label.alignment = TextAlignmentOptions.Center;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
         label.fontStyle = FontStyles.Normal; // The UI source face is already ExtraBold Italic.
         label.rectTransform.sizeDelta = size;
         label.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     private static void PadBox(AlpineMesh mesh, Vector3 p, Vector3 size, Color color) =>
-        mesh.Box(p, Vector3.right, Vector3.forward, size, color, true);
+        mesh.Box(p, Vector3.right, Vector3.forward, size, color);
 
     private static void PadCollider(Transform parent, string name, Vector3 p, Vector3 size)
     {
@@ -228,48 +254,13 @@ public sealed partial class AlpineEndlessRoad
     {
         Vector3 f = (b - a).normalized;
         Vector3 r = Vector3.Cross(f, Mathf.Abs(f.y) > .95f ? Vector3.forward : Vector3.up).normalized * width * .5f;
-        Vector3 u = Vector3.Cross(r.normalized, f) * width * .5f;
+        Vector3 u = Vector3.Cross(f, r.normalized) * width * .5f;
         mesh.Quad(a-r-u, a+r-u, b+r-u, b-r-u, color);
         mesh.Quad(a+r-u, a+r+u, b+r+u, b+r-u, color * .9f);
         mesh.Quad(a+r+u, a-r+u, b-r+u, b+r+u, color);
         mesh.Quad(a-r+u, a-r-u, b-r-u, b-r+u, color * .85f);
-    }
-
-    private static void CheckerPanel(AlpineMesh mesh, Vector3 center, int count, float cell)
-    {
-        for (int x = 0; x < count; x++)
-            for (int y = 0; y < count; y++)
-                if ((x + y) % 2 == 0)
-                    PadBox(mesh, center + new Vector3((x - (count-1)*.5f)*cell, (y-(count-1)*.5f)*cell, 0),
-                        new Vector3(cell, cell, .025f), PaddockPaper);
-    }
-
-    private static void ParkingBay(AlpineMesh mesh, float x, float z, float width)
-    {
-        for (int side = -1; side <= 1; side += 2)
-            PadBox(mesh, new Vector3(x + side * width * .5f, .144f, z), new Vector3(.07f, .008f, 5.6f), PaddockPaper);
-        PadBox(mesh, new Vector3(x, .144f, z + 2.8f), new Vector3(width, .008f, .07f), PaddockPaper);
-    }
-
-    private static void PaddockFence(AlpineMesh mesh, Vector3 a, Vector3 b, float height)
-    {
-        float length = Vector3.Distance(a, b);
-        Vector3 f = (b-a).normalized;
-        for (float d = 0; d <= length; d += .5f)
-            PadBeam(mesh, a + f*d, a + f*d + Vector3.up*height, d % 2 < .1f ? .065f : .035f, PaddockInk);
-        foreach (float y in new[] { .12f, height })
-            PadBeam(mesh, a + Vector3.up*y, b + Vector3.up*y, .075f, PaddockInk);
-    }
-
-    private static void PaddockLamp(AlpineMesh mesh, AlpineMesh light, Vector3 p, float height)
-    {
-        if (height > 0) PadBox(mesh, p + Vector3.up * height * .5f, new Vector3(.12f, height, .12f), PaddockInk);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            PadBox(mesh, p + new Vector3(side*.28f, height+.25f, 0), new Vector3(.53f, .5f, .18f), PaddockInk);
-            PadBox(light, p + new Vector3(side*.28f, height+.25f, -.1f), new Vector3(.40f, .36f, .025f),
-                new Color(1, .91f, .65f));
-        }
+        mesh.Quad(a-r-u, a-r+u, a+r+u, a+r-u, color);
+        mesh.Quad(b-r-u, b+r-u, b+r+u, b-r+u, color);
     }
 
     private static void PaddockTent(AlpineMesh mesh, Vector3 p, float width, float depth, Color roof)
@@ -277,25 +268,23 @@ public sealed partial class AlpineEndlessRoad
         foreach (float x in new[] { -width*.5f, width*.5f })
             foreach (float z in new[] { -depth*.5f, depth*.5f })
                 PadBox(mesh, p + new Vector3(x, 1.15f, z), new Vector3(.07f, 2.3f, .07f), PaddockInk);
-        Vector3 peak = p + Vector3.up * 3.25f;
+        Vector3 peak = p + Vector3.up * 3.35f;
         Vector3[] corners = { p+new Vector3(-width*.56f,2.3f,-depth*.56f),
             p+new Vector3(width*.56f,2.3f,-depth*.56f), p+new Vector3(width*.56f,2.3f,depth*.56f),
             p+new Vector3(-width*.56f,2.3f,depth*.56f) };
         for (int i = 0; i < 4; i++)
         {
-            mesh.Triangle(corners[i], peak, corners[(i+1)%4], roof * (i%2 == 0 ? 1 : .85f));
-            PadBeam(mesh, corners[i], corners[(i+1)%4], .12f, roof * .75f);
+            Vector3 a = corners[i], b = corners[(i+1)%4];
+            // Sakura Parking lights both sides of one sheet. The perimeter
+            // edge is opposite the peak; separate beams describe the seams.
+            mesh.Triangle(peak, b, a, roof);
+            PadBeam(mesh, a, peak, .045f, PaddockPaper);
+            PadBeam(mesh, a, b, .21f, roof);
+            PadBeam(mesh, a - Vector3.up*.12f, b - Vector3.up*.12f, .06f, PaddockPaper);
         }
         PadBox(mesh, p + new Vector3(0,.75f,1), new Vector3(width*.7f,.15f,1), new Color(.48f,.33f,.25f));
-    }
-
-    private static void PaddockShelter(AlpineMesh mesh, Vector3 p, float width, float depth)
-    {
-        for (float x = -width*.5f; x <= width*.5f; x += width/6)
-            foreach (float z in new[] { -depth*.5f, depth*.5f })
-                PadBox(mesh, p + new Vector3(x,1.65f,z), new Vector3(.12f,3.3f,.12f), PaddockInk);
-        PadBox(mesh, p+new Vector3(0,3.35f,0), new Vector3(width+.6f,.16f,depth+.7f), new Color(.21f,.25f,.32f));
-        PadBox(mesh, p+new Vector3(0,3.05f,-depth*.5f), new Vector3(width,.28f,.10f), PaddockInk);
+        foreach (int side in new[]{-1,1})
+            PadBox(mesh, p + new Vector3(side*width*.29f,.34f,1), new Vector3(.1f,.68f,.85f), PaddockNavy);
     }
 
     private void PaddockOffice(AlpineMesh mesh, AlpineMesh light, Transform root)
@@ -306,6 +295,11 @@ public sealed partial class AlpineEndlessRoad
             PadBeam(mesh,new Vector3(13.5f,y,17.47f),new Vector3(20.5f,y,17.47f),.025f,timber*.7f);
         PadBox(mesh, new Vector3(15,1.4f,17.42f), new Vector3(1.1f,2.5f,.13f), PaddockInk);
         PadBox(mesh, new Vector3(15,1.7f,17.33f), new Vector3(.72f,1.5f,.05f), glass);
+        PadBox(mesh, new Vector3(15.45f,1.15f,17.31f), new Vector3(.045f,.32f,.09f), PaddockSteel);
+        PadBox(mesh, new Vector3(17.9f,1.14f,17.29f), new Vector3(3,.08f,.42f), PaddockNavy);
+        PadBox(mesh, new Vector3(13.46f,1.8f,20), new Vector3(.14f,1.25f,3.7f), PaddockPaper);
+        for(int i=-1;i<=1;i++)
+            PadBox(mesh,new Vector3(13.37f,1.8f,20+i*1.2f),new Vector3(.06f,1.08f,1.11f),glass);
         foreach(float x in new[]{17.2f,18.6f})
         {
             PadBox(mesh,new Vector3(x,1.8f,17.38f),new Vector3(1.25f,1.25f,.14f),PaddockPaper);
@@ -319,22 +313,24 @@ public sealed partial class AlpineEndlessRoad
         {
             PadBox(mesh,new Vector3(x,1.05f,18.1f),new Vector3(.9f,1.85f,.75f),
                 x>20?PaddockRed:new Color(.47f,.58f,.65f));
-            PadBox(mesh,new Vector3(x,1.3f,17.7f),new Vector3(.6f,1.05f,.05f),glass);
+            PadCollider(root,"Pit vending machine",new Vector3(x,1.05f,18.1f),new Vector3(.9f,1.85f,.75f));
+            PadBox(mesh,new Vector3(x,1.42f,17.7f),new Vector3(.78f,.85f,.06f),PaddockNavy);
+            PadBox(mesh,new Vector3(x,.5f,17.7f),new Vector3(.58f,.2f,.065f),PaddockInk);
+            for(int row=0;row<3;row++)
+            {
+                float y=1.1f+row*.265f;
+                PadBox(light,new Vector3(x,y,17.65f),new Vector3(.72f,.04f,.055f),PaddockPaper);
+                for(int col=0;col<5;col++)
+                    PadBox(mesh,new Vector3(x+(col-2)*.14f,y+.105f,17.65f),new Vector3(.09f,.15f,.07f),
+                        (row+col)%3==0 ? PaddockRed : col%2==0 ? PaddockGold : PaddockSteel);
+            }
         }
-        PadBox(mesh,new Vector3(10.6f,1.6f,-2),new Vector3(2.2f,1.25f,.15f),PaddockInk);
-        PadBox(mesh,new Vector3(10.6f,.65f,-1.9f),new Vector3(.12f,1.3f,.12f),PaddockSteel);
-        PaddockLabel(root,"P  →",new Vector3(10.6f,1.6f,-2.1f),new Vector2(2.1f,1.1f),6);
-    }
-
-    private static void PaddockFlag(AlpineMesh mesh, AlpineMesh bright, Vector3 p, float phase)
-    {
-        PadBox(mesh,p+Vector3.up*2.6f,new Vector3(.055f,5.2f,.055f),PaddockInk);
-        Vector3 a=p+new Vector3(.02f,1.6f,0),b=p+new Vector3(.95f,2.1f,.05f),
-            c=p+new Vector3(.8f,4.2f,.05f),d=p+new Vector3(.02f,5.2f,0);
-        mesh.Quad(a,b,c,d,PaddockInk);mesh.Quad(d,c,b,a,PaddockInk);
-        CheckerPanel(bright,p+new Vector3(.43f,3.65f,-.03f),3,.17f);
-        mesh.Triangle(p+new Vector3(.15f,2,-.03f),p+new Vector3(.78f,2.35f,-.03f),
-            p+new Vector3(.8f,2.8f,-.03f),PaddockRed);
+        PadBox(mesh,new Vector3(17,3.07f,17.11f),new Vector3(7.8f,.45f,.22f),PaddockNavy);
+        PadBox(mesh,new Vector3(17,3.32f,17.08f),new Vector3(7.85f,.09f,.32f),PaddockRed);
+        PaddockLabel(root,"RACE CONTROL",new Vector3(17,3.07f,16.98f),new Vector2(5,.44f),4.5f);
+        PadBox(mesh,new Vector3(12.4f,2.64f,18.1f),new Vector3(.09f,1.4f,.09f),PaddockSteel);
+        PadBox(mesh,new Vector3(12.4f,3.08f,18.03f),new Vector3(1,1,.12f),new Color(.12f,.34f,.65f));
+        PaddockLabel(root,"P",new Vector3(12.4f,3.08f,17.95f),Vector2.one,10);
     }
 
     private static void PaddockCone(AlpineMesh mesh, Vector3 p)
@@ -347,8 +343,8 @@ public sealed partial class AlpineEndlessRoad
             foreach(var band in new[]{new Vector2(.06f,.26f),new Vector2(.26f,.38f),new Vector2(.38f,.58f)})
             {
                 float r0=Mathf.Lerp(.2f,.035f,band.x/.58f),r1=Mathf.Lerp(.2f,.035f,band.y/.58f);
-                mesh.Quad(p+v*r0+Vector3.up*band.x,p+w*r0+Vector3.up*band.x,
-                    p+w*r1+Vector3.up*band.y,p+v*r1+Vector3.up*band.y,
+                mesh.Quad(p+v*r0+Vector3.up*band.x,p+v*r1+Vector3.up*band.y,
+                    p+w*r1+Vector3.up*band.y,p+w*r0+Vector3.up*band.x,
                     band.x>.25f&&band.x<.3f?PaddockPaper:new Color(.92f,.25f,.1f));
             }
         }
@@ -360,9 +356,16 @@ public sealed partial class AlpineEndlessRoad
         {
             float a=i*Mathf.PI/6,b=(i+1)*Mathf.PI/6;
             Vector3 v=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a)),w=new Vector3(Mathf.Cos(b),0,Mathf.Sin(b));
-            mesh.Quad(p+v*.43f,p+w*.43f,p+w*.43f+Vector3.up*.25f,p+v*.43f+Vector3.up*.25f,PaddockInk);
-            mesh.Quad(p+v*.43f+Vector3.up*.25f,p+w*.43f+Vector3.up*.25f,
-                p+w*.23f+Vector3.up*.25f,p+v*.23f+Vector3.up*.25f,new Color(.16f,.17f,.18f));
+            void Band(float bottom,float top,float r0,float r1,Color color)
+            {
+                mesh.Quad(p+v*r0+Vector3.up*bottom,p+v*r1+Vector3.up*top,
+                    p+w*r1+Vector3.up*top,p+w*r0+Vector3.up*bottom,color);
+            }
+            Band(0,.035f,.38f,.43f,PaddockInk);
+            Band(.035f,.215f,.43f,.43f,new Color(.16f,.17f,.19f));
+            Band(.215f,.25f,.43f,.38f,PaddockInk);
+            Band(.25f,.25f,.38f,.23f,new Color(.21f,.22f,.24f));
+            Band(.25f,0,.23f,.23f,PaddockInk);
         }
     }
 }

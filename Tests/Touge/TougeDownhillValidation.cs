@@ -31,6 +31,17 @@ public static class TougeDownhillValidation
                     .Where(s => s.path != TougeDownhillBuilder.ScenePath)
                     .Concat(new[] { new EditorBuildSettingsScene(TougeDownhillBuilder.ScenePath, true) }).ToArray();
             var scene = EditorSceneManager.OpenScene(TougeDownhillBuilder.ScenePath);
+            // Reproduce an already-open preview after a script reload. The
+            // authoring pass below would otherwise mask missing references.
+            var preview = Object.FindAnyObjectByType<AlpineEndlessRoad>();
+            preview.enabled = false;
+            preview.finishWall = preview.finishPier = preview.finishDownpipe = preview.finishSconce = null;
+            preview.enabled = true;
+            Require(preview.StartupProgress == 1 && preview.finishWall && preview.finishPier &&
+                preview.finishDownpipe && preview.finishSconce && preview.FinishPaddock &&
+                preview.FinishPaddock.GetComponentsInChildren<MeshFilter>().Count(f =>
+                    f.sharedMesh && f.sharedMesh.name == "Sakura parking wall") == 5,
+                "OnEnable did not restore the missing menu assets and complete the finish preview.");
             TougeDownhillBuilder.Revise();
             var course = Object.FindAnyObjectByType<AlpineEndlessRoad>();
             Require(course.tougeDownhill, "Incorrect course identity.");
@@ -523,6 +534,57 @@ public static class TougeDownhillValidation
     {
         var root=course.FinishPaddock;
         Require(root && root.GetComponentsInChildren<TextMeshPro>().Any(t=>t.text=="FINISH"),"Readable finish banner missing.");
+        var architecture=root.Find("Finish Rally Architecture").GetComponentsInChildren<MeshFilter>();
+        var walls=root.GetComponentsInChildren<MeshFilter>().Where(f=>f.name=="Sakura parking wall").ToArray();
+        Require(walls.Length==5 && walls.All(f=>f.GetComponent<MeshRenderer>().sharedMaterial==course.tougeMapleMaterial &&
+            f.sharedMesh.colors32.Any(c=>c.a==192) && f.sharedMesh.colors32.Any(c=>c.a==0)),
+            "Missing Sakura Parking stucco panels or luminous wall fixtures.");
+        Require(architecture.Length>0 && architecture.All(f=>f.GetComponent<MeshRenderer>().sharedMaterial==course.tougeMapleMaterial)
+            && !ShaderUtil.ShaderHasError(course.tougeMapleMaterial.shader),"Missing finish architecture toon material.");
+        var flags=root.GetComponentsInChildren<MeshRenderer>().Where(r=>r.sharedMaterial==course.finishFlagMaterial).ToArray();
+        Require(course.finishFlagMaterial && course.finishFlagMaterial.GetTexture("_Wordmark") &&
+            !ShaderUtil.ShaderHasError(course.finishFlagMaterial.shader) && flags.Length==6,
+            "The finish needs six printed Chasing Horizon flags.");
+        var stripe=root.Find("Finish checker and parking bays").GetComponent<MeshFilter>();
+        var enamel=new MaterialPropertyBlock();
+        stripe.GetComponent<MeshRenderer>().GetPropertyBlock(enamel);
+        Require(enamel.GetFloat("_FinishPaint")==1 && stripe.sharedMesh.normals.All(n=>n.y>.99f),
+            "Finish paint must be flat on the asphalt, with the enamel and tyre-wear treatment.");
+        var apron=root.Find("Finish Paddock Asphalt").GetComponent<MeshCollider>();
+        foreach(var vertex in stripe.sharedMesh.vertices.Distinct())
+        {
+            var p=stripe.transform.TransformPoint(vertex);
+            Require(apron.Raycast(new Ray(p+Vector3.up*.02f,Vector3.down),out var hit, .05f) &&
+                p.y > hit.point.y && p.y - hit.point.y < .002f,
+                "Unsupported or floating finish paint at "+vertex);
+        }
+        // Check the actual wheel contact surface across the road/apron join,
+        // down both lanes and through wide crossings on either side of the gate.
+        int crossingProbes=0;
+        foreach(float x in new[]{-4.5f,-2f,-.8f,0,.8f,2f,4.5f})
+        {
+            float previous=float.PositiveInfinity;
+            for(int i=Mathf.Abs(x)>2 ? -40 : -150;i<=30;i++)
+            {
+                float z=i*.1f;
+                var sample=course.SampleAtDistance(course.FinishDistance+z);
+                Vector3 p=z<0 ? sample.position+sample.Right*x : course.PaddockPoint(new Vector3(x,0,z));
+                var hits=Physics.RaycastAll(p+Vector3.up,Vector3.down,1.5f)
+                    .Where(h=>h.collider.gameObject.scene==course.gameObject.scene && !h.collider.attachedRigidbody)
+                    .OrderBy(h=>h.distance).ToArray();
+                Require(hits.Length>0 && (hits[0].collider==apron || hits[0].collider.name=="Alpine Asphalt") &&
+                    hits.Count(h=>h.collider==apron || h.collider.name=="Alpine Asphalt")==1,
+                    $"Gap, obstruction or duplicate road collider at finish {x}/{z}");
+                float y=hits[0].point.y;
+                Require(y<=previous+.0005f && (float.IsInfinity(previous) || previous-y<.015f),
+                    $"Bump at finish {x}/{z}: {previous} -> {y}");
+                if(z>=-2)
+                    Require(Mathf.Abs(y-root.position.y-.13f)<.0005f && hits[0].normal.y>.99999f,
+                        $"Finish crossing is not level at {x}/{z}");
+                previous=y;
+                crossingProbes++;
+            }
+        }
         var cars=root.GetComponentsInChildren<TougeParkedCar>();
         Require(cars.Length==6 && course.finishDisplayCars.All(p=>p),"Native widebody parking displays missing.");
         foreach(var car in cars)
@@ -539,18 +601,21 @@ public static class TougeDownhillValidation
         for(int z=1;z<=27;z+=2)
             foreach(float x in new[]{-2f,0,2})
             {
-                Vector3 p=course.PaddockPoint(new Vector3(x,.134f,z));
+                Vector3 p=course.PaddockPoint(new Vector3(x,.13f,z));
                 var hits=Physics.RaycastAll(p+Vector3.up*2,Vector3.down,4)
                     .Where(h=>h.collider.gameObject.scene==course.gameObject.scene&&!h.collider.attachedRigidbody)
                     .OrderBy(h=>h.distance).ToArray();
                 Require(hits.Length>0 && hits[0].collider.name=="Finish Paddock Asphalt" &&
-                    Mathf.Abs(hits[0].point.y-p.y)<.02f,"Obstructed/unsupported paddock driving aisle at "+x+"/"+z);
+                    Mathf.Abs(hits[0].point.y-p.y)<.0005f,"Obstructed/unsupported paddock driving aisle at "+x+"/"+z);
                 groundProbes++;
             }
         var crowd=root.GetComponentInChildren<TougeFinishCrowd>();
-        Require(crowd && crowd.SpectatorCount>=24 && crowd.GetComponentsInChildren<Collider>().Length==0,
+        Require(crowd && crowd.SpectatorCount>=34 && crowd.GetComponentsInChildren<Collider>().Length==0,
             "Batched, non-physics rally crowd missing.");
         Physics.SyncTransforms();
+        // Collision alone cannot detect two visible decks at the same height.
+        // Count horizontal faces covering a point between each pair of shoes.
+        var decks=architecture.Select(f=>(points:f.sharedMesh.vertices,indices:f.sharedMesh.triangles)).ToArray();
         for(int i=0;i<crowd.SpectatorCount;i++)
         {
             Vector3 foot=crowd.SpectatorFoot(i);
@@ -558,17 +623,40 @@ public static class TougeDownhillValidation
                 .Where(h=>h.collider.gameObject.scene==course.gameObject.scene).OrderBy(h=>h.distance).FirstOrDefault();
             Require(support.collider && Mathf.Abs(support.point.y-foot.y)<.02f,"Spectator is not seated on its terrace: "+i+
                 " foot="+foot+" support="+support.point+" collider="+(support.collider?support.collider.name:"none"));
+            Vector3 p=root.InverseTransformPoint(foot);
+            int surfaces=0;
+            foreach(var (points,indices) in decks)
+                for(int j=0;j<indices.Length;j+=3)
+                {
+                    Vector3 a=points[indices[j]], b=points[indices[j+1]], c=points[indices[j+2]];
+                    if(Mathf.Abs(a.y-p.y)>.001f || Mathf.Abs(b.y-p.y)>.001f || Mathf.Abs(c.y-p.y)>.001f) continue;
+                    float u=Vector3.Cross(b-a,p-a).y, v=Vector3.Cross(c-b,p-b).y, w=Vector3.Cross(a-c,p-c).y;
+                    if((u>0 && v>0 && w>0) || (u<0 && v<0 && w<0)) surfaces++;
+                }
+            Require(surfaces==1,$"Spectator {i} has {surfaces} overlapping deck faces at {p}.");
         }
-        crowd.SetPose(0); var a=crowd.AnimatedMesh.vertices;
-        crowd.SetPose(.6f); var b=crowd.AnimatedMesh.vertices;
-        Require(a.Length==b.Length && Enumerable.Range(0,a.Length).Count(i=>(a[i]-b[i]).sqrMagnitude>.001f)>100,
+        crowd.SetPose(0); var armsA=crowd.AnimatedMesh.vertices;
+        crowd.SetPose(.6f); var armsB=crowd.AnimatedMesh.vertices;
+        Require(armsA.Length==armsB.Length && Enumerable.Range(0,armsA.Length).Count(i=>(armsA[i]-armsB[i]).sqrMagnitude>.001f)>100,
             "Cheering arm animations do not move.");
         Require(!root.GetComponentsInChildren<Light>().Any(l=>l.enabled),"Decorative floodlights added unnecessary real-time lights.");
         var chase=camera.GetComponent<RacingChaseCamera>();
+        var bend=course.SampleAtDistance(course.FinishDistance-21);
+        course.driver.transform.SetPositionAndRotation(bend.position+Vector3.up*.35f,Quaternion.LookRotation(bend.forward));
+        chase.SnapToTarget();
+        Capture(camera,"Captures/Touge-finish-bend.png");
         var pose=course.SampleAtDistance(course.FinishDistance-12);
         course.driver.transform.SetPositionAndRotation(pose.position+Vector3.up*.35f,Quaternion.LookRotation(pose.forward));
         chase.SnapToTarget();
-        Capture(camera,"Captures/Touge-finish-approach.png");
+        var inked=Capture(camera,"Captures/Touge-finish-approach.png");
+        // Disable only face borders, keeping cel lighting, distance and exposure fixed.
+        var panels=architecture.Select(f=>f.sharedMesh.uv).ToArray();
+        foreach(var f in architecture) f.sharedMesh.uv=new Vector2[f.sharedMesh.vertexCount];
+        var plain=Capture(camera,"Captures/Touge-finish-without-ink.png");
+        for(int i=0;i<architecture.Length;i++) architecture[i].sharedMesh.uv=panels[i];
+        int propInk=Enumerable.Range(0,inked.Length).Count(i=>
+            plain[i].r+plain[i].g+plain[i].b-inked[i].r-inked[i].g-inked[i].b>60);
+        Require(propInk>2500,"Finish architecture ink is missing in the chase view: "+propInk);
         crowd.SetPose(1.3f);
         Capture(camera,"Captures/Touge-finish-cheering.png");
         pose=course.SampleAtDistance(course.FinishDistance-5);
@@ -582,10 +670,53 @@ public static class TougeDownhillValidation
         camera.transform.position=course.PaddockPoint(new Vector3(8, 8, 23));
         camera.transform.LookAt(course.PaddockPoint(new Vector3(-22, 1, 14)));
         Capture(camera,"Captures/Touge-finish-lake.png");
+        camera.transform.position=course.PaddockPoint(new Vector3(2,2.25f,14));
+        camera.transform.LookAt(course.PaddockPoint(new Vector3(1,2.15f,33)));
+        Capture(camera,"Captures/Touge-finish-bays.png");
+        camera.transform.position=course.PaddockPoint(new Vector3(-3,2.2f,-6));
+        camera.transform.LookAt(course.PaddockPoint(new Vector3(-9,1.8f,-1)));
+        Capture(camera,"Captures/Touge-finish-stand.png");
+        camera.transform.position=course.PaddockPoint(new Vector3(-9.4f,3.3f,-7.2f));
+        camera.transform.LookAt(course.PaddockPoint(new Vector3(-9.55f,1,-4)));
+        Capture(camera,"Captures/Touge-finish-deck.png");
+        camera.transform.position=course.PaddockPoint(new Vector3(17.9f,1.37f,23.6f));
+        camera.transform.LookAt(course.PaddockPoint(new Vector3(22,1,26)));
+        Capture(camera,"Captures/Touge-finish-wall.png");
+        camera.transform.position=course.PaddockPoint(new Vector3(10,2.1f,11.5f));
+        camera.transform.LookAt(course.PaddockPoint(new Vector3(16.6f,1.55f,18)));
+        Capture(camera,"Captures/Touge-finish-office.png");
+        camera.transform.position=course.PaddockPoint(new Vector3(5.6f,3.05f,4.2f));
+        camera.transform.LookAt(course.PaddockPoint(new Vector3(6.85f,3.23f,8.25f)));
+        Color32[] FlagPose(float time)
+        {
+            foreach(var flag in flags)
+            {
+                var block=new MaterialPropertyBlock();
+                flag.GetPropertyBlock(block);
+                block.SetFloat("_WeatherTime",time);
+                flag.SetPropertyBlock(block);
+            }
+            return Capture(camera,"Captures/Touge-finish-flag-"+(time==0?"a":"b")+".png");
+        }
+        var still=FlagPose(0);
+        var wave=FlagPose(.67f);
+        int changedPrint=Enumerable.Range(0,still.Length).Count(i=>
+            still[i].r>175 && still[i].g>175 && wave[i].r>120 && wave[i].g<80);
+        Require(changedPrint>1200,"Flag wordmark does not travel with the cloth: "+changedPrint);
+        foreach(var flag in flags)
+        {
+            var block=new MaterialPropertyBlock();
+            flag.GetPropertyBlock(block);
+            block.SetFloat("_WeatherTime",-1);
+            flag.SetPropertyBlock(block);
+        }
         camera.transform.SetPositionAndRotation(saved,rotation);
-        File.WriteAllText("TougeFinishPaddock.txt","PASS: reference-inspired truss/FINISH banner, checker stripe, spectator terraces, "+
-            "flags, pit tents/shelter, office, floodlight props and parking bays.\nparkedNativeWidebodyCars="+cars.Length+
-            "\ncheeringSpectators="+crowd.SpectatorCount+"\ndrivingAisleCollisionProbes="+groundProbes+
+        File.WriteAllText("TougeFinishPaddock.txt","PASS: two-sided FINISH gate, flat painted checker stripe, covered spectator terraces, "+
+            "waving flags, pit tents, race control, floodlight arrays and numbered parking bays.\nparkedNativeWidebodyCars="+cars.Length+
+            "\nprintedFlags="+flags.Length+"\nanimatedPrintPixels="+changedPrint+
+            "\ninkedPropPixels="+propInk+"\nmenuWallBatches="+walls.Length+"\nsingleSurfaceDeckProbes="+crowd.SpectatorCount+
+            "\ncheeringSpectators="+crowd.SpectatorCount+"\nfinishCrossingProbes="+crossingProbes+
+            "\ndrivingAisleCollisionProbes="+groundProbes+
             "\nextraDrivingControllers=0\nextraRealtimeLights=0\n");
     }
 

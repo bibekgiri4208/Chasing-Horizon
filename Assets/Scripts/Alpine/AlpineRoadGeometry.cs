@@ -43,15 +43,25 @@ public sealed partial class AlpineEndlessRoad
                 int i=section/subdivisions;
                 float t=(section%subdivisions)/(float)subdivisions;
                 var a = path.SmoothSample(i,t); var b = path.SmoothSample(i,t+1f/subdivisions);
+                // The apron owns the asphalt and paint from here. Continue
+                // both shoulders along its widening edges to meet the grass.
+                bool apron = tougeDownhill && i >= finishApproachIndex;
+                if (apron)
+                {
+                    if (a.distance >= FinishDistance) break;
+                    a = FinishSection(a);
+                    b = FinishSection(b);
+                }
                 Vector3 ap = a.position - origin, bp = b.position - origin;
                 Vector3 ar = a.Right, br = b.Right;
-                float half = roadHalfWidth;
+                float half = apron ? FinishApproachWidth(a.distance) : roadHalfWidth;
+                float endHalf = apron ? FinishApproachWidth(b.distance) : roadHalfWidth;
                 bool bridge = IsBridge(a, b);
                 var surface = bridge ? deck : road;
                 Color pavement = bridge ? new Color(.63f, .45f, .27f) : asphalt;
                 int asphaltBegin = road.VertexCount;
-                RoadSurface(surface,ap,bp,ar,br,a,b,-half,half,pavement,bridge || tougeDownhill);
-                if (tougeDownhill && !bridge)
+                if (!apron) RoadSurface(surface,ap,bp,ar,br,a,b,-half,half,pavement,bridge || tougeDownhill);
+                if (tougeDownhill && !bridge && !apron)
                 {
                     // Look across a car's approach and exit, rather than snapping
                     // the worn driving line sideways at each change of curvature.
@@ -82,14 +92,16 @@ public sealed partial class AlpineEndlessRoad
                     {
                         var shoulder = shoulders;
                         Vector3 ai = ap + ar * (side * half) + Vector3.up * AsphaltHeight;
-                        Vector3 bi = bp + br * (side * half) + Vector3.up * AsphaltHeight;
+                        Vector3 bi = bp + br * (side * endHalf) + Vector3.up * AsphaltHeight;
                         Vector3 ao = ap + ar * (side * (half + ShoulderWidth)) + Vector3.up * a.shoulderHeight;
-                        Vector3 bo = bp + br * (side * (half + ShoulderWidth)) + Vector3.up * b.shoulderHeight;
+                        Vector3 bo = bp + br * (side * (endHalf + ShoulderWidth)) + Vector3.up * b.shoulderHeight;
                         if (side > 0) shoulder.RoadQuad(ai, bi, bo, ao, a.Normal, b.Normal, sand, default, default, false);
                         else shoulder.RoadQuad(ao, bo, bi, ai, a.Normal, b.Normal, sand, default, default, false);
-                        GradeStrip(grading, ap, bp, ar, br, side, half + ShoulderWidth, half + VergeWidth,
-                            a.shoulderHeight, 0f, origin, Color.white, true, .001f, b.shoulderHeight);
+                        GradeStrip(grading, ap, bp + br * (side * (endHalf - half)), ar, br, side,
+                            half + ShoulderWidth, half + VergeWidth, a.shoulderHeight, 0f, origin, Color.white,
+                            true, .001f, b.shoulderHeight);
                     }
+                    if (apron) continue;
                     Vector3 al = ap + ar * ((half - .215f) * side), bl = bp + br * ((half - .215f) * side);
                     Vector3 rr = bp + br * ((half - .125f) * side), lr = ap + ar * ((half - .125f) * side);
                     if (!bridge && side > 0)
