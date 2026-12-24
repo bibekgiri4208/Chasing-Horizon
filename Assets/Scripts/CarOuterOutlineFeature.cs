@@ -14,10 +14,10 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
     [SerializeField, Range(0, 8)] private float widthPixels = 4f;
     [SerializeField] private Color inkColor = new Color(.004f, .006f, .009f, 1);
     [Header("Interior body form accents")]
-    [SerializeField, Range(0, 2)] private float bodyDetailWidthPixels = 1.15f;
-    [SerializeField, Range(0, 1)] private float bodyDetailStrength = .78f;
-    [SerializeField, Range(15, 75)] private float bodyCreaseAngle = 28f;
-    [SerializeField, Range(0, .4f)] private float bodyDetailShadeStrength = .14f;
+    [SerializeField, Range(0, 2)] private float bodyDetailWidthPixels = 1.55f;
+    [SerializeField, Range(0, 1)] private float bodyDetailStrength = .88f;
+    [SerializeField, Range(15, 75)] private float bodyCreaseAngle = 35f;
+    [SerializeField, Range(0, .4f)] private float bodyDetailShadeStrength = .20f;
     private Material material;
     private OutlinePass pass;
 
@@ -60,10 +60,15 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
         private readonly Material ink;
         private readonly CopyDepthPass depthCopy;
         private sealed class MaskData { public RendererListHandle renderers; }
+        private sealed class DetectionData
+        {
+            public TextureHandle mask, forms;
+            public Material material;
+        }
         internal bool bodyDetails, outerOutline;
         private sealed class CompositeData
         {
-            public TextureHandle mask, depth, forms;
+            public TextureHandle mask, depth, details;
             public Material material;
             public bool bodyDetails, outerOutline;
         }
@@ -118,7 +123,7 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                 builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.Read);
                 builder.SetRenderFunc(static (MaskData d, RasterGraphContext ctx) => ctx.cmd.DrawRendererList(d.renderers));
             }
-            TextureHandle forms = default;
+            TextureHandle details = default;
             if (bodyDetails)
             {
                 var formDrawing = RenderingUtils.CreateDrawingSettings(BodyFormTag, frame.Get<UniversalRenderingData>(),
@@ -128,7 +133,7 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                 descriptor.name = "Visible car body normals and regions";
                 descriptor.format = GraphicsFormat.R16G16B16A16_SFloat;
                 descriptor.filterMode = FilterMode.Point;
-                forms = graph.CreateTexture(descriptor);
+                var forms = graph.CreateTexture(descriptor);
                 using (var builder = graph.AddRasterRenderPass<MaskData>("Car authored body forms", out var data))
                 {
                     data.renderers = formRenderers;
@@ -137,29 +142,48 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                     builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.Read);
                     builder.SetRenderFunc(static (MaskData d, RasterGraphContext ctx) => ctx.cmd.DrawRendererList(d.renderers));
                 }
+                // Filter the line coverage, not the scene colour. One byte per
+                // pixel keeps fine lettering, lenses and fasteners sharp.
+                descriptor.name = "Car crease and contact coverage";
+                descriptor.format = GraphicsFormat.R8_UNorm;
+                descriptor.msaaSamples = MSAASamples.None;
+                descriptor.filterMode = FilterMode.Bilinear;
+                descriptor.clearBuffer = false;
+                details = graph.CreateTexture(descriptor);
+                using (var builder = graph.AddRasterRenderPass<DetectionData>("Car crease detection", out var data))
+                {
+                    data.mask = mask;
+                    data.forms = forms;
+                    data.material = ink;
+                    builder.UseTexture(mask);
+                    builder.UseTexture(forms);
+                    builder.SetRenderAttachment(details, 0, AccessFlags.WriteAll);
+                    builder.SetRenderFunc(static (DetectionData d, RasterGraphContext ctx) =>
+                    {
+                        RTHandle bodyForms = d.forms;
+                        d.material.SetTexture(BodyFormsId, bodyForms.rt);
+                        Blitter.BlitTexture(ctx.cmd, d.mask, new Vector4(1, 1, 0, 0), d.material, 1);
+                    });
+                }
             }
             using (var builder = graph.AddRasterRenderPass<CompositeData>("Car body and exterior ink", out var data))
             {
                 data.mask = mask;
                 data.depth = depth;
                 data.material = ink;
-                data.forms = forms;
+                data.details = details;
                 data.bodyDetails = bodyDetails;
                 data.outerOutline = outerOutline;
                 builder.UseTexture(mask);
                 builder.UseTexture(depth);
-                if (bodyDetails) builder.UseTexture(forms);
+                if (bodyDetails) builder.UseTexture(details);
                 builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
                 builder.SetRenderFunc(static (CompositeData d, RasterGraphContext ctx) =>
                 {
                     RTHandle sceneDepth = d.depth;
                     d.material.SetTexture(SceneDepthId, sceneDepth.rt);
                     if (d.bodyDetails)
-                    {
-                        RTHandle bodyForms = d.forms;
-                        d.material.SetTexture(BodyFormsId, bodyForms.rt);
-                        Blitter.BlitTexture(ctx.cmd, d.mask, new Vector4(1, 1, 0, 0), d.material, 1);
-                    }
+                        Blitter.BlitTexture(ctx.cmd, d.details, new Vector4(1, 1, 0, 0), d.material, 2);
                     if (d.outerOutline)
                         Blitter.BlitTexture(ctx.cmd, d.mask, new Vector4(1, 1, 0, 0), d.material, 0);
                 });

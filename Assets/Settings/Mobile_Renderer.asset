@@ -100,7 +100,7 @@ MonoBehaviour:
   depthCopyShader: {fileID: 4800000, guid: d6dae50ee9e1bfa4db75f19f99355220, type: 3}
   widthPixels: 4
   inkColor: {r: 0.004, g: 0.006, b: 0.009, a: 1}
-  bodyDetailWidthPixels: 1.15
-  bodyDetailStrength: 0.78
-  bodyCreaseAngle: 28
-  bodyDetailShadeStrength: 0.14
+  bodyDetailWidthPixels: 1.55
+  bodyDetailStrength: 0.88
+  bodyCreaseAngle: 35
+  bodyDetailShadeStrength: 0.20

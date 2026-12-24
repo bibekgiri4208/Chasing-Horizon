@@ -72,6 +72,8 @@ public sealed class CarEngineShowcase : MonoBehaviour
             for (int i = 0; i < renderer.sharedMaterials.Length; i++)
             {
                 renderer.GetPropertyBlock(properties, i);
+                properties.SetFloat("_RaisedHood", 1f);
+                properties.SetFloat("_BodyDetailMask", 0f);
                 hoodRenderer.SetPropertyBlock(properties, i);
             }
             if (part.underside && definition.hoodLiner)

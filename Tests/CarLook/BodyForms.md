@@ -1,19 +1,24 @@
 # Interior toon body accents
 
-[Before/after gallery](BodyFormsComparison.png) ·
+[Previous and revised linework](BodyContourComparison.png) ·
 [Validation results](BodyFormsValidationResult.txt)
 
 Adds interior definition to factory bodies and fitted kits without enabling the
 rejected legacy mesh-edge strokes or changing overall lighting.
 
-- A car-only shader pass records authored surface normals, glass regions and
-  inverse view depth, depth-tested against the opaque scene.
-- Thin dark accents pick out substantial visible folds, glass borders and depth
-  breaks. A lighter, wider accent supports the same forms.
-- Planar slopes and paint/texture changes do not generate ink. This does not
-  invent hood/door seams where the original model has no surface information.
-- Accents stay inside the visible car coverage, fade at distance and do not
-  replace the existing outer silhouette.
+- A car-only shader pass records view-space normals, glass, factory and fitted
+  panel regions and inverse view depth, depth-tested against the opaque scene.
+- A stroke needs support from multiple directions. A 5×5 filter smooths only
+  the stroke and inset shading mask. Small isolated facets drop out; flush
+  kit seams remain visible even when the panels share a normal.
+- The shell uses the engine opening in car coordinates, extended where the
+  hood stamping continues toward the grille. Both lids on the 911 are masked.
+  Dedicated hood meshes opt out across all slots. Raised lids also block
+  outlines from nearby parts without producing their own exterior stroke.
+- Riveted fenders use their panel borders instead of tracing the small bends
+  around each fastener. Planar slopes and paint changes do not generate ink.
+- Accents stay inside visible body coverage and fade with distance.
+  The four-pixel silhouette keeps a solid core with a softer outer edge.
 - Fasteners and fender contact-shade materials opt out to avoid noisy tiny edges.
 - Factory/kit geometry, paint settings, physics and scene lighting are unchanged.
   Legacy `Panel Ink.mat` stays at zero width.
@@ -23,13 +28,13 @@ Both PC and Mobile renderer assets expose the controls on the existing
 
 | Control | Default |
 | --- | --- |
-| Body detail width pixels | 1.15 |
-| Body detail strength | 0.78 |
-| Body crease angle | 28 degrees |
-| Body detail shade strength | 0.14 |
+| Body detail width pixels | 1.55 |
+| Body detail strength | 0.88 |
+| Body crease angle | 35 degrees |
+| Body detail shade strength | 0.20 |
 
-Set width to zero to disable only the interior accents and skip their normal/depth
-buffer pass. This adds a car geometry pass and a full-screen composite; mobile
+Set body detail width to zero to skip the interior normal/depth pass, single-channel
+stroke mask and filtered composite. Mobile
 renderer correctness is tested in the Windows editor, not device performance.
 It is screen-space, so very small/subpixel features can vary with viewing angle.
 
@@ -46,8 +51,11 @@ Start-Process 'D:/Unity Editor/6000.7.0f1/Editor/Unity.exe' -Wait -ArgumentList 
 )
 ```
 
-`BodyForms/` receives paired front/rear renders of all 26 factory/kit variants
-across 11 cars, plus a mobile-renderer factory comparison. Checks verify visible
-changes, an untouched flat surface, a real fold receiving ink, foreground
+`BodyForms/` receives front, rear-quarter and chase renders of all 28 factory/kit
+variants across 11 cars, plus a mobile-renderer factory comparison. A top-down
+comparison checks the centre of each closed hood. Each raised lid is rendered
+in isolation and compared with the entire ink feature disabled. Other checks verify
+continuous contrast along a flush kit joint, clean adjacent paint, a real fold
+receiving ink, exclusion of hardware and silhouette-only trim, foreground
 occlusion and shader compilation. These are functional checks, not an aesthetic
 or on-device performance guarantee.

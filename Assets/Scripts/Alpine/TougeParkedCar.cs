@@ -38,7 +38,7 @@ public sealed class TougeParkedCar : MonoBehaviour
             block.SetVector("_GaragePaintRegion",bodyProperties.GetVector("_GaragePaintRegion"));
             block.SetFloat("_GaragePaintLowerPanels",0);
             block.SetMatrix("_GaragePaintProjection",transform.worldToLocalMatrix*part.transform.localToWorldMatrix);
-            part.SetPropertyBlock(block,0);
+            GarageLivery.ApplyKitProperties(part,block);
         }
     }
 }

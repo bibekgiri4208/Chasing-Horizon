@@ -9,6 +9,10 @@ public static class GarageLivery
     private static readonly int Region = Shader.PropertyToID("_GaragePaintRegion");
     private static readonly int LowerPanels = Shader.PropertyToID("_GaragePaintLowerPanels");
     private static readonly int Projection = Shader.PropertyToID("_GaragePaintProjection");
+    private static readonly int FittedPanel = Shader.PropertyToID("_FittedPanel");
+    private static readonly int HoodCenter = Shader.PropertyToID("_HoodCenter");
+    private static readonly int HoodExtents = Shader.PropertyToID("_HoodExtents");
+    private static readonly int BodyDetailMask = Shader.PropertyToID("_BodyDetailMask");
     // Legacy livery indices referred to removed graphics. Keep those saves
     // from silently becoming unrelated colors; default them to Factory.
     private const string Prefix = "Garage.Paint.";
@@ -72,6 +76,7 @@ public static class GarageLivery
         option = Clamp(option);
         var properties = new MaterialPropertyBlock();
         var projection = car.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
+        var hood = HoodInkBounds(type);
         int count = type == GarageCar.Tofu86 ? renderer.sharedMaterials.Length : 1;
         for (int i = 0; i < count; i++)
         {
@@ -81,6 +86,9 @@ public static class GarageLivery
             properties.SetFloat(LowerPanels, type == GarageCar.Tofu86 ? 1f : 0f);
             properties.SetColor(PaintColor, ColorFor(type, option));
             properties.SetMatrix(Projection, projection);
+            properties.SetFloat(FittedPanel, 0f);
+            properties.SetVector(HoodCenter, hood.center);
+            properties.SetVector(HoodExtents, hood.extents);
             renderer.SetPropertyBlock(properties, i);
         }
         var paintRenderers = GarageBodyKit.PaintRenderers(car, type);
@@ -96,7 +104,48 @@ public static class GarageLivery
             properties.SetFloat(LowerPanels, 0f);
             properties.SetColor(PaintColor, ColorFor(type, option));
             properties.SetMatrix(Projection, car.worldToLocalMatrix * part.transform.localToWorldMatrix);
-            part.SetPropertyBlock(properties, 0);
+            ApplyKitProperties(part, properties);
+        }
+    }
+
+    private static Bounds HoodInkBounds(GarageCar type)
+    {
+        // Some stamped ribs run past the hinged cut, down to the nose.
+        // Follow the painted surface without extending into the grille.
+        var hood = EngineBayDefinition.HoodBox(type, GarageBodyKit.Factory);
+        switch (type)
+        {
+            case GarageCar.RedCoupe:
+                hood.SetMinMax(new Vector3(-.40f,.24f,.568f), new Vector3(.40f,.55f,1.23f));
+                break;
+            case GarageCar.Syclone:
+                hood.max = new Vector3(.34f,.70f,1.305f);
+                break;
+            case GarageCar.DodgeViper:
+                hood.SetMinMax(new Vector3(-.42f,.375f,.37f), new Vector3(.42f,.60f,1.18f));
+                break;
+            case GarageCar.Porsche911:
+                // Cover both the rear engine lid and the front luggage lid.
+                hood.SetMinMax(new Vector3(-.315f,.33f,-1.08f), new Vector3(.315f,.64f,-.55f));
+                break;
+        }
+        return hood;
+    }
+
+    internal static void ApplyKitProperties(MeshRenderer part, MaterialPropertyBlock block)
+    {
+        // Dedicated hood meshes include louvers, scoops and pins that can
+        // extend beyond the factory opening or occupy other material slots.
+        string meshName = part.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh
+            ? filter.sharedMesh.name : string.Empty;
+        bool hood = meshName.Contains("Hood");
+        block.SetFloat(FittedPanel, meshName.Contains("Riveted Fender") ? 2f : 1f);
+        int count = hood ? part.sharedMaterials.Length : 1;
+        for (int i = 0; i < count; i++)
+        {
+            if (i > 0) part.GetPropertyBlock(block, i);
+            if (hood) block.SetFloat(BodyDetailMask, 0f);
+            part.SetPropertyBlock(block, i);
         }
     }
 }

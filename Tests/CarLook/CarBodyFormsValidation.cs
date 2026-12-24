@@ -19,15 +19,20 @@ public static class CarBodyFormsValidation
     public static void Preview() => Capture(false);
     public static void Run() => Capture(true);
 
-    private static void Details(UniversalRendererData renderer, bool enabled)
+    private static Color32[] WithoutDetails(Camera camera, UniversalRendererData renderer, string path = null)
     {
         var feature = renderer.rendererFeatures.OfType<CarOuterOutlineFeature>().Single();
         var settings = new SerializedObject(feature);
-        settings.FindProperty("bodyDetailWidthPixels").floatValue = enabled ? 1.15f : 0;
-        settings.FindProperty("bodyDetailStrength").floatValue = .78f;
-        settings.FindProperty("bodyCreaseAngle").floatValue = 28;
-        settings.FindProperty("bodyDetailShadeStrength").floatValue = enabled ? .14f : 0;
+        var property = settings.FindProperty("bodyDetailWidthPixels");
+        float previous = property.floatValue;
+        property.floatValue = 0;
         settings.ApplyModifiedPropertiesWithoutUndo();
+        try { return Frame(camera, path); }
+        finally
+        {
+            property.floatValue = previous;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
     }
 
     private static void Capture(bool full)
@@ -52,16 +57,17 @@ public static class CarBodyFormsValidation
             cameraData.renderPostProcessing=true;
             cameraData.antialiasing=AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             int variants = 0;
-            foreach (string name in full ? Cars : new[] { "Red Coupe", "BMW M3", "Lancer_Evo" })
+            foreach (string name in full ? Cars : new[] { "Skyline", "BMW M3", "Lancer_Evo" })
             {
                 var type = (GarageCar)Array.IndexOf(Cars,name);
                 var car = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Cars/"+name+".prefab"));
                 try
                 {
-                    int count = full ? GarageBodyKit.CountFor(type) : 1;
+                    int count = GarageBodyKit.CountFor(type);
                     for (int option=0;option<count;option++)
                     {
                         Require(GarageBodyKit.Apply(car.transform,type,option),name+" kit "+option+" fits.");
+                        GarageLivery.Apply(car.transform,type,GarageLivery.Factory);
                         var surfaces = car.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name!="Toon Panel Lines").ToArray();
                         var bounds = surfaces[0].bounds;
                         foreach(var surface in surfaces) bounds.Encapsulate(surface.bounds);
@@ -70,14 +76,18 @@ public static class CarBodyFormsValidation
                         {
                             camera.transform.position=bounds.center+direction.normalized*Mathf.Max(bounds.size.x,bounds.size.z)*1.65f;
                             camera.transform.LookAt(bounds.center);
-                            Details(renderer,false);
-                            var before=Frame(camera,Output+"/Before-"+name+"-"+option+"-"+view+".png");
-                            Details(renderer,true);
+                            var before=WithoutDetails(camera,renderer,Output+"/Before-"+name+"-"+option+"-"+view+".png");
                             var after=Frame(camera,Output+"/After-"+name+"-"+option+"-"+view+".png");
                             changed+=Difference(before,after);
                             view++;
                         }
                         Require(changed>200,name+" kit "+option+": visible interior form accents ("+changed+" changed pixels).");
+                        camera.transform.position=bounds.center+new Vector3(0,.17f,-1)*bounds.size.z*1.33f;
+                        camera.transform.LookAt(bounds.center);
+                        var plain=WithoutDetails(camera,renderer);
+                        var chase=Frame(camera,Output+"/Chase-"+name+"-"+option+".png");
+                        Require(Difference(plain,chase)>100,name+" kit "+option+": rear contours visible in chase view.");
+                        ValidateHood(car,type,option,camera,renderer);
                         variants++;
                     }
                 }
@@ -91,19 +101,20 @@ public static class CarBodyFormsValidation
                 var mobile=AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/Mobile_Renderer.asset");
                 var car=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Cars/BMW M3.prefab"));
                 Require(GarageBodyKit.Apply(car.transform,GarageCar.BmwM3,0),"Mobile factory kit fits.");
+                GarageLivery.Apply(car.transform,GarageCar.BmwM3,GarageLivery.Factory);
                 var surfaces=car.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name!="Toon Panel Lines").ToArray();
                 var bounds=surfaces[0].bounds;
                 foreach(var surface in surfaces)bounds.Encapsulate(surface.bounds);
                 camera.transform.position=bounds.center+new Vector3(-1.1f,.75f,1.6f).normalized*Mathf.Max(bounds.size.x,bounds.size.z)*1.65f;
                 camera.transform.LookAt(bounds.center);
-                Details(mobile,false);
-                var before=Frame(camera,Output+"/Mobile-Before-Factory.png");
-                Details(mobile,true);
+                var before=WithoutDetails(camera,mobile,Output+"/Mobile-Before-Factory.png");
                 var after=Frame(camera,Output+"/Mobile-Factory.png");
                 Require(Difference(before,after)>200,"Mobile renderer visibly accents the factory body.");
+                ValidateHood(car,GarageCar.BmwM3,0,camera,mobile);
                 Object.DestroyImmediate(car);
             }
-            foreach(string name in new[] {"Chasing Horizon/Matte Facets Ink","Hidden/Chasing Horizon/Car Outer Outline"})
+            foreach(string name in new[] {"Chasing Horizon/Matte Facets Ink","Hidden/Chasing Horizon/Car Outer Outline",
+                "Chasing Horizon/Toon Brake Lens"})
             {
                 var shader=Shader.Find(name);
                 Require(shader && shader.isSupported && !ShaderUtil.GetShaderMessages(shader).Any(m=>m.severity.ToString()=="Error"),
@@ -119,6 +130,60 @@ public static class CarBodyFormsValidation
         }
     }
 
+    private static void ValidateHood(GameObject car, GarageCar type, int option, Camera camera, UniversalRendererData renderer)
+    {
+        string label=type+" kit "+option;
+        var bay=Resources.Load<EngineBayDefinition>($"Garage/Engines/{type}-{option}");
+        if(!bay)throw new InvalidOperationException("Missing engine bay: "+label);
+        // Look straight down on the painted lid, away from the glass, lights
+        // and side panels. On the 911 the wing overhangs the rear engine lid.
+        var center=type==GarageCar.Porsche911 ? new Vector3(0,.42f,.75f) : bay.opening.center;
+        camera.transform.SetPositionAndRotation(car.transform.TransformPoint(center+Vector3.up*1.5f),
+            car.transform.rotation*Quaternion.Euler(90,0,0));
+        var plain=WithoutDetails(camera,renderer);
+        var ink=Frame(camera);
+        for(int y=240;y<400;y++)
+        for(int x=340;x<620;x++)
+        {
+            int i=y*960+x;
+            if(Mathf.Abs(plain[i].r-ink[i].r)+Mathf.Abs(plain[i].g-ink[i].g)+Mathf.Abs(plain[i].b-ink[i].b)>9)
+                throw new InvalidOperationException(label+": ink on closed hood at "+x+","+y);
+        }
+
+        // Isolate the real hinged meshes. Compare with the entire feature off
+        // to catch an outer halo as well as strokes on the raised hood.
+        var showcase=car.GetComponent<CarEngineShowcase>() ?? car.AddComponent<CarEngineShowcase>();
+        var feature=renderer.rendererFeatures.OfType<CarOuterOutlineFeature>().Single();
+        int mask=camera.cullingMask;
+        try
+        {
+            showcase.Open(type,option,GarageEngines.Default);
+            var rotation=Quaternion.Euler(bay.openAngle,0,0);
+            var pivots=car.transform.Cast<Transform>().Where(t=>t.name=="Showroom hood hinge").ToArray();
+            if(pivots.Length==0)throw new InvalidOperationException(label+": no raised hood.");
+            foreach(var pivot in pivots)
+            {
+                pivot.localRotation=rotation;
+                foreach(var part in pivot.GetComponentsInChildren<MeshRenderer>())part.gameObject.layer=31;
+            }
+            camera.cullingMask=1<<31;
+            var focus=bay.hinge+rotation*(bay.opening.center-bay.hinge);
+            camera.transform.position=car.transform.TransformPoint(focus+rotation*Vector3.up*1.9f);
+            camera.transform.LookAt(car.transform.TransformPoint(focus),car.transform.TransformDirection(rotation*Vector3.forward));
+            ink=Frame(camera);
+            feature.SetActive(false);
+            plain=Frame(camera);
+            if(plain.Count(p=>!p.Equals(plain[0]))<1000)throw new InvalidOperationException(label+": empty hood capture.");
+            Require(Difference(plain,ink)==0,label+": clean closed hood and no ink on raised lid.");
+        }
+        finally
+        {
+            camera.cullingMask=mask;
+            feature.SetActive(true);
+            showcase.Close();
+        }
+    }
+
     private static void ValidateFlatAndOcclusion(Camera camera,UniversalRendererData renderer)
     {
         var ao=renderer.rendererFeatures.FirstOrDefault(f=>f.GetType().Name=="ScreenSpaceAmbientOcclusion");
@@ -129,20 +194,55 @@ public static class CarBodyFormsValidation
         paint.SetFloat("_CarToon",1);paint.SetColor("_BaseColor",new Color(.7f,.28f,.1f));
         cube.GetComponent<Renderer>().sharedMaterial=paint;
         camera.transform.SetPositionAndRotation(new Vector3(0,0,-4),Quaternion.identity);
-        Details(renderer,false);var before=Frame(camera);
-        Details(renderer,true);var after=Frame(camera);
+        var before=WithoutDetails(camera,renderer);
+        var after=Frame(camera);
         Require(Difference(before,after)==0,"Flat paint plane gets no invented strokes or shading patches.");
+
+        // A bumper may meet the shell at exactly the same angle and depth.
+        // Sweep along the joint so a dashed or noisy result cannot pass on
+        // total changed pixel count alone.
+        cube.transform.position=Vector3.left*.5f;
+        var panel=Object.Instantiate(cube,Vector3.right*.5f,Quaternion.identity);
+        var block=new MaterialPropertyBlock();
+        block.SetFloat("_FittedPanel",1);
+        panel.GetComponent<Renderer>().SetPropertyBlock(block);
+        before=WithoutDetails(camera,renderer);
+        after=Frame(camera);
+        for(int y=260;y<380;y++)
+        {
+            int contrast=0;
+            for(int x=450;x<510;x++)
+            {
+                int i=y*960+x;
+                int darkening=before[i].r-after[i].r;
+                if(Mathf.Abs(x-480)>8 && Mathf.Abs(darkening)>2)
+                    throw new InvalidOperationException("Noise on the flat paint beside the kit seam.");
+                contrast=Mathf.Max(contrast,darkening);
+            }
+            if(contrast<20)throw new InvalidOperationException("Broken or faint flush kit seam at row "+y);
+        }
+        Report.AppendLine("Flush body/kit joint: 120 continuous rows of contrast, clean adjacent paint.");
+        Object.DestroyImmediate(panel);
+        cube.transform.position=Vector3.zero;
         camera.transform.position=new Vector3(2,1.4f,-4);camera.transform.LookAt(Vector3.zero);
-        Details(renderer,false);before=Frame(camera);
-        Details(renderer,true);after=Frame(camera);
+        before=WithoutDetails(camera,renderer);
+        after=Frame(camera);
         Require(Difference(before,after)>100,"A real body fold receives an interior contour.");
+        paint.SetFloat("_CarToon",0);
+        paint.SetFloat("_CarSilhouetteMask",1);
+        Require(Difference(WithoutDetails(camera,renderer),Frame(camera))==0,"Silhouette-only trim gets no fine interior ink.");
+        paint.SetFloat("_CarSilhouetteMask",0);
+        paint.SetFloat("_CarToon",1);
+        paint.SetFloat("_BodyDetailMask",0);
+        Require(Difference(WithoutDetails(camera,renderer),Frame(camera))==0,"Opted-out hardware receives no contour.");
+        paint.SetFloat("_BodyDetailMask",1);
         var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
         wall.transform.position=new Vector3(.6f,.2f,-1);
         wall.transform.localScale=new Vector3(.4f,2,.3f);
         var wallMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit"));
         wallMaterial.SetColor("_BaseColor",new Color(.05f,.8f,.8f));wall.GetComponent<Renderer>().sharedMaterial=wallMaterial;
-        Details(renderer,false);before=Frame(camera);
-        Details(renderer,true);after=Frame(camera);
+        before=WithoutDetails(camera,renderer);
+        after=Frame(camera);
         int protectedPixels=0;
         var wallColor=before.Where(p=>p.g>100 && p.b>100 && p.r<40).GroupBy(p=>p).OrderByDescending(g=>g.Count()).First().Key;
         for(int i=0;i<before.Length;i++)

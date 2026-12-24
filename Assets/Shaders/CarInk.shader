@@ -16,6 +16,10 @@ Shader "Chasing Horizon/Matte Facets Ink"
         _BodyShadingStrength ("Body form shading", Range(0,1)) = .85
         _BodyShadowSoftness ("Body shadow softness", Range(.06,.4)) = .18
         [Toggle] _BodyDetailMask ("Include in body form accents", Float) = 1
+        [PerRendererData] _FittedPanel ("Fitted kit panel", Float) = 0
+        [PerRendererData] _HoodCenter ("Engine lid centre", Vector) = (0,0,0,0)
+        [PerRendererData] _HoodExtents ("Engine lid half size", Vector) = (0,0,0,0)
+        [PerRendererData] _RaisedHood ("Showroom engine lid", Float) = 0
         [Toggle] _ToonGlass ("Flat painted toon glass", Float) = 0
         _GlassAtlasRegion ("Embedded glass atlas region", Vector) = (0,0,0,0)
         _GlassMinimumHeight ("Embedded glass minimum mesh-local height", Float) = -10000
@@ -38,7 +42,9 @@ Shader "Chasing Horizon/Matte Facets Ink"
             half _VertexTint, _Cull;
             half _CarToon, _PaintBrightness, _PaintSaturation;
             half _BodyShadingStrength, _BodyShadowSoftness;
-            half _BodyDetailMask;
+            half _BodyDetailMask, _FittedPanel;
+            half _RaisedHood;
+            float4 _HoodCenter, _HoodExtents;
             half _ToonGlass;
             half4 _ToonGlassColor;
             float4 _GlassAtlasRegion;
@@ -260,6 +266,8 @@ Shader "Chasing Horizon/Matte Facets Ink"
             half2 SilhouetteFrag(MaskVaryings i):SV_Target
             {
                 clip(max(_CarToon,_CarSilhouetteMask)-.5h);
+                // A lifted lid blocks other strokes but contributes no ink.
+                if (_RaisedHood>.5h) return half2(1,0);
                 return half2(1,rcp(1+max(0,i.eyeDepth)));
             }
             ENDHLSL
@@ -283,27 +291,36 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 float3 normal:TEXCOORD0;
                 float2 uv:TEXCOORD1;
                 float2 heightDepth:TEXCOORD2;
+                float3 model:TEXCOORD3;
             };
             BodyFormVaryings BodyFormVert(BodyFormAttributes input)
             {
                 BodyFormVaryings output;
                 float3 ws=TransformObjectToWorld(input.position);
                 output.position=TransformWorldToHClip(ws);
-                output.normal=TransformObjectToWorldNormal(input.normal);
+                output.normal=TransformWorldToViewDir(TransformObjectToWorldNormal(input.normal));
                 output.uv=input.uv*_BaseMap_ST.xy+_BaseMap_ST.zw;
                 output.heightDepth=float2(input.position.y,-TransformWorldToView(ws).z);
+                output.model=mul(_GaragePaintProjection,float4(input.position,1)).xyz;
                 return output;
             }
             half4 BodyFormFrag(BodyFormVaryings input):SV_Target
             {
                 clip(min(_CarToon,_BodyDetailMask)-.5h);
+                // Exclude the embedded lid from both sides of the crease
+                // detector. Its painted surface still fills the silhouette.
+                float3 model=input.model;
+                if (_HoodCenter.z<0) model.z=-abs(model.z); // rear engine and front luggage lids
+                if (_HoodExtents.x>0 && all(abs(model-_HoodCenter.xyz)<=_HoodExtents.xyz)) discard;
                 bool glass=_ToonGlass>.5h || (_GlassAtlasRegion.z>_GlassAtlasRegion.x &&
                     all(input.uv>=_GlassAtlasRegion.xy) && all(input.uv<=_GlassAtlasRegion.zw) &&
                     input.heightDepth.x>=_GlassMinimumHeight);
                 // Authored surface normals, not triangle derivatives or paint
                 // colours. Atlas shading cannot become random wireframe ink.
                 float2 normal=PackNormalOctQuadEncode(normalize(input.normal))*.5+.5;
-                return half4(normal,glass?2:1,rcp(max(input.heightDepth.y,.01)));
+                // Keep a flush shell/kit joint continuous even where its
+                // bevel is smaller than one pixel. Glass has its own border.
+                return half4(normal,glass?4:1+_FittedPanel,rcp(max(input.heightDepth.y,.01)));
             }
             ENDHLSL
         }

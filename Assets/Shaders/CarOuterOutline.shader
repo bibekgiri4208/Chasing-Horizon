@@ -32,21 +32,29 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
             };
             half OutlineCoverage(float2 center, float2 radius, float minimumDepth, out float nearest)
             {
-                half coverage=0;
+                half core=0, edge=0, support=0;
                 nearest=0;
                 [unroll] for(int direction=0;direction<12;direction++)
                 {
                     [unroll] for(int ring=1;ring<=2;ring++)
                     {
-                        float2 uv=center+Directions[direction]*radius*(ring*.5);
+                        float2 uv=center+Directions[direction]*radius*(ring==1 ? .6 : 1.1);
                         float2 neighbor=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,uv).rg;
                         // Depth is coverage-weighted at MSAA/bilinear fringes.
                         float inverseDepth=neighbor.g/max(neighbor.r,.0001);
-                        coverage=max(coverage,neighbor.r*step(minimumDepth,inverseDepth));
+                        half hit=neighbor.r*step(minimumDepth,inverseDepth);
+                        if(ring==1) core=max(core,hit);
+                        else
+                        {
+                            edge=max(edge,hit);
+                            support+=hit;
+                        }
                         nearest=max(nearest,inverseDepth);
                     }
                 }
-                return coverage;
+                // Keep a solid centre, average the outer arc. One stray hit
+                // along a shallow diagonal shouldn't produce a hard black step.
+                return max(core,lerp(edge,saturate(support*.32h),.75h));
             }
             half4 Frag(Varyings i):SV_Target
             {
@@ -76,9 +84,8 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
         }
         Pass
         {
-            Name "Interior body form accents"
+            Name "Creases and recesses"
             Cull Off ZWrite Off ZTest Always
-            Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex Vert
@@ -88,44 +95,107 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X(_CarBodyForms);
             float _BodyDetailPixels, _BodyDetailStrength, _BodyCreaseThreshold, _BodyDetailShadeStrength;
-            half4 _OuterOutlineColor;
 
             float4 Form(float2 uv) { return SAMPLE_TEXTURE2D_X(_CarBodyForms,sampler_PointClamp,uv); }
             float3 FormNormal(float4 value) { return UnpackNormalOctQuadEncode(value.xy*2-1); }
-            half Coverage(float2 uv) { return SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,uv).r; }
-            half4 BodyFrag(Varyings i):SV_Target
+            // Evaluate opposite taps together: a ramp in inverse depth is a
+            // tilted panel, while a jump is a panel gap or an overlapping part.
+            half Stroke(float4 c,float3 n,float4 a,float4 b)
+            {
+                if(min(a.z,b.z)<.5) return 0;
+                half border=smoothstep(.25,.85,abs(a.z-b.z));
+                // Riveted arches have a scalloped mounting collar. Follow the
+                // panel boundary, not every normal change around each socket.
+                if(c.z==3) return border;
+                // Give priority to the planes on either side. Keep deep
+                // bevels (plate surrounds, vents) between parallel planes.
+                float3 na=FormNormal(a), nb=FormNormal(b);
+                float change=max(1-dot(na,nb),.72*(1-min(dot(n,na),dot(n,nb))));
+                half fold=smoothstep(_BodyCreaseThreshold*.55,_BodyCreaseThreshold*1.65,change);
+                float depth=abs(a.a+b.a-2*c.a)/max(c.a,.001);
+                half gap=smoothstep(.004,.012,depth);
+                return max(border,max(fold,gap));
+            }
+
+            half Recess(float4 c,float4 a,float4 b)
+            {
+                if(min(a.z,b.z)<.5) return 0;
+                // Inverse depth increases towards the camera. Put more
+                // shadow on the inset side of a return than on its lip.
+                float inset=(a.a+b.a-2*c.a)/max(c.a,.001);
+                half contact=smoothstep(.002,.018,inset);
+                float bend=1-dot(FormNormal(a),FormNormal(b));
+                half turn=smoothstep(_BodyCreaseThreshold*.45,_BodyCreaseThreshold*2,bend);
+                return max(contact,turn*lerp(.25h,.7h,smoothstep(-.01,.005,inset)));
+            }
+
+            half BodyFrag(Varyings i):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 uv=i.texcoord;
-                float2 pixel=_BodyDetailPixels/_ScreenParams.xy;
                 float4 c=Form(uv);
-                if(c.z<.5 || Coverage(uv)<.995h) return 0;
+                if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return 0;
+                float2 pixel=_BodyDetailPixels/_ScreenParams.xy;
                 float2 x=float2(pixel.x,0), y=float2(0,pixel.y);
-                float4 l=Form(uv-x), r=Form(uv+x), d=Form(uv-y), u=Form(uv+y);
-                half inside=min(min(Coverage(uv-x),Coverage(uv+x)),min(Coverage(uv-y),Coverage(uv+y)));
-                // Stay inside the visible car, including holes/occluders. The
-                // exterior silhouette remains entirely the original first pass.
-                if(inside<.995h || min(min(l.z,r.z),min(d.z,u.z))<.5) return 0;
-                float normalChange=max(1-dot(FormNormal(l),FormNormal(r)),1-dot(FormNormal(d),FormNormal(u)));
-                half crease=smoothstep(_BodyCreaseThreshold*.75,_BodyCreaseThreshold*1.25,normalChange);
-                half region=step(.4,max(max(abs(c.z-l.z),abs(c.z-r.z)),max(abs(c.z-d.z),abs(c.z-u.z))));
-                // Inverse depth is affine over a projected plane: second
-                // differences reject slopes instead of blackening whole doors.
-                float depthChange=max(abs(l.a+r.a-2*c.a),abs(d.a+u.a-2*c.a))/max(c.a,.001);
-                half separation=smoothstep(.004,.012,depthChange);
-                half ink=max(region,max(crease,separation))*_BodyDetailStrength;
-
-                float4 wl=Form(uv-x*2.5), wr=Form(uv+x*2.5), wd=Form(uv-y*2.5), wu=Form(uv+y*2.5);
+                float3 n=FormNormal(c);
+                float2 diagonal=pixel*.7071;
+                half axes=Stroke(c,n,Form(uv-x),Form(uv+x))+Stroke(c,n,Form(uv-y),Form(uv+y));
+                half diagonals=Stroke(c,n,Form(uv-diagonal),Form(uv+diagonal));
+                diagonal.y=-diagonal.y;
+                diagonals+=Stroke(c,n,Form(uv-diagonal),Form(uv+diagonal));
+                // A long stroke crosses several axes. A stray sample on
+                // just one axis contributes no ink.
+                half ink=smoothstep(1,2.55,axes+diagonals)*_BodyDetailStrength;
                 half shade=0;
-                if(min(min(wl.z,wr.z),min(wd.z,wu.z))>.5 &&
-                    min(min(Coverage(uv-x*2.5),Coverage(uv+x*2.5)),min(Coverage(uv-y*2.5),Coverage(uv+y*2.5)))>.995h)
+                if(c.z<2.5 && _BodyDetailShadeStrength>0)
                 {
-                    float wideChange=max(1-dot(FormNormal(wl),FormNormal(wr)),1-dot(FormNormal(wd),FormNormal(wu)));
-                    shade=smoothstep(_BodyCreaseThreshold*.35,_BodyCreaseThreshold,wideChange)*_BodyDetailShadeStrength;
+                    half across=Recess(c,Form(uv-3*x),Form(uv+3*x));
+                    half along=Recess(c,Form(uv-3*y),Form(uv+3*y));
+                    shade=max(across,along)*_BodyDetailShadeStrength;
                 }
                 // Body forms store 1/z; the exterior mask uses 1/(1+z).
                 half fade=(1-smoothstep(22,55,rcp(max(c.a,.001))))*InkScale(c.a/(1+c.a));
-                return half4(_OuterOutlineColor.rgb,max(ink,shade)*fade);
+                // Reserve code zero for non-body pixels, including occluders,
+                // so filtering cannot move a stroke across a silhouette.
+                return (1+254*max(ink,shade)*fade)/255;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Filtered interior contours"
+            Cull Off ZWrite Off ZTest Always
+            Blend SrcAlpha OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment FilterFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            half4 _OuterOutlineColor;
+
+            half Detail(float2 uv)
+            {
+                return SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,uv).r;
+            }
+
+            half4 FilterFrag(Varyings i):SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                float2 uv=i.texcoord;
+                half center=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r;
+                if(center<.5h/255) return 0;
+                // Integrate a 5x5 filter on the ink mask only. Paired
+                // bilinear taps give the line a solid core and soft shoulders.
+                float2 d=1.4/_ScaledScreenParams.xy;
+                half axes=Detail(uv+float2(d.x,0))+Detail(uv-float2(d.x,0))
+                         +Detail(uv+float2(0,d.y))+Detail(uv-float2(0,d.y));
+                half diagonals=Detail(uv+d)+Detail(uv-d);
+                d.y=-d.y;
+                diagonals+=Detail(uv+d)+Detail(uv-d);
+                half field=saturate(((center+axes+diagonals)*(255.h/9)-1)/254);
+                half strength=lerp(field,smoothstep(.08h,.76h,field),.40h);
+                return half4(_OuterOutlineColor.rgb,strength*_OuterOutlineColor.a);
             }
             ENDHLSL
         }
