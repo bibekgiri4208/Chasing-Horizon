@@ -101,11 +101,26 @@ public sealed partial class AlpineEndlessRoad
                 // Existing opaque blade/shrub geometry and materials, no plant
                 // colliders, shadow casters, per-plant objects or runtime updates.
                 foreach (var step in Steps(grass.BakeSteps("Touge Dense Verge Grass", root, GrassMaterial,
-                    false, false, maximumUploadVertices: 12288))) yield return step;
+                    false, false, maximumUploadVertices: 12288, discardCpuCopy: true))) yield return step;
+                CullDistantGrass(root);
                 foreach (var step in Steps(bushes.BakeSteps("Touge Grounded Alpine Shrubs", root, FoliageMaterial,
-                    false, false, maximumUploadVertices: 12288))) yield return step;
+                    false, false, maximumUploadVertices: 12288, discardCpuCopy: true))) yield return step;
             }
             finally { ReturnMesh(bushes); ReturnMesh(grass); }
+        }
+    }
+
+    // Tiny blades and garden flowers used to draw all the way across the
+    // valley. Cull each batch around its own centre (~130 m at PC settings),
+    // leaving the meadow surface and larger shrubs visible behind it.
+    private static void CullDistantGrass(Transform root)
+    {
+        foreach (var batch in root.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var group = batch.gameObject.AddComponent<LODGroup>();
+            group.SetLODs(new[] { new LOD(.2f,new Renderer[] {batch}) });
+            group.localReferencePoint = batch.localBounds.center;
+            group.size = 15;
         }
     }
 

@@ -465,7 +465,7 @@ public static class TougeDownhillValidation
                 menu.tougeButton.navigation.selectOnDown == menu.trainingButton, "Menu navigation missing.");
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
                 " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
-                "11 garage cars; unmarked summit, two flower fields, forest camp, solar farm, three sponsors, village and lookout; " +
+                "11 garage cars; unmarked summit, seven flower fields with density LODs, forest camp, solar farm, three sponsors, village and lookout; " +
                 "small drift-style chimney and fire pit smoke, visible prop ink and " + footings + " supported footing probes; " +
                 "shared solar racks and tent meshes; seven simplified non-casting landmark LODs; " +
                 "menu asphalt, shaded lane paint and bend-following wear; parking lot maples, toon ink and matching atlas; " +
@@ -841,9 +841,10 @@ public static class TougeDownhillValidation
             districts["PineCamp"].Find("Hillside RidgeTent") && districts["PineCamp"].Find("Hillside Dome") &&
             districts["LakeLookout"].Find("Hillside Tower") && districts["LakeLookout"].Find("Hillside Deck"),
             "Incomplete camp, hamlet or lookout.");
+        var fields = sites.Where(t => t.Find("Meadow blooms")).ToArray();
         Require(sites.Count(t => t.name == "Hillside Billboard") == 3 &&
-            sites.Count(t => t.Find("Meadow blooms")) == 2 && districts["SunFarm"].Find("Hillside Solar"),
-            "Missing high/low flower fields, sponsors or solar farm.");
+            fields.Length == 7 && districts["SunFarm"].Find("Hillside Solar"),
+            "Missing flower fields, sponsors or solar farm.");
         Require(Vector3.Distance(course.SampleAtDistance(7).position,
             districts["PineCamp"].Find("Hillside FireCircle").position)>120, "Camp still at spawn.");
         var parked = districts["PassParking"].GetComponentsInChildren<TougeParkedCar>();
@@ -852,6 +853,41 @@ public static class TougeDownhillValidation
             var mesh = r.GetComponent<MeshFilter>().sharedMesh;
             return Enumerable.Range(0,mesh.subMeshCount).Sum(i => (long)mesh.GetIndexCount(i));
         });
+        long nearFlowers = 0, midFlowers = 0, farFlowers = 0;
+        foreach (var field in fields)
+        {
+            var levels = field.GetComponent<LODGroup>().GetLODs();
+            Require(levels.Length == 3 && levels[2].screenRelativeTransitionHeight > 0 &&
+                levels[0].renderers.Length == 1 && levels[1].renderers.Length == 2 &&
+                levels[2].renderers.Length == 1 && levels[1].renderers.Contains(levels[2].renderers[0]) &&
+                field.GetComponentsInChildren<MeshRenderer>().All(r => !r.GetComponent<Collider>() &&
+                    r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off),
+                "Missing flower density reduction, distance cutoff or plant budget at "+field.position);
+            long near = Indices(levels[0])/3, mid = Indices(levels[1])/3, far = Indices(levels[2])/3;
+            Require(near >= 7200 && near <= 14000 && mid*3 < near && far*6 < near && mid > far && far > 0,
+                $"Meadow detail outside budget at {field.position}: {near}, {mid}, {far} triangles");
+            nearFlowers += near; midFlowers += mid; farFlowers += far;
+            // Both sides of the stem share a base. Check its midpoint against
+            // the actual collider and require every proxy to reuse a near root.
+            var v = levels[0].renderers[0].GetComponent<MeshFilter>().sharedMesh.vertices;
+            var roots = new System.Collections.Generic.HashSet<Vector3>();
+            for (int i = 0; i < v.Length; i += 24)
+            {
+                var root = (v[i]+v[i+2])*.5f;
+                roots.Add(root);
+                var p = field.TransformPoint(root);
+                Require(Physics.RaycastAll(p+Vector3.up,Vector3.down,2).Any(h =>
+                    TireEffectSurface.Resolve(h.collider) == TireEffectSurface.Kind.Grass &&
+                    Mathf.Abs(h.point.y-p.y-.035f) < .012f), "Ungrounded flower at "+p);
+            }
+            foreach (var renderer in levels[1].renderers)
+            {
+                var proxy = renderer.GetComponent<MeshFilter>().sharedMesh.vertices;
+                for (int i = 0; i < proxy.Length; i += 12)
+                    Require(roots.Remove((proxy[i]+proxy[i+2])*.5f), "Moved or repeated flower at "+field.position);
+            }
+        }
+        Debug.Log($"Seven meadows: {nearFlowers} near, {midFlowers} middle, {farFlowers} distant triangles.");
         foreach (var car in course.GetComponentsInChildren<TougeParkedCar>())
         {
             var levels = car.GetComponent<LODGroup>().GetLODs();
@@ -1020,6 +1056,7 @@ public static class TougeDownhillValidation
         CheckView("SunFarm", 939);
         CheckView("LakeLookout", 1142);
         CheckView("LowerMeadow", 1355);
+        foreach (int d in new[] {282,446,686,1084,1248}) CheckView("WildMeadows",d);
         foreach (int d in new[] {228,815,1422}) CheckView("Sponsors",d);
 
         // Close views expose gaps under supports, missing sides of the canvas

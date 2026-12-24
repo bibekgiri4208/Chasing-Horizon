@@ -3,40 +3,52 @@ using UnityEngine;
 
 public sealed partial class AlpineEndlessRoad
 {
-    private IEnumerator FlowerField(Transform root, Paint palette)
+    private IEnumerator FlowerField(Transform root, Site site)
     {
-        // Broken drifts of poppies and daisies up high, curved rows of purple
-        // and gold near the valley. Every stem starts on the rendered triangle.
-        bool upper = palette == Paint.Rowan;
+        bool rows = site.paint == Paint.Honey;
+        bool wild = site.district == District.WildMeadows;
+        float footprint = wild ? site.radius*site.radius/(13f*13f) : 1f;
+        int fieldSeed = seed+(wild ? Mathf.RoundToInt(site.centre.z*31) : rows ? 813 : 347);
+        Color main = site.paint switch
+        {
+            Paint.Honey => new Color32(169,115,239,255),
+            Paint.Blueberry => new Color32(119,153,255,255),
+            Paint.Spruce => new Color32(255,123,168,255),
+            _ => new Color32(247,77,66,255)
+        };
+        Color accent = site.paint == Paint.Blueberry ? new Color32(204,151,255,255) : new Color32(255,180,37,255);
         var plants = RentMesh();
+        var middle = RentMesh();
+        var far = RentMesh();
         try
         {
             for (int i = -24; i <= 24; i++)
             {
                 for (int j = -26; j <= 26; j++)
                 {
-                    uint hash = ForestHash(i,j,seed+(upper ? 347 : 813));
+                    uint hash = ForestHash(i,j,fieldSeed);
                     float x = (i+(hash&255)/255f)*.46f;
                     float z = (j+((hash>>8)&255)/255f)*.5f;
                     float wave = x+1.6f*Mathf.Sin(z*.28f);
-                    if (x*x*.008f+z*z*.006f > .81f+.28f*((hash>>16)&255)/255f ||
-                        Mathf.Abs(wave) < .58f || (!upper && Mathf.Repeat(wave,3.6f)<.55f)) continue;
+                    float boundary = footprint*(.81f+.28f*((hash>>16)&255)/255f);
+                    if (x*x*.008f+z*z*.006f > boundary || Mathf.Abs(wave) < .58f ||
+                        (rows && Mathf.Repeat(wave,3.6f)<.55f)) continue;
                     Vector3 p = root.TransformPoint(new Vector3(x,0,z));
                     Nearest(p,out float clearance,out _,false);
                     if (clearance < roadHalfWidth+VergeWidth+.6f) continue;
                     p.y = TerrainMeshHeight(p.x,p.z)-.035f;
                     p = root.InverseTransformPoint(p);
-                    float patch = upper ? Mathf.PerlinNoise(x*.22f+17,z*.18f+59) : Mathf.Repeat(wave/10.8f,1);
-                    Color petals = patch < .34f ? new Color32(255,180,37,255) : patch < .49f ?
-                        new Color32(255,249,209,255) : upper ? new Color32(247,77,66,255) : new Color32(169,115,239,255);
+                    float patch = rows ? Mathf.Repeat(wave/10.8f,1) : Mathf.PerlinNoise(x*.22f+17,z*.18f+59);
+                    Color petals = patch < .34f ? accent : patch < .49f ? new Color32(255,249,209,255) : main;
                     float h = .43f+(hash>>24)*.0012f;
                     float a = (hash%628)*.01f;
                     Vector3 right = new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
                     Vector3 across = Vector3.Cross(right,Vector3.up);
                     Vector3 head = p+Vector3.up*h+right*.09f;
                     Color leaf = new Color(.36f,.57f,.18f);
-                    plants.Quad(p-across*.036f,head-across*.018f,head+across*.018f,p+across*.036f,leaf);
-                    plants.Quad(p+across*.036f,head+across*.018f,head-across*.018f,p-across*.036f,leaf);
+                    Vector3 baseEdge = across*.05f;
+                    plants.Triangle(p-baseEdge,head,p+baseEdge,leaf);
+                    plants.Triangle(p+baseEdge,head,p-baseEdge,leaf);
                     plants.Triangle(p-right*.06f,p+across*.26f+Vector3.up*h*.7f,p+right*.06f,leaf);
                     for (int k = 0; k < 5; k++)
                     {
@@ -46,13 +58,42 @@ public sealed partial class AlpineEndlessRoad
                         Vector3 side = Vector3.Cross(Vector3.up,radial)*.082f;
                         plants.Triangle(head,edge-side,edge+side,petals);
                     }
+                    // Keep the same roots and colours. At a distance a folded
+                    // diamond replaces the five individual petals and leaf.
+                    uint layer = ForestHash(i,j,fieldSeed+1)&3;
+                    if (layer >= 2) continue;
+                    var proxy = layer == 0 ? far : middle;
+                    proxy.Triangle(p-baseEdge,head,p+baseEdge,leaf);
+                    proxy.Triangle(p+baseEdge,head,p-baseEdge,leaf);
+                    Vector3 rim = head+Vector3.up*.066f;
+                    Vector3 left = head-across*.17f, rightEdge = head+across*.17f;
+                    proxy.Triangle(left,rightEdge,rim+right*.17f,petals);
+                    proxy.Triangle(rightEdge,left,rim-right*.17f,petals);
                 }
                 if ((i&3)==0) yield return null;
             }
-            foreach (var step in Steps(plants.BakeSteps("Meadow blooms",root,GrassMaterial,false,false,
-                maximumUploadVertices:16380))) yield return step;
+            // Each batch fits in one 16-bit mesh. The far batch is shared
+            // between both proxy levels, so each proxy is uploaded only once.
+            IEnumerator Bake(AlpineMesh mesh, string name) => mesh.BakeSteps(name,root,GrassMaterial,false,false,
+                maximumUploadVertices:65535,discardCpuCopy:true);
+            foreach (var step in Steps(Bake(plants,"Meadow blooms"))) yield return step;
+            foreach (var step in Steps(Bake(middle,"Meadow infill"))) yield return step;
+            foreach (var step in Steps(Bake(far,"Distant blooms"))) yield return step;
+            var close = root.Find("Meadow blooms").GetComponent<MeshRenderer>();
+            var infill = root.Find("Meadow infill").GetComponent<MeshRenderer>();
+            var distant = root.Find("Distant blooms").GetComponent<MeshRenderer>();
+            var group = root.gameObject.AddComponent<LODGroup>();
+            group.SetLODs(new[] {
+                new LOD(.9f,new Renderer[] {close}),
+                new LOD(.58f,new Renderer[] {infill,distant}),
+                new LOD(.36f,new Renderer[] {distant})
+            });
+            group.RecalculateBounds();
+            // Consistent ranges across differently sized fields: approximately
+            // 40, 62 and 100 metres at 60 degrees and the PC LOD bias of 2.
+            group.size = 20.8f;
         }
-        finally { ReturnMesh(plants); }
+        finally { ReturnMesh(far); ReturnMesh(middle); ReturnMesh(plants); }
     }
 
     private sealed partial class HillsideBuilder

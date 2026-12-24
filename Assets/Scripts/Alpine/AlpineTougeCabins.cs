@@ -12,7 +12,7 @@ public sealed partial class AlpineEndlessRoad
     private Mesh[] woodsmokePuffs;
     private readonly List<Renderer> woodsmokeRenderers = new List<Renderer>();
 
-    private enum District { HighMeadow, CedarHollow, PineCamp, PassParking, SunFarm, LakeLookout, LowerMeadow, Sponsors }
+    private enum District { HighMeadow, CedarHollow, PineCamp, PassParking, SunFarm, LakeLookout, LowerMeadow, Sponsors, WildMeadows }
     private enum Clearing { Chalet, Lodge, TeaHouse, Green, RidgeTent, Dome, FireCircle, Fly, Parking, Tower, Deck,
         Flowers, Solar, Billboard }
     private enum Paint { Rowan, Spruce, Blueberry, Honey }
@@ -80,6 +80,14 @@ public sealed partial class AlpineEndlessRoad
         area = District.LowerMeadow;
         Add(Clearing.Flowers,86,450,68,24,15,Paint.Honey);
 
+        // Smaller drifts on gently sloping shelves between landmarks.
+        area = District.WildMeadows;
+        Add(Clearing.Flowers,-34,65,173.6f,100,12,Paint.Blueberry);
+        Add(Clearing.Flowers,17,144,156.7f,-15,10,Paint.Spruce);
+        Add(Clearing.Flowers,-39,195,135.2f,108,11,Paint.Rowan);
+        Add(Clearing.Flowers,-39,334,94.8f,112,11,Paint.Honey);
+        Add(Clearing.Flowers,21,415,77.4f,-90,11,Paint.Blueberry);
+
         area = District.Sponsors;
         Add(Clearing.Billboard,13,98,175,-69,5,poster:festivalPoster);
         Add(Clearing.Billboard,-20,279,118,51,5,poster:driftQueenPoster);
@@ -114,7 +122,7 @@ public sealed partial class AlpineEndlessRoad
             root.SetPositionAndRotation(site.centre, site.rotation);
             if (site.style == Clearing.Flowers)
             {
-                foreach (var step in Steps(FlowerField(root, site.paint))) yield return step;
+                foreach (var step in Steps(FlowerField(root,site))) yield return step;
                 continue;
             }
             var mesh = RentMesh();

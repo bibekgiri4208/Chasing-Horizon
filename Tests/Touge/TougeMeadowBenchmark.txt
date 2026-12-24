@@ -1,0 +1,76 @@
+Touge Downhill | flower fields, Windows player, before / after
+NVIDIA GeForce RTX 3060 Laptop GPU, 12th Gen Intel(R) Core(TM) i7-12700H, Direct3D11
+1920x1080, scale 1.5, MSAA 4, SubpixelMorphologicalAntiAliasing High, opaque copy requested: False
+Static chase views; uncapped; 60 warmup + 180 measured frames per sample. Times in ms.
+Before: two full-density fields.
+After: seven fields, reduced-density meshes and distance culling of meadows, verge grass and garden flowers.
+Order: ABBA then BAAB (A = before). Table shows means of four run statistics per version.
+Rendering only; timings vary with GPU load and clocks.
+
+Before1 All views: frame median 7.359 p95 9.112, GPU median 7.288 p95 9.000
+After1 All views: frame median 7.450 p95 9.233, GPU median 7.387 p95 9.164
+After2 All views: frame median 7.373 p95 9.134, GPU median 7.307 p95 8.967
+Before2 All views: frame median 7.108 p95 8.928, GPU median 7.040 p95 8.864
+After3 All views: frame median 7.025 p95 8.502, GPU median 6.962 p95 8.364
+Before3 All views: frame median 7.093 p95 8.827, GPU median 7.015 p95 8.625
+Before4 All views: frame median 7.119 p95 9.130, GPU median 7.059 p95 8.965
+After4 All views: frame median 6.930 p95 8.703, GPU median 6.860 p95 8.499
+
+View              Frame median        Frame p95        GPU median           GPU p95
+7m               7.358 /  7.159   8.291 /  8.505   7.332 /  7.094   8.138 /  8.311
+24m              8.333 /  7.972  10.580 /  9.633   8.265 /  7.895  10.201 /  9.258
+50m              7.264 /  7.245   8.276 /  8.429   7.234 /  7.186   8.217 /  8.369
+140m             6.166 /  6.168   7.569 /  7.660   6.091 /  6.079   7.418 /  7.364
+160m             7.885 /  7.940  10.148 / 10.032   7.839 /  7.854   9.820 /  9.838
+280m             6.682 /  7.135   8.712 /  8.436   6.543 /  7.011   8.403 /  8.298
+282m             6.733 /  7.220   8.213 /  8.555   6.665 /  7.068   7.912 /  8.232
+332m             7.185 /  7.448   9.205 /  8.824   7.133 /  7.340   8.783 /  8.513
+446m             7.152 /  7.089   8.796 /  8.629   7.075 /  7.023   8.406 /  8.436
+500m             7.975 /  7.727   9.738 /  9.287   7.889 /  7.610   9.337 /  9.082
+544m             7.673 /  7.961   8.793 /  9.120   7.548 /  7.892   8.518 /  9.010
+686m             6.985 /  7.138   8.068 /  8.634   6.895 /  7.082   7.956 /  8.194
+734m             6.654 /  6.626   8.012 /  8.323   6.563 /  6.554   7.917 /  8.117
+900m             6.902 /  6.630   8.204 /  8.236   6.792 /  6.528   8.066 /  8.058
+936m             6.873 /  6.609   8.006 /  7.804   6.771 /  6.507   7.831 /  7.622
+1084m            6.737 /  6.633   8.106 /  7.736   6.627 /  6.570   7.907 /  7.588
+1142m            7.349 /  7.237   8.550 /  8.852   7.258 /  7.193   8.419 /  8.630
+1182m            7.536 /  7.415   8.780 /  8.723   7.440 /  7.357   8.544 /  8.633
+1248m            7.551 /  7.562   8.851 /  9.305   7.452 /  7.482   8.548 /  9.067
+1350m            6.549 /  6.556   7.932 /  8.031   6.437 /  6.460   7.767 /  7.880
+1594m            7.233 /  7.262   8.254 /  8.464   7.125 /  7.181   8.128 /  8.375
+All views        7.170 /  7.195   8.999 /  8.893   7.101 /  7.129   8.864 /  8.749
+
+NVIDIA GeForce RTX 3060 Laptop GPU, 12th Gen Intel(R) Core(TM) i7-12700H, Direct3D11
+1920x1080, scale 1.5, MSAA 4, SubpixelMorphologicalAntiAliasing High, opaque copy requested: False
+Static chase views; uncapped; 60 warmup + 180 measured frames per sample. Times in ms.
+Same player, 7 meadow groups off/on/on/off per view. Terrain and other plants stay in place.
+140m off: frame median 7.248 p95 8.570, GPU median 7.168 p95 8.481
+140m on: frame median 7.244 p95 8.316, GPU median 7.178 p95 8.301
+140m on: frame median 7.090 p95 8.329, GPU median 7.042 p95 8.160
+140m off: frame median 7.010 p95 8.385, GPU median 6.922 p95 8.234
+282m off: frame median 8.086 p95 9.211, GPU median 8.051 p95 9.124
+282m on: frame median 8.175 p95 9.257, GPU median 8.084 p95 9.199
+282m on: frame median 7.648 p95 8.787, GPU median 7.631 p95 8.646
+282m off: frame median 7.583 p95 8.766, GPU median 7.506 p95 8.694
+446m off: frame median 7.616 p95 8.822, GPU median 7.549 p95 8.780
+446m on: frame median 7.964 p95 9.082, GPU median 7.909 p95 8.964
+446m on: frame median 6.637 p95 8.108, GPU median 6.570 p95 7.973
+446m off: frame median 7.208 p95 7.902, GPU median 7.166 p95 7.799
+686m off: frame median 6.619 p95 7.464, GPU median 6.534 p95 7.216
+686m on: frame median 6.777 p95 7.883, GPU median 6.735 p95 7.567
+686m on: frame median 6.799 p95 7.814, GPU median 6.715 p95 7.647
+686m off: frame median 6.585 p95 7.266, GPU median 6.494 p95 7.073
+1084m off: frame median 6.201 p95 6.869, GPU median 6.140 p95 6.768
+1084m on: frame median 6.296 p95 8.762, GPU median 6.182 p95 8.104
+1084m on: frame median 6.258 p95 6.861, GPU median 6.161 p95 6.806
+1084m off: frame median 6.252 p95 7.509, GPU median 6.131 p95 7.335
+1248m off: frame median 7.221 p95 8.652, GPU median 7.153 p95 8.433
+1248m on: frame median 7.219 p95 8.206, GPU median 7.137 p95 7.860
+1248m on: frame median 7.318 p95 8.367, GPU median 7.198 p95 7.959
+1248m off: frame median 8.061 p95 9.395, GPU median 7.985 p95 9.297
+1350m off: frame median 7.113 p95 8.080, GPU median 7.039 p95 8.036
+1350m on: frame median 7.042 p95 8.185, GPU median 6.951 p95 8.184
+1350m on: frame median 6.489 p95 8.060, GPU median 6.376 p95 7.980
+1350m off: frame median 6.476 p95 7.584, GPU median 6.369 p95 7.369
+All views off: frame median 7.097 p95 8.759, GPU median 7.049 p95 8.657
+All views on: frame median 7.083 p95 8.700, GPU median 7.052 p95 8.569

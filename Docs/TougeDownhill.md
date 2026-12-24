@@ -143,6 +143,18 @@ show the following areas, with open hillside between them:
   flights of stairs and a path to a lower deck overlooking the water.
 - **Lower Meadow** (1,350 m) — curved rows of purple and golden flowers.
 
+Five smaller [wildflower fields](../Tests/Touge/Captures/Touge-meadows.jpg)
+appear between these landmarks around 282, 446, 686, 1,084 and 1,248 m.
+All seven meadows follow the terrain triangles. Near the car, a single batch
+per field draws every flower with five petals. Beyond roughly 40 m, half the
+stems remain with folded two-triangle blooms; at 62 m only a quarter remain.
+The fields leave the draw list at about 100 m. These distances are measured
+from each field's centre at 60° FOV and PC LOD bias 2. Unity selects the
+batches per camera. There are no per-plant objects, colliders or shadow casters.
+Verge grass and small garden flowers also cull by batch at about 130 m.
+Player builds release the CPU mesh copies of the fields and roadside grass
+and shrubs after upload. The editor keeps them for geometry and grounding checks.
+
 The three roadside billboards show **Car Race Festival**, **Drift Queen**
 and **World Tour** in downhill order. Each frame fits the full artwork from
 `Assets/Images/Billboard 1.png` through `Billboard 3.png` at its native
@@ -291,11 +303,27 @@ tree-shadow bake data is released afterwards.
 ## Validation
 
 `Tests/Touge/Benchmark.ps1` builds an isolated Windows player and records frame
-times, GPU timings and visible outline counts at sixteen fixed chase-camera
+times, GPU timings and visible outline counts at 21 fixed chase-camera
 positions. Each view warms up for 60 frames and measures 180 before capturing
 a screenshot. Results go to `TougePlayer/TougeBenchmark.txt` and
 `TougePlayer/Touge_Data/View-*.png` in the disposable project. This measures
 rendering, not a timed driving run.
+Pass `-CompareMeadows` to measure just the seven field views with the flower
+groups off, on, on and off in the same player. This isolates the cost of
+rendering the flowers while keeping the terrain and surrounding vegetation fixed.
+
+The [meadow benchmark](../Tests/Touge/TougeMeadowBenchmark.txt) compares
+the two-field and seven-field builds across four launches each in both orders.
+Mean run medians were 7.170 and 7.195 ms; mean p95 times were 8.999 and
+8.893 ms. The median difference changed sign with launch order. Individual
+views varied more: 282 m went from 6.733 to 7.220 ms, while 24 m went from
+8.333 to 7.972 ms. In the same-player comparison, the median GPU time was
+7.049 ms with all seven fields hidden and 7.052 ms with them enabled.
+
+Across the 9,040 grounded flowers, the three levels total 72,320, 17,572 and
+8,936 triangles respectively, before camera culling. A 200-view frustum and
+LOD estimate for the whole course dropped from 1,151,169 to 1,047,089 peak
+visible mesh triangles and from 595 to 553 peak renderer submissions.
 
 The [scenery benchmark](../Tests/Touge/TougeSceneryBenchmark.txt) compares
 two launches per version on the unmarked course at the same quality settings.
@@ -357,8 +385,8 @@ of the road), 160 mesh trees, and 571 maximum sampled submissions; the current
 report is regenerated against the steeper hillside.
 `TougeVergeVegetation.txt` records grounded grass/shrub counts, triangle/batch
 budgets, maximum shrub-footprint height spread and rendered ablation differences.
-The current validated road verges contain 8,522 grass clumps and 50 grounded bushes,
-using 125,704 triangles in 63 renderer batches, with no plant shadow casters or
+The current validated road verges contain 8,326 grass clumps and 47 grounded bushes,
+using 122,532 triangles in 62 renderer batches, with no plant shadow casters or
 colliders. All 1,017 descent collision rays, 1,911 rail-verge support probes and
 88 bidirectional garage-chassis rail-slide checks pass on the shorter course.
 These checks are not GPU timing or FPS measurements.

@@ -624,12 +624,12 @@ public sealed class AlpineMesh
     // inactive until all its surfaces and collision meshes are complete.
     public IEnumerator BakeSteps(string name, Transform parent, Material material, bool collider = false, bool shadows = true,
         bool backgroundCollider = false, bool visible = true, int maximumUploadVertices = 6144,
-        TireEffectSurface.Kind tireSurface = TireEffectSurface.Kind.None)
+        TireEffectSurface.Kind tireSurface = TireEffectSurface.Kind.None, bool discardCpuCopy = false)
     {
         if (vertices.Count == 0) yield break;
         if(maximumUploadVertices>0&&vertices.Count>maximumUploadVertices&&!collider&&visible)
         {
-            foreach(var step in PartitionedBakeSteps(name,parent,material,shadows,maximumUploadVertices))yield return step;
+            foreach(var step in PartitionedBakeSteps(name,parent,material,shadows,maximumUploadVertices,discardCpuCopy))yield return step;
             yield break;
         }
         StreamingOperation = "Mesh object creation"; StreamingMeshName = name;
@@ -663,7 +663,7 @@ public sealed class AlpineMesh
             while(StreamingUploadsRemaining==0)yield return WaitingForUpload;
             if(StreamingUploadsRemaining>0)StreamingUploadsRemaining--;
             StreamingOperation="Mesh upload";StreamingMeshName=name;
-            mesh.UploadMeshData(false);
+            mesh.UploadMeshData(discardCpuCopy && !collider && !Application.isEditor);
         }
         yield return null;
         if (collider)
@@ -691,7 +691,8 @@ public sealed class AlpineMesh
         yield return null;
     }
 
-    private IEnumerable<object> PartitionedBakeSteps(string name,Transform parent,Material material,bool shadows,int limit)
+    private IEnumerable<object> PartitionedBakeSteps(string name,Transform parent,Material material,bool shadows,int limit,
+        bool discardCpuCopy)
     {
         // Retain every triangle/attribute; split only upload and renderer bounds.
         // This also culls off-screen strips of the 9 km-wide background bands.
@@ -738,7 +739,7 @@ public sealed class AlpineMesh
             while(StreamingUploadsRemaining==0)yield return WaitingForUpload;
             if(StreamingUploadsRemaining>0)StreamingUploadsRemaining--;
             StreamingOperation="Mesh upload";StreamingMeshName=name;
-            mesh.UploadMeshData(false);
+            mesh.UploadMeshData(discardCpuCopy && !Application.isEditor);
             yield return null;
         }
     }

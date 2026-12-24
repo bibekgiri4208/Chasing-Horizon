@@ -57,7 +57,8 @@ public sealed partial class AlpineEndlessRoad
                     break;
             }
             beds.Bake("Garden shrubs",parent,FoliageMaterial,false,false);
-            flowers.Bake("Wildflower beds",parent,GrassMaterial,false,false);
+            var blooms = flowers.Bake("Wildflower beds",parent,GrassMaterial,false,false);
+            if (blooms) CullDistantGrass(blooms.transform);
         }
         finally { ReturnMesh(flowers); ReturnMesh(beds); }
 
