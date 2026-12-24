@@ -467,7 +467,7 @@ public static class TougeDownhillValidation
                 " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
                 "11 garage cars; unmarked summit, seven flower fields with density LODs, forest camp, solar farm, three sponsors, village and lookout; " +
                 "small drift-style chimney and fire pit smoke, visible prop ink and " + footings + " supported footing probes; " +
-                "shared solar racks and tent meshes; seven simplified non-casting landmark LODs; " +
+                "shared solar racks and tent meshes; lake-facing 3D POKHARA sign and seven timber landmarks with non-casting distance LODs; " +
                 "menu asphalt, shaded lane paint and bend-following wear; parking lot maples, toon ink and matching atlas; " +
                 billboardCount + " retained roadside billboards; " + meshTreeCount + " near-road mesh trees; " +
                 maximumSubmittedTrees + " maximum submitted billboards; coves/headlands; no far-shore trees; " +
@@ -990,8 +990,44 @@ public static class TougeDownhillValidation
             distantTriangles += Indices(lod[1])/3;
         }
         Debug.Log($"Seven landmark meshes without ink: {closeTriangles} near, {distantTriangles} distant triangles.");
+        var sign = districts["PassParking"].Find("Hillside Pokhara");
+        Require(sign && -sign.forward.z > .97f && sign.position.z > lot.position.z &&
+            sign.position.z < lot.position.z+40 && sign.position.x > lot.position.x,
+            "POKHARA must face the lake from the slope in front of the turnout.");
+        var signLevels = sign.GetComponent<LODGroup>().GetLODs();
+        var enamel = sign.Find("POKHARA").GetComponent<MeshRenderer>();
+        Require(signLevels.Length == 2 && signLevels[0].renderers.Length == 2 &&
+            signLevels[0].renderers.Contains(enamel) && enamel.sharedMaterial == course.tougeMapleMaterial &&
+            enamel.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On &&
+            signLevels[1].renderers.Length == 1 && signLevels[1].renderers[0].shadowCastingMode ==
+                UnityEngine.Rendering.ShadowCastingMode.Off && Indices(signLevels[1])*3 < Indices(signLevels[0])/2,
+            "Missing or over-budget POKHARA mesh, ink or distance proxy.");
+        foreach (var renderer in new[] {enamel, signLevels[1].renderers[0]})
+        {
+            var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+            var v = mesh.vertices;
+            var colors = mesh.colors;
+            var normals = mesh.normals;
+            // Merge horizontal extents of the white front triangles. All seven
+            // faces should be separated by visible air at both distances.
+            var spans = new System.Collections.Generic.List<(float left,float right)>();
+            for (int i = 0; i < v.Length; i += 3)
+                if (normals[i].z < -.999f && colors[i].r > .98f)
+                    spans.Add((Mathf.Min(v[i].x,v[i+1].x,v[i+2].x),Mathf.Max(v[i].x,v[i+1].x,v[i+2].x)));
+            float right = float.NegativeInfinity;
+            int letters = 0;
+            foreach (var span in spans.OrderBy(s => s.left))
+            {
+                if (span.left > right+.5f) letters++;
+                right = Mathf.Max(right,span.right);
+            }
+            Require(letters == 7 && mesh.bounds.size.x > 40 && mesh.bounds.size.y > 7 &&
+                mesh.bounds.size.z > 1 && mesh.GetIndexCount(0)/3 < 4000,
+                "Missing or flat POKHARA letters on "+renderer.name);
+            Debug.Log($"{renderer.name}: {mesh.GetIndexCount(0)/3} triangles, bounds {mesh.bounds.size}.");
+        }
         var outlines = course.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Prop silhouette ink").ToArray();
-        Require(outlines.Length == timber.Length+racks.Length && outlines.All(r => r.sharedMaterial == course.tougeMapleInk &&
+        Require(outlines.Length == timber.Length+racks.Length+1 && outlines.All(r => r.sharedMaterial == course.tougeMapleInk &&
             r.GetComponent<MeshFilter>().sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1)),
             "Missing prop silhouette ink or welded hull normals.");
         foreach (var site in sites)
@@ -1026,7 +1062,7 @@ public static class TougeDownhillValidation
         Color32[] CheckView(string district, int distance)
         {
             var full = DriveView(distance);
-            var parts = sites.Where(t => t.parent == districts[district]).ToArray();
+            var parts = sites.Where(t => t.parent == districts[district] && t != sign).ToArray();
             foreach (var site in parts) site.gameObject.SetActive(false);
             var empty = Capture(camera, $"Captures/Touge-without-{district}.png");
             foreach (var site in parts)
@@ -1072,6 +1108,16 @@ public static class TougeDownhillValidation
         Detail("solar",new Vector3(35,121,304),new Vector3(53,110,280));
         Detail("lookout",new Vector3(-51,98,378),new Vector3(-71,89,395));
         Detail("parking",new Vector3(-51,141,228),new Vector3(-71,128,224));
+        float fov = camera.fieldOfView;
+        camera.fieldOfView = 44;
+        Detail("pokhara-field",new Vector3(-38,148,308),new Vector3(-15,130,229));
+        camera.fieldOfView = 45;
+        Detail("pokhara",new Vector3(-17,133,285),new Vector3(-19.5f,130,251));
+        camera.fieldOfView = 53;
+        Detail("pokhara-side",new Vector3(-2,138,281),new Vector3(-15,130,251));
+        camera.fieldOfView = 68;
+        Detail("pokhara-back",new Vector3(-36,133,225),new Vector3(-25,129,249));
+        camera.fieldOfView = fov;
         camera.GetComponent<RacingChaseCamera>().SnapToTarget();
     }
 

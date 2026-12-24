@@ -14,7 +14,7 @@ public sealed partial class AlpineEndlessRoad
 
     private enum District { HighMeadow, CedarHollow, PineCamp, PassParking, SunFarm, LakeLookout, LowerMeadow, Sponsors, WildMeadows }
     private enum Clearing { Chalet, Lodge, TeaHouse, Green, RidgeTent, Dome, FireCircle, Fly, Parking, Tower, Deck,
-        Flowers, Solar, Billboard }
+        Flowers, Solar, Billboard, Pokhara }
     private enum Paint { Rowan, Spruce, Blueberry, Honey }
 
     private struct Site
@@ -69,6 +69,8 @@ public sealed partial class AlpineEndlessRoad
         area = District.PassParking;
         float parkingSurface = SampleAtDistance((TurnoutBegin+TurnoutEnd)*.5f).position.y+AsphaltHeight;
         Add(Clearing.Parking,-75,224,parkingSurface-LotHeight,60,16);
+        // The open slope inside the bend, looking down the valley toward +Z.
+        Add(Clearing.Pokhara,-19.5f,251,126,184,22);
 
         area = District.SunFarm;
         Add(Clearing.Solar,54,281,110,144,15);
@@ -153,11 +155,13 @@ public sealed partial class AlpineEndlessRoad
                     foreach (var step in Steps(PassAsphaltSteps(root))) yield return step;
                 mesh.PreparePropInk();
                 yield return null;
-                foreach (var step in Steps(mesh.BakeSteps("Cedar timberwork", root, tougeMapleMaterial,
+                bool sign = site.style == Clearing.Pokhara;
+                string name = sign ? "POKHARA" : "Cedar timberwork";
+                foreach (var step in Steps(mesh.BakeSteps(name, root, tougeMapleMaterial,
                     maximumUploadVertices: 16380))) yield return step;
-                var painted = root.Find("Cedar timberwork");
+                var painted = root.Find(name);
                 InkHillside(painted);
-                if (site.Cabin || site.style == Clearing.Tower || site.style == Clearing.Deck)
+                if (site.Cabin || site.style == Clearing.Tower || site.style == Clearing.Deck || sign)
                 {
                     // The ink hulls are siblings of the timber batches. Switch
                     // them together, leaving particle systems and physics live.
@@ -167,12 +171,12 @@ public sealed partial class AlpineEndlessRoad
                     var distant = new HillsideBuilder(this,mesh,site,true);
                     if (site.Cabin) distant.Cabin(root);
                     else distant.Wayside(root);
-                    var proxy = mesh.Bake("Distant timberwork",root,tougeMapleMaterial,false,false);
+                    var proxy = mesh.Bake(sign ? "Distant POKHARA" : "Distant timberwork",root,tougeMapleMaterial,false,false);
                     SetFlag(proxy.transform,"_PassWeather",1);
                     SetFlag(proxy.transform,"_PaddockInk",1.12f);
                     var group = root.gameObject.AddComponent<LODGroup>();
                     group.SetLODs(new[] {
-                        new LOD(.20f,close),
+                        new LOD(sign ? .66f : .20f,close),
                         new LOD(0,new Renderer[] {proxy.GetComponent<MeshRenderer>()})
                     });
                     group.RecalculateBounds();
@@ -228,7 +232,7 @@ public sealed partial class AlpineEndlessRoad
         {
             float r = site.radius, d2 = site.PlanDistanceSquared(point);
             if (d2 >= (r+14)*(r+14)) continue;
-            if (site.style == Clearing.Billboard) continue;
+            if (site.style == Clearing.Billboard || site.style == Clearing.Pokhara) continue;
             if (site.style == Clearing.Parking)
             {
                 // Keep all grid corners under the entry below the pavement,
@@ -264,6 +268,13 @@ public sealed partial class AlpineEndlessRoad
         foreach (var site in hillside)
         {
             float r = site.radius + padding;
+            if (site.style == Clearing.Pokhara)
+            {
+                // Reserve the narrow line of letters, not a 44 m circular lawn.
+                Vector3 p = Quaternion.Inverse(site.rotation)*(point-site.centre);
+                if (Mathf.Abs(p.x) < r && Mathf.Abs(p.z) < 4+padding) return true;
+                continue;
+            }
             if (site.PlanDistanceSquared(point) < r*r) return true;
         }
         return false;

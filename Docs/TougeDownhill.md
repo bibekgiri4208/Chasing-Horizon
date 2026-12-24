@@ -137,6 +137,12 @@ show the following areas, with open hillside between them:
 - **Pine Camp** (545 m) — two domes, a ridge tent and a dining fly around a fire circle.
 - **Pass Parking** (735 m) — a six-bay turnout cut into the uphill bank,
   with four garage cars, two open spaces and an approach on the rail-free side.
+- **[POKHARA](../Tests/Touge/Captures/Touge-pokhara.jpg)** — seven freestanding
+  white letters on the open slope opposite the turnout, facing the lake.
+  The 43.5 m word follows the crest. Each 7.5 m capital has beveled metal
+  edges and steel braces seated on individual concrete footings. Thin ink lines
+  trace the letter edges and cutouts on both the 3,282-triangle close mesh
+  and the 1,072-triangle distant mesh. Only the close mesh casts shadows.
 - **Sun Farm** (935 m) — paired banks of inclined photovoltaic panels
   with a central service lane and inverter cabinet.
 - **Lake Lookout** (1,140 m) — a roofed timber observation tower with two
@@ -293,6 +299,7 @@ tree-shadow bake data is released afterwards.
 - `AlpineTougeArt.cs`: tree-footprint shadow baking and terrain/rail treatment.
 - `AlpineTougeCabins.cs`, `AlpineTougePaths.cs`: site layout, grading and trails.
 - `AlpineTougeLandmarks.cs`: flower fields, solar farm and signs.
+- `AlpineTougePokhara.cs`: letter contours, inset faces, steelwork and footings.
 - Run state/restart: `Assets/Scripts/Alpine/TougeDownhillRun.cs`.
 - Scene/menu authoring: `Assets/Editor/TougeDownhillBuilder.cs`.
 - Rebuild transient geometry using **Rebuild Alpine Preview** on the course.

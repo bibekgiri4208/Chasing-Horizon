@@ -396,6 +396,7 @@ public sealed partial class AlpineEndlessRoad
                 case Clearing.Deck: LakeDeck(root); break;
                 case Clearing.Solar: SolarFarm(root); break;
                 case Clearing.Billboard: Sponsor(root); break;
+                case Clearing.Pokhara: Pokhara(); break;
             }
         }
     }
