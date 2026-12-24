@@ -1,0 +1,26 @@
+Touge Downhill | hillside scenery, Windows player, before / after
+NVIDIA GeForce RTX 3060 Laptop GPU, 12th Gen Intel(R) Core(TM) i7-12700H, Direct3D11
+1920x1080, scale 1.5, MSAA 4, SubpixelMorphologicalAntiAliasing High, opaque copy requested: False
+Static chase views; uncapped; 60 warmup + 180 measured frames per view. Times in ms.
+One launch per version. Rendering only; timings vary with GPU load and clocks.
+Before: summit camp, village, level turnout, lookout and finish paddock.
+After: expanded landmarks, prop ink, chimney particles and maple/parked-car LODs.
+
+View              Frame median        Frame p95        GPU median           GPU p95
+7m               7.070 /  7.081   7.900 /  8.443   6.988 /  7.016   7.593 /  8.290
+24m             15.222 /  7.941  21.301 /  9.677  14.738 /  7.832  19.460 /  9.820
+50m              6.730 /  6.744   8.783 /  8.047   6.646 /  6.681   7.749 /  7.840
+140m             5.883 /  5.882   6.380 /  6.206   5.804 /  5.792   6.226 /  6.179
+160m            14.790 /  7.544  21.874 /  8.191  14.072 /  7.450  18.876 /  7.907
+280m             6.087 /  6.359   7.992 /  6.937   5.994 /  6.283   7.802 /  6.871
+332m             6.488 /  6.801   8.481 /  7.176   6.415 /  6.735   7.439 /  7.098
+500m            11.101 /  7.314  16.017 /  7.793  10.696 /  7.244  14.003 /  7.644
+544m            10.123 /  6.966  14.673 /  7.382   9.492 /  6.915  11.819 /  7.267
+734m             6.771 /  6.128  10.530 /  6.452   6.621 /  6.049   9.359 /  6.396
+900m             6.215 /  6.203   7.706 /  6.583   6.128 /  6.134   7.470 /  6.509
+936m             6.031 /  6.152   7.519 /  6.534   5.937 /  6.071   6.896 /  6.446
+1142m            6.900 /  6.679   9.025 /  7.096   6.759 /  6.588   8.387 /  6.995
+1182m            6.829 /  6.776   7.469 /  7.900   6.728 /  6.697   7.195 /  7.638
+1350m            6.244 /  6.167   8.226 /  7.760   6.161 /  6.112   7.779 /  6.853
+1594m            9.780 /  6.922  13.071 /  8.362   9.122 /  6.859  11.802 /  7.737
+All views        6.903 /  6.754  15.975 /  8.015   6.823 /  6.692  14.953 /  7.871

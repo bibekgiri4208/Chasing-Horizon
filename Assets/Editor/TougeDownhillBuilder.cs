@@ -104,6 +104,8 @@ public static class TougeDownhillBuilder
         course.asphaltMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Alpine/Alpine Asphalt.mat");
         course.waterMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Valley Lake.mat");
         course.tougeHillMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Lake Hills.mat");
+        course.chimneySmokeMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Effects/Tire Smoke.mat");
+        course.campfireMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Hearth Smoke.mat");
         course.tougeMaples = new[] { "Garden maple", "Maple" }.Select(name =>
             AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Touge/" + name + ".asset")).ToArray();
         course.tougeMapleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Sakura Parking Lot.mat");

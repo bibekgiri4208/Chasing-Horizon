@@ -457,6 +457,8 @@ MonoBehaviour:
   streamingBudgetMilliseconds: 1.5
   tougeDownhill: 1
   tougeHillMaterial: {fileID: 2100000, guid: 461244915c994581a4343566d98df10e, type: 2}
+  chimneySmokeMaterial: {fileID: 2100000, guid: d9dfb148c7de40cfb8386ba469e4b451, type: 2}
+  campfireMaterial: {fileID: 2100000, guid: c3b1a024767d421a8027b39775d51c1d, type: 2}
   finishFlagMaterial: {fileID: 2100000, guid: f5576a2ceb514ecc86aebfb9f6c9ff4c, type: 2}
   finishWall: {fileID: -7872191333366768371, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
   finishPier: {fileID: 6458339374731374007, guid: 8646bed23704c1b4a957115976b7845d, type: 2}

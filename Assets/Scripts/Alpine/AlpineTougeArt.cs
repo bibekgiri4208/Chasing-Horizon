@@ -21,6 +21,7 @@ public sealed partial class AlpineEndlessRoad
         tougeShadeCache.Clear();
         PrepareForestSun();
         PrepareTougePaddockFrame();
+        PrepareHillsideSites();
         PrepareTougeForestViews();
         tougeGrassRoots.Clear();
         tougeBushes.Clear();
@@ -74,6 +75,15 @@ public sealed partial class AlpineEndlessRoad
                     (1 - Mathf.SmoothStep(.65f, 1, along)) * .42f;
                 shade = Mathf.Max(shade, Mathf.Max(contact, cast));
             }
+        // Wider contact shade under the eaves survives beyond the sun cascades.
+        foreach (var site in hillside)
+        {
+            float d2 = site.PlanDistanceSquared(point);
+            if (d2 > 81 || site.style == Clearing.Parking || site.style == Clearing.Flowers ||
+                site.style == Clearing.Solar) continue;
+            float r = site.radius;
+            shade = Mathf.Max(shade, .56f * Mathf.SmoothStep(1, 0, d2 / (r*r)));
+        }
         tougeShadeCache[cacheKey] = shade;
         return shade;
     }

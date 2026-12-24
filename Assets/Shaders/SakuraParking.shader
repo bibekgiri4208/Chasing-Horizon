@@ -8,6 +8,7 @@ Shader "Chasing Horizon/Sakura Parking"
         _LandscapeDepth ("Distant terrain lighting depth", Range(0,1)) = 0
         [HideInInspector] _ValleyTree ("Use course atmosphere", Float) = 0
         [HideInInspector] _PaddockInk ("Finish prop ink scale", Float) = 0
+        [HideInInspector] _PassWeather ("Hillside sunlight and grain", Float) = 0
         [HideInInspector] _FoliageShadow ("Shrub shade", Color) = (.23,.34,.25,1)
         [HideInInspector] _FoliageMid ("Shrub midtone", Color) = (.43,.52,.29,1)
         [HideInInspector] _FoliageLight ("Shrub sunlight", Color) = (.68,.68,.33,1)
@@ -43,6 +44,7 @@ Shader "Chasing Horizon/Sakura Parking"
                 half _LandscapeDepth;
                 half _ValleyTree;
                 half _PaddockInk;
+                half _PassWeather;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight;
                 float _WeatherTime;
             CBUFFER_END
@@ -176,7 +178,7 @@ Shader "Chasing Horizon/Sakura Parking"
                 #endif
                 float depth = distance(input.positionWS,_WorldSpaceCameraPos);
                 half3 result = paint*light*1.1h;
-                if (_PaddockInk > 0 && finish == 255)
+                if (_PaddockInk > 0 && (finish == 255 || finish == 240))
                 {
                     // Painted metal, timber and canvas: three broad values
                     // with a blue-violet shadow and warm sun-facing planes.
@@ -186,6 +188,21 @@ Shader "Chasing Horizon/Sakura Parking"
                     cel = lerp(cel,half3(1.23,1.14,.98),sunlit);
                     result = paint*lerp(half3(.32,.37,.53),cel,shadow)*
                         lerp(.68h,1.h,ao.indirectAmbientOcclusion);
+                    if (_PassWeather > .5h)
+                    {
+                        half cloudLight = LandscapeCloudLight(input.positionWS,_Time.y);
+                        result *= lerp(half3(.66,.76,.92),half3(1,1,1),smoothstep(.58h,1.h,cloudLight));
+                        if (finish == 240)
+                        {
+                            float2 cell = (input.panel+1)*float2(2,3);
+                            float2 footprint = max(fwidth(cell),.001);
+                            float2 cellEdge = abs(frac(cell+.5)-.5)/footprint;
+                            half grid = (1-smoothstep(.25,1,min(cellEdge.x,cellEdge.y))) *
+                                (1-smoothstep(.18,.5,max(footprint.x,footprint.y)));
+                            half sheen = smoothstep(.32,.39,input.panel.y-input.panel.x*.43);
+                            result = lerp(result*(.85h+.55h*sheen),half3(.56,.74,.91),grid*.75h);
+                        }
+                    }
                 }
                 if (_ValleyTree > .5h && leaves)
                 {

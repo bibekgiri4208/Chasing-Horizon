@@ -389,6 +389,8 @@ public static class TougeDownhillValidation
             Require(maximumSubmittedTrees < 1024, "Stable-union tree submission budget exceeded: " + maximumSubmittedTrees);
             ValidateForestContinuity(course, camera);
             ValidateVergeRendering(course, camera);
+            ValidateHillside(course, camera);
+            int footings = course.HillsideFootings.Count;
             ValidateFinishPaddock(course, camera);
             File.WriteAllText("TougeForestOptimization.txt", "retainedBillboards=" + billboardCount +
                 "\nmeshTrees=" + course.TougeMeshTreeRoots.Count + "\ncandidates=" + course.TougeForestCandidates +
@@ -462,7 +464,9 @@ public static class TougeDownhillValidation
                 menu.tougeButton.navigation.selectOnDown == menu.trainingButton, "Menu navigation missing.");
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
                 " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
-                "11 garage cars; menu asphalt, shaded lane paint and bend-following wear; parking lot maples, toon ink and matching atlas; " +
+                "11 garage cars; compact start, two flower fields, forest camp, solar farm, three sponsors, village and lookout; " +
+                "drift-style chimney smoke, visible prop ink and " + footings + " supported footing probes; " +
+                "menu asphalt, shaded lane paint and bend-following wear; parking lot maples, toon ink and matching atlas; " +
                 billboardCount + " retained roadside billboards; " + meshTreeCount + " near-road mesh trees; " +
                 maximumSubmittedTrees + " maximum submitted billboards; coves/headlands; no far-shore trees; " +
                 $"finish {inlet.shoreDistance:F1}m inland and {finish.y - inlet.level:F1}m above water; " +
@@ -825,6 +829,177 @@ public static class TougeDownhillValidation
             "\nvisibleGrassPixels=" + Changed(noGrass) + "\nvisibleShrubPixels=" + Changed(noShrubs) + "\n");
     }
 
+    private static void ValidateHillside(AlpineEndlessRoad course, Camera camera)
+    {
+        var sites = course.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Hillside ")).ToArray();
+        var cabins = sites.Where(t => t.Find("Cabin walls")).ToArray();
+        var districts = sites.Select(t => t.parent).Distinct().ToDictionary(t => t.name);
+        Require(cabins.Length == 5 && cabins.All(t => t.parent == districts["CedarHollow"]) &&
+            districts["CedarHollow"].Find("Hillside Green") && districts["PineCamp"].Find("Hillside FireCircle") &&
+            districts["PineCamp"].Find("Hillside RidgeTent") && districts["PineCamp"].Find("Hillside Dome") &&
+            districts["LakeLookout"].Find("Hillside Tower") && districts["LakeLookout"].Find("Hillside Deck"),
+            "Incomplete camp, hamlet or lookout.");
+        Require(sites.Count(t => t.name == "Hillside Billboard") == 3 &&
+            sites.Count(t => t.Find("Meadow blooms")) == 2 && districts["SunFarm"].Find("Hillside Solar"),
+            "Missing high/low flower fields, sponsors or solar farm.");
+        var start = course.GetComponentsInChildren<Transform>().Single(t => t.name == "Summit start");
+        Require(start.Find("START sign") && start.Find("Summit grid") &&
+            Vector3.Distance(start.position,course.SampleAtDistance(18).position)<.01f &&
+            Vector3.Distance(start.position,districts["PineCamp"].Find("Hillside FireCircle").position)>120,
+            "Missing start marker, incorrect timing plane or camp still at spawn.");
+        foreach (var vertex in start.Find("Summit grid").GetComponent<MeshFilter>().sharedMesh.vertices.Distinct())
+        {
+            Vector3 p = start.TransformPoint(vertex);
+            Require(Physics.Raycast(p+Vector3.up*.02f,Vector3.down,out var hit,.04f) &&
+                hit.collider.name == "Alpine Asphalt" && p.y > hit.point.y && p.y-hit.point.y < .01f,
+                "Start paint intersects the bank or floats above it at "+p);
+        }
+        var parked = districts["PassParking"].GetComponentsInChildren<TougeParkedCar>();
+        Require(parked.Length == 4, "Missing cars at the pass turnout.");
+        long Indices(LOD level) => level.renderers.Sum(r => {
+            var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+            return Enumerable.Range(0,mesh.subMeshCount).Sum(i => (long)mesh.GetIndexCount(i));
+        });
+        foreach (var car in course.GetComponentsInChildren<TougeParkedCar>())
+        {
+            var levels = car.GetComponent<LODGroup>().GetLODs();
+            Require(levels.Length == 2 && Indices(levels[1])*2 < Indices(levels[0]) &&
+                levels[1].renderers.Contains(car.transform.Find("Car body").GetComponentInChildren<MeshRenderer>()) &&
+                car.GetComponent<BoxCollider>().enabled, "Invalid distant parking display: "+car.name);
+        }
+        var lot = districts["PassParking"].Find("Hillside Parking");
+        // Check the actual collision surface on both lanes, across the lip
+        // and along the entire driveway. A locally smooth ramp is not flat.
+        float level = parked[0].transform.position.y-parked[0].groundOffset;
+        int flatProbes = 0;
+        void CheckLevel(Vector3 p, string surface)
+        {
+            var hit = Physics.RaycastAll(p+Vector3.up*3,Vector3.down,6).OrderBy(h => h.distance).FirstOrDefault();
+            Require(hit.collider && hit.collider.name == surface && Mathf.Abs(hit.point.y-level) < .002f &&
+                hit.normal.y > .99999f, $"Uneven turnout at {p:F3}: {hit.collider} y={hit.point.y:F4}, expected {level:F4}");
+            flatProbes++;
+        }
+        for (float d = 738; d <= 747; d+=.25f)
+        {
+            var entry = course.SampleAtDistance(d);
+            for (int lane = -1; lane <= 1; lane++)
+                CheckLevel(entry.position+entry.Right*(lane*2.35f),"Alpine Asphalt");
+        }
+        for (int track = -4; track <= 4; track++)
+        {
+            var entry = course.SampleAtDistance(742.5f+track*.85f);
+            var mouth = entry.position-entry.Right*(course.roadHalfWidth+.01f);
+            var aisle = lot.TransformPoint(new Vector3(6.5f-track*.85f,0,2.5f));
+            for (int i = 0; i <= 48; i++)
+                CheckLevel(Vector3.Lerp(mouth,aisle,i/48f),"Pass turnout asphalt");
+        }
+        Debug.Log($"Level turnout: {flatProbes} road and driveway probes within 2 mm of y={level:F4}.");
+        foreach (var car in parked)
+            foreach (int x in new[] {-1,1})
+                foreach (int z in new[] {-1,1})
+                {
+                    var p = car.transform.TransformPoint(new Vector3(x*.75f,-car.groundOffset,z*1.3f));
+                    Require(Physics.RaycastAll(p+Vector3.up*.25f,Vector3.down,.5f).Any(h =>
+                        h.collider.name == "Pass turnout asphalt" && Mathf.Abs(h.point.y-p.y) < .01f),
+                        "Unsupported parked car: " + car.name);
+                }
+        var smoke = cabins.SelectMany(t => t.GetComponentsInChildren<ParticleSystemRenderer>()).ToArray();
+        Require(course.chimneySmokeMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Effects/Tire Smoke.mat") &&
+            !ShaderUtil.ShaderHasError(course.chimneySmokeMaterial.shader) && smoke.Length == 4 &&
+            smoke.All(r => r.sharedMaterial == course.chimneySmokeMaterial && r.meshCount == 3 &&
+                r.GetComponent<ParticleSystem>().particleCount > 0) && districts["PineCamp"].Find("Hillside FireCircle/Woodsmoke"),
+            "Missing chimney or campfire smoke.");
+        Require(course.HillsideFootings.Count > 500, "Missing prop footing probes.");
+        foreach (Vector3 foot in course.HillsideFootings)
+        {
+            var ground = Physics.RaycastAll(foot + Vector3.up*4,Vector3.down,6).Where(h =>
+                TireEffectSurface.Resolve(h.collider) == TireEffectSurface.Kind.Grass).ToArray();
+            Require(ground.Any(h => h.point.y >= foot.y+.03f),
+                $"Floating support at {foot:F3}; expected the base inside the meadow.");
+        }
+        Debug.Log($"Checked {course.HillsideFootings.Count} footing points against meadow collision.");
+        var timber = sites.Where(t => t.Find("Cedar timberwork")).SelectMany(t =>
+            t.Find("Cedar timberwork").GetComponentsInChildren<MeshRenderer>()).ToArray();
+        Require(timber.Length <= 24 && timber.All(r => r.receiveShadows &&
+            r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On &&
+            r.sharedMaterial == course.tougeMapleMaterial), "Timber batches lost their lit toon material or shadows.");
+        var outlines = course.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Prop silhouette ink").ToArray();
+        Require(outlines.Length == timber.Length+1 && outlines.All(r => r.sharedMaterial == course.tougeMapleInk &&
+            r.GetComponent<MeshFilter>().sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1)),
+            "Missing prop silhouette ink or welded hull normals.");
+        foreach (var site in sites)
+        {
+            foreach (var collider in site.GetComponentsInChildren<BoxCollider>())
+                for (int d = 0; d < course.FinishDistance; d++)
+                {
+                    var p = course.SampleAtDistance(d).position;
+                    p.y = collider.bounds.center.y;
+                    Require(Vector3.Distance(collider.ClosestPoint(p), p) > course.roadHalfWidth + 2,
+                        "Building obstructs a road or shoulder: " + site.name);
+                }
+            var wall = site.Find("Cabin walls");
+            if (!wall) continue;
+            Vector3 half = wall.GetComponent<BoxCollider>().size*.5f;
+            foreach (int x in new[] {-1,1})
+                foreach (int z in new[] {-1,1})
+                {
+                    Vector3 foot = site.TransformPoint(new Vector3(x*half.x,0,z*half.z));
+                    Require(Physics.RaycastAll(foot + Vector3.up,Vector3.down,2).Any(h =>
+                        TireEffectSurface.Resolve(h.collider) == TireEffectSurface.Kind.Grass &&
+                        Mathf.Abs(h.point.y - foot.y) < .4f), "Unsupported foundation: " + site.name);
+                }
+        }
+        Color32[] DriveView(int d)
+        {
+            var pose = course.SampleAtDistance(d);
+            course.driver.transform.SetPositionAndRotation(pose.position + Vector3.up * .35f, Quaternion.LookRotation(pose.forward));
+            camera.GetComponent<RacingChaseCamera>().SnapToTarget();
+            return Capture(camera, $"Captures/Touge-hillside-{d}.png");
+        }
+        Color32[] CheckView(string district, int distance)
+        {
+            var full = DriveView(distance);
+            var parts = sites.Where(t => t.parent == districts[district]).ToArray();
+            foreach (var site in parts) site.gameObject.SetActive(false);
+            var empty = Capture(camera, $"Captures/Touge-without-{district}.png");
+            foreach (var site in parts) site.gameObject.SetActive(true);
+            int pixels = Enumerable.Range(0, full.Length).Count(i => Math.Abs(full[i].r-empty[i].r) +
+                Math.Abs(full[i].g-empty[i].g) + Math.Abs(full[i].b-empty[i].b) > 45);
+            Require(pixels > 9000, $"Poor chase view of {district} at {distance}: {pixels} pixels.");
+            return full;
+        }
+        DriveView(8);
+        CheckView("HighMeadow", 149);
+        var painted = CheckView("PineCamp", 544);
+        foreach (var renderer in outlines) renderer.enabled = false;
+        var noHull = Capture(camera,"Captures/Touge-camp-without-ink.png");
+        foreach (var renderer in outlines) renderer.enabled = true;
+        int inkPixels = Enumerable.Range(0,painted.Length).Count(i => noHull[i].g-painted[i].g > 24);
+        Require(inkPixels > 150,"Missing visible tent and prop silhouettes: "+inkPixels);
+        Debug.Log($"Camp silhouette ink: {inkPixels} visible pixels.");
+        CheckView("CedarHollow", 332);
+        CheckView("PassParking", 734);
+        CheckView("SunFarm", 939);
+        CheckView("LakeLookout", 1142);
+        CheckView("LowerMeadow", 1355);
+        foreach (int d in new[] {228,815,1422}) CheckView("Sponsors",d);
+
+        // Close views expose gaps under supports, missing sides of the canvas
+        // and overlapping panels which a drive-by screenshot can hide.
+        void Detail(string name, Vector3 eye, Vector3 target)
+        {
+            camera.transform.position = eye;
+            camera.transform.LookAt(target);
+            Capture(camera,"Captures/Touge-detail-"+name+".png");
+        }
+        Detail("camp",new Vector3(65,156,173),new Vector3(80,148,177));
+        Detail("village",new Vector3(-51,180,108),new Vector3(-81,167,105));
+        Detail("solar",new Vector3(35,121,304),new Vector3(53,110,280));
+        Detail("lookout",new Vector3(-51,98,378),new Vector3(-71,89,395));
+        Detail("parking",new Vector3(-51,141,228),new Vector3(-71,128,224));
+        camera.GetComponent<RacingChaseCamera>().SnapToTarget();
+    }
+
     private static bool HasRail(AlpineEndlessRoad course, double distance, float side)
     {
         if (distance < 0 || distance >= course.FinishDistance - 14) return false;
@@ -1021,7 +1196,7 @@ public static class TougeDownhillValidation
         chase.SnapToTarget();
         var full = Capture(camera, "Captures/Touge-tree-depth.png");
         var outlines = course.GetComponentsInChildren<MeshRenderer>()
-            .Where(r => r.sharedMaterial == course.tougeMapleInk).ToArray();
+            .Where(r => r.sharedMaterial == course.tougeMapleInk && r.name != "Prop silhouette ink").ToArray();
         foreach (var r in outlines) r.enabled = false;
         var noInk = Capture(camera, "Captures/Touge-without-maple-ink.png");
         foreach (var r in outlines) r.enabled = true;
@@ -1043,6 +1218,7 @@ public static class TougeDownhillValidation
         p.EnsureAhead(1000000); p.AppendCell(); p.TrimBefore(1000000);
         Require(p.Samples.Count == count && p.Length == length, "Finite path grew or was trimmed.");
         float longest = 0, straight = 0, lowGrade = 1, highGrade = 0, separation = float.MaxValue;
+        float previousGrade = 0, approachGrade = 0;
         int direction = 1;
         for (int i = 1; i < count; i++)
         {
@@ -1050,9 +1226,19 @@ public static class TougeDownhillValidation
             Vector3 delta = b.position - a.position;
             float horizontal = new Vector2(delta.x, delta.z).magnitude;
             float grade = -delta.y / horizontal;
-            Require(grade > -.0001f, "Uphill bump in the finish braking transition.");
-            if (b.distance < length - 50)
+            Require(grade > -.0001f, "Uphill bump at " + b.distance);
+            if (b.distance >= 647 && a.distance <= 838)
+            {
+                Require(grade < .145f && Mathf.Abs(grade-previousGrade) < .01f,
+                    "Steep or abrupt transition at the parking turnout: " + b.distance);
+                approachGrade = Mathf.Max(approachGrade,grade);
+                if (b.distance >= 738 && a.distance <= 747)
+                    Require(Mathf.Abs(grade) < .0001f && Mathf.Abs(b.crossfall) < .0001f,
+                        "Road has grade or banking in front of parking.");
+            }
+            else if (b.distance < length - 50)
             { lowGrade = Mathf.Min(lowGrade, grade); highGrade = Mathf.Max(highGrade, grade); }
+            previousGrade = grade;
             straight = Vector3.Angle(a.forward, b.forward) / horizontal < .2f ? straight + horizontal : 0;
             longest = Mathf.Max(longest, straight);
             if (b.forward.x * direction < -.8f) { direction *= -1; reversals++; }
@@ -1103,9 +1289,9 @@ public static class TougeDownhillValidation
             "PASS: {0:F1}m fixed route, {1:F1}m descent; grade {2:P1}-{3:P1}; " +
             "longest low-curvature transfer {4:F2}m; non-adjacent centreline clearance {5:F2}m; " +
             "{6} sustained >=150-degree corners, {7} in the central 60% of the course width; " +
-            "maximum distance between major-corner apices {8:F1}m. Main descent grades; final 48m eases into a level paddock. Finite guards; Alpine remains endless.",
+            "maximum distance between major-corner apices {8:F1}m. Level parking entrance at 738–747m, approaches peak at {9:P1}; final 48m eases into a level paddock. Finite guards; Alpine remains endless.",
             length, p.Samples[0].position.y - p.Samples[count - 1].position.y,
-            lowGrade, highGrade, longest, separation, majorBends.Count, centralBends, longestBetween));
+            lowGrade, highGrade, longest, separation, majorBends.Count, centralBends, longestBetween, approachGrade));
 
         void RecordBend(int end)
         {

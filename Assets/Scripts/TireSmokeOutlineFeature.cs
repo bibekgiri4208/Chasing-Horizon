@@ -6,6 +6,8 @@ using UnityEngine.Rendering.Universal;
 
 public sealed class TireSmokeOutlineFeature : ScriptableRendererFeature
 {
+    internal static readonly System.Collections.Generic.List<Renderer> Scenery = new();
+    private readonly Plane[] planes = new Plane[6];
     [SerializeField] private Shader outlineShader;
     private Material material;
     private OutlinePass pass;
@@ -19,8 +21,20 @@ public sealed class TireSmokeOutlineFeature : ScriptableRendererFeature
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
     {
-        if (pass != null && data.cameraData.cameraType == CameraType.Game && TireSmoke.HasVisibleParticles)
+        if (pass != null && data.cameraData.cameraType == CameraType.Game &&
+            (TireSmoke.HasVisibleParticles || SeesWoodsmoke(data.cameraData.camera)))
             renderer.EnqueuePass(pass);
+    }
+
+    private bool SeesWoodsmoke(Camera camera)
+    {
+        if (Scenery.Count == 0) return false;
+        GeometryUtility.CalculateFrustumPlanes(camera,planes);
+        foreach (var plume in Scenery)
+            if (plume && plume.enabled && plume.gameObject.activeInHierarchy &&
+                (plume.bounds.center-camera.transform.position).sqrMagnitude < 90*90 &&
+                GeometryUtility.TestPlanesAABB(planes,plume.bounds)) return true;
+        return false;
     }
 
     protected override void Dispose(bool disposing) => CoreUtils.Destroy(material);

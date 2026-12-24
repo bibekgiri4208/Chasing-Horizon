@@ -171,8 +171,20 @@ public sealed class AlpineMesh
     // Paint follows the actual conformed asphalt triangles, including their
     // inserted terrain intersections, instead of floating over a different plane.
     public void OverlayTriangle(AlpineMesh surface, int begin, int end, Vector3 a, Vector3 b, Vector3 c, Color color,
-        float lift = .009f)
+        float lift = .009f, Vector3? coverage = null)
     {
+        // Optional per-corner grass coverage for trails across the meadow.
+        // Interpolate in XZ before lifting the clipped vertices onto the slope.
+        float sourceArea = coverage.HasValue ? Cross2D(b-a,c-a) : 1;
+        if (Mathf.Abs(sourceArea) < .0000001f) return;
+        Color Paint(Vector3 p)
+        {
+            Vector3 alpha = coverage.Value;
+            Color shade = color;
+            shade.a = Mathf.Clamp01(alpha.x + ((alpha.y-alpha.x)*Cross2D(p-a,c-a) +
+                (alpha.z-alpha.x)*Cross2D(b-a,p-a)) / sourceArea);
+            return shade;
+        }
         if (clipA == null) { clipA = new Vector3[12]; clipB = new Vector3[12]; clipNormals = new Vector3[12]; }
         float minX = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), maxX = Mathf.Max(a.x, Mathf.Max(b.x, c.x));
         float minZ = Mathf.Min(a.z, Mathf.Min(b.z, c.z)), maxZ = Mathf.Max(a.z, Mathf.Max(b.z, c.z));
@@ -193,13 +205,18 @@ public sealed class AlpineMesh
                 Vector3 p = clipB[i];
                 float v = Cross2D(p - sa, sc - sa) / area, w = Cross2D(sb - sa, p - sa) / area, u = 1 - v - w;
                 p.y = sa.y * u + sb.y * v + sc.y * w + lift;
+                // Let the worn tread win where two feathered trails meet.
+                if (coverage.HasValue) p.y -= lift*.75f*Paint(p).a;
                 clipB[i] = p;
                 clipNormals[i] = surface.normals[vertex] * u + surface.normals[vertex + 1] * v + surface.normals[vertex + 2] * w;
             }
             for (int i = 1; i + 1 < count; i++)
             {
                 if (Mathf.Abs(Cross2D(clipB[i] - clipB[0], clipB[i + 1] - clipB[0])) < .0000001f) continue;
-                SmoothTriangle(clipB[0], clipB[i], clipB[i + 1], clipNormals[0], clipNormals[i], clipNormals[i + 1], color);
+                if (coverage.HasValue)
+                    SmoothTriangle(clipB[0], clipB[i], clipB[i + 1], clipNormals[0], clipNormals[i], clipNormals[i + 1],
+                        Paint(clipB[0]),Paint(clipB[i]),Paint(clipB[i+1]));
+                else SmoothTriangle(clipB[0], clipB[i], clipB[i + 1], clipNormals[0], clipNormals[i], clipNormals[i + 1], color);
             }
         }
     }
@@ -561,6 +578,21 @@ public sealed class AlpineMesh
         if (outlineNormals == null) outlineNormals = new List<Vector3>();
         outlineNormals.Clear(); outlineNormals.AddRange(normals);
         hasOutlineNormals = true;
+    }
+
+    // The lit pass needs flat facets. Weld only the extrusion directions so
+    // an ink hull stays closed around hard corners and across upload splits.
+    public void PreparePropInk()
+    {
+        EnsureOutlineNormals();
+        var sums = new Dictionary<Vector3,Vector3>();
+        for (int i = 0; i < vertices.Count; i++)
+        {
+            sums.TryGetValue(vertices[i],out var sum);
+            sums[vertices[i]] = sum + normals[i];
+        }
+        for (int i = 0; i < vertices.Count; i++)
+            outlineNormals[i] = sums[vertices[i]].normalized;
     }
 
     public Mesh ToMesh(string name)

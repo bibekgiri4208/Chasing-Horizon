@@ -12,6 +12,7 @@ public sealed partial class AlpineEndlessRoad
     private const float TougeMeshTreeReach = 32;
     private const float TougeTreeInkReach = 55;
     private int tougeTreeInkLayer;
+    private Mesh distantMapleQuad;
     private const float TougeForestViewSpacing = 8;
     private const int ForestViewColumns = 96, ForestViewRows = 40;
     private struct TougeForestView
@@ -77,6 +78,12 @@ public sealed partial class AlpineEndlessRoad
 
     private void PlantTougeMaple(Transform parent, Vector3 root, float height)
     {
+        if (InHillsideClearing(root, height * .45f + 1)) return;
+        PlaceTougeMaple(parent, root, height);
+    }
+
+    private void PlaceTougeMaple(Transform parent, Vector3 root, float height)
+    {
         // Share the two refined parking-lot meshes. Broad crowns
         // narrow slightly near the road to keep the driving line clear.
         uint hash = ForestHash(Mathf.RoundToInt(root.x * 4), Mathf.RoundToInt(root.z * 4), seed);
@@ -103,10 +110,44 @@ public sealed partial class AlpineEndlessRoad
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
         SetFlag(ink.transform, "_TreeInkReach", TougeTreeInkReach);
+        if (ForestMaterial && width > 0)
+            AddDistantMaple(canopy,renderer,height,width/scale,variant);
         // Course teardown owns the instances, never the imported geometry.
         borrowedTreeMeshes.Add(mesh);
         tougeMeshTreeRoots.Add(root);
         AddTougeTreeShadow(root, height);
+    }
+
+    // At a few dozen pixels the original crown still reads in the eight-view
+    // atlas. Unity selects the pair per camera, independently of route progress.
+    private void AddDistantMaple(MeshRenderer canopy, MeshRenderer ink, float height, float width, int variant)
+    {
+        var tree = canopy.transform;
+        var card = new GameObject("Distant maple",typeof(MeshFilter),typeof(MeshRenderer));
+        card.transform.SetParent(tree,false);
+        int row = variant % 2 + (width > .815f ? 2 : 0);
+        float aspect = width/(row < 2 ? .76f : .87f);
+        var scale = tree.lossyScale;
+        card.transform.localScale = new Vector3(height*(.78f+row*.12f)/scale.x,
+            height/scale.y,height*2*aspect/scale.z);
+        if (!distantMapleQuad)
+        {
+            distantMapleQuad = AlpineForestPatch.CreateTreeCard();
+            // Include the full camera-facing sweep, even on the narrow axis.
+            distantMapleQuad.bounds = new Bounds(Vector3.up*.52f,new Vector3(2,1.25f,.82f));
+            borrowedTreeMeshes.Add(distantMapleQuad);
+        }
+        card.GetComponent<MeshFilter>().sharedMesh = distantMapleQuad;
+        var distant = card.GetComponent<MeshRenderer>();
+        distant.sharedMaterial = ForestMaterial;
+        distant.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var block = AlpineForestPatch.Properties(new Vector4(0,1200,0,0),0,0);
+        block.SetFloat("_ForestBillboard",1);
+        distant.SetPropertyBlock(block);
+        var lod = tree.gameObject.AddComponent<LODGroup>();
+        lod.localReferencePoint = Vector3.up*(height*.5f/scale.y);
+        lod.size = height/scale.y;
+        lod.SetLODs(new[] { new LOD(.075f,new Renderer[] {canopy,ink}), new LOD(0,new Renderer[] {distant}) });
     }
 
     private void AddTougeSaplings(Transform tile, Vector3 parent, float height)
@@ -171,7 +212,7 @@ public sealed partial class AlpineEndlessRoad
                 if (z >= nearBank - 15) continue; // No far-shore or lake-side ridge trees.
                 var root = new Vector3(x, 0, z);
                 float clearance = TougeForestRoadClearance(root);
-                if (clearance < 42 || clearance > TougeForestReach) continue;
+                if (clearance < 42 || clearance > TougeForestReach || InHillsideClearing(root, 4)) continue;
                 // Vary the leading edge by grove. A single hard 42 m boundary
                 // read as a row of planted trees when seen up the hillside.
                 float stand = Mathf.PerlinNoise(x * .022f + 18, z * .022f + 51);

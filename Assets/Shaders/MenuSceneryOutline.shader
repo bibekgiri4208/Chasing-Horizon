@@ -7,6 +7,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
         _PropPixels ("Tree/house outline pixels", Range(.5,4)) = 2.2
         _HillPixels ("Hill outline pixels", Range(.5,2.5)) = 1.2
         [HideInInspector] _TreeInkReach ("Course tree ink fade distance", Float) = 0
+        [HideInInspector] _PropHull ("Hard surface silhouette", Float) = 0
     }
     SubShader
     {
@@ -26,7 +27,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _InkColor, _HillInkColor;
-                float _PropPixels, _HillPixels, _TreeInkReach;
+                float _PropPixels, _HillPixels, _TreeInkReach, _PropHull;
             CBUFFER_END
             struct Attributes
             {
@@ -34,6 +35,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 float3 normalOS : NORMAL;
                 half4 style : COLOR;
                 float2 joinMask : TEXCOORD0;
+                float3 hullNormal : TEXCOORD1;
             };
             struct Varyings
             {
@@ -44,7 +46,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
             {
                 Varyings output;
                 float3 world = TransformObjectToWorld(input.positionOS);
-                float3 normal = normalize(TransformObjectToWorldNormal(input.normalOS));
+                float3 normal = TransformObjectToWorldNormal(_PropHull > 0 ? input.hullNormal : input.normalOS);
                 float4 clip = TransformWorldToHClip(world);
                 float4 direction = mul(UNITY_MATRIX_VP,float4(normal,0));
                 float w = max(.001,abs(clip.w));
@@ -61,14 +63,15 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 // before small crowns merge into black silhouettes on the pass.
                 float strength = _TreeInkReach > 0 ?
                     1-smoothstep(_TreeInkReach*.2,_TreeInkReach,distance(world,_WorldSpaceCameraPos)) : 1;
-                if (_TreeInkReach > 0) strength *= 1-smoothstep(.02,.6,input.joinMask.x);
+                if (_TreeInkReach > 0 && _PropHull == 0) strength *= 1-smoothstep(.02,.6,input.joinMask.x);
                 width *= strength;
                 float eyeDepth = max(.01,-TransformWorldToView(world).z);
                 float metresPerPixel = 2*lerp(eyeDepth,1,unity_OrthoParams.w) /
                     max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
                 float extrusion = min(width/max(.001,length(pixelsPerMetre)),metresPerPixel*width*4);
+                if (_PropHull > 0) extrusion = min(extrusion,min(.044,metresPerPixel*width*1.35));
                 float3 away = -GetWorldSpaceNormalizeViewDir(world);
-                world += normal*extrusion + away*max(.0003,eyeDepth*.00001);
+                world += normal*extrusion + away*max(.0003,eyeDepth*.00001+_PropHull*extrusion);
                 output.positionCS = TransformWorldToHClip(world);
                 float depth = distance(world,_WorldSpaceCameraPos);
                 float fade = lerp(1-smoothstep(100,240,depth),

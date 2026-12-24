@@ -10,6 +10,10 @@ public sealed class AlpineRoadPath
     public const int SurfaceSubdivisions = 8;
     public const float TougeSummitHeight = 201;
     public const float TougeMeanGrade = .10f;
+    // Horizontal station, before the path adds the vertical component to
+    // travel distance. Allow for the six-knot smoothing kernel at each end.
+    private const float TurnoutStation = 739f;
+    private const float TurnoutHalfLength = 8.5f;
     // The 4 m terrain grid and 4.2 m graded ribbon must be completely
     // outside the carved bank before a collidable grass apron resumes.
     public const float BridgeShoreMargin = 12f;
@@ -88,9 +92,8 @@ public sealed class AlpineRoadPath
         for (int i = 0; i < points.Count; i++)
         {
             if (i > 0) horizontal += Vector2.Distance(points[i - 1], points[i]);
-            // A real 8.9–11.1% descent, not bumps/banking or altered handling.
-            // The level paddock sits just above the near shore.
-            float y = DownhillHeight((float)horizontal);
+            float station = (float)horizontal;
+            float y = DownhillHeight(TurnoutGradeStation(station));
             if (horizontal > brakingStart)
             {
                 float u = Mathf.Min(14, (float)(horizontal - brakingStart));
@@ -98,7 +101,8 @@ public sealed class AlpineRoadPath
             }
             Vector3 p = new Vector3(points[i].x, y, points[i].y);
             if (Samples.Count > 0) distance += Vector3.Distance(Samples[Samples.Count - 1].position, p);
-            Samples.Add(new Sample { position = p, distance = distance, shoulderHeight = .09f,
+            float bank = Mathf.SmoothStep(0,1,(Mathf.Abs(station-TurnoutStation)-TurnoutHalfLength)/20);
+            Samples.Add(new Sample { position = p, distance = distance, shoulderHeight = .09f, crossfall = bank,
                 riverShoreDistance = float.MaxValue });
         }
         for (int i = 0; i < Samples.Count; i++)
@@ -109,7 +113,7 @@ public sealed class AlpineRoadPath
             int a = Mathf.Max(0, i - 2), b = Mathf.Min(Samples.Count - 1, i + 2);
             Vector3 incoming = sample.position - Samples[a].position;
             Vector3 outgoing = Samples[b].position - sample.position;
-            sample.crossfall = Mathf.Clamp(-Vector3.SignedAngle(incoming, outgoing, Vector3.up) *
+            sample.crossfall *= Mathf.Clamp(-Vector3.SignedAngle(incoming, outgoing, Vector3.up) *
                 Mathf.Deg2Rad * .12f, -.035f, .035f);
             sample.crossfall *= 1 - Mathf.SmoothStep(0, 1,
                 Mathf.InverseLerp((float)distance - 48, (float)distance - 34, (float)sample.distance));
@@ -122,6 +126,25 @@ public sealed class AlpineRoadPath
             heading += angle;
         }
         float DownhillHeight(float d) => TougeSummitHeight - d * TougeMeanGrade - 1.4f * Mathf.Sin(d * .008f);
+    }
+
+    // Integrate a trapezoidal grade profile on either side of the flat.
+    // Both height and slope meet the original descent at the outer joins.
+    private static float TurnoutGradeStation(float station)
+    {
+        const float run = 84, ramp = 20;
+        const float peak = (run + TurnoutHalfLength - ramp*.5f) / (run-ramp);
+        float delta = station-TurnoutStation;
+        float x = Mathf.Abs(delta)-TurnoutHalfLength;
+        if (x >= run) return station;
+        if (x <= 0) return TurnoutStation;
+        float offset = x < ramp ? peak*x*x/(2*ramp) : peak*(x-ramp*.5f);
+        if (x > run-ramp)
+        {
+            float tail = run-x;
+            offset = run+TurnoutHalfLength-tail-(peak-1)*tail*tail/(2*ramp);
+        }
+        return TurnoutStation+Mathf.Sign(delta)*offset;
     }
 
     public static float RoadHeight(double z)

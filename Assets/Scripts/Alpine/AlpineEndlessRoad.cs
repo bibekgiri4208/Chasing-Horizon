@@ -222,6 +222,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             }
             BuildTougeHillBillboards();
             foreach (var step in Steps(BuildTougeFinishPaddockSteps(background))) yield return step;
+            foreach (var step in Steps(BuildHillsideSteps())) yield return step;
             foreach (var step in Steps(BuildTougeVisibleForestSteps())) yield return step;
             foreach (var step in Steps(BuildTougeVergeVegetationSteps())) yield return step;
         }
@@ -489,8 +490,14 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         CancelStreaming();
         surfaceContactNormals.Clear();
         System.Threading.Interlocked.Exchange(ref correctedSurfaceEdges, 0);
+        ClearChimneys();
         if (generated) AlpineMesh.Release(generated.gameObject, borrowedTreeMeshes);
         borrowedTreeMeshes.Clear();
+        if (distantMapleQuad)
+        {
+            if (Application.isPlaying) Destroy(distantMapleQuad); else DestroyImmediate(distantMapleQuad);
+            distantMapleQuad = null;
+        }
         ClearTougeRailPhysics();
         ClearRoadsideProps();
         generated = null; path = null;

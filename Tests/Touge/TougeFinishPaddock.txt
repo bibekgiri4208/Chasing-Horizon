@@ -1,8 +1,8 @@
 PASS: two-sided FINISH gate, flat painted checker stripe, covered spectator terraces, waving flags, pit tents, race control, floodlight arrays and numbered parking bays.
 parkedNativeWidebodyCars=6
 printedFlags=6
-animatedPrintPixels=8555
-inkedPropPixels=31481
+animatedPrintPixels=8550
+inkedPropPixels=31945
 menuWallBatches=5
 singleSurfaceDeckProbes=34
 cheeringSpectators=34

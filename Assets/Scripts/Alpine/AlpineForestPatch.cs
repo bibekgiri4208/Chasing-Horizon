@@ -57,7 +57,7 @@ public sealed class AlpineForestPatch : MonoBehaviour
         }
         previousTransform=Matrix4x4.zero;
         initialized=true;
-        if(users++==0)CreateMeshes();
+        if(users++==0)distantMesh=CreateTreeCard();
     }
 
     public static MaterialPropertyBlock Properties(Vector4 range,int window,float canopy)
@@ -232,17 +232,18 @@ public sealed class AlpineForestPatch : MonoBehaviour
         };
     }
 
-    private static void CreateMeshes()
+    internal static Mesh CreateTreeCard()
     {
-        distantMesh=new Mesh {name="Original pine impostor (two triangles)",hideFlags=HideFlags.HideAndDontSave};
-        distantMesh.vertices=new[] {
+        var card=new Mesh {name="Tree impostor (two triangles)",hideFlags=HideFlags.HideAndDontSave};
+        card.vertices=new[] {
             new Vector3(-.390625f,-.105f,0),new Vector3(-.390625f,1.145f,0),
             new Vector3(.390625f,1.145f,0),new Vector3(.390625f,-.105f,0)
         };
-        distantMesh.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
-        distantMesh.colors=new[]{Color.white,Color.white,Color.white,Color.white};
-        distantMesh.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right};
-        distantMesh.triangles=new[]{0,1,2,0,2,3};distantMesh.RecalculateBounds();
+        card.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
+        card.colors=new[]{Color.white,Color.white,Color.white,Color.white};
+        card.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right};
+        card.triangles=new[]{0,1,2,0,2,3};card.RecalculateBounds();
+        return card;
     }
 
     private static void Dispose(Object value)

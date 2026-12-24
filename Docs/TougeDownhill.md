@@ -10,15 +10,17 @@ Endless remains endless.
   12.5–15 m radii, tighter than the eight outside switchbacks.
 - The road runs **1.64 km** with **159 m of descent**, including the last
   34 m of level runoff. The start and finish lines are 1.59 km apart.
-- Smooth, continuously descending **8.9–11.1% grades**, including around returning
-  hairpins, rather than the earlier subtle 4.9–6.1%. The last 48 m eases smoothly
+- The main descent runs at **8.9–11.1% grades**. Both lanes level out at the
+  parking entrance (738–747 m). The transitions on either side peak at 14.3%
+  and rejoin the original grade. The last 48 m eases smoothly
   into the level finish/parking area. The summit is at 201 m and the finish
   terrace sits 6.6 m above the lake.
 - Alpine's narrow **4.8 m** road with the Main menu's asphalt aggregate and
   normal map, faded rubber through the bends and dusty edges.
 - Plain edge lines and slim folded steel safety rails through the descent.
   No intermediate race gates, chevrons, red/white kerbs, delineator poles or
-  roadside stone blocks. Finish-only rally furniture is described below.
+  roadside stone blocks. A slim summit arch marks the start, with the main
+  rally paddock at the finish.
 - Rails use separate continuous, low-friction collision curtains, not individual
   post/beam collision. A collidable gravel verge supports wheels up to the rail,
   closing the trap beneath the visible beam without widening the asphalt.
@@ -125,6 +127,43 @@ depth below the surface for the narrow band of shallows. `TougeLake.hlsl`
 uses the three ridge textures and approximate arc intersections for muted
 reflections, with cloud shadows, wind distortion and broken sun glints.
 
+### Hillside areas
+
+The [driving and aerial views](../Tests/Touge/Captures/Touge-hillside.jpg)
+show the following areas, with open hillside between them:
+
+- **Summit start** (18 m) — a narrow red and navy arch, small start lamps
+  and two rows of checks following the bank at the actual timing plane.
+- **High Meadow** (140 m) — drifts of red, cream and golden wildflowers.
+- **Cedar Hollow** (330 m) — three cottages, a balcony lodge and a tea house
+  on terraces around a maple green. Paths lead to each porch.
+- **Pine Camp** (545 m) — two domes, a ridge tent and a dining fly around a fire circle.
+- **Pass Parking** (735 m) — a six-bay turnout cut into the uphill bank,
+  with four garage cars, two open spaces and an approach on the rail-free side.
+- **Sun Farm** (935 m) — paired banks of inclined photovoltaic panels
+  with a central service lane and inverter cabinet.
+- **Lake Lookout** (1,140 m) — a roofed timber observation tower with two
+  flights of stairs and a path to a lower deck overlooking the water.
+- **Lower Meadow** (1,350 m) — curved rows of purple and golden flowers.
+
+Three illustrated signs advertise local tyre, solar and mountain tea brands.
+
+`AlpineTougeCabins.cs` grades the meadow before collision and tree placement.
+`AlpineTougePaths.cs` clips footpaths against the 4 m terrain triangles.
+The turnout shares the road's asphalt height and follows its exact edge
+vertices. Validation checks 552 points across the road and driveway against
+the parking surface with a 2 mm tolerance. Each timber footing reaches 14 cm below its lowest perimeter
+sample. Editor validation checks the foundations and individual supports
+against meadow collision, parked cars against asphalt, and the visibility of
+each area from the chase camera.
+
+The timberwork and canvas use cel lighting, panel ink, soft sun shadows,
+ambient occlusion and moving cloud shade. The exterior ink hull uses welded
+extrusion directions while the lit faces retain their flat normals. The meadow
+carries baked contact shadows. `TougeHearth.shader` animates the fire circle.
+Four chimneys share the three `ToonSmokeMesh` shapes, tire smoke material and
+outer ink pass with the drift effect, with slower lift and light crosswind.
+
 ### Alpine art parity, visible ink and atmospheric depth
 
 - The track hillside uses Alpine's painted meadow texture with cooler greens
@@ -188,9 +227,13 @@ tree-shadow bake data is released afterwards.
 
 ### Rendering cost
 
-- Only the maple outline hulls use the `Touge Tree Ink` layer. The chase camera
+- Maple and hillside outline hulls use the `Touge Tree Ink` layer. The chase camera
   culls their bounds at the same 55 m limit used by the shader fade. The painted
   trees and their shadow casters remain on the normal scenery layer.
+- Screen-size LOD groups switch distant roadside trees to the maple atlas.
+  Parked cars use the original painted body, lights and wheels beyond the
+  close-up range of the widebody kit. Farther away, the entire display is
+  culled together. Its parking collision stays active.
 - The lake samples the painted hills directly, so Touge opts out of URP's
   opaque colour copy. The depth resolve still covers the car, water and scenery.
 - Mist keeps its original 32 sample locations. The shader skips clear intervals,
@@ -216,6 +259,8 @@ tree-shadow bake data is released afterwards.
 - `TougeParkedCar.cs`: native display mesh ownership and paint.
 - `Assets/Editor/TougeFinishPaddockAuthoring.cs`: render-only widebody prefab bake.
 - `AlpineTougeArt.cs`: tree-footprint shadow baking and terrain/rail treatment.
+- `AlpineTougeCabins.cs`, `AlpineTougePaths.cs`: site layout, grading and trails.
+- `AlpineTougeLandmarks.cs`: start arch, flower fields, solar farm and signs.
 - Run state/restart: `Assets/Scripts/Alpine/TougeDownhillRun.cs`.
 - Scene/menu authoring: `Assets/Editor/TougeDownhillBuilder.cs`.
 - Rebuild transient geometry using **Rebuild Alpine Preview** on the course.
@@ -226,12 +271,20 @@ tree-shadow bake data is released afterwards.
 ## Validation
 
 `Tests/Touge/Benchmark.ps1` builds an isolated Windows player and records frame
-times, GPU timings and visible maple outline counts at eight fixed chase-camera
+times, GPU timings and visible outline counts at sixteen fixed chase-camera
 positions. Each view warms up for 60 frames and measures 180 before capturing
 a screenshot. Results go to `TougePlayer/TougeBenchmark.txt` and
 `TougePlayer/Touge_Data/View-*.png` in the disposable project. This measures
-rendering, not a timed driving run. See the [player timings](../Tests/Touge/TougePlayerPerformance.txt)
-and [paired views](../Tests/Touge/Captures/Touge-performance-comparison.png).
+rendering, not a timed driving run.
+
+The [hillside benchmark](../Tests/Touge/TougeHillsideBenchmark.txt) compares
+the summit-camp build with the expanded course at the same quality settings.
+Across 16 views, median frame time went from 6.90 to 6.75 ms and the 95th
+percentile from 15.98 to 8.02 ms. The largest changes were on the exposed
+bends at 24 and 160 m. The finish approach went from 9.78 to 6.92 ms median.
+The earlier [eight-view timings](../Tests/Touge/TougePlayerPerformance.txt)
+and [paired views](../Tests/Touge/Captures/Touge-performance-comparison.png)
+cover the previous outline and atmosphere optimizations.
 
 `Tests/Touge/RunValidation.ps1` prepares a disposable dependency-only Unity
 project with project-level audio disabled. It checks finite generation,
@@ -269,8 +322,8 @@ of the road), 160 mesh trees, and 571 maximum sampled submissions; the current
 report is regenerated against the steeper hillside.
 `TougeVergeVegetation.txt` records grounded grass/shrub counts, triangle/batch
 budgets, maximum shrub-footprint height spread and rendered ablation differences.
-The current validated pass contains 8,649 grass clumps and 46 grounded bushes,
-using 126,478 triangles in 64 renderer batches, with no plant shadow casters or
+The current validated road verges contain 8,522 grass clumps and 50 grounded bushes,
+using 125,704 triangles in 63 renderer batches, with no plant shadow casters or
 colliders. All 1,017 descent collision rays, 1,911 rail-verge support probes and
 88 bidirectional garage-chassis rail-slide checks pass on the shorter course.
 These checks are not GPU timing or FPS measurements.

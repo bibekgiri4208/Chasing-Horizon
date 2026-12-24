@@ -1,7 +1,7 @@
-retainedBillboards=816
-meshTrees=167
-candidates=1733
-maximumBakedView=212
-maximumSubmitted=375
-nearBillboards=213
+retainedBillboards=841
+meshTrees=166
+candidates=1732
+maximumBakedView=211
+maximumSubmitted=397
+nearBillboards=212
 runtimeRoadMasks=disabled

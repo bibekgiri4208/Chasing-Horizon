@@ -9,7 +9,8 @@ public sealed class TougeDownhillRun : MonoBehaviour
     public bool Running { get; private set; }
     public bool Finished { get; private set; }
     public int CheckpointsPassed { get; private set; }
-    private const double StartDistance = 18, CheckpointSpacing = 160;
+    internal const double StartDistance = 18;
+    private const double CheckpointSpacing = 160;
     private AlpineEndlessRoad course;
     private Vector3 previous;
     private bool ready;

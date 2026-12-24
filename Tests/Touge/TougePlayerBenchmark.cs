@@ -10,7 +10,8 @@ using UnityEngine.Rendering.Universal;
 
 public sealed class TougePlayerBenchmark : MonoBehaviour
 {
-    private static readonly int[] Distances = { 7, 50, 160, 280, 500, 900, 1182, 1594 };
+    private static readonly int[] Distances = { 7, 24, 50, 140, 160, 280, 332, 500, 544, 734,
+        900, 936, 1142, 1182, 1350, 1594 };
     private readonly FrameTiming[] timing = new FrameTiming[1];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

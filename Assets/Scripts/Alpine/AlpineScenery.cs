@@ -70,7 +70,9 @@ public sealed partial class AlpineEndlessRoad
             float bench = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(roadHalfWidth + .65f,
                 roadHalfWidth + (naturalHeight > roadPlane ? 12f : 14f), roadDistance));
             float height = Mathf.Lerp(roadPlane, naturalHeight, bench);
-            return TougePaddockGround(local, height, nearestA.distance, roadDistance);
+            // Grade building pads after the long uphill falloff of the paddock.
+            height = TougePaddockGround(local, height, nearestA.distance, roadDistance);
+            return HillsideShelf(local, height, roadDistance);
         }
         float channel=RoadChannel(nearestA,nearestB,along);
         if(roadDistance>roadHalfWidth+VergeWidth && roadDistance<74)

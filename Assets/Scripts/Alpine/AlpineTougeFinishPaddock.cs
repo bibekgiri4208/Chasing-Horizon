@@ -220,6 +220,7 @@ public sealed partial class AlpineEndlessRoad
             Vector3 p = bays[i]; p.y = .15f + (display ? display.groundOffset : 0);
             car.transform.SetLocalPositionAndRotation(p, Quaternion.Euler(0, i == 5 ? -15 : 180, 0));
             car.name = "Parked widebody - " + finishDisplayCars[i].name;
+            display.ConfigureDisplayRange();
             car.SetActive(true);
         }
     }
