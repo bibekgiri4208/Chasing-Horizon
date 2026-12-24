@@ -50,7 +50,15 @@ public sealed partial class AlpineEndlessRoad
                 var surface = bridge ? deck : road;
                 Color pavement = bridge ? new Color(.63f, .45f, .27f) : asphalt;
                 int asphaltBegin = road.VertexCount;
-                RoadSurface(surface,ap,bp,ar,br,a,b,-half,half,pavement,bridge);
+                RoadSurface(surface,ap,bp,ar,br,a,b,-half,half,pavement,bridge || tougeDownhill);
+                if (tougeDownhill && !bridge)
+                {
+                    // Look across a car's approach and exit, rather than snapping
+                    // the worn driving line sideways at each change of curvature.
+                    float turn = TougeTurn(i), nextTurn = TougeTurn(i + 1);
+                    road.SetLastQuadAlpha(Mathf.Lerp(turn, nextTurn, t),
+                        Mathf.Lerp(turn, nextTurn, t + 1f / subdivisions));
+                }
                 if (bridge)
                 {
                     bool capStart = section % subdivisions == 0 &&
@@ -152,6 +160,7 @@ public sealed partial class AlpineEndlessRoad
             }
             foreach (var step in Steps(road.BakeSteps("Alpine Asphalt", root.transform, asphaltMaterial, true, true, background,
                 tireSurface: TireEffectSurface.Kind.Road))) yield return step;
+            if (tougeDownhill) SetFlag(root.transform.Find("Alpine Asphalt"), "_RoadHalfWidth", roadHalfWidth);
             foreach (var step in Steps(deck.BakeSteps("Wooden Bridge Deck", root.transform, BridgeMaterial, true, true, background))) yield return step;
             foreach (var step in Steps(bridgeSides.BakeSteps("Timber Bridge Underside Supports", root.transform, BridgeMaterial))) yield return step;
             // The closed slab/sides supply the bridge silhouette. Do not expand
@@ -185,15 +194,23 @@ public sealed partial class AlpineEndlessRoad
         }
     }
 
+    private float TougeTurn(int i)
+    {
+        var samples = path.Samples;
+        var approach = samples[Mathf.Max(0, i - 8)].forward;
+        var exit = samples[Mathf.Min(samples.Count - 1, i + 8)].forward;
+        return Mathf.Clamp01(.5f + .35f * Vector3.Dot(exit - approach, samples[i].Right));
+    }
+
     // Not an iterator-local closure: capturing each subspan's samples/vertices
     // there allocated a new display object hundreds of times per road chunk.
     private static void RoadSurface(AlpineMesh surface,Vector3 ap,Vector3 bp,Vector3 ar,Vector3 br,
-        in AlpineRoadPath.Sample a,in AlpineRoadPath.Sample b,float left,float right,Color pavement,bool bridge)
+        in AlpineRoadPath.Sample a,in AlpineRoadPath.Sample b,float left,float right,Color pavement,bool alongRoad)
     {
         surface.RoadQuad(ap+ar*left+Vector3.up*AsphaltHeight,bp+br*left+Vector3.up*AsphaltHeight,
             bp+br*right+Vector3.up*AsphaltHeight,ap+ar*right+Vector3.up*AsphaltHeight,a.Normal,b.Normal,pavement,
             new Vector2(left,(float)(a.distance%10240)),
-            new Vector2(right,(float)(a.distance%10240+b.distance-a.distance)),bridge);
+            new Vector2(right,(float)(a.distance%10240+b.distance-a.distance)),alongRoad);
     }
 
     private static void Chevron(AlpineMesh mesh, Vector3 p, Vector3 forward, Vector3 right,

@@ -6,6 +6,8 @@ using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -20,8 +22,7 @@ public static class TougeDownhillBuilder
         if (File.Exists(ScenePath)) throw new InvalidOperationException("Touge Downhill already exists.");
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         Scene previous = SceneManager.GetActiveScene();
-        // Copy the authored Alpine scene, not its assets: camera, every garage
-        // car, shared materials, sunlight, sky, volume and pause flow stay exact.
+        // Copy the Alpine scene so lighting can be authored locally to the pass.
         if (!AssetDatabase.CopyAsset("Assets/Scenes/Alpine Endless.unity", ScenePath))
             throw new InvalidOperationException("Could not copy the Alpine scene.");
         Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -124,7 +125,7 @@ public static class TougeDownhillBuilder
         chase.FindProperty("motionStrength").floatValue = .45f;
         chase.ApplyModifiedPropertiesWithoutUndo();
         var air = course.GetComponent<AlpineAtmosphere>();
-        air.hazeDensity = .00017f;
+        air.hazeDensity = .00014f;
         air.hazeColor = new Color(.57f, .71f, .83f);
         air.hazeHeight = 1100;
         air.maximumDistance = 6200;
@@ -141,8 +142,9 @@ public static class TougeDownhillBuilder
         air.raySteps = 32;
         air.downsample = 3;
         air.sunShadows = true;
+        air.protectForegroundEdges = true;
         air.sunScattering = .25f;
-        air.valleySunShafts = .3f;
+        air.valleySunShafts = .37f;
         air.ridgeMist = .78f;
         var sun = course.gameObject.scene.GetRootGameObjects()
             .SelectMany(g => g.GetComponentsInChildren<Light>(true))
@@ -150,14 +152,34 @@ public static class TougeDownhillBuilder
         sun.enabled = true;
         // The tree atlas is baked in this authored Alpine world-light direction.
         sun.transform.rotation = new Quaternion(.11020905f, .887355f, -.34953842f, .279782f);
-        sun.color = new Color(1, .96f, .86f);
-        sun.intensity = 2;
+        sun.color = new Color32(255, 236, 211, 255);
+        sun.intensity = 2.3f;
         sun.shadows = LightShadows.Soft;
-        sun.shadowStrength = .82f;
+        sun.shadowStrength = .86f;
+        sun.shadowBias = .02f;
+        sun.shadowNormalBias = .12f;
+        var shadows = sun.GetUniversalAdditionalLightData();
+        shadows.usePipelineSettings = false;
+        shadows.softShadowQuality = SoftShadowQuality.High;
         RenderSettings.sun = sun;
-        RenderSettings.ambientSkyColor = new Color(.62f, .75f, .89f);
-        RenderSettings.ambientEquatorColor = new Color(.63f, .67f, .65f);
-        RenderSettings.ambientGroundColor = new Color(.36f, .39f, .32f);
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(.66f, .77f, .91f);
+        RenderSettings.ambientEquatorColor = new Color(.66f, .64f, .60f);
+        RenderSettings.ambientGroundColor = new Color(.54f, .45f, .34f);
+        RenderSettings.skybox = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Pass Sky.mat");
+
+        // Share the menu's colour grade and warm bloom. The afternoon profile
+        // explicitly disables depth of field so distant bends stay in focus.
+        var grade = course.gameObject.scene.GetRootGameObjects()
+            .Select(g => g.GetComponent<Volume>()).Single(v => v && v.isGlobal);
+        grade.name = "Touge Afternoon Grade";
+        grade.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(
+            "Assets/UI/MainMenu/Countryside/Lighting/Blossom Bend Afternoon.asset");
+        if (!camera.TryGetComponent<MenuParkingLighting>(out var accents))
+            accents = camera.gameObject.AddComponent<MenuParkingLighting>();
+        var lighting = new SerializedObject(accents);
+        lighting.FindProperty("menuCamera").objectReferenceValue = camera;
+        lighting.ApplyModifiedPropertiesWithoutUndo();
     }
 
     [MenuItem("Tools/Chasing Horizon/Add Touge Downhill Menu Choice")]

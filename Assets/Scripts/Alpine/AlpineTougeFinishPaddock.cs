@@ -36,7 +36,9 @@ public sealed partial class AlpineEndlessRoad
         Vector3 p = Quaternion.Inverse(tougePaddockRotation) * (point - tougePaddockOrigin);
         float width = p.z < 0 ? 12 : 23;
         float outside = Mathf.Max(Mathf.Abs(p.x) - width, Mathf.Max(-14 - p.z, p.z - 41));
-        float blend = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 32, outside));
+        // Taper the lake-facing edge before it reaches the waterline.
+        float falloff = Mathf.Lerp(32, 10, Mathf.InverseLerp(0, 20, -p.x));
+        float blend = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, falloff, outside));
         if (nearestDistance < FinishDistance - 60)
             blend *= Mathf.SmoothStep(0, 1, Mathf.InverseLerp(roadHalfWidth + VergeWidth, 22, clearance));
         float y = tougePaddockOrigin.y + .02f + Mathf.Pow(Mathf.Max(0, -p.z), 2) * .003f;

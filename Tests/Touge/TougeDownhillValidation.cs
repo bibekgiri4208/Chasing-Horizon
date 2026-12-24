@@ -79,16 +79,41 @@ public static class TougeDownhillValidation
                 "Expected Alpine asphalt and the depth-writing valley lake.");
             Require(course.tougeHillMaterial && !ShaderUtil.ShaderHasError(course.tougeHillMaterial.shader),
                 "Missing or invalid painted hill material.");
-            foreach (var renderer in course.GetComponentsInChildren<MeshRenderer>())
-                if (renderer.sharedMaterial == course.asphaltMaterial)
+            Require(course.asphaltMaterial.GetFloat("_RoadRelief") == 0 &&
+                course.paintMaterial.GetFloat("_RoadRelief") == 0,
+                "Touge pavement must not replace the shared Alpine materials.");
+            var pavement = course.GetComponentsInChildren<MeshRenderer>().Where(r =>
+                r.sharedMaterial == course.asphaltMaterial || r.sharedMaterial == course.paintMaterial).ToArray();
+            var aggregate = mapleMaterial.GetTexture("_Aggregate");
+            var relief = mapleMaterial.GetTexture("_Relief");
+            Require(aggregate && relief && pavement.Any(r => r.name == "Alpine Asphalt") &&
+                pavement.Any(r => r.name.StartsWith("Ivory Lane Paint")), "Missing menu pavement textures or lane geometry.");
+            float previousDistance = 0, previousTurn = 0, minTurn = 1, maxTurn = 0;
+            foreach (var renderer in pavement)
+            {
+                var properties = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(properties);
+                Require(properties.GetTexture("_AsphaltMap") == aggregate &&
+                    properties.GetTexture("_RoadNormalMap") == relief &&
+                    !properties.GetTexture("_CanopyLight") && renderer.receiveShadows && properties.GetFloat("_RoadRelief") == 1,
+                    "Expected textured pavement with real shadows and no projected light mask on " + renderer.name);
+                if (renderer.name == "Alpine Asphalt")
                 {
-                    var properties = new MaterialPropertyBlock();
-                    renderer.GetPropertyBlock(properties);
-                    Require(properties.GetTexture("_AsphaltMap") == null &&
-                        properties.GetTexture("_RoadNormalMap") == null &&
-                        properties.GetFloat("_RoadRelief") == 0,
-                        "Road must use Alpine's actual texture and shader path, without overrides.");
+                    var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                    var uv = mesh.uv;
+                    var colors = mesh.colors;
+                    Require(properties.GetFloat("_RoadHalfWidth") == course.roadHalfWidth &&
+                        uv.All(p => Mathf.Abs(Mathf.Abs(p.x) - course.roadHalfWidth) < .001f) &&
+                        Mathf.Abs(uv[0].y - previousDistance) < .001f &&
+                        (previousDistance == 0 || Mathf.Abs(colors[0].a - previousTurn) < .001f),
+                        "Drift wear must follow the banked road, including at chunk joins.");
+                    previousDistance = uv[uv.Length - 2].y;
+                    previousTurn = colors[colors.Length - 2].a;
+                    minTurn = Mathf.Min(minTurn, colors.Min(c => c.a));
+                    maxTurn = Mathf.Max(maxTurn, colors.Max(c => c.a));
                 }
+            }
+            Require(minTurn < .3f && maxTurn > .7f, "Missing signed curvature for left or right hairpins.");
             int billboardCount = course.TougeBillboardRoots.Count;
             int meshTreeCount = course.TougeMeshTreeRoots.Count;
             Require(billboardCount > 786 && billboardCount < 1800,
@@ -158,7 +183,9 @@ public static class TougeDownhillValidation
             Require(!air.lightweightMist && air.mistDensity > 0 && air.sunShadows && air.mistDistance > 2200 &&
                 air.mistBaseHeight > 35 && air.mistBaseHeight + 2 * air.mistHeight > 200,
                 "Fog volume must reach from the lake to the wooded slopes.");
-            Require(RenderSettings.sun && RenderSettings.sun.enabled &&
+            Require(Camera.main.GetComponent<MenuParkingLighting>() && RenderSettings.skybox &&
+                !ShaderUtil.ShaderHasError(RenderSettings.skybox.shader) &&
+                RenderSettings.sun && RenderSettings.sun.enabled && RenderSettings.sun.shadows == LightShadows.Soft &&
                 RenderSettings.sun.color.r > RenderSettings.sun.color.b * 1.1f &&
                 Quaternion.Angle(RenderSettings.sun.transform.rotation,
                     new Quaternion(.11020905f, .887355f, -.34953842f, .279782f)) < .1f,
@@ -180,11 +207,6 @@ public static class TougeDownhillValidation
                         maximumTreeShade = Mathf.Max(maximumTreeShade, color.b);
             }
             Require(maximumTreeShade > .3f, "Actual tree positions did not produce baked contact/cast shadows.");
-            foreach (var filter in course.GetComponentsInChildren<MeshFilter>())
-                if (filter.name == "Alpine Asphalt")
-                    foreach (var c in filter.sharedMesh.colors.Take(16))
-                        Require(Mathf.Abs(c.r - .46f) < .001f && Mathf.Abs(c.g - .465f) < .001f &&
-                            Mathf.Abs(c.b - .48f) < .001f, "Asphalt vertex tint differs from Alpine.");
             Physics.SyncTransforms();
             int railProbes = ValidateRailSupport(course);
             ValidateVergeGrounding(course);
@@ -220,6 +242,17 @@ public static class TougeDownhillValidation
             Require(Water(-900, 0).shoreDistance > 0 && Water(900, 0).shoreDistance > 0,
                 "The road is still on a lake-surrounded island instead of a mainland slope.");
             Require(Water(0, 1300).shoreDistance < -100, "Main lake basin is missing.");
+            var finish = course.SampleAtDistance(course.FinishDistance).position;
+            var inlet = Water(finish.x, finish.z);
+            Require(inlet.shoreDistance > 30 && inlet.shoreDistance < 55 &&
+                finish.y - inlet.level > 3 && finish.y - inlet.level < 10,
+                $"Finish should overlook the inlet: {inlet.shoreDistance}m inland at {finish.y}m.");
+            for (int z = 8; z <= 40; z += 4)
+            {
+                var fence = course.PaddockPoint(new Vector3(-22, 0, z));
+                float bank = Water(fence.x, fence.z).shoreDistance;
+                Require(bank > 6 && bank < 30, $"Lake-facing paddock fence is {bank}m inland at {z}.");
+            }
             Require(Vector2.Distance(Water(0, 1300).streamUV, Water(100, 1300).streamUV) > 90,
                 "Water stream UVs are constant, so Alpine's surface cannot ripple normally.");
             var heightQuery = typeof(AlpineEndlessRoad).GetMethod("TougeGroundHeight", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -292,6 +325,22 @@ public static class TougeDownhillValidation
                 var view = Capture(camera, "Captures/Touge-" + (int)d + ".png");
                 if (d == 280)
                 {
+                    var roadBlock = new MaterialPropertyBlock();
+                    void RoadRelief(float strength)
+                    {
+                        foreach (var r in pavement)
+                        {
+                            r.GetPropertyBlock(roadBlock);
+                            roadBlock.SetFloat("_RoadRelief", strength);
+                            r.SetPropertyBlock(roadBlock);
+                        }
+                    }
+                    RoadRelief(0);
+                    var plain = Capture(camera, "Captures/Touge-without-road-lighting.png");
+                    RoadRelief(1);
+                    int litRoad = Enumerable.Range(0, view.Length / 3).Count(i =>
+                        Math.Abs(view[i].g - plain[i].g) > 15);
+                    Require(litRoad > 30000, "Pavement shading is missing from the chase view: " + litRoad);
                     var meadow = course.GetComponentsInChildren<MeshRenderer>()
                         .Where(r => r.sharedMaterial == course.meadowMaterial).ToArray();
                     var block = new MaterialPropertyBlock();
@@ -346,6 +395,10 @@ public static class TougeDownhillValidation
                 Math.Abs(noMist[i].b - complete[i].b) > 15);
             Require(volumePixels > 8000, "Volumetric mist is not visible from the driving camera: " + volumePixels);
             camera.GetComponent<RacingChaseCamera>().enabled = false;
+            var asphaltPose = course.SampleAtDistance(51);
+            camera.transform.SetPositionAndRotation(asphaltPose.position + Vector3.up * .95f,
+                Quaternion.LookRotation(asphaltPose.forward - Vector3.up * .34f));
+            Capture(camera, "Captures/Touge-asphalt-close.png");
             camera.transform.position = new Vector3(-125, 265, -65);
             camera.transform.LookAt(new Vector3(0, 140, 400));
             Capture(camera, "Captures/Touge-overview.png");
@@ -385,9 +438,10 @@ public static class TougeDownhillValidation
                 menu.tougeButton.navigation.selectOnDown == menu.trainingButton, "Menu navigation missing.");
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
                 " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
-                "11 garage cars; exact Alpine asphalt texture/shader; parking lot maples, toon ink and matching atlas; " +
+                "11 garage cars; menu asphalt, shaded lane paint and bend-following wear; parking lot maples, toon ink and matching atlas; " +
                 billboardCount + " retained roadside billboards; " + meshTreeCount + " near-road mesh trees; " +
                 maximumSubmittedTrees + " maximum submitted billboards; coves/headlands; no far-shore trees; " +
+                $"finish {inlet.shoreDistance:F1}m inland and {finish.y - inlet.level:F1}m above water; " +
                 railProbes + " supported rail-verge probes; " +
                 "stable forest across road-cell changes; continuous billboard depth colour; " +
                 inkPixels + " visible rail-ink pixels; " + volumePixels + " visible volumetric-mist pixels; " +
@@ -512,6 +566,9 @@ public static class TougeDownhillValidation
         camera.transform.SetPositionAndRotation(course.PaddockPoint(new Vector3(25,19,-14)),
             Quaternion.LookRotation(course.PaddockPoint(new Vector3(0,1.4f,17))-course.PaddockPoint(new Vector3(25,19,-14))));
         Capture(camera,"Captures/Touge-finish-paddock-overview.png");
+        camera.transform.position=course.PaddockPoint(new Vector3(8, 8, 23));
+        camera.transform.LookAt(course.PaddockPoint(new Vector3(-22, 1, 14)));
+        Capture(camera,"Captures/Touge-finish-lake.png");
         camera.transform.SetPositionAndRotation(saved,rotation);
         File.WriteAllText("TougeFinishPaddock.txt","PASS: reference-inspired truss/FINISH banner, checker stripe, spectator terraces, "+
             "flags, pit tents/shelter, office, floodlight props and parking bays.\nparkedNativeWidebodyCars="+cars.Length+
@@ -862,8 +919,8 @@ public static class TougeDownhillValidation
         }
         Require(lowGrade > .087f && highGrade < .113f, "Course must have a smooth, noticeable 8.9–11.1% downhill grade.");
         float descent = p.Samples[0].position.y - p.Samples[count - 1].position.y;
-        Require(descent > 175 && descent < 187 && p.Samples[count - 1].position.y > 70,
-            "Descent is not steeper or the valley finish has sunk toward the lake.");
+        Require(length > 1620 && length < 1660 && descent > 155 && descent < 164,
+            $"Expected the shorter eight-switchback course, got {length}m with {descent}m descent.");
         Require(Mathf.Abs(p.Samples[count - 1].forward.y) < .001f, "Finish paddock has no level braking/runoff area.");
         var majorBends = new System.Collections.Generic.List<(double distance, Vector3 position, float sweep)>();
         float minX = p.Samples.Min(s => s.position.x), maxX = p.Samples.Max(s => s.position.x);
@@ -887,7 +944,7 @@ public static class TougeDownhillValidation
         double longestBetween = 0;
         for (int i = 1; i < majorBends.Count; i++)
             longestBetween = Math.Max(longestBetween, majorBends[i].distance - majorBends[i - 1].distance);
-        Require(majorBends.Count >= 27, "Missing sustained drift corners throughout the route: " + majorBends.Count);
+        Require(majorBends.Count == 24, "Expected eight switchbacks and sixteen central drift corners: " + majorBends.Count);
         Require(centralBends >= 16, "Major corners are still concentrated at the outside edges: " + centralBends);
         Require(longestBetween < 95, "Too much travel between sustained drift corners: " + longestBetween);
         Require(longest < 5, "Straight transfer too long: " + longest);

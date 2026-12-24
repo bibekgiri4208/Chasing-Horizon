@@ -97,7 +97,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 {
                     // Painted glass is a single tint, not a collection of lit
                     // triangles. Ignore the atlas's baked reflection ramps;
-                    // only the menu camera may add a restrained live-view reflection.
+                    // cameras with daylight accents add a restrained reflection.
                     half3 tint=_ToonGlass>.5h ? _BaseColor.rgb : _ToonGlassColor.rgb;
                     if (_MenuParkingLight.x > .5h)
                         tint += MenuParkingReflection(SafeNormalize(i.normal),
@@ -143,8 +143,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
                     paint=max(lerp(luminance.xxx,paint,_PaintSaturation),0.0h);
                     // Preserve the model's authored panel normals instead of
                     // exposing its internal triangle tessellation as diamonds.
-                    // Driving remains diffuse-only. The menu camera can add a
-                    // broad rough reflection, without clearcoat or rim outlines.
+                    // The menu and Touge cameras add a broad rough reflection.
                     half3 normal=SafeNormalize(i.normal);
                     // Broad, soft changes in pigment explain the body planes.
                     // No curvature edge detector, painted strokes or rim ink.

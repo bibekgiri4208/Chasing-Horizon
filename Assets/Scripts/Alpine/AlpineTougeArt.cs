@@ -80,12 +80,26 @@ public sealed partial class AlpineEndlessRoad
 
     private IEnumerator FinishTougeArtSteps()
     {
+        // The menu material already references the paired pavement textures.
+        // Keep shared Alpine materials intact, including during additive loads.
+        var pavement = new MaterialPropertyBlock();
+        var aggregate = tougeMapleMaterial.GetTexture("_Aggregate");
+        var relief = tougeMapleMaterial.GetTexture("_Relief");
         // Only track props use the extra toon bands. The parking-lot maples
         // already have their own painted shader and outline renderer.
         foreach (var filter in generated.GetComponentsInChildren<MeshFilter>(true))
         {
             if (!filter.TryGetComponent<MeshRenderer>(out var renderer)) continue;
             if (borrowedTreeMeshes.Contains(filter.sharedMesh)) continue;
+            if (renderer.sharedMaterial == asphaltMaterial || renderer.sharedMaterial == paintMaterial)
+            {
+                renderer.GetPropertyBlock(pavement);
+                pavement.SetTexture("_AsphaltMap", aggregate);
+                pavement.SetTexture("_RoadNormalMap", relief);
+                pavement.SetFloat("_RoadRelief", 1);
+                renderer.SetPropertyBlock(pavement);
+                continue;
+            }
             if (renderer.sharedMaterial == waterMaterial && tougeHillMaterial)
                 BindTougeReflections(renderer);
             SetFlag(filter.transform, "_TougeToon", renderer.sharedMaterial == PropMaterial ? 1 : 0);

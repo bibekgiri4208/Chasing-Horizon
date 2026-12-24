@@ -133,7 +133,7 @@ Shader "Chasing Horizon/Sakura Parking"
                 half mid = smoothstep(-.12h-feather,-.12h+feather,ndl);
                 half lit = smoothstep(.48h-feather,.48h+feather,ndl);
                 half3 key = min(sun.color,1.5h)*sun.distanceAttenuation;
-                bool parkingSun = _MenuParkingLight.x > .5h && !landscape && !cloud;
+                bool parkingSun = _MenuParkingLight.x > .5h && _ValleyTree < .5h && !landscape && !cloud;
                 if (parkingSun) key = MenuParkingSunKey(sun.color)*sun.distanceAttenuation;
                 if (cloud)
                 {

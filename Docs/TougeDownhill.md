@@ -5,20 +5,17 @@ Endless remains endless.
 
 ## Course
 
-- Twenty-seven sustained corners of at least 150°, including eighteen
+- Twenty-four sustained corners of at least 150°, including sixteen
   **166–174° opposite-lock bends through the middle sections**. These use
-  12.5–15 m radii, tighter than the nine outside switchbacks; the centre is no
-  longer a shallow S-wiggle linking the ends of a traverse.
-- Approximately 1.84 km of downhill road and 180 m of descent, now ending in a
-  level finish paddock.
+  12.5–15 m radii, tighter than the eight outside switchbacks.
+- The road runs **1.64 km** with **159 m of descent**, including the last
+  34 m of level runoff. The start and finish lines are 1.59 km apart.
 - Smooth, continuously descending **8.9–11.1% grades**, including around returning
   hairpins, rather than the earlier subtle 4.9–6.1%. The last 48 m eases smoothly
-  into the level finish/parking area. The summit is raised while
-  the valley finish stays above the lake. Horizontal corners and car handling
-  parameters are unchanged; the stronger downhill pull comes from the real grade.
-- Alpine's narrow **4.8 m** road with its actual shared asphalt material,
-  weathered/cracked texture, UV scale, vertex tint and original shader path.
-  The custom fine-asphalt texture/normal override has been removed.
+  into the level finish/parking area. The summit is at 201 m and the finish
+  terrace sits 6.6 m above the lake.
+- Alpine's narrow **4.8 m** road with the Main menu's asphalt aggregate and
+  normal map, faded rubber through the bends and dusty edges.
 - Plain edge lines and slim folded steel safety rails through the descent.
   No intermediate race gates, chevrons, red/white kerbs, delineator poles or
   roadside stone blocks. Finish-only rally furniture is described below.
@@ -45,6 +42,8 @@ pit shelter, a timber office with windows and vending-machine props, parking sig
 marked bays, checkered flags, cones, tire stacks and decorative floodlights.
 The lot is a graded terrace with real asphalt collision and a clear central
 driving aisle. The finish does not freeze the car or create a results/timer HUD.
+The last switchback exits east beside a broad inlet. The waterline lies about
+51 m from the checker stripe and within 30 m of the lake-facing paddock fence.
 Completion accepts the full 12 m checker stripe, while the summit/checkpoint
 crossings keep the narrow-road bounds and ordered-checkpoint shortcut protection.
 
@@ -63,10 +62,13 @@ real-time lights.
 
 ## Alpine presentation and optimization
 
-The scene reuses Alpine's sky, atmosphere renderer, grade, pause flow and all
-eleven garage car instances. Sun rotation, colour, intensity and ambient colours
-match the authored Alpine scene; the height of the valley air fits this course.
-It shares Alpine's asphalt, meadow, rock, shrub and prop assets. The
+The course uses the Main menu's `Blossom Bend Afternoon` grade, warm sunlight,
+three-colour ambient lighting, soft shadows and camera-scoped reflections.
+`Pass Sky.mat` layers illuminated clouds over the ridges. Sun direction stays
+aligned with the forest atlas. The chase camera projects soft contact shade
+from the active car's chassis, following its yaw through slides.
+The scene reuses Alpine's atmosphere renderer, pause flow, eleven garage cars,
+asphalt, meadow, rock, shrub and prop materials. The
 lake has its own depth-writing material, `Assets/Touge/Valley Lake.mat`.
 The chase camera uses Touge's close framing: 3.4 m distance, 1.4 m height and
 60–68° FOV. It must not be pulled back to conceal scenery-design problems.
@@ -126,8 +128,13 @@ reflections, with cloud shadows, wind distortion and broken sun glints.
 - Touge billboards add continuous camera-depth colouring (warmer/darker nearby,
   cooler and softly hazed farther away) and subtle crown-side shading. The original
   atlas detail is retained; Alpine's shared material keeps its default appearance.
-- Asphalt has no scene-local texture, relief or colour override; it takes the
-  exact Alpine Endless appearance rather than a new approximation.
+- `TougePavement.hlsl` projects the menu's aggregate and relief in world space
+  across asphalt and lane paint. Renderer property blocks keep
+  the textures local to Touge. UV0 carries lateral position and route distance,
+  and vertex alpha carries the smoothed turn direction. Trees and rails cast
+  soft shadows directly onto the pavement.
+  The finish apron shares the surface but skips the narrow road's wear pattern.
+  Cloud shadows cross the road, gravel and grass together.
 - Every generated tree registers a contact/cast-shadow footprint, projected in
   the sun's direction and baked into terrain vertices. This remains visible
   beyond the real shadow cascades without per-tree projectors or shadow maps.
@@ -137,9 +144,9 @@ reflections, with cloud shadows, wind distortion and broken sun glints.
   drifts along the upper slopes. Sun shafts follow openings projected along
   the directional light. The same march reaches up to 2,650 m across the bay
   and stops at the nearest visible terrain, hill artwork or water surface.
-- Rails have explicit dark edge-prism meshes in a separate ink renderer. They
-  do not rely on URP drawing a second pass of the surface shader.
-- Render tests disable tree ink, hillside shading, rail ink and mist separately, saving the
+- Rail beams and posts cast shadows. Separate dark edge-prism meshes draw the
+  ink without casting a second shadow.
+- Render tests disable road lighting, tree ink, hillside shading, rail ink and mist separately, saving the
   ablations and requiring visible pixel differences from the driving camera.
   Shaft tests check both sides of the waterline. `Touge-bank-left.png` and
   `Touge-bank-right.png` show where the painted hills meet the terrain.
@@ -223,10 +230,10 @@ of the road), 160 mesh trees, and 571 maximum sampled submissions; the current
 report is regenerated against the steeper hillside.
 `TougeVergeVegetation.txt` records grounded grass/shrub counts, triangle/batch
 budgets, maximum shrub-footprint height spread and rendered ablation differences.
-The current validated pass contains 9,501 grass clumps and 50 grounded bushes,
-using 126,012 triangles in 66 renderer batches, with no plant shadow casters or
-colliders. All 1,143 descent collision rays, 2,148 rail-verge support probes and
-88 bidirectional garage-chassis rail-slide checks pass on the steeper course.
+The current validated pass contains 8,649 grass clumps and 46 grounded bushes,
+using 126,478 triangles in 64 renderer batches, with no plant shadow casters or
+colliders. All 1,017 descent collision rays, 1,911 rail-verge support probes and
+88 bidirectional garage-chassis rail-slide checks pass on the shorter course.
 These checks are not GPU timing or FPS measurements.
 `TougeFinishPaddock.txt` and finish approach/close/overview captures cover the new
 finish composition, native widebody reuse, crowd articulation and clear paved

@@ -6,6 +6,7 @@ Shader "Chasing Horizon/Alpine Surface"
         _Asphalt ("Asphalt grain", Range(0,1)) = 0
         _AsphaltMap ("Weathered asphalt aggregate and cracks", 2D) = "gray" {}
         [Normal] _RoadNormalMap ("Scene-local asphalt aggregate relief", 2D) = "bump" {}
+        [HideInInspector] _RoadHalfWidth ("Drift lane half width", Float) = 0
         [Enum(AlpineSurfaceTreatment)] _SurfaceType ("Surface treatment", Float) = 0
         _MeadowMap ("Painted meadow albedo", 2D) = "white" {}
         _DirtMap ("Verge dirt and gravel albedo", 2D) = "white" {}
@@ -53,6 +54,7 @@ Shader "Chasing Horizon/Alpine Surface"
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -71,7 +73,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _WoodlandBackdrop, _TougeHillside;
+                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
@@ -177,6 +179,15 @@ Shader "Chasing Horizon/Alpine Surface"
                 float fibres=filteredNoise(p*float2(1.8,4.3)+53);
                 return grass*(.92+brush*.12+(fibres-.5)*.07);
             }
+            // Smaller openings in the same moving cloud deck illuminate the
+            // road, its shoulders and the bank continuously across materials.
+            half TougeSunlight(float3 ws)
+            {
+                float2 p = ws.xz + float2(-1.6,.48)*_Time.y;
+                half cloud = LandscapeCloudLight(ws,_Time.y);
+                half gap = LandscapeWeatherNoise(p*.056+47)*.72h + LandscapeWeatherNoise(p*.14)*.28h;
+                return smoothstep(.32h,.62h,gap + (cloud-.86h)*.72h);
+            }
             half3 TougeHillside(half3 meadow, float3 ws, half3 normal, half shade)
             {
                 // Retain the painted grass fibres. Larger patches should still
@@ -212,9 +223,9 @@ Shader "Chasing Horizon/Alpine Surface"
                     half3 bank = lerp(moss, stone, smoothstep(.185,.23,fracture));
                     turf = lerp(turf,bank,smoothstep(.07,.19,cut) * smoothstep(.095,.17,fracture));
                 }
-                half sun = smoothstep(.80,.98,LandscapeCloudLight(ws,_Time.y));
-                return turf * lerp(half3(.65,.76,.89), half3(1.04,1.02,.97), sun);
+                return turf;
             }
+            #include "TougePavement.hlsl"
             half4 Frag(V i):SV_Target
             {
                 AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
@@ -234,19 +245,8 @@ Shader "Chasing Horizon/Alpine Surface"
                     shadow=lerp(sun.shadowAttenuation,1,shadowFade);
                 }
                 half3 normal=normalize(i.n);
-                if (_RoadRelief>.5 && _Asphalt>.5)
-                {
-                    // Real aggregate normal texture, not a smooth lattice-noise
-                    // height field that reads as a woven cloth in perspective.
-                    float3 px=ddx(i.ws),py=ddy(i.ws);
-                    float2 ux=ddx(i.uv),uy=ddy(i.uv);
-                    float orientation=sign(ux.x*uy.y-ux.y*uy.x);
-                    float3 tangent=normalize((px*uy.y-py*ux.y)*orientation);
-                    float3 bitangent=normalize((py*ux.x-px*uy.x)*orientation);
-                    half3 grain=UnpackNormalScale(SAMPLE_TEXTURE2D(_RoadNormalMap,
-                        sampler_RoadNormalMap,i.uv*.125),.12);
-                    normal=normalize(tangent*grain.x+bitangent*grain.y+normal*grain.z);
-                }
+                [branch] if (_RoadRelief>.5)
+                    return half4(MixFog(TougePavement(i,normal,sun,shadow),i.fog),1);
                 half ndl=saturate(dot(normal,sun.direction));
                 half band=.24+.36*smoothstep(.23,.28,ndl)+.40*smoothstep(.62,.68,ndl);
                 half diffuse=lerp(ndl,band,_ToonStrength);
@@ -266,18 +266,8 @@ Shader "Chasing Horizon/Alpine Surface"
                     // Restore asphalt detail independently of mesh smoothness.
                     // The old warped cracks/grit are baked once, not searched
                     // procedurally with two Voronoi loops per rendered pixel.
-                    if (_RoadRelief>.5)
-                    {
-                        half aggregate=SAMPLE_TEXTURE2D(_AsphaltMap,sampler_AsphaltMap,i.uv*.125).r;
-                        // Uniform charcoal binder and fine mineral flecks.
-                        // No crack web, stretched noise or directional stripes.
-                        pigment=half3(.055,.061,.071)*(1+(aggregate-.5)*.70);
-                    }
-                    else
-                    {
-                        half detail=SAMPLE_TEXTURE2D(_AsphaltMap,sampler_AsphaltMap,i.uv*.125).r*2;
-                        pigment*=lerp(1,detail,_DetailStrength);
-                    }
+                    half detail=SAMPLE_TEXTURE2D(_AsphaltMap,sampler_AsphaltMap,i.uv*.125).r*2;
+                    pigment*=lerp(1,detail,_DetailStrength);
                 }
                 else if (_SurfaceType > .5 && _SurfaceType < 2.5)
                 {
@@ -298,6 +288,10 @@ Shader "Chasing Horizon/Alpine Surface"
                                 (1 - smoothstep(640,1200,abs(i.ws.x)));
                             pigment = lerp(pigment,TougeHillside(pigment,i.ws,normal,i.color.b),
                                 mainland * smoothstep(.12,.92,i.color.a));
+                            half3 gravel = lerp(half3(.63,.62,.65),half3(1,1,1),smoothstep(.02,.88,i.color.a));
+                            half3 weather = lerp(half3(.48,.62,.82),half3(.98,.99,1),TougeSunlight(i.ws));
+                            pigment *= lerp(half3(1,1,1),gravel*weather,mainland);
+                            pigment *= 1-.78h*ChassisShade(i.ws);
                         }
                     }
                     else
@@ -549,7 +543,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _WoodlandBackdrop, _TougeHillside;
+                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
@@ -612,7 +606,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _ForestFloorData;
                 float _ElevationDatum;
                 float _TougeVista, _SceneUnlit;
-                float _RoadRelief, _WoodlandBackdrop, _TougeHillside;
+                float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END

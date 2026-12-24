@@ -22,8 +22,6 @@ public sealed partial class AlpineEndlessRoad
             float inland = nearBank - pz;
             // Fit the mainland to the route's overall slope, NOT to the wavy
             // shoreline. The latter made every road bend sit on its own mound.
-            // Stretch the fitted mainland with the steeper road, while the
-            // shoreline and lake level stay fixed. Otherwise it cuts into hills.
             float slope = AlpineRoadPath.TougeSummitHeight +
                 (178.2f - pz * .1564f - px * .0041f - 180) * (AlpineRoadPath.TougeMeanGrade / .055f);
             float relief = Mathf.PerlinNoise(px * .0028f + 17, pz * .0028f + 53) - .5f;
@@ -43,7 +41,7 @@ public sealed partial class AlpineEndlessRoad
             }
             float coast = 35 + Mathf.Max(inland, lake.shoreDistance) * .12f;
             return Mathf.Lerp(coast, Mathf.Max(coast, slope),
-                Mathf.SmoothStep(0, 1, inland / 230));
+                Mathf.SmoothStep(0, 1, inland / 100));
         }
         if (pz < farBank) return 35 + lake.shoreDistance * .12f;
         // Only the low, irregular shoreline needs real relief. The forested
@@ -60,6 +58,9 @@ public sealed partial class AlpineEndlessRoad
         float u = x / 1950;
         float bay = Mathf.Sqrt(Mathf.Max(0, 1 - u * u));
         near = 1440 - 680 * bay + 70 * Mathf.Sin(x * .0019f) + 25 * Mathf.Sin(x * .0047f);
+        // A broad inlet along the last switchback reaches the lakeside
+        // paddock. The same contour drives the water mesh, bank and tree line.
+        near -= 207 * Mathf.Exp(-Mathf.Pow((x - 159) / 380, 2));
         far = 1440 + 680 * bay + 90 * Mathf.Sin(x * .0013f + .5f) + 30 * Mathf.Sin(x * .0042f + 2);
         // Readable coves and projecting headlands, rather than one nearly
         // straight far-bank contour when seen from the road across the lake.
@@ -130,7 +131,7 @@ public sealed partial class AlpineEndlessRoad
                 if ((int)(d / 2.5) % 40 == 39)
                 {
                     foreach (var step in Steps(rails.BakeSteps("Touge Safety Rail " + (int)d,
-                        root, PropMaterial, false, false))) yield return step;
+                        root, PropMaterial, false, true))) yield return step;
                     rails.Reuse(default);
                     foreach (var step in Steps(railInk.BakeSteps("Touge Rail Ink " + (int)d,
                         root, InkMaterial, false, false))) yield return step;
@@ -143,7 +144,7 @@ public sealed partial class AlpineEndlessRoad
                 yield return null;
             }
             foreach (var step in Steps(rails.BakeSteps("Touge Safety Rail Final",
-                root, PropMaterial, false, false))) yield return step;
+                root, PropMaterial, false, true))) yield return step;
             foreach (var step in Steps(BakeTougeRailContactSteps(wall, apron, root,
                 "Final", background))) yield return step;
             foreach (var step in Steps(railInk.BakeSteps("Touge Rail Ink Final", root, InkMaterial, false, false))) yield return step;

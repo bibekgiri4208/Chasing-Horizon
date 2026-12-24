@@ -1,7 +1,7 @@
 #ifndef CHASING_HORIZON_MENU_PARKING_LIGHTING_INCLUDED
 #define CHASING_HORIZON_MENU_PARKING_LIGHTING_INCLUDED
 
-// Bound only around the main menu camera. Defaults to zero on driving tracks.
+// Bound only for cameras using the parking lot's daylight accents.
 half4 _MenuParkingLight;
 half4 _MenuParkingWarmTint;
 

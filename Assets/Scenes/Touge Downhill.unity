@@ -20,13 +20,13 @@ RenderSettings:
   m_FogDensity: 0.0009
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.62, g: 0.75, b: 0.89, a: 1}
-  m_AmbientEquatorColor: {r: 0.63, g: 0.67, b: 0.65, a: 1}
-  m_AmbientGroundColor: {r: 0.36, g: 0.39, b: 0.32, a: 1}
+  m_AmbientSkyColor: {r: 0.66, g: 0.77, b: 0.91, a: 1}
+  m_AmbientEquatorColor: {r: 0.66, g: 0.64, b: 0.6, a: 1}
+  m_AmbientGroundColor: {r: 0.54, g: 0.45, b: 0.34, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 2100000, guid: 69f483922ff5edc429fac823fbd2f3ce, type: 2}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 0ac034ee5cdb421bbe0b73e89179c12f, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 62509947}
   - component: {fileID: 62509946}
   - component: {fileID: 62509945}
+  - component: {fileID: 62509950}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -298,13 +299,30 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 62509944}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.046399817, y: 0.5432342, z: -0.030087413, w: 0.83775795}
-  m_LocalPosition: {x: -28.49958, y: 262.6764, z: -0.2967949}
+  m_LocalRotation: {x: 0.07180871, y: 0.54207057, z: -0.04656351, w: 0.8359634}
+  m_LocalPosition: {x: -28.316982, y: 201.97643, z: -0.21519887}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &62509950
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 62509944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46f329a1439c445fb126825fb372de9e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MenuParkingLighting
+  menuCamera: {fileID: 62509948}
+  sunlightBoost: 1.3
+  warmBounce: 0.075
+  reflections: 0.45
+  warmTint: {r: 1, g: 0.86, b: 0.67, a: 1}
 --- !u!1001 &134849796
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -319,7 +337,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
       propertyPath: m_LocalPosition.z
@@ -476,7 +494,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
   hazeColor: {r: 0.57, g: 0.71, b: 0.83, a: 1}
-  hazeDensity: 0.00017
+  hazeDensity: 0.00014
   hazeHeight: 1100
   maximumDistance: 6200
   mistColor: {r: 0.41, g: 0.56, b: 0.67, a: 1}
@@ -490,12 +508,13 @@ MonoBehaviour:
   clearDistance: 12
   nearFadeDistance: 56
   sunScattering: 0.25
-  valleySunShafts: 0.3
+  valleySunShafts: 0.37
   ridgeMist: 0.78
   lightweightMist: 0
   raySteps: 32
   downsample: 3
   sunShadows: 1
+  protectForegroundEdges: 1
 --- !u!114 &141386824
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -520,7 +539,7 @@ GameObject:
   - component: {fileID: 246367740}
   - component: {fileID: 246367739}
   m_Layer: 0
-  m_Name: Alpine Daylight Grade
+  m_Name: Touge Afternoon Grade
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -542,7 +561,7 @@ MonoBehaviour:
   priority: 10
   blendDistance: 0
   weight: 1
-  sharedProfile: {fileID: 11400000, guid: 01abb9070f45a0343a67e4b2ba42fc7a, type: 2}
+  sharedProfile: {fileID: 11400000, guid: 25c5f841ca2057743964a051b0222509, type: 2}
   m_SceneObjectReference:
     m_OverrideState: 0
     m_Value: {fileID: 0}
@@ -575,7 +594,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
       propertyPath: m_LocalPosition.z
@@ -704,7 +723,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3995538582557728924, guid: b8e49fbff26c58f4fa5bc6f8be2415c1, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 3995538582557728924, guid: b8e49fbff26c58f4fa5bc6f8be2415c1, type: 3}
       propertyPath: m_LocalPosition.z
@@ -770,7 +789,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
       propertyPath: m_LocalPosition.z
@@ -836,7 +855,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8767481240879587227, guid: b16c8a0e67b09df45be3b1807ff503d0, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 8767481240879587227, guid: b16c8a0e67b09df45be3b1807ff503d0, type: 3}
       propertyPath: m_LocalPosition.z
@@ -902,7 +921,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
       propertyPath: m_LocalPosition.z
@@ -960,7 +979,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1026,7 +1045,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1100,7 +1119,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8652728568890638881, guid: 6e0fe3ba251be5d418d90864d6c8ea32, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 8652728568890638881, guid: 6e0fe3ba251be5d418d90864d6c8ea32, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1166,7 +1185,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1270,7 +1289,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 261.5764
+      value: 200.57643
       objectReference: {fileID: 0}
     - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1352,7 +1371,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
-  m_UsePipelineSettings: 1
+  m_UsePipelineSettings: 0
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 1, y: 1}
@@ -1379,8 +1398,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.96, b: 0.86, a: 1}
-  m_Intensity: 2
+  m_Color: {r: 1, g: 0.9254902, b: 0.827451, a: 1}
+  m_Intensity: 2.3
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1389,9 +1408,9 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.82
-    m_Bias: 0.045
-    m_NormalBias: 0.18
+    m_Strength: 0.86
+    m_Bias: 0.02
+    m_NormalBias: 0.12
     m_NearPlane: 0.2
     m_CullingMatrixOverride:
       e00: 1

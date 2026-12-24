@@ -8,7 +8,7 @@ public sealed class AlpineRoadPath
 {
     public const float Step = 1.25f;
     public const int SurfaceSubdivisions = 8;
-    public const float TougeSummitHeight = 262;
+    public const float TougeSummitHeight = 201;
     public const float TougeMeanGrade = .10f;
     // The 4 m terrain grid and 4.2 m graded ribbon must be completely
     // outside the carved bank before a collidable grass apron resumes.
@@ -58,9 +58,9 @@ public sealed class AlpineRoadPath
     {
         var points = new List<Vector2>(2400) { new Vector2(-32, 0) };
         float heading = Mathf.PI * .5f;
-        float[] hairpins = { 18, 20, 19, 21, 18, 20, 19, 21, 18 };
-        float[] driftRadii = { 13, 14, 13.5f, 15, 14, 12.5f, 14.5f, 13.5f, 14 };
-        float[] driftSweeps = { 170, 166, 174, 168, 172, 166, 174, 168, 170 };
+        float[] hairpins = { 18, 20, 19, 21, 18, 20, 19, 21 };
+        float[] driftRadii = { 13, 14, 13.5f, 15, 14, 12.5f, 14.5f, 13.5f };
+        float[] driftSweeps = { 170, 166, 174, 168, 172, 166, 174, 168 };
         // The MIDDLE is the drift course, not a traverse between edge hairpins.
         // Each link contains two sustained, almost-returning 166–174° corners
         // at tighter radii than the outside switchback. No shallow 35° wiggles,
@@ -75,6 +75,7 @@ public sealed class AlpineRoadPath
             Turn(side * sweep * .5f, radius);
             Turn(-side * 180, hairpins[row]);
         }
+        // Exit the eighth switchback facing east, bending toward the lake.
         Turn(-38, 30);
         Turn(38, 30);
         points = Resample(points);
@@ -88,7 +89,7 @@ public sealed class AlpineRoadPath
         {
             if (i > 0) horizontal += Vector2.Distance(points[i - 1], points[i]);
             // A real 8.9–11.1% descent, not bumps/banking or altered handling.
-            // Raise the summit so the valley finish remains above the lake.
+            // The level paddock sits just above the near shore.
             float y = DownhillHeight((float)horizontal);
             if (horizontal > brakingStart)
             {

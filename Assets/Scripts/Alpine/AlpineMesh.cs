@@ -213,13 +213,23 @@ public sealed class AlpineMesh
     private static float Cross2D(Vector3 a, Vector3 b) => a.x * b.z - a.z * b.x;
 
     // Two well-conditioned triangles per road span. UVs use distance/across
-    // for wood, logical-world XZ for asphalt; normals are shared at chunk joins.
+    // for wood and Touge wear, logical-world XZ elsewhere.
     public void RoadQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d,
-        Vector3 startNormal, Vector3 endNormal, Color color, Vector2 startUV, Vector2 endUV, bool wood)
+        Vector3 startNormal, Vector3 endNormal, Color color, Vector2 startUV, Vector2 endUV, bool alongRoad)
     {
         SmoothTriangle(a, b, c, startNormal, endNormal, endNormal, color);
         SmoothTriangle(a, c, d, startNormal, endNormal, startNormal, color);
-        if (wood) SetLastQuadUV(startUV, endUV);
+        if (alongRoad) SetLastQuadUV(startUV, endUV);
+    }
+
+    public void SetLastQuadAlpha(float start, float end)
+    {
+        int first = colors.Count - 6;
+        Color a = colors[first], b = a;
+        a.a = start;
+        b.a = end;
+        colors[first] = colors[first + 3] = colors[first + 5] = a;
+        colors[first + 1] = colors[first + 2] = colors[first + 4] = b;
     }
 
     public void SetLastQuadUV(Vector2 startUV, Vector2 endUV)
