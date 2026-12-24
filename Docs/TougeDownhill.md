@@ -143,7 +143,10 @@ show the following areas, with open hillside between them:
   flights of stairs and a path to a lower deck overlooking the water.
 - **Lower Meadow** (1,350 m) — curved rows of purple and golden flowers.
 
-Three illustrated signs advertise local tyre, solar and mountain tea brands.
+The three roadside billboards show **Car Race Festival**, **Drift Queen**
+and **World Tour** in downhill order. Each frame fits the full artwork from
+`Assets/Images/Billboard 1.png` through `Billboard 3.png` at its native
+aspect ratio (currently 8.42 × 4.21 m).
 
 `AlpineTougeCabins.cs` grades the meadow before collision and tree placement.
 `AlpineTougePaths.cs` clips footpaths against the 4 m terrain triangles.
@@ -157,9 +160,10 @@ each area from the chase camera.
 The timberwork and canvas use cel lighting, panel ink, soft sun shadows,
 ambient occlusion and moving cloud shade. The exterior ink hull uses welded
 extrusion directions while the lit faces retain their flat normals. The meadow
-carries baked contact shadows. `TougeHearth.shader` animates the fire circle.
-Four chimneys share the three `ToonSmokeMesh` shapes, tire smoke material and
-outer ink pass with the drift effect, with slower lift and light crosswind.
+carries baked contact shadows. `TougeHearth.shader` animates the campfire flame.
+The fire pit and four chimneys emit small puffs with gentle lift and crosswind.
+They share the three `ToonSmokeMesh` shapes, tire smoke material and outer ink
+pass with the drift effect.
 
 ### Alpine art parity, visible ink and atmospheric depth
 

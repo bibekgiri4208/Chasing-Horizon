@@ -7,8 +7,10 @@ public sealed partial class AlpineEndlessRoad
     [Header("Touge hillside")]
     public Material chimneySmokeMaterial;
     public Material campfireMaterial;
-    private Mesh[] chimneyPuffs;
-    private readonly List<Renderer> chimneyRenderers = new List<Renderer>();
+    public Material billboardMaterial;
+    public Texture2D festivalPoster, driftQueenPoster, worldTourPoster;
+    private Mesh[] woodsmokePuffs;
+    private readonly List<Renderer> woodsmokeRenderers = new List<Renderer>();
 
     private enum District { HighMeadow, CedarHollow, PineCamp, PassParking, SunFarm, LakeLookout, LowerMeadow, Sponsors }
     private enum Clearing { Chalet, Lodge, TeaHouse, Green, RidgeTent, Dome, FireCircle, Fly, Parking, Tower, Deck,
@@ -22,6 +24,7 @@ public sealed partial class AlpineEndlessRoad
         public District district;
         public Clearing style;
         public Paint paint;
+        public Texture2D poster;
         public float radius;
         public bool Cabin => style == Clearing.Chalet || style == Clearing.Lodge || style == Clearing.TeaHouse;
         public float PlanDistanceSquared(Vector3 p)
@@ -78,13 +81,14 @@ public sealed partial class AlpineEndlessRoad
         Add(Clearing.Flowers,86,450,68,24,15,Paint.Honey);
 
         area = District.Sponsors;
-        Add(Clearing.Billboard,13,98,175,-69,5);
-        Add(Clearing.Billboard,-20,279,118,51,5,Paint.Blueberry);
-        Add(Clearing.Billboard,38,501,58,-9,5,Paint.Honey);
+        Add(Clearing.Billboard,13,98,175,-69,5,poster:festivalPoster);
+        Add(Clearing.Billboard,-20,279,118,51,5,poster:driftQueenPoster);
+        Add(Clearing.Billboard,38,501,58,-9,5,poster:worldTourPoster);
 
-        void Add(Clearing style, float x, float z, float elevation, float yaw, float radius, Paint paint = Paint.Rowan)
+        void Add(Clearing style, float x, float z, float elevation, float yaw, float radius,
+            Paint paint = Paint.Rowan, Texture2D poster = null)
         {
-            hillside.Add(new Site { centre = new Vector3(x,elevation,z), rotation = Quaternion.Euler(0,yaw,0),
+            hillside.Add(new Site { centre = new Vector3(x,elevation,z), rotation = Quaternion.Euler(0,yaw,0), poster = poster,
                 district = area, style = style, paint = paint, radius = radius });
         }
     }
@@ -134,7 +138,7 @@ public sealed partial class AlpineEndlessRoad
                 if (site.Cabin)
                 {
                     Vector3 mouth = builder.Cabin(root);
-                    if (site.paint != Paint.Honey) Chimney(root,mouth);
+                    if (site.paint != Paint.Honey) Woodsmoke(root,mouth);
                 }
                 else builder.Wayside(root);
                 if (site.style == Clearing.Parking)
@@ -257,39 +261,40 @@ public sealed partial class AlpineEndlessRoad
         return false;
     }
 
-    private void Chimney(Transform parent, Vector3 mouth)
+    private void Woodsmoke(Transform parent, Vector3 mouth)
     {
         if (!chimneySmokeMaterial) return;
-        chimneyPuffs ??= new[] {ToonSmokeMesh.Create(0),ToonSmokeMesh.Create(1),ToonSmokeMesh.Create(2)};
+        woodsmokePuffs ??= new[] {ToonSmokeMesh.Create(0),ToonSmokeMesh.Create(1),ToonSmokeMesh.Create(2)};
         var go = new GameObject("Woodsmoke");
         go.transform.SetParent(parent,false);
         go.transform.localPosition = mouth;
         var puffs = go.AddComponent<ParticleSystem>();
         puffs.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-        puffs.randomSeed = (uint)(431+chimneyRenderers.Count*37);
+        puffs.randomSeed = (uint)(431+woodsmokeRenderers.Count*37);
         var main = puffs.main;
         main.startSpeed = 0;
-        main.startLifetime = 5;
-        main.startSize = new ParticleSystem.MinMaxCurve(1.1f,1.45f);
+        const float lifetime = 3.6f;
+        main.startLifetime = lifetime;
+        main.startSize = new ParticleSystem.MinMaxCurve(.32f,.5f);
         main.startRotation = new ParticleSystem.MinMaxCurve(-1.5f,1.5f);
-        main.maxParticles = 10;
+        main.maxParticles = 13;
         main.loop = true;
         main.prewarm = true;
         main.cullingMode = ParticleSystemCullingMode.Pause;
         var shape = puffs.shape;
         shape.enabled = false;
         var emission = puffs.emission;
-        emission.rateOverTime = 1.85f;
+        emission.rateOverTime = 3.4f;
         var wind = puffs.velocityOverLifetime;
         wind.enabled = true;
         wind.space = ParticleSystemSimulationSpace.World;
-        wind.x = new ParticleSystem.MinMaxCurve(.43f,.61f);
-        wind.y = new ParticleSystem.MinMaxCurve(1.06f,1.17f);
-        wind.z = new ParticleSystem.MinMaxCurve(-.27f,-.09f);
+        wind.x = new ParticleSystem.MinMaxCurve(.28f,.42f);
+        wind.y = new ParticleSystem.MinMaxCurve(.85f,.95f);
+        wind.z = new ParticleSystem.MinMaxCurve(-.17f,-.07f);
         var size = puffs.sizeOverLifetime;
         size.enabled = true;
-        size.size = new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.32f),
-            new Keyframe(.38f,1.25f),new Keyframe(.67f,1.62f),new Keyframe(1,0)));
+        size.size = new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.48f),
+            new Keyframe(.35f,.9f),new Keyframe(.63f,1.1f),new Keyframe(1,0)));
         var tint = puffs.colorOverLifetime;
         tint.enabled = true;
         var fade = new Gradient();
@@ -300,44 +305,41 @@ public sealed partial class AlpineEndlessRoad
         var renderer = go.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Mesh;
         renderer.sharedMaterial = chimneySmokeMaterial;
-        renderer.SetMeshes(chimneyPuffs);
+        renderer.SetMeshes(woodsmokePuffs);
         renderer.SetActiveVertexStreams(new List<ParticleSystemVertexStream> {ParticleSystemVertexStream.Position,
             ParticleSystemVertexStream.Normal,ParticleSystemVertexStream.Color});
         renderer.sortMode = ParticleSystemSortMode.YoungestInFront;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        chimneyRenderers.Add(renderer);
+        woodsmokeRenderers.Add(renderer);
         TireSmokeOutlineFeature.Scenery.Add(renderer);
-        puffs.Simulate(5,true,true,false);
+        puffs.Simulate(lifetime,true,true,false);
         if (Application.isPlaying) puffs.Play();
     }
 
-    private void ClearChimneys()
+    private void ClearWoodsmoke()
     {
-        foreach (var renderer in chimneyRenderers) TireSmokeOutlineFeature.Scenery.Remove(renderer);
-        chimneyRenderers.Clear();
-        if (chimneyPuffs == null) return;
-        foreach (var mesh in chimneyPuffs)
+        foreach (var renderer in woodsmokeRenderers) TireSmokeOutlineFeature.Scenery.Remove(renderer);
+        woodsmokeRenderers.Clear();
+        if (woodsmokePuffs == null) return;
+        foreach (var mesh in woodsmokePuffs)
             if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh);
-        chimneyPuffs = null;
+        woodsmokePuffs = null;
     }
 
     private void Campfire(Transform parent, Vector3 mouth)
     {
+        Woodsmoke(parent,mouth+Vector3.up*.48f);
         if (!campfireMaterial) return;
-        var smoke = RentMesh();
+        var flame = RentMesh();
         try
         {
-            for (int i = 0; i < 8; i++)
-                smoke.Quad(new Vector3(-1,-1,0), new Vector3(-1,1,0),
-                    new Vector3(1,1,0), new Vector3(1,-1,0), new Color(i / 8f, 0, 0));
-            smoke.Quad(new Vector3(-1,-1,0), new Vector3(-1,1,0),
-                new Vector3(1,1,0), new Vector3(1,-1,0), Color.green);
-            var plume = smoke.Bake("Woodsmoke", parent, campfireMaterial, false, false);
-            plume.transform.localPosition = mouth;
-            // Include the animated world-space wind displacement in culling.
-            plume.GetComponent<MeshFilter>().sharedMesh.bounds =
-                new Bounds(Vector3.up * 2.4f, new Vector3(10, 8, 10));
+            flame.Quad(new Vector3(-1,-1,0),new Vector3(-1,1,0),
+                new Vector3(1,1,0),new Vector3(1,-1,0),Color.white);
+            var fire = flame.Bake("Campfire flame",parent,campfireMaterial,false,false);
+            fire.transform.localPosition = mouth;
+            // The flame turns to face the camera.
+            fire.GetComponent<MeshFilter>().sharedMesh.bounds = new Bounds(Vector3.zero,Vector3.one*2.2f);
         }
-        finally { ReturnMesh(smoke); }
+        finally { ReturnMesh(flame); }
     }
 }

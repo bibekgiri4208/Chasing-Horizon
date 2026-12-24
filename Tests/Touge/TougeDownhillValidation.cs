@@ -466,7 +466,7 @@ public static class TougeDownhillValidation
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
                 " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
                 "11 garage cars; unmarked summit, two flower fields, forest camp, solar farm, three sponsors, village and lookout; " +
-                "drift-style chimney smoke, visible prop ink and " + footings + " supported footing probes; " +
+                "small drift-style chimney and fire pit smoke, visible prop ink and " + footings + " supported footing probes; " +
                 "shared solar racks and tent meshes; seven simplified non-casting landmark LODs; " +
                 "menu asphalt, shaded lane paint and bend-following wear; parking lot maples, toon ink and matching atlas; " +
                 billboardCount + " retained roadside billboards; " + meshTreeCount + " near-road mesh trees; " +
@@ -895,12 +895,22 @@ public static class TougeDownhillValidation
                         h.collider.name == "Pass turnout asphalt" && Mathf.Abs(h.point.y-p.y) < .01f),
                         "Unsupported parked car: " + car.name);
                 }
-        var smoke = cabins.SelectMany(t => t.GetComponentsInChildren<ParticleSystemRenderer>()).ToArray();
+        var pit = districts["PineCamp"].Find("Hillside FireCircle");
+        var smoke = cabins.Append(pit).SelectMany(t => t.GetComponentsInChildren<ParticleSystemRenderer>()).ToArray();
+        Require(pit.Find("Campfire flame").GetComponent<MeshRenderer>().sharedMaterial == course.campfireMaterial &&
+            pit.Find("Woodsmoke").GetComponent<ParticleSystemRenderer>(), "Missing separate campfire flame or woodsmoke.");
         Require(course.chimneySmokeMaterial == AssetDatabase.LoadAssetAtPath<Material>("Assets/Effects/Tire Smoke.mat") &&
-            !ShaderUtil.ShaderHasError(course.chimneySmokeMaterial.shader) && smoke.Length == 4 &&
-            smoke.All(r => r.sharedMaterial == course.chimneySmokeMaterial && r.meshCount == 3 &&
-                r.GetComponent<ParticleSystem>().particleCount > 0) && districts["PineCamp"].Find("Hillside FireCircle/Woodsmoke"),
+            !ShaderUtil.ShaderHasError(course.chimneySmokeMaterial.shader) && smoke.Length == 5 &&
+            smoke.All(r => r.sharedMaterial == course.chimneySmokeMaterial && r.meshCount == 3 && r.mesh == smoke[0].mesh),
             "Missing chimney or campfire smoke.");
+        foreach (var renderer in smoke)
+        {
+            var system = renderer.GetComponent<ParticleSystem>();
+            var particles = new ParticleSystem.Particle[system.main.maxParticles];
+            int count = system.GetParticles(particles);
+            Require(count > 0 && particles.Take(count).Max(p => p.GetCurrentSize(system)) <= .6f,
+                "Missing or oversized woodsmoke at " + renderer.transform.parent.name);
+        }
         Require(course.HillsideFootings.Count > 500, "Missing prop footing probes.");
         foreach (Vector3 foot in course.HillsideFootings)
         {
@@ -983,7 +993,14 @@ public static class TougeDownhillValidation
             var parts = sites.Where(t => t.parent == districts[district]).ToArray();
             foreach (var site in parts) site.gameObject.SetActive(false);
             var empty = Capture(camera, $"Captures/Touge-without-{district}.png");
-            foreach (var site in parts) site.gameObject.SetActive(true);
+            foreach (var site in parts)
+            {
+                site.gameObject.SetActive(true);
+                // Deactivation clears the editor's prewarmed smoke. Restore it
+                // for the outline comparison and subsequent detail captures.
+                foreach (var puff in site.GetComponentsInChildren<ParticleSystem>())
+                    if (puff.name == "Woodsmoke") puff.Simulate(puff.main.startLifetime.constant,true,true,false);
+            }
             int pixels = Enumerable.Range(0, full.Length).Count(i => Math.Abs(full[i].r-empty[i].r) +
                 Math.Abs(full[i].g-empty[i].g) + Math.Abs(full[i].b-empty[i].b) > 45);
             Require(pixels > 9000, $"Poor chase view of {district} at {distance}: {pixels} pixels.");

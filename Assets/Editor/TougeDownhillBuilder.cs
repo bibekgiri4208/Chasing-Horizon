@@ -106,6 +106,10 @@ public static class TougeDownhillBuilder
         course.tougeHillMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Lake Hills.mat");
         course.chimneySmokeMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Effects/Tire Smoke.mat");
         course.campfireMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Hearth Smoke.mat");
+        course.billboardMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Touge/Billboard Print.mat");
+        course.festivalPoster = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Images/Billboard 1.png");
+        course.driftQueenPoster = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Images/Billboard 2.png");
+        course.worldTourPoster = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Images/Billboard 3.png");
         course.tougeMaples = new[] { "Garden maple", "Maple" }.Select(name =>
             AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Touge/" + name + ".asset")).ToArray();
         course.tougeMapleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Sakura Parking Lot.mat");

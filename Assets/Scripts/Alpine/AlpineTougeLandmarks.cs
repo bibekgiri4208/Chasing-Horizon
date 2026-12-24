@@ -111,48 +111,31 @@ public sealed partial class AlpineEndlessRoad
 
         private void Sponsor(Transform root)
         {
-            float y = Mathf.Max(Ground(-2.5f,0),Ground(2.5f,0))+3.08f;
+            // Keep the roadside footprint and grow the frame around the full
+            // print. Raise its lower edge above the downhill guardrail.
+            const float width = 8.42f;
+            float height = site.poster ? width*site.poster.height/site.poster.width : width*.5f;
+            float y = Mathf.Max(Ground(-2.5f,0),Ground(2.5f,0))+2.85f+height*.5f;
+            if (site.poster && course.billboardMaterial)
+            {
+                Vector3 centre = new Vector3(0,y,-.37f);
+                Vector3 r = Vector3.right*(width*.5f), u = Vector3.up*(height*.5f);
+                mesh.Quad(centre-r-u,centre-r+u,centre+r+u,centre+r-u,Color.white);
+                mesh.SetLastQuadUV(Vector2.zero,Vector2.one);
+                var print = mesh.Bake("Billboard poster",root,course.billboardMaterial,false,false);
+                var block = new MaterialPropertyBlock();
+                block.SetTexture("_BaseMap",site.poster);
+                print.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+                mesh.Reuse(default);
+                mesh.UsePanelUVs = true;
+            }
+            Fascia(mesh,new Vector3(0,y,-.19f),width+.26f,height+.26f,.31f,.1f,PaddockInk);
             for (int side = -1; side <= 1; side+=2)
             {
                 float x = side*2.5f;
-                Foot(x,0,.29f,.32f,y+1.1f,PaddockSteel);
+                Foot(x,0,.29f,.32f,y+height*.4f,PaddockSteel);
                 Foot(x,1.5f,.32f,.32f,Ground(x,1.5f)+.27f,Slate);
                 PadBeam(mesh,new Vector3(x,Ground(x,1.5f)+.18f,1.5f),new Vector3(x,y,.1f),.16f,Slate);
-            }
-            bool tyre = site.paint == Paint.Rowan, tea = site.paint == Paint.Honey;
-            Color paper = tyre ? PaddockRed : tea ? Jade : new Color32(39,98,173,255);
-            Color trim = tyre ? Gold : tea ? Cream : new Color32(97,222,232,255);
-            Fascia(mesh,new Vector3(0,y,-.19f),8.64f,2.9f,.31f,.12f,PaddockInk);
-            Fascia(mesh,new Vector3(0,y,-.37f),8.42f,2.7f,.12f,.09f,paper);
-            Box(.99f,y-.32f,-.456f,5.3f,.06f,.055f,trim);
-            course.PaddockLabel(root,tyre ? "APEX" : tea ? "KIRI" : "VOLT",new Vector3(.94f,y+.39f,-.49f),
-                new Vector2(5.6f,1.46f),13);
-            course.PaddockLabel(root,tyre ? "PERFORMANCE TIRES" : tea ? "MOUNTAIN TEA" : "SOLAR ENERGY",
-                new Vector3(.94f,y-.76f,-.49f),new Vector2(5.6f,.61f),4.6f);
-            if (tyre)
-                for (int i = 0; i < 3; i++)
-                {
-                    Vector3 a = new Vector3(-3.87f+i*.56f,y-.89f,-.47f);
-                    Vector3 b = a+new Vector3(.68f,1.78f,0);
-                    mesh.Quad(a,b,b+Vector3.right*.39f,a+Vector3.right*.39f,i == 2 ? PaddockPaper : trim);
-                }
-            else if (tea)
-            {
-                Vector3 p = new Vector3(-2.78f,y+.26f,-.47f);
-                for (int i = 0; i < 16; i++)
-                {
-                    Vector3 Ray(int k) => Quaternion.Euler(0,0,-22.5f*k)*Vector3.up*.78f;
-                    mesh.Triangle(p,p+Ray(i),p+Ray(i+1),Gold);
-                }
-                Vector3 origin = new Vector3(-2.78f,y-.83f,-.51f);
-                mesh.Triangle(origin+Vector3.up*1.31f,origin+Vector3.right*1.07f,origin-Vector3.right*1.07f,Cream);
-            }
-            else
-            {
-                Vector3 Bolt(float x, float h) => new Vector3(-2.79f+x,y+h,-.47f);
-                Vector3 tip = Bolt(-.1f,-.12f), elbow = Bolt(.65f,1.03f);
-                mesh.Quad(Bolt(-.82f,-.12f),Bolt(-.08f,1.03f),elbow,tip,trim);
-                mesh.Quad(tip,Vector3.Lerp(tip,elbow,.27f),Bolt(.84f,.19f),Bolt(-.56f,-1.08f),PaddockPaper);
             }
         }
     }
