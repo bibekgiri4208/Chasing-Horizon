@@ -1,0 +1,32 @@
+Touge Downhill | unmarked summit, Windows player, before / after
+NVIDIA GeForce RTX 3060 Laptop GPU, 12th Gen Intel(R) Core(TM) i7-12700H, Direct3D11
+1920x1080, scale 1.5, MSAA 4, SubpixelMorphologicalAntiAliasing High, opaque copy requested: False
+Static chase views; uncapped; 60 warmup + 180 measured frames per view. Times in ms.
+Before: expanded course with the original maple and parked-car LODs.
+After: scenery instancing, terrain occlusion, earlier maple LOD and seven landmark LODs.
+Order: before, after, after, before. Table shows means of two run statistics per version.
+Rendering only; timings vary with GPU load and clocks.
+
+Before1 All views: frame median 6.818 p95 8.740, GPU median 6.767 p95 8.410
+After1 All views: frame median 6.818 p95 9.307, GPU median 6.760 p95 8.875
+After2 All views: frame median 6.811 p95 7.759, GPU median 6.761 p95 7.693
+Before2 All views: frame median 6.892 p95 8.851, GPU median 6.817 p95 8.722
+
+View              Frame median        Frame p95        GPU median           GPU p95
+7m               7.090 /  7.041   8.841 /  8.017   7.030 /  6.945   8.622 /  7.885
+24m              8.285 /  7.849  11.094 / 10.440   8.196 /  7.785  10.513 /  9.984
+50m              6.876 /  6.842   8.248 /  7.764   6.819 /  6.759   7.937 /  7.531
+140m             5.931 /  5.933   7.032 /  7.475   5.851 /  5.845   6.628 /  6.985
+160m             7.648 /  7.366   9.407 /  9.011   7.547 /  7.258   9.088 /  8.692
+280m             6.396 /  6.376   7.282 /  7.578   6.313 /  6.309   6.963 /  7.397
+332m             6.892 /  6.866   7.623 /  7.940   6.826 /  6.783   7.520 /  7.385
+500m             7.488 /  7.245   8.986 /  9.582   7.399 /  7.160   8.588 /  8.799
+544m             7.099 /  6.870   8.190 /  7.819   7.009 /  6.792   7.921 /  7.536
+734m             6.198 /  6.216   8.211 /  7.763   6.107 /  6.131   7.781 /  7.464
+900m             6.261 /  6.250   7.495 /  7.608   6.170 /  6.184   7.313 /  7.222
+936m             6.202 /  6.239   7.715 /  7.239   6.107 /  6.139   7.362 /  7.014
+1142m            6.743 /  6.723   8.104 /  7.991   6.664 /  6.610   7.688 /  7.765
+1182m            6.874 /  6.897   8.528 /  7.577   6.786 /  6.813   8.220 /  7.434
+1350m            6.254 /  6.233   7.774 /  7.812   6.149 /  6.149   7.330 /  7.481
+1594m            6.959 /  6.925   8.019 /  7.485   6.881 /  6.872   7.691 /  7.261
+All views        6.855 /  6.815   8.796 /  8.533   6.792 /  6.761   8.566 /  8.284

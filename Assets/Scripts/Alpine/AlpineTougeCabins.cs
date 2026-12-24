@@ -91,8 +91,8 @@ public sealed partial class AlpineEndlessRoad
 
     private IEnumerator BuildHillsideSteps()
     {
-        BuildStartLine();
         Transform district = null;
+        Mesh dome = null;
         foreach (var site in hillside)
         {
             if (!district || district.name != site.district.ToString())
@@ -118,6 +118,19 @@ public sealed partial class AlpineEndlessRoad
             {
                 mesh.UsePanelUVs = true;
                 var builder = new HillsideBuilder(this, mesh, site);
+                if (site.style == Clearing.Dome)
+                {
+                    if (!dome)
+                    {
+                        builder.Dome();
+                        mesh.PreparePropInk();
+                        dome = mesh.ToMesh("Dome tent");
+                    }
+                    var tent = HillsideInstance(root,"Cedar timberwork",dome,Vector3.zero);
+                    tent.localScale = Vector3.one * (site.paint == Paint.Spruce ? 2.17f : 1.75f) / 2;
+                    InkHillside(tent,builder.CanvasTint);
+                    continue;
+                }
                 if (site.Cabin)
                 {
                     Vector3 mouth = builder.Cabin(root);
@@ -130,20 +143,56 @@ public sealed partial class AlpineEndlessRoad
                 yield return null;
                 foreach (var step in Steps(mesh.BakeSteps("Cedar timberwork", root, tougeMapleMaterial,
                     maximumUploadVertices: 16380))) yield return step;
-                InkHillside(root.Find("Cedar timberwork"));
+                var painted = root.Find("Cedar timberwork");
+                InkHillside(painted);
+                if (site.Cabin || site.style == Clearing.Tower || site.style == Clearing.Deck)
+                {
+                    // The ink hulls are siblings of the timber batches. Switch
+                    // them together, leaving particle systems and physics live.
+                    var close = root.GetComponentsInChildren<MeshRenderer>();
+                    mesh.Reuse(default);
+                    mesh.UsePanelUVs = true;
+                    var distant = new HillsideBuilder(this,mesh,site,true);
+                    if (site.Cabin) distant.Cabin(root);
+                    else distant.Wayside(root);
+                    var proxy = mesh.Bake("Distant timberwork",root,tougeMapleMaterial,false,false);
+                    SetFlag(proxy.transform,"_PassWeather",1);
+                    SetFlag(proxy.transform,"_PaddockInk",1.12f);
+                    var group = root.gameObject.AddComponent<LODGroup>();
+                    group.SetLODs(new[] {
+                        new LOD(.20f,close),
+                        new LOD(0,new Renderer[] {proxy.GetComponent<MeshRenderer>()})
+                    });
+                    group.RecalculateBounds();
+                }
             }
             finally { ReturnMesh(mesh); }
         }
     }
 
-    private void InkHillside(Transform painted)
+    private Transform HillsideInstance(Transform parent, string name, Mesh shared, Vector3 position)
     {
-        SetFlag(painted,"_PaddockInk",1.12f);
-        SetFlag(painted,"_PassWeather",1);
+        var instance = new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
+        instance.transform.SetParent(parent,false);
+        instance.transform.localPosition = position;
+        instance.GetComponent<MeshFilter>().sharedMesh = shared;
+        instance.GetComponent<MeshRenderer>().sharedMaterial = tougeMapleMaterial;
+        return instance.transform;
+    }
+
+    private void InkHillside(Transform painted, Color? canvas = null)
+    {
+        var paint = new MaterialPropertyBlock();
+        paint.SetFloat("_PaddockInk",1.12f);
+        paint.SetFloat("_PassWeather",1);
+        if (canvas.HasValue) paint.SetVector("_CanvasTint",canvas.Value);
         foreach (var source in painted.GetComponentsInChildren<MeshFilter>(true))
         {
+            source.GetComponent<MeshRenderer>().SetPropertyBlock(paint);
             var hull = new GameObject("Prop silhouette ink",typeof(MeshFilter),typeof(MeshRenderer));
             hull.transform.SetParent(painted.parent,false);
+            hull.transform.SetLocalPositionAndRotation(painted.localPosition,painted.localRotation);
+            hull.transform.localScale = painted.localScale;
             hull.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
             if (tougeTreeInkLayer >= 0) hull.layer = tougeTreeInkLayer;
             var renderer = hull.GetComponent<MeshRenderer>();

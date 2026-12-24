@@ -207,6 +207,11 @@ public sealed partial class AlpineEndlessRoad
                     var cellCuts = terrainCutGrid[x * resolution + z] ?? NoTerrainCuts;
                     if(cellCuts.Count==0)
                     {
+                        if (tougeCellFloors != null)
+                        {
+                            int index = (gridZ+z+TerrainResolution)*OcclusionWidth+gridX+x+2*TerrainResolution;
+                            tougeCellFloors[index] = Mathf.Min(Mathf.Min(a.y,b.y),Mathf.Min(c.y,d.y));
+                        }
                         ground.SmoothTriangle(a,b,c,normals[x,z],normals[x,z+1],normals[x+1,z+1],
                             colors[x,z],colors[x,z+1],colors[x+1,z+1]);
                         ground.SmoothTriangle(a,c,d,normals[x,z],normals[x+1,z+1],normals[x+1,z],

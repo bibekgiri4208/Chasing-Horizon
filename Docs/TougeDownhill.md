@@ -9,7 +9,7 @@ Endless remains endless.
   **166–174° opposite-lock bends through the middle sections**. These use
   12.5–15 m radii, tighter than the eight outside switchbacks.
 - The road runs **1.64 km** with **159 m of descent**, including the last
-  34 m of level runoff. The start and finish lines are 1.59 km apart.
+  34 m of level runoff. The start trigger and finish line are 1.59 km apart.
 - The main descent runs at **8.9–11.1% grades**. Both lanes level out at the
   parking entrance (738–747 m). The transitions on either side peak at 14.3%
   and rejoin the original grade. The last 48 m eases smoothly
@@ -19,14 +19,13 @@ Endless remains endless.
   normal map, faded rubber through the bends and dusty edges.
 - Plain edge lines and slim folded steel safety rails through the descent.
   No intermediate race gates, chevrons, red/white kerbs, delineator poles or
-  roadside stone blocks. A slim summit arch marks the start, with the main
-  rally paddock at the finish.
+  roadside stone blocks. The summit is unmarked; the rally paddock is at the finish.
 - Rails use separate continuous, low-friction collision curtains, not individual
   post/beam collision. A collidable gravel verge supports wheels up to the rail,
   closing the trap beneath the visible beam without widening the asphalt.
   The finite course uses one rail collider: artificial collision-batch joins
   produced false transverse normals that could stop a glancing car.
-- No timer, percentage, race-status or result HUD. Cross the summit line to begin;
+- No timer, percentage, race-status or result HUD. Driving past 18 m starts the run;
   ordered invisible checkpoints prevent
   skipping directly to the finish. The valley finish completes the run and
   leaves the car controllable in the runoff; **Enter / gamepad A** restarts at the summit.
@@ -132,8 +131,6 @@ reflections, with cloud shadows, wind distortion and broken sun glints.
 The [driving and aerial views](../Tests/Touge/Captures/Touge-hillside.jpg)
 show the following areas, with open hillside between them:
 
-- **Summit start** (18 m) — a narrow red and navy arch, small start lamps
-  and two rows of checks following the bank at the actual timing plane.
 - **High Meadow** (140 m) — drifts of red, cream and golden wildflowers.
 - **Cedar Hollow** (330 m) — three cottages, a balcony lodge and a tea house
   on terraces around a maple green. Paths lead to each porch.
@@ -222,15 +219,34 @@ This deliberately submits more of the small retained forest than the previous
 per-section masks, rather than buying lower counts with visible popping.
 No terrain is built or retired during this finite descent. Rails and verge plants
 are batched; roadside maples share their mesh assets and require no update scripts.
-Visibility/terrain queries run only during preparation, not per frame. Temporary
+CPU terrain visibility queries run only during preparation. Temporary
 tree-shadow bake data is released afterwards.
 
 ### Rendering cost
 
+- `AlpineForestPatch` draws visible forest billboards with GPU instancing in
+  groups of up to 500. Roadside maple meshes, both dome tents and the eight
+  solar racks share geometry by type. The toon and outline shaders support
+  instanced transforms and per-instance paint, palette and ink settings.
+  Rails, vegetation and unique props still use combined meshes. The PC renderer
+  enables the SRP Batcher for compatible draws and disables dynamic batching.
+- A course-local GPU test supplements the generation-time visibility pass.
+  During terrain construction, each intact 4 m cell records its lowest corner.
+  The minimum over a 3×3 neighbourhood bounds the ground under the full width
+  of a tree card. The forest vertex shader tests five points along the ray to
+  the crown and rejects the entire card in colour and depth only when hidden
+  by solid ground. Road cuts and borders cannot occlude. This uses a 128×224
+  RFloat texture (112 KiB), with no readback; unsupported devices skip the test.
+  Unity's global GPU Resident Drawer stays off: these custom shaders and
+  property blocks use regular instancing rather than DOTS instancing.
 - Maple and hillside outline hulls use the `Touge Tree Ink` layer. The chase camera
   culls their bounds at the same 55 m limit used by the shader fade. The painted
   trees and their shadow casters remain on the normal scenery layer.
-- Screen-size LOD groups switch distant roadside trees to the maple atlas.
+- Screen-size LOD groups switch distant roadside trees to the maple atlas,
+  retaining their baked ground shadows. Five Cedar Hollow buildings, the
+  watchtower and the viewing deck use simpler distant meshes without shadow
+  casting or extruded ink. Close meshes retain full detail and soft shadows;
+  collision and chimney smoke are independent of the switches.
   Parked cars use the original painted body, lights and wheels beyond the
   close-up range of the widebody kit. Farther away, the entire display is
   culled together. Its parking collision stays active.
@@ -260,7 +276,7 @@ tree-shadow bake data is released afterwards.
 - `Assets/Editor/TougeFinishPaddockAuthoring.cs`: render-only widebody prefab bake.
 - `AlpineTougeArt.cs`: tree-footprint shadow baking and terrain/rail treatment.
 - `AlpineTougeCabins.cs`, `AlpineTougePaths.cs`: site layout, grading and trails.
-- `AlpineTougeLandmarks.cs`: start arch, flower fields, solar farm and signs.
+- `AlpineTougeLandmarks.cs`: flower fields, solar farm and signs.
 - Run state/restart: `Assets/Scripts/Alpine/TougeDownhillRun.cs`.
 - Scene/menu authoring: `Assets/Editor/TougeDownhillBuilder.cs`.
 - Rebuild transient geometry using **Rebuild Alpine Preview** on the course.
@@ -277,8 +293,23 @@ a screenshot. Results go to `TougePlayer/TougeBenchmark.txt` and
 `TougePlayer/Touge_Data/View-*.png` in the disposable project. This measures
 rendering, not a timed driving run.
 
-The [hillside benchmark](../Tests/Touge/TougeHillsideBenchmark.txt) compares
-the summit-camp build with the expanded course at the same quality settings.
+The [scenery benchmark](../Tests/Touge/TougeSceneryBenchmark.txt) compares
+two launches per version on the unmarked course at the same quality settings.
+The mean of the run medians moved from 6.855 to 6.815 ms, and the mean of the
+95th percentiles from 8.796 to 8.533 ms. The latter varied from 7.759 to
+9.307 ms on the optimized build. The largest median improvement was at 24 m
+(8.285 to 7.849 ms). These results do not establish a reduction in driving hitches.
+
+The seven landmark meshes use 17,609 triangles up close and 3,504 at distance,
+excluding ink. A separate 200-view estimate at 8 m intervals reduced peak
+visible mesh triangles from 1,409,512 to 1,151,338. This estimate applies frustum,
+layer and LOD tests to mesh renderers before batching, excluding forest patches,
+shadow passes and GPU occlusion. Validation also compares captures with forest
+occlusion on and off at 24, 160, 500 and 1,142 m.
+
+The earlier [hillside benchmark](../Tests/Touge/TougeHillsideBenchmark.txt) compares
+the summit-camp build with the expanded course before removal of its start
+arch and painted checks, at the same quality settings.
 Across 16 views, median frame time went from 6.90 to 6.75 ms and the 95th
 percentile from 15.98 to 8.02 ms. The largest changes were on the exposed
 bends at 24 and 160 m. The finish approach went from 9.78 to 6.92 ms median.

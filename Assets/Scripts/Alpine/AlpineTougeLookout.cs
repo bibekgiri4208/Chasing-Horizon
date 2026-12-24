@@ -6,6 +6,12 @@ public sealed partial class AlpineEndlessRoad
     {
         private void Railing(Vector3 a, Vector3 b, int spans)
         {
+            if (distant)
+            {
+                PadBeam(mesh,a+Vector3.up,b+Vector3.up,.19f,Pine);
+                PadBeam(mesh,a,a+Vector3.up,.15f,Beam);
+                return;
+            }
             for (int i = 0; i <= spans; i++)
             {
                 Vector3 p = Vector3.Lerp(a,b,(float)i/spans);
@@ -30,16 +36,16 @@ public sealed partial class AlpineEndlessRoad
                 Vector3 p = At(-2.25f,0);
                 Foot(p.x,p.z,.81f,.81f,.58f,Slate);
                 Box(p.x,4.93f,p.z,.36f,9.02f,.36f,Beam);
-                PadCollider(root,"Lookout pier",p+Vector3.up*3,new Vector3(.64f,6,.64f));
+                if (!distant) PadCollider(root,"Lookout pier",p+Vector3.up*3,new Vector3(.64f,6,.64f));
                 for (int level = 0; level < 2; level++)
                 {
                     float y = level*3.2f;
                     PadBeam(mesh,At(-2.67f,y+3),At(2.67f,y+3),.32f,cedar);
                     if (i == 0 && level == 0) continue;
                     PadBeam(mesh,At(-2.25f,y+.5f),At(2.25f,y+3),.19f,cedar);
-                    PadBeam(mesh,At(2.25f,y+.5f),At(-2.25f,y+3),.19f,cedar);
+                    if (!distant) PadBeam(mesh,At(2.25f,y+.5f),At(-2.25f,y+3),.19f,cedar);
                 }
-                for (int side = -1; side <= 1; side+=2)
+                for (int side = -1; !distant && side <= 1; side+=2)
                 {
                     PadBeam(mesh,At(side*2.25f,5.05f),At(side*3.05f,6.2f),.22f,Beam);
                     PadBeam(mesh,At(side*2.25f,8.34f),At(side*1.32f,eaves),.18f,cedar);
@@ -53,6 +59,7 @@ public sealed partial class AlpineEndlessRoad
                 Vector3 tip = Vector3.up*11.58f;
                 mesh.Triangle(tip,opposite,corner,roof);
                 PadBeam(mesh,corner,opposite,.22f,roof*.76f);
+                if (distant) continue;
                 PadBeam(mesh,corner,tip,.17f,roof*.8f);
                 PadBeam(mesh,corner,q*new Vector3(-2.25f,eaves,-2.25f),.19f,Pine);
             }
@@ -69,6 +76,11 @@ public sealed partial class AlpineEndlessRoad
                 float direction = i == 0 ? 1 : -1;
                 Vector3 Start(float x) => new Vector3(x-.87f*direction,3.2f*i,i == 0 ? -1.64f : 1.09f);
                 Vector3 rise = new Vector3(0,3.2f,2.73f*direction);
+                if (distant)
+                {
+                    mesh.Quad(Start(-.83f),Start(-.83f)+rise,Start(.83f)+rise,Start(.83f),Pine);
+                    continue;
+                }
                 for (int j = 0; j < 15; j++)
                     PadBox(mesh,Start(0)+rise*((j+.5f)/15),new Vector3(1.65f,.215f,.22f),Pine);
                 for (int side = -1; side <= 1; side+=2)
@@ -89,9 +101,13 @@ public sealed partial class AlpineEndlessRoad
                     Foot(i*2,j*2.04f,.28f,.28f,height,Beam);
                 Box(i*2,height-.15f,0,.22f,.27f,4.84f,Beam);
             }
-            for (int i = -8; i <= 8; i++)
-                Box(0,height-.04f,i*.28f,8.62f,.14f,.279f,i%2 == 0 ? cedar : cedar*.94f);
-            PadCollider(root,"Viewing platform",new Vector3(0,height-.1f,0),new Vector3(8.6f,.26f,4.76f));
+            if (distant) Box(0,height-.04f,0,8.62f,.14f,4.76f,cedar);
+            else
+            {
+                for (int i = -8; i <= 8; i++)
+                    Box(0,height-.04f,i*.28f,8.62f,.14f,.279f,i%2 == 0 ? cedar : cedar*.94f);
+                PadCollider(root,"Viewing platform",new Vector3(0,height-.1f,0),new Vector3(8.6f,.26f,4.76f));
+            }
             for (int i = 0; i < 4; i++) Foot(0,-2.55f-i*.35f,2.45f,.36f,.62f-.16f*i,Beam);
             for (int side = -1; side <= 1; side+=2)
             {
@@ -100,6 +116,7 @@ public sealed partial class AlpineEndlessRoad
                 Railing(a,new Vector3(side*4.18f,height,2.27f),3);
             }
             Railing(new Vector3(-4.18f,height,2.27f),new Vector3(4.18f,height,2.27f),6);
+            if (distant) return;
             // Coin-operated viewing scope, aimed out across the valley.
             Box(1.7f,.87f,1.35f,.58f,.21f,.58f,Slate);
             Box(1.7f,1.5f,1.35f,.19f,1.25f,.19f,Slate);

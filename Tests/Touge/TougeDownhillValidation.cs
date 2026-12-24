@@ -154,6 +154,7 @@ public static class TougeDownhillValidation
                 "Denser nearby billboard belt is missing or overlaps mesh trees.");
             var descendants = course.GetComponentsInChildren<Transform>(true);
             foreach (string rejected in new[] { "Touge Timing Gates", "Touge Checkered Lines",
+                "Summit start", "Start arch", "START sign", "Summit grid",
                 "SUMMIT / START", "VALLEY / FINISH", "Bend Chevrons and Reflectors",
                 "Outlined Verge Stones", "Scattered Limestone", "Angular Alpine Pines", "Drawn Branch Edges",
                 "Roadside Pine Silhouettes", "Pine Branch Ink" })
@@ -464,8 +465,9 @@ public static class TougeDownhillValidation
                 menu.tougeButton.navigation.selectOnDown == menu.trainingButton, "Menu navigation missing.");
             File.WriteAllText("TougeAuthoringResult.txt", "PASS: " + rays +
                 " centre/left/right collision rays through the descent; finish aisle checked separately; no terrain covers asphalt; " +
-                "11 garage cars; compact start, two flower fields, forest camp, solar farm, three sponsors, village and lookout; " +
+                "11 garage cars; unmarked summit, two flower fields, forest camp, solar farm, three sponsors, village and lookout; " +
                 "drift-style chimney smoke, visible prop ink and " + footings + " supported footing probes; " +
+                "shared solar racks and tent meshes; seven simplified non-casting landmark LODs; " +
                 "menu asphalt, shaded lane paint and bend-following wear; parking lot maples, toon ink and matching atlas; " +
                 billboardCount + " retained roadside billboards; " + meshTreeCount + " near-road mesh trees; " +
                 maximumSubmittedTrees + " maximum submitted billboards; coves/headlands; no far-shore trees; " +
@@ -842,18 +844,8 @@ public static class TougeDownhillValidation
         Require(sites.Count(t => t.name == "Hillside Billboard") == 3 &&
             sites.Count(t => t.Find("Meadow blooms")) == 2 && districts["SunFarm"].Find("Hillside Solar"),
             "Missing high/low flower fields, sponsors or solar farm.");
-        var start = course.GetComponentsInChildren<Transform>().Single(t => t.name == "Summit start");
-        Require(start.Find("START sign") && start.Find("Summit grid") &&
-            Vector3.Distance(start.position,course.SampleAtDistance(18).position)<.01f &&
-            Vector3.Distance(start.position,districts["PineCamp"].Find("Hillside FireCircle").position)>120,
-            "Missing start marker, incorrect timing plane or camp still at spawn.");
-        foreach (var vertex in start.Find("Summit grid").GetComponent<MeshFilter>().sharedMesh.vertices.Distinct())
-        {
-            Vector3 p = start.TransformPoint(vertex);
-            Require(Physics.Raycast(p+Vector3.up*.02f,Vector3.down,out var hit,.04f) &&
-                hit.collider.name == "Alpine Asphalt" && p.y > hit.point.y && p.y-hit.point.y < .01f,
-                "Start paint intersects the bank or floats above it at "+p);
-        }
+        Require(Vector3.Distance(course.SampleAtDistance(7).position,
+            districts["PineCamp"].Find("Hillside FireCircle").position)>120, "Camp still at spawn.");
         var parked = districts["PassParking"].GetComponentsInChildren<TougeParkedCar>();
         Require(parked.Length == 4, "Missing cars at the pass turnout.");
         long Indices(LOD level) => level.renderers.Sum(r => {
@@ -923,8 +915,37 @@ public static class TougeDownhillValidation
         Require(timber.Length <= 24 && timber.All(r => r.receiveShadows &&
             r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On &&
             r.sharedMaterial == course.tougeMapleMaterial), "Timber batches lost their lit toon material or shadows.");
+        var racks = districts["SunFarm"].GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Solar rack").ToArray();
+        var domes = sites.Where(t => t.name == "Hillside Dome")
+            .Select(t => t.Find("Cedar timberwork").GetComponent<MeshFilter>()).ToArray();
+        Require(racks.Length == 8 && domes.Length == 2 && course.tougeMapleMaterial.enableInstancing &&
+            course.tougeMapleInk.enableInstancing && racks.All(r => r.sharedMesh == racks[0].sharedMesh) &&
+            domes[0].sharedMesh == domes[1].sharedMesh,"Racks and dome tents must share instancing meshes.");
+        foreach (var tent in domes)
+            foreach (var v in tent.sharedMesh.vertices.Where(p => p.y < 0).Distinct())
+            {
+                var p = tent.transform.TransformPoint(v);
+                Require(Physics.RaycastAll(p+Vector3.up*2,Vector3.down,2).Any(h =>
+                    TireEffectSurface.Resolve(h.collider) == TireEffectSurface.Kind.Grass),
+                    "Dome skirt above ground at "+p);
+            }
+        var distantSites = sites.Where(t => t.Find("Distant timberwork")).ToArray();
+        Require(distantSites.Length == 7,"Missing distant cottage, tower or deck.");
+        long closeTriangles = 0, distantTriangles = 0;
+        foreach (var site in distantSites)
+        {
+            var lod = site.GetComponent<LODGroup>().GetLODs();
+            var detail = new LOD(0,lod[0].renderers.Where(r => r.sharedMaterial == course.tougeMapleMaterial).ToArray());
+            Require(lod.Length == 2 && lod[0].renderers.Any(r => r.sharedMaterial == course.tougeMapleInk) &&
+                Indices(lod[1])*2 < Indices(detail) &&
+                lod[1].renderers.All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off &&
+                    r.sharedMaterial == course.tougeMapleMaterial), "Distant detail or shadow budget exceeded: "+site.name);
+            closeTriangles += Indices(detail)/3;
+            distantTriangles += Indices(lod[1])/3;
+        }
+        Debug.Log($"Seven landmark meshes without ink: {closeTriangles} near, {distantTriangles} distant triangles.");
         var outlines = course.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Prop silhouette ink").ToArray();
-        Require(outlines.Length == timber.Length+1 && outlines.All(r => r.sharedMaterial == course.tougeMapleInk &&
+        Require(outlines.Length == timber.Length+racks.Length && outlines.All(r => r.sharedMaterial == course.tougeMapleInk &&
             r.GetComponent<MeshFilter>().sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1)),
             "Missing prop silhouette ink or welded hull normals.");
         foreach (var site in sites)
@@ -1190,6 +1211,28 @@ public static class TougeDownhillValidation
             BindingFlags.NonPublic | BindingFlags.Instance).GetValue(course);
         Require(material.GetFloat("_RoadsideDepth") == 1 && course.forestMaterial.GetFloat("_RoadsideDepth") == 0,
             "Depth colouring is missing or changed Alpine's shared material.");
+        if (SystemInfo.SupportsTextureFormat(TextureFormat.RFloat))
+        {
+            Vector4 grid = material.GetVector("_TerrainGrid");
+            Require(grid.w > 0 && material.GetTexture("_TerrainMinima") is Texture2D field &&
+                field.format == TextureFormat.RFloat && course.forestMaterial.GetVector("_TerrainGrid").w == 0,
+                "Missing course-local forest occluders or altered shared material.");
+            foreach (int distance in new[] {24,160,500,1142})
+            {
+                var pose = course.SampleAtDistance(distance);
+                course.driver.transform.SetPositionAndRotation(pose.position + Vector3.up * .35f,
+                    Quaternion.LookRotation(pose.forward));
+                chase.SnapToTarget();
+                var culled = Capture(camera, $"Captures/Touge-ridge-{distance}.png");
+                material.SetVector("_TerrainGrid",Vector4.zero);
+                var reference = Capture(camera, $"Captures/Touge-no-ridge-{distance}.png");
+                material.SetVector("_TerrainGrid",grid);
+                int differences = Enumerable.Range(0,culled.Length).Count(i =>
+                    Math.Abs(culled[i].g-reference[i].g)>15);
+                Debug.Log($"Forest occlusion at {distance} m: {differences} changed pixels.");
+                Require(differences < 64, $"Visible trees lost to terrain occlusion at {distance} m.");
+            }
+        }
         var depthPose = course.SampleAtDistance(50);
         course.driver.transform.SetPositionAndRotation(depthPose.position + Vector3.up * .35f,
             Quaternion.LookRotation(depthPose.forward));
@@ -1431,7 +1474,7 @@ public static class TougeDownhillValidation
             if (stage == 3) { Place(course, 19); stage = 4; return; }
             if (stage == 4)
             {
-                Require(run.Running, "Summit start line did not begin the finite run.");
+                Require(run.Running, "Invisible summit trigger did not begin the finite run.");
                 double d = 18 + (checkpoint + 1) * 160;
                 if (d >= course.FinishDistance - 25) { Place(course, course.FinishDistance - 1, 4.5f); stage = 7; return; }
                 Place(course, d - 1); stage = 5; return;

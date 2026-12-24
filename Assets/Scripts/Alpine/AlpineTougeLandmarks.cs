@@ -3,58 +3,6 @@ using UnityEngine;
 
 public sealed partial class AlpineEndlessRoad
 {
-    private void BuildStartLine()
-    {
-        const double start = TougeDownhillRun.StartDistance;
-        var line = SampleAtDistance(start);
-        var root = new GameObject("Summit start").transform;
-        root.SetParent(generated,false);
-        root.SetPositionAndRotation(line.position,Quaternion.LookRotation(Vector3.ProjectOnPlane(line.forward,Vector3.up)));
-        var frame = RentMesh();
-        var paint = RentMesh();
-        try
-        {
-            frame.UsePanelUVs = true;
-            for (int side = -1; side <= 1; side+=2)
-            {
-                float x = side*3.89f;
-                Vector3 foot = root.TransformPoint(new Vector3(x,0,0));
-                float bottom = Mathf.Min(-.45f,TerrainMeshHeight(foot.x,foot.z)-line.position.y-.45f);
-                PadBox(frame,new Vector3(x,(bottom+.75f)*.5f,0),new Vector3(.49f,.75f-bottom,.56f),PaddockNavy);
-                PadBox(frame,new Vector3(x,2.56f,0),new Vector3(.28f,3.74f,.3f),PaddockSteel);
-                PadBeam(frame,new Vector3(x,3.08f,0),new Vector3(side*2.94f,4.12f,0),.16f,PaddockNavy);
-                Fascia(frame,new Vector3(x,1.95f,-.14f),.46f,2.45f,.2f,.08f,PaddockRed);
-                Fascia(frame,new Vector3(x,3.32f,-.2f),.48f,1.15f,.21f,.08f,PaddockInk);
-                for (int lamp = 0; lamp < 3; lamp++)
-                    Fascia(frame,new Vector3(x,3.02f+lamp*.3f,-.32f),.29f,.18f,.08f,.06f,
-                        lamp == 0 ? new Color32(99,242,156,255) : PaddockSteel);
-            }
-            Fascia(frame,new Vector3(0,4.45f,0),8.52f,1.03f,.45f,.2f,PaddockRed);
-            Fascia(frame,new Vector3(0,4.45f,-.24f),4.97f,1.09f,.15f,.14f,PaddockPaper);
-            Fascia(frame,new Vector3(0,4.45f,-.33f),4.81f,.94f,.08f,.1f,PaddockNavy);
-            PaddockLabel(root,"START",new Vector3(0,4.49f,-.4f),new Vector2(4.42f,.9f),10.2f);
-            for (int side = -1; side <= 1; side+=2)
-                for (int i = 0; i < 6; i++)
-                    PadBox(frame,new Vector3(side*(2.71f+i*.235f),4.45f+(i%2==0?.12f:-.12f),-.238f),
-                        new Vector3(.235f,.24f,.04f),PaddockPaper);
-            frame.PreparePropInk();
-            InkHillside(frame.Bake("Start arch",root,tougeMapleMaterial).transform);
-
-            // Follow the bank and the curved centreline at the timing plane.
-            Vector3 Mark(int column,int row)
-            {
-                var s = SampleAtDistance(start+(row-1)*.3);
-                return root.InverseTransformPoint(s.position+s.Right*((column-7)*.3f)+Vector3.up*(AsphaltHeight+.006f));
-            }
-            for (int row = 0; row < 2; row++)
-                for (int x = 0; x < 14; x++)
-                    paint.Quad(Mark(x,row),Mark(x,row+1),Mark(x+1,row+1),Mark(x+1,row),
-                        (x+row)%2 == 0 ? PaddockPaper : PaddockInk);
-            SetFlag(paint.Bake("Summit grid",root,paintMaterial,false,false).transform,"_FinishPaint",1);
-        }
-        finally { ReturnMesh(paint); ReturnMesh(frame); }
-    }
-
     private IEnumerator FlowerField(Transform root, Paint palette)
     {
         // Broken drifts of poppies and daisies up high, curved rows of purple
@@ -115,34 +63,44 @@ public sealed partial class AlpineEndlessRoad
             return course.TerrainMeshHeight(world.x,world.z)-site.centre.y;
         }
 
-        private void SolarFarm()
+        private void SolarFarm(Transform root)
         {
-            // Four stepped racks on each side of a service lane. Cell lines
-            // live in panel UVs instead of stacks of coplanar glass/metal.
+            // One mesh for all eight banks. Size the buried part of each leg
+            // for the lowest sampled pad, rather than flattening the hillside.
+            var centres = new Vector3[8];
+            float bottom = 0;
             for (int row = 0; row < 4; row++)
                 for (int bank = -1; bank <= 1; bank+=2)
                 {
                     float x = bank*6.18f, z = (row-1.5f)*4.7f;
                     float y = Ground(x,z)+1.74f;
-                    for (int post = -1; post <= 1; post++)
-                    {
-                        float u = x+post*4;
-                        Foot(u,z,.23f,.29f,y-.06f,PaddockSteel);
-                        PadBeam(mesh,new Vector3(u,y-.74f,z),new Vector3(u,y+.58f,z+1.12f),.12f,Slate);
-                    }
-                    Box(x,y-.19f,z,10,.18f,.24f,PaddockNavy);
-                    Vector3 slope = new Vector3(0,.86f,1.34f), r = Vector3.right*.98f;
-                    for (int cell = -2; cell <= 2; cell++)
-                    {
-                        Vector3 c = new Vector3(x+cell*2,y,z);
-                        mesh.UsePanelUVs = false;
-                        mesh.Quad(c-r-slope,c-r+slope,c+r+slope,c+r-slope,new Color32(53,91,149,240));
-                        mesh.SetLastQuadUV(-Vector2.one,Vector2.one);
-                        mesh.UsePanelUVs = true;
-                    }
-                    for (int side = -1; side <= 1; side+=2)
-                        Box(x,y+side*.86f,z+side*1.34f,10.1f,.11f,.105f,PaddockSteel);
+                    centres[row*2+(bank+1)/2] = new Vector3(x,y,z);
+                    for (int u = -4; u <= 4; u+=4)
+                        bottom = Mathf.Min(bottom,FootBottom(x+u,z,.23f,.29f,y-.06f)-y);
                 }
+            for (int u = -4; u <= 4; u+=4)
+            {
+                Box(u,(bottom-.06f)*.5f,0,.23f,-.06f-bottom,.29f,PaddockSteel);
+                PadBeam(mesh,new Vector3(u,-.74f,0),new Vector3(u,.58f,1.12f),.12f,Slate);
+            }
+            Box(0,-.19f,0,10,.18f,.24f,PaddockNavy);
+            Vector3 slope = new Vector3(0,.86f,1.34f), r = Vector3.right*.98f;
+            mesh.UsePanelUVs = false;
+            for (int cell = -2; cell <= 2; cell++)
+            {
+                Vector3 c = Vector3.right*(cell*2);
+                mesh.Quad(c-r-slope,c-r+slope,c+r+slope,c+r-slope,new Color32(53,91,149,240));
+                mesh.SetLastQuadUV(-Vector2.one,Vector2.one);
+            }
+            mesh.UsePanelUVs = true;
+            for (int side = -1; side <= 1; side+=2)
+                Box(0,side*.86f,side*1.34f,10.1f,.11f,.105f,PaddockSteel);
+            mesh.PreparePropInk();
+            Mesh rack = mesh.ToMesh("Solar rack");
+            foreach (var centre in centres)
+                course.InkHillside(course.HillsideInstance(root,"Solar rack",rack,centre));
+            mesh.Reuse(default);
+            mesh.UsePanelUVs = true;
             float baseY = Ground(0,1);
             Foot(0,1,1.75f,1.23f,baseY+.26f,Slate);
             Box(0,baseY+1.16f,1,1.49f,1.88f,1.02f,Cream);

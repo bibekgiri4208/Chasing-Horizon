@@ -18,6 +18,8 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
         [HideInInspector] _ForestPaletteStrength ("Distant grove palette coverage", Range(0,1)) = .30
         [HideInInspector] _TougeToon ("Scene-local unified toon lighting", Range(0,1)) = 0
         [HideInInspector] _RoadsideDepth ("Roadside crown and depth separation", Range(0,1)) = 0
+        [HideInInspector] _TerrainMinima ("Solid terrain occluders", 2D) = "black" {}
+        [HideInInspector] _TerrainGrid ("Terrain origin, reciprocal spacing, clearance", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -35,8 +37,11 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             float _ForestPaletteStrength;
             float _TougeToon;
             float _RoadsideDepth;
+            float4 _TerrainGrid;
         CBUFFER_END
         TEXTURE2D(_TreeAtlas); SAMPLER(sampler_TreeAtlas);
+        TEXTURE2D(_TerrainMinima);
+        float4 _TerrainMinima_TexelSize;
         float4 _TreeAtlas_TexelSize;
         float4 _AlpineWaterBounds;
         struct Attributes
@@ -60,6 +65,26 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             half canopyShade:TEXCOORD7;
             UNITY_VERTEX_OUTPUT_STEREO
         };
+        // At each slice, the entire camera-to-quad cone fits in the baked
+        // footprint. Reject only when even its top edge is below solid ground.
+        // This runs identically for all four vertices, including the depth pass.
+        bool BehindRidge(float3 root, float height, float widthScale)
+        {
+            float3 ray = root + float3(0,1.145*height,0) - _WorldSpaceCameraPos;
+            float reach = min(.85, _TerrainGrid.w / max(.01,.391*widthScale));
+            bool hidden = false;
+            [unroll] for (int i=1; i<=5; i++)
+            {
+                float3 p = _WorldSpaceCameraPos + ray*(reach*(i*.2));
+                float2 cell = (p.xz + _TerrainGrid.xy)*_TerrainGrid.z;
+                if (all(cell>=0) && all(cell<_TerrainMinima_TexelSize.zw))
+                {
+                    float ground = LOAD_TEXTURE2D(_TerrainMinima,int2(cell)).r;
+                    hidden = hidden || (ground>0 && ground>p.y+.5);
+                }
+            }
+            return hidden;
+        }
         Varyings Vert(Attributes input)
         {
             UNITY_SETUP_INSTANCE_ID(input);
@@ -95,6 +120,11 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
                 float sx=length(float3(model[0][0],model[1][0],model[2][0]));
                 float sy=length(float3(model[0][1],model[1][1],model[2][1]));
                 float sz=length(float3(model[0][2],model[1][2],model[2][2]));
+                if (_TerrainGrid.w>0 && BehindRidge(output.rootWS,sy,sz))
+                {
+                    output.positionCS=float4(0,0,2,1);
+                    return output;
+                }
                 float3 away=output.rootWS-_WorldSpaceCameraPos;
                 float3 right=normalize(cross(float3(0,1,0),float3(away.x,0,away.z)+float3(.00001,0,0)));
                 output.positionWS=output.rootWS+right*input.positionOS.x*sz+float3(0,input.positionOS.y*sy,0);

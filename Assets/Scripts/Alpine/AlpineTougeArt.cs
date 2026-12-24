@@ -112,7 +112,9 @@ public sealed partial class AlpineEndlessRoad
             }
             if (renderer.sharedMaterial == waterMaterial && tougeHillMaterial)
                 BindTougeReflections(renderer);
-            SetFlag(filter.transform, "_TougeToon", renderer.sharedMaterial == PropMaterial ? 1 : 0);
+            // A non-instanced override (even zero) breaks instancing on the
+            // parking shader and on ink. Only the rail material needs this.
+            if (renderer.sharedMaterial == PropMaterial) SetFlag(filter.transform, "_TougeToon", 1);
             if (renderer.sharedMaterial != MeadowMaterial) continue;
             SetFlag(filter.transform, "_ToonStrength", .58f);
             SetFlag(filter.transform, "_DetailStrength", 1.35f);

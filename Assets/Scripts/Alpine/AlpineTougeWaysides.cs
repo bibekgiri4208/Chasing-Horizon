@@ -68,9 +68,11 @@ public sealed partial class AlpineEndlessRoad
             Lantern(0,2.05f,-2.24f);
         }
 
-        private void Dome()
+        public Color CanvasTint => roof;
+
+        public void Dome()
         {
-            float size = site.paint == Paint.Spruce ? 2.17f : 1.75f;
+            const float size = 2;
             Vector3 Panel(int sector, int ring)
             {
                 if (ring == 4) return Vector3.up*(size*.95f+.09f);
@@ -79,25 +81,19 @@ public sealed partial class AlpineEndlessRoad
                 return new Vector3(Mathf.Sin(a)*Mathf.Cos(b),.95f*Mathf.Sin(b),
                     -Mathf.Cos(a)*Mathf.Cos(b))*size + Vector3.up*.09f;
             }
-            // Sink the canvas hem locally. The arched doorway is inset
-            // between the two crossing flexible tent poles.
+            // Both graded pads share a buried skirt. White panels take the
+            // instance's canvas tint; trim, poles and doors keep their paint.
             for (int i = -8; i < 8; i++)
             {
                 Vector3 a = Panel(i,0), b = Panel(i+1,0);
-                Vector3 Hem(Vector3 p)
-                {
-                    Vector3 w = site.centre+site.rotation*p;
-                    p.y = Mathf.Min(0,course.TerrainMeshHeight(w.x,w.z)-site.centre.y)-.18f;
-                    return p;
-                }
-                mesh.Quad(a,b,Hem(b),Hem(a),Bark);
+                mesh.Quad(a,b,b-Vector3.up*.72f,a-Vector3.up*.72f,Bark);
                 for (int j = 0; j < 3; j++)
                 {
-                    Color fabric = j == 2 ? Cream : roof;
+                    Color fabric = j == 2 ? Cream : Color.white;
                     if (i >= -2 && i < 2 && j < 2) fabric = Bark;
                     mesh.Quad(Panel(i,j),Panel(i,j+1),Panel(i+1,j+1),Panel(i+1,j),fabric);
                 }
-                mesh.Triangle(Panel(i,4),Panel(i+1,3),Panel(i,3),roof);
+                mesh.Triangle(Panel(i,4),Panel(i+1,3),Panel(i,3),Color.white);
                 if (i == -2 || i == 2 || i == -6 || i == 6)
                     for (int j = 0; j < 4; j++)
                     {

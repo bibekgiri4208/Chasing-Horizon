@@ -13,6 +13,9 @@ public sealed partial class AlpineEndlessRoad
     private const float TougeTreeInkReach = 55;
     private int tougeTreeInkLayer;
     private Mesh distantMapleQuad;
+    private Texture2D tougeOccluders;
+    private float[] tougeCellFloors;
+    private const int OcclusionWidth = 4*TerrainResolution, OcclusionDepth = 7*TerrainResolution;
     private const float TougeForestViewSpacing = 8;
     private const int ForestViewColumns = 96, ForestViewRows = 40;
     private struct TougeForestView
@@ -47,6 +50,8 @@ public sealed partial class AlpineEndlessRoad
             camera.layerCullDistances = distances;
         }
         tougeForestViews.Clear();
+        if (SystemInfo.SupportsTextureFormat(TextureFormat.RFloat))
+            tougeCellFloors = new float[OcclusionWidth*OcclusionDepth];
         tougeBillboardRoots.Clear();
         tougeMeshTreeRoots.Clear();
         tougeForestMasks.Clear();
@@ -141,13 +146,41 @@ public sealed partial class AlpineEndlessRoad
         var distant = card.GetComponent<MeshRenderer>();
         distant.sharedMaterial = ForestMaterial;
         distant.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        var block = AlpineForestPatch.Properties(new Vector4(0,1200,0,0),0,0);
-        block.SetFloat("_ForestBillboard",1);
-        distant.SetPropertyBlock(block);
         var lod = tree.gameObject.AddComponent<LODGroup>();
         lod.localReferencePoint = Vector3.up*(height*.5f/scale.y);
         lod.size = height/scale.y;
-        lod.SetLODs(new[] { new LOD(.075f,new Renderer[] {canopy,ink}), new LOD(0,new Renderer[] {distant}) });
+        // Atlas crowns already carry the course lighting. Beyond the last
+        // useful shadow cascade keep their baked terrain shadow only.
+        lod.SetLODs(new[] { new LOD(.13f,new Renderer[] {canopy,ink}), new LOD(0,new Renderer[] {distant}) });
+    }
+
+    // Each texel bounds the lowest solid ground within one full grid step of
+    // ANY point in this cell. Cuts and the outer border never occlude. The
+    // vertex shader can therefore reject a whole tree without a depth readback.
+    private IEnumerator PrepareTougeOccluders()
+    {
+        if (tougeCellFloors == null) yield break;
+        var minimum = new float[tougeCellFloors.Length];
+        for (int z = 1; z < OcclusionDepth-1; z++)
+        {
+            for (int x = 1; x < OcclusionWidth-1; x++)
+            {
+                int i = z*OcclusionWidth+x;
+                float floor = tougeCellFloors[i];
+                for (int row = i-OcclusionWidth; row <= i+OcclusionWidth; row+=OcclusionWidth)
+                    floor = Mathf.Min(floor,Mathf.Min(tougeCellFloors[row],Mathf.Min(tougeCellFloors[row-1],tougeCellFloors[row+1])));
+                minimum[i] = floor;
+            }
+            if ((z&15)==0) yield return null;
+        }
+        tougeCellFloors = null;
+        tougeOccluders = new Texture2D(OcclusionWidth,OcclusionDepth,TextureFormat.RFloat,false,true) {
+            name = "Touge solid terrain minima", hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point
+        };
+        tougeOccluders.SetPixelData(minimum,0);
+        tougeOccluders.Apply(false,true);
+        ForestMaterial.SetTexture("_TerrainMinima",tougeOccluders);
+        ForestMaterial.SetVector("_TerrainGrid",new Vector4(2*TileSize,TileSize,1/GroundGrid,GroundGrid));
     }
 
     private void AddTougeSaplings(Transform tile, Vector3 parent, float height)
@@ -193,6 +226,7 @@ public sealed partial class AlpineEndlessRoad
     private IEnumerator BuildTougeVisibleForestSteps()
     {
         if (!ForestMaterial) yield break;
+        foreach (var step in Steps(PrepareTougeOccluders())) yield return step;
         var candidates = new List<TougeForestCandidate>();
         Vector3 min = tougeForestViews[0].road, max = min;
         foreach (var view in tougeForestViews)
@@ -314,7 +348,7 @@ public sealed partial class AlpineEndlessRoad
             // The bake already removed the hidden forest interior. Keep that
             // small union resident: switching runtime road masks caused popping.
             // This range exceeds every on-road camera/tree separation, so the
-            // only runtime gate is conservative off-screen frustum culling.
+            // CPU only tests the frustum; the GPU tests solid ridgelines.
             patch.Initialize(matrices, bounds, ForestMaterial, 0, maxDistance: 1200);
             yield return null;
         }

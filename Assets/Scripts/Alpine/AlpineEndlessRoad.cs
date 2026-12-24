@@ -493,6 +493,12 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         ClearChimneys();
         if (generated) AlpineMesh.Release(generated.gameObject, borrowedTreeMeshes);
         borrowedTreeMeshes.Clear();
+        tougeCellFloors = null;
+        if (tougeOccluders)
+        {
+            if (Application.isPlaying) Destroy(tougeOccluders); else DestroyImmediate(tougeOccluders);
+            tougeOccluders = null;
+        }
         if (distantMapleQuad)
         {
             if (Application.isPlaying) Destroy(distantMapleQuad); else DestroyImmediate(distantMapleQuad);

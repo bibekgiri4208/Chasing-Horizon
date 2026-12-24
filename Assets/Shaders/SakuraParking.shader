@@ -9,6 +9,7 @@ Shader "Chasing Horizon/Sakura Parking"
         [HideInInspector] _ValleyTree ("Use course atmosphere", Float) = 0
         [HideInInspector] _PaddockInk ("Finish prop ink scale", Float) = 0
         [HideInInspector] _PassWeather ("Hillside sunlight and grain", Float) = 0
+        [HideInInspector] _CanvasTint ("Tent fabric", Vector) = (1,1,1,0)
         [HideInInspector] _FoliageShadow ("Shrub shade", Color) = (.23,.34,.25,1)
         [HideInInspector] _FoliageMid ("Shrub midtone", Color) = (.43,.52,.29,1)
         [HideInInspector] _FoliageLight ("Shrub sunlight", Color) = (.68,.68,.33,1)
@@ -25,6 +26,7 @@ Shader "Chasing Horizon/Sakura Parking"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_instancing
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -46,9 +48,38 @@ Shader "Chasing Horizon/Sakura Parking"
                 half _PaddockInk;
                 half _PassWeather;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight;
+                float4 _CanvasTint;
                 float _WeatherTime;
             CBUFFER_END
 
+            // Only overrides used by the repeated course meshes belong here.
+            // Non-instanced renderers still use the material defaults above.
+            #if defined(UNITY_INSTANCING_ENABLED)
+                UNITY_INSTANCING_BUFFER_START(Scenery)
+                    UNITY_DEFINE_INSTANCED_PROP(float, _ValleyTree)
+                    UNITY_DEFINE_INSTANCED_PROP(float, _PaddockInk)
+                    UNITY_DEFINE_INSTANCED_PROP(float, _PassWeather)
+                    UNITY_DEFINE_INSTANCED_PROP(float4, _CanvasTint)
+                    UNITY_DEFINE_INSTANCED_PROP(float4, _FoliageShadow)
+                    UNITY_DEFINE_INSTANCED_PROP(float4, _FoliageMid)
+                    UNITY_DEFINE_INSTANCED_PROP(float4, _FoliageLight)
+                UNITY_INSTANCING_BUFFER_END(Scenery)
+                #define _ValleyTree UNITY_ACCESS_INSTANCED_PROP(Scenery, _ValleyTree)
+                #define _PaddockInk UNITY_ACCESS_INSTANCED_PROP(Scenery, _PaddockInk)
+                #define _PassWeather UNITY_ACCESS_INSTANCED_PROP(Scenery, _PassWeather)
+                #define _CanvasTint UNITY_ACCESS_INSTANCED_PROP(Scenery, _CanvasTint)
+                #define _FoliageShadow UNITY_ACCESS_INSTANCED_PROP(Scenery, _FoliageShadow)
+                #define _FoliageMid UNITY_ACCESS_INSTANCED_PROP(Scenery, _FoliageMid)
+                #define _FoliageLight UNITY_ACCESS_INSTANCED_PROP(Scenery, _FoliageLight)
+            #endif
+            struct Attributes
+            {
+                float3 positionOS : POSITION;
+                float3 normal : NORMAL;
+                half4 color : COLOR;
+                float2 panel : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -56,15 +87,20 @@ Shader "Chasing Horizon/Sakura Parking"
                 half3 normalWS : TEXCOORD1;
                 half4 pigment : COLOR;
                 float2 panel : TEXCOORD2;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            Varyings Vert(float3 positionOS : POSITION, float3 normal : NORMAL, half4 color : COLOR, float2 panel : TEXCOORD0)
+            Varyings Vert(Attributes input)
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 Varyings output;
-                output.positionWS = TransformObjectToWorld(positionOS);
-                output.panel = panel;
+                UNITY_TRANSFER_INSTANCE_ID(input,output);
+                output.positionWS = TransformObjectToWorld(input.positionOS);
+                output.panel = input.panel;
                 output.positionCS = TransformWorldToHClip(output.positionWS);
-                output.normalWS = TransformObjectToWorldNormal(normal);
+                output.normalWS = TransformObjectToWorldNormal(input.normal);
+                half4 color = input.color;
+                if (_CanvasTint.a > 0 && all(color.rgb == 1)) color.rgb = _CanvasTint.rgb;
                 output.pigment = half4(SRGBToLinear(color.rgb), color.a);
                 return output;
             }
@@ -75,6 +111,8 @@ Shader "Chasing Horizon/Sakura Parking"
             {
                 float2 width = max(fwidth(panel),.00001);
                 float2 pixels = (1-abs(panel))/width;
+                half ink = (1-smoothstep(.76,1.87,min(pixels.x,pixels.y))) *
+                           (1-smoothstep(.27,.85,max(width.x,width.y)));
                 if (_PaddockInk > 0)
                 {
                     // Keep the line weight in display pixels at the course's
@@ -82,10 +120,9 @@ Shader "Chasing Horizon/Sakura Parking"
                     float scale = _ScaledScreenParams.y/max(1,_ScreenParams.y);
                     float stroke = _PaddockInk*scale;
                     float size = 2/(max(width.x,width.y)*stroke);
-                    return (1-smoothstep(.65,1.75,min(pixels.x,pixels.y)/stroke))*smoothstep(2,6,size);
+                    ink = (1-smoothstep(.65,1.75,min(pixels.x,pixels.y)/stroke))*smoothstep(2,6,size);
                 }
-                return (1-smoothstep(.76,1.87,min(pixels.x,pixels.y))) *
-                       (1-smoothstep(.27,.85,max(width.x,width.y)));
+                return ink;
             }
 
             float LandscapeNoise(float2 p)
@@ -101,6 +138,7 @@ Shader "Chasing Horizon/Sakura Parking"
 
             half4 Frag(Varyings input, FRONT_FACE_TYPE side : FRONT_FACE_SEMANTIC) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 // Alpha is a per-face finish ID in the vertex-colour mesh.
                 half3 paint = input.pigment.rgb;
                 uint finish = (uint)round(input.pigment.a*255);

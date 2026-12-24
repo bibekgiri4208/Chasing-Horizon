@@ -24,11 +24,22 @@ Shader "Chasing Horizon/Menu Scenery Outline"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _InkColor, _HillInkColor;
                 float _PropPixels, _HillPixels, _TreeInkReach, _PropHull;
             CBUFFER_END
+            #if defined(UNITY_INSTANCING_ENABLED)
+                UNITY_INSTANCING_BUFFER_START(InkStyle)
+                    UNITY_DEFINE_INSTANCED_PROP(float, _PropPixels)
+                    UNITY_DEFINE_INSTANCED_PROP(float, _TreeInkReach)
+                    UNITY_DEFINE_INSTANCED_PROP(float, _PropHull)
+                UNITY_INSTANCING_BUFFER_END(InkStyle)
+                #define _PropPixels UNITY_ACCESS_INSTANCED_PROP(InkStyle, _PropPixels)
+                #define _TreeInkReach UNITY_ACCESS_INSTANCED_PROP(InkStyle, _TreeInkReach)
+                #define _PropHull UNITY_ACCESS_INSTANCED_PROP(InkStyle, _PropHull)
+            #endif
             struct Attributes
             {
                 float3 positionOS : POSITION;
@@ -36,6 +47,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 half4 style : COLOR;
                 float2 joinMask : TEXCOORD0;
                 float3 hullNormal : TEXCOORD1;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
             struct Varyings
             {
@@ -44,6 +56,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
             };
             Varyings Vert(Attributes input)
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 Varyings output;
                 float3 world = TransformObjectToWorld(input.positionOS);
                 float3 normal = TransformObjectToWorldNormal(_PropHull > 0 ? input.hullNormal : input.normalOS);

@@ -18,13 +18,15 @@ public sealed partial class AlpineEndlessRoad
         private readonly AlpineEndlessRoad course;
         private readonly AlpineMesh mesh;
         private readonly Site site;
+        private readonly bool distant;
         private readonly Color cedar, roof, accent;
 
-        public HillsideBuilder(AlpineEndlessRoad course, AlpineMesh mesh, Site site)
+        public HillsideBuilder(AlpineEndlessRoad course, AlpineMesh mesh, Site site, bool distant = false)
         {
             this.course = course;
             this.mesh = mesh;
             this.site = site;
+            this.distant = distant;
             (roof, accent, cedar) = site.paint switch
             {
                 Paint.Rowan => (Brick, Jade, new Color(.72f,.53f,.36f)),
@@ -42,6 +44,12 @@ public sealed partial class AlpineEndlessRoad
         // lowest ground along its perimeter, keeping the joinery above level.
         private void Foot(float x, float z, float width, float depth, float top, Color color)
         {
+            float bottom = FootBottom(x,z,width,depth,top);
+            Box(x,(top+bottom)*.5f,z,width,top-bottom,depth,color);
+        }
+
+        private float FootBottom(float x, float z, float width, float depth, float top)
+        {
             Vector3 World(float u, float v) => site.centre + site.rotation *
                 new Vector3(x + u*width, 0, z + v*depth);
             float bottom = top;
@@ -53,13 +61,13 @@ public sealed partial class AlpineEndlessRoad
                 for (int i = 1; i < nz; i++) Sample(World(side*.5f,(float)i/nz-.5f));
             }
             bottom -= .14f;
-            Box(x,(top+bottom)*.5f,z,width,top-bottom,depth,color);
 #if UNITY_EDITOR
-            for (int i = -1; i <= 1; i++)
+            for (int i = -1; !distant && i <= 1; i++)
                 for (int j = -1; j <= 1; j++)
                     if (i != 0 || j != 0)
                         course.HillsideFootings.Add(World(i*.5f,j*.5f)+Vector3.up*bottom);
 #endif
+            return bottom;
         }
 
         // The parking shader reserves alpha zero for self-lit paint. Only the
@@ -80,16 +88,16 @@ public sealed partial class AlpineEndlessRoad
             float rise = tea ? 1.65f : lodge ? 2.1f : site.paint == Paint.Blueberry ? 2.25f : 3.3f;
             float peak = wall + rise;
             const float depth = 2.7f;
-            PadCollider(root, "Cabin walls", new Vector3(0,wall*.5f,0), new Vector3(half*2,wall,depth*2));
+            if (!distant) PadCollider(root, "Cabin walls", new Vector3(0,wall*.5f,0), new Vector3(half*2,wall,depth*2));
             Foot(0,0,half*2+.06f,5.46f,.47f,new Color32(121,108,100,255));
             Box(0,.49f,0,half*2+.22f,.22f,5.59f,Beam);
-            int courses = lodge ? 18 : 11;
+            int courses = distant ? 1 : lodge ? 18 : 11;
             for (int i = 0; i < courses; i++)
             {
                 float h = (wall-.6f)/courses;
                 Color tone = cedar * (.97f + .065f*Mathf.Sin(i*4.1f));
                 // Baked recess under the eaves and along the stone course.
-                if (i == courses-1 || i == 0) tone *= .78f;
+                if (!distant && (i == courses-1 || i == 0)) tone *= .78f;
                 // Continuous siding, without coincident internal caps at every board.
                 float y = .6f+i*h;
                 Vector3 a = new Vector3(-half,y,-depth), b = new Vector3(half,y,-depth);
@@ -108,7 +116,7 @@ public sealed partial class AlpineEndlessRoad
                 // The front and rear gable also need outward faces in the
                 // culled depth-normal and shadow passes.
                 mesh.Triangle(new Vector3(0,peak,z),new Vector3(-x,wall,z),new Vector3(x,wall,z),cedar*.91f);
-                for (int k = -2; k <= 2; k++)
+                for (int k = -2; !distant && k <= 2; k++)
                 {
                     float length = rise * (1-Mathf.Abs(k)*.33f);
                     Box(half*k*.33f,wall+length*.5f,z+side*.05f,.14f,length,.13f,Beam);
@@ -137,7 +145,7 @@ public sealed partial class AlpineEndlessRoad
             {
                 Box(0,3.17f,-3.37f,half*2+.32f,.23f,1.62f,Beam);
                 Door(3.27f,-depth);
-                for (int k = -10; k <= 10; k++)
+                for (int k = -10; k <= 10; k+=distant ? 5 : 1)
                     Box(k*.36f,3.7f,-4.07f,.12f,.92f,.13f,cedar);
                 Box(0,4.16f,-4.07f,half*2,.13f,.19f,Pine);
             }
@@ -146,7 +154,8 @@ public sealed partial class AlpineEndlessRoad
                 Box(0,3.23f,-4.64f,half*2+.5f,.2f,.2f,Beam);
                 for (int side = -1; side <= 1; side+=2)
                     Box(side*(half-.29f),3.13f,-4.27f,.16f,.23f,.83f,Beam);
-                Valance(half,-4.68f,3.03f);
+                if (distant) Box(0,3.03f,-4.68f,half*2,.4f,.08f,accent);
+                else Valance(half,-4.68f,3.03f);
             }
             else
             {
@@ -159,6 +168,7 @@ public sealed partial class AlpineEndlessRoad
             {
                 float x = (half-.29f)*side;
                 Box(x,1.74f,-3.95f,.18f,2.6f,.2f,Beam);
+                if (distant) continue;
                 PadBeam(mesh,new Vector3(x,2.27f,-3.95f),new Vector3(x-side*.61f,2.96f,-3.95f),.14f,Beam);
                 if (lodge)
                 {
@@ -173,9 +183,9 @@ public sealed partial class AlpineEndlessRoad
                 }
             }
             Box(0,2.98f,-3.95f,half*2,.18f,.19f,Beam);
-            Lantern(.83f,2.39f,-3.02f);
+            if (!distant) Lantern(.83f,2.39f,-3.02f);
             int yard = site.paint == Paint.Honey || site.paint == Paint.Spruce ? 1 : -1;
-            if (tea)
+            if (!distant && tea)
             {
                 PicnicTable(half+1.36f,-1.35f);
                 // Hanging tea-cup sign instead of a residential mailbox.
@@ -185,7 +195,7 @@ public sealed partial class AlpineEndlessRoad
                 Box(-half-.59f,2.19f,-4.03f,.18f,.21f,.04f,Cream);
                 Box(-half-.84f,1.9f,-4.03f,.69f,.06f,.04f,Cream);
             }
-            else
+            else if (!distant)
             {
                 if (lodge || site.paint == Paint.Rowan) WoodStack(half+.64f,-.1f);
                 if (site.paint == Paint.Spruce) Mailbox(yard*1.48f,-5.05f);
@@ -214,7 +224,7 @@ public sealed partial class AlpineEndlessRoad
             Vector3 under = Vector3.down*.16f;
             if (side > 0) mesh.Quad(a+under,b+under,b+run+under,a+run+under,Beam);
             else mesh.Quad(a+under,a+run+under,b+run+under,b+under,Beam);
-            for (int i = 1; i < 10; i++)
+            for (int i = 1; !distant && i < 10; i++)
             {
                 Vector3 step = run*(i*.1f);
                 PadBeam(mesh,a+step,b+step,.054f,roof*.82f);
@@ -231,6 +241,15 @@ public sealed partial class AlpineEndlessRoad
             Vector3 Point(float x, float y, float z) => p + (across*x+Vector3.up*y+face*z)*scale;
             void Panel(float x, float y, float z, float w, float h, float d, Color c) =>
                 mesh.Box(Point(x,y,z),across,-face,new Vector3(w,h,d)*scale,c);
+            if (distant)
+            {
+                Vector3 a = Point(-.58f,-.56f,.19f), b = Point(.58f,.56f,.19f);
+                mesh.UsePanelUVs = false;
+                mesh.Quad(a,Point(.58f,-.56f,.19f),b,Point(-.58f,.56f,.19f),
+                    face == Vector3.back || boxes ? new Color32(244,193,121,0) : Slate);
+                mesh.UsePanelUVs = true;
+                return;
+            }
             Panel(0,0,.055f,1.34f,1.32f,.16f,Bark);
             Panel(0,0,.14f,1.21f,1.18f,.06f,Cream);
             Vector3 pane = Point(0,0,.18f);
@@ -370,13 +389,12 @@ public sealed partial class AlpineEndlessRoad
             {
                 case Clearing.Green: VillageGreen(); break;
                 case Clearing.RidgeTent: RidgeTent(); break;
-                case Clearing.Dome: Dome(); break;
                 case Clearing.FireCircle: FireCircle(root); break;
                 case Clearing.Fly: DiningFly(); break;
                 case Clearing.Parking: Parking(root); break;
                 case Clearing.Tower: Watchtower(root); break;
                 case Clearing.Deck: LakeDeck(root); break;
-                case Clearing.Solar: SolarFarm(); break;
+                case Clearing.Solar: SolarFarm(root); break;
                 case Clearing.Billboard: Sponsor(root); break;
             }
         }
