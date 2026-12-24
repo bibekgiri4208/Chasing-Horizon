@@ -10,6 +10,8 @@ public sealed partial class AlpineEndlessRoad
     private readonly HashSet<Mesh> borrowedTreeMeshes = new HashSet<Mesh>();
     private const float TougeForestReach = 175;
     private const float TougeMeshTreeReach = 32;
+    private const float TougeTreeInkReach = 55;
+    private int tougeTreeInkLayer;
     private const float TougeForestViewSpacing = 8;
     private const int ForestViewColumns = 96, ForestViewRows = 40;
     private struct TougeForestView
@@ -33,6 +35,16 @@ public sealed partial class AlpineEndlessRoad
 
     private void PrepareTougeForestViews()
     {
+        // The outline shader discards every fragment past its fade. Let Unity
+        // reject whole hulls by bounds first, independently of trees and shadows.
+        tougeTreeInkLayer = LayerMask.NameToLayer("Touge Tree Ink");
+        var camera = Camera.main;
+        if (tougeTreeInkLayer >= 0 && camera && camera.gameObject.scene == gameObject.scene)
+        {
+            var distances = camera.layerCullDistances;
+            distances[tougeTreeInkLayer] = TougeTreeInkReach;
+            camera.layerCullDistances = distances;
+        }
         tougeForestViews.Clear();
         tougeBillboardRoots.Clear();
         tougeMeshTreeRoots.Clear();
@@ -83,13 +95,14 @@ public sealed partial class AlpineEndlessRoad
         canopy.sharedMaterial = tougeMapleMaterial;
         ApplyTougeMapleShading(canopy);
         var ink = new GameObject(mesh.name + " ink", typeof(MeshFilter), typeof(MeshRenderer));
+        if (tougeTreeInkLayer >= 0) ink.layer = tougeTreeInkLayer;
         ink.transform.SetParent(tree.transform, false);
         ink.GetComponent<MeshFilter>().sharedMesh = mesh;
         var renderer = ink.GetComponent<MeshRenderer>();
         renderer.sharedMaterial = tougeMapleInk;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
-        SetFlag(ink.transform, "_TreeInkReach", 55);
+        SetFlag(ink.transform, "_TreeInkReach", TougeTreeInkReach);
         // Course teardown owns the instances, never the imported geometry.
         borrowedTreeMeshes.Add(mesh);
         tougeMeshTreeRoots.Add(root);

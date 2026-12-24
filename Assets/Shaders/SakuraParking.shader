@@ -119,15 +119,20 @@ Shader "Chasing Horizon/Sakura Parking"
                     paint *= lerp(half3(1,1,1),half3(.67,.74,.81),
                                   smoothstep(.78,1,max(abs(input.panel.x),abs(input.panel.y))));
                 }
-                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    float4 shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
-                #else
-                    float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                #endif
-                Light sun = GetMainLight(shadowCoord);
+                Light sun = GetMainLight();
+                float shadowFade = GetMainLightShadowFade(input.positionWS);
+                [branch] if (shadowFade < 1)
+                {
+                    #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                        float4 shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
+                    #else
+                        float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                    #endif
+                    sun = GetMainLight(shadowCoord);
+                }
                 // CarInk's rally-car bands and cool form fill. Keep real
                 // ground shadows stronger than shadows on the coachwork.
-                half shadow = lerp(sun.shadowAttenuation,1,GetMainLightShadowFade(input.positionWS));
+                half shadow = lerp(sun.shadowAttenuation,1,shadowFade);
                 half ndl = dot(n,sun.direction);
                 half feather = max(leaves || cloud || rounded ? .055h : .18h,fwidth(ndl));
                 half mid = smoothstep(-.12h-feather,-.12h+feather,ndl);

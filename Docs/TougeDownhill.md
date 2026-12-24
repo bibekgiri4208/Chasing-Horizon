@@ -170,6 +170,19 @@ are batched; roadside maples share their mesh assets and require no update scrip
 Visibility/terrain queries run only during preparation, not per frame. Temporary
 tree-shadow bake data is released afterwards.
 
+### Rendering cost
+
+- Only the maple outline hulls use the `Touge Tree Ink` layer. The chase camera
+  culls their bounds at the same 55 m limit used by the shader fade. The painted
+  trees and their shadow casters remain on the normal scenery layer.
+- The lake samples the painted hills directly, so Touge opts out of URP's
+  opaque colour copy. The depth resolve still covers the car, water and scenery.
+- Mist keeps its original 32 sample locations. The shader skips clear intervals,
+  samples ridge noise only inside the ridge layer, and stops reading shadow
+  maps once visibility has faded to full light.
+- The coarse backdrop omits cells fully hidden inside the fixed 28-tile corridor.
+  A border of stitched cells keeps the land and water seams intact.
+
 ## Files and authoring
 
 - Scene: `Assets/Scenes/Touge Downhill.unity`.
@@ -193,6 +206,14 @@ tree-shadow bake data is released afterwards.
   finite course, warm sun, valley atmosphere and close Touge chase-camera framing.
 
 ## Validation
+
+`Tests/Touge/Benchmark.ps1` builds an isolated Windows player and records frame
+times, GPU timings and visible maple outline counts at eight fixed chase-camera
+positions. Each view warms up for 60 frames and measures 180 before capturing
+a screenshot. Results go to `TougePlayer/TougeBenchmark.txt` and
+`TougePlayer/Touge_Data/View-*.png` in the disposable project. This measures
+rendering, not a timed driving run. See the [player timings](../Tests/Touge/TougePlayerPerformance.txt)
+and [paired views](../Tests/Touge/Captures/Touge-performance-comparison.png).
 
 `Tests/Touge/RunValidation.ps1` prepares a disposable dependency-only Unity
 project with project-level audio disabled. It checks finite generation,

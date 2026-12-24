@@ -114,6 +114,8 @@ public static class TougeDownhillBuilder
     private static void ConfigureVista(AlpineEndlessRoad course, Camera camera)
     {
         camera.farClipPlane = 6200;
+        // Touge's lake uses painted reflections, and mist reads depth only.
+        camera.GetUniversalAdditionalCameraData().requiresColorOption = CameraOverrideOption.Off;
         var chase = new SerializedObject(camera.GetComponent<RacingChaseCamera>());
         // Keep the authored Touge camera when rebuilding scenery.
         chase.FindProperty("distance").floatValue = 3.4f;

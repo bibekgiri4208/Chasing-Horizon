@@ -1,0 +1,37 @@
+Touge Downhill | Windows standalone player, D3D11, 1920x1080
+NVIDIA GeForce RTX 3060 Laptop GPU, Intel Core i7-12700H
+Both builds: render scale 1.5, 4x MSAA, high SMAA, uncapped, audio disabled.
+Three launches per build. Each launch: 8 static chase views, 60 warmup frames
+then 180 measured frames per view. Gameplay paused after course generation.
+These are rendering measurements, not a full lap or minimum FPS guarantee.
+
+All views per launch, ms      Frame median   Frame p95   GPU median   GPU p95
+Before 1                             7.469      13.781        7.392    13.257
+After  1                             6.952      13.371        6.826    12.293
+Before 2                             7.599      15.803        7.507    14.521
+After  2                             7.020      14.951        6.931    13.385
+After  3                             7.058      13.894        6.944    12.668
+Before 3                             7.619      14.333        7.529    13.595
+
+Median of the three per-launch medians: 7.599 -> 7.020 ms (~132 -> 142 FPS).
+Median of the three per-launch p95 frame times: 14.333 -> 13.894 ms.
+
+Chase view      Median frame time (ms)     Visible maple outline hulls (of 167)
+Distance             Before     After              Before     After
+   7 m                7.544     6.957                  38        14
+  50 m                7.327     6.784                  28        18
+ 160 m               12.376    12.136                 132         2
+ 280 m                6.326     5.887                   4         4
+ 500 m               11.705    11.011                 110         6
+ 900 m                6.760     6.226                  25         8
+1182 m                7.385     6.831                  42         9
+1594 m               10.941     9.861                  17         2
+
+The outline counts use Renderer.isVisible, not the number of painted trees.
+At 160 m the corresponding outline meshes contain 959,176 -> 14,260 triangles.
+The lake-facing views at 160 and 500 m remain the most expensive.
+
+Captures/Touge-performance-comparison.png: same view order, before on left.
+The weather and water clocks depend on startup time. On the third pair of
+launches the mean absolute RGB channel difference ranged from 0.48 to 1.05
+out of 255 across the eight full-resolution captures.

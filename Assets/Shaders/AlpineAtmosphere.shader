@@ -90,13 +90,26 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             int steps=_LightweightMist>.5?6:_RaySteps;
             bool hasMist=skyWeight>.0001&&lengthToMarch>_AirShape.z&&_Mist.x>0&&
                 min(_WorldSpaceCameraPos.y,_WorldSpaceCameraPos.y+ray.y*lengthToMarch)<_Mist.y+_Mist.z*7;
-            [loop] for (int i = 0; i < (hasMist?steps:0); i++)
+            // Skip intervals entirely inside the clear pocket. Keep the original
+            // quadratic sample positions and start on a shadow refresh boundary.
+            int first = (int)(steps * sqrt(saturate(_AirShape.z / max(.001, lengthToMarch)))) & ~3;
+            [loop] for (int i = first; i < (hasMist?steps:0); i++)
             {
                 float a = (float)i / steps, b = (float)(i + 1) / steps;
                 a *= a; b *= b;
                 float dt = (b - a) * lengthToMarch;
                 float t = lerp(a, b, lerp(.25, .75, jitter)) * lengthToMarch;
                 float3 p = _WorldSpaceCameraPos + ray * t;
+                #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+                    if (_LightweightMist<.5 && _SunShadows > .5 && (i % 4) == 0)
+                    {
+                        float fade = GetMainLightShadowFade(p);
+                        visibility = 1;
+                        [branch] if (fade < 1)
+                            visibility = lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), 1, fade);
+                    }
+                #endif
+                if (t <= _AirShape.z) continue;
                 float3 q = p * _AirShape.x + _AirOffset.xyz;
                 float broad = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, q, 0).r;
                 float detail = broad;
@@ -109,9 +122,9 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                 // Wind stretches a second, broken layer along the high slopes.
                 // Integrate it in the same depth-clipped march as the lake fog.
                 float ridge = 0;
-                if (_RidgeMist > 0)
+                float h = (p.y - _Mist.y) / _Mist.z;
+                [branch] if (_RidgeMist > 0 && t > 320 && h > 1 && h < 6)
                 {
-                    float h = (p.y - _Mist.y) / _Mist.z;
                     ridge = smoothstep(1, 2.1, h) * (1 - smoothstep(3.7, 6, h));
                     ridge *= _RidgeMist * smoothstep(320, 850, t);
                     float bank = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise,
@@ -122,10 +135,6 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                 density *= smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, t);
                 density *= 1 - smoothstep(_Mist.w * .65, _Mist.w, t);
                 density *= skyWeight;
-                #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
-                    if (_LightweightMist<.5 && _SunShadows > .5 && (i % 4) == 0)
-                        visibility = lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), 1, GetMainLightShadowFade(p));
-                #endif
                 half3 light = lerp(_MistColor.rgb, _HazeColor.rgb, ridge) *
                     lerp(.78, 1, visibility) + sunTint * visibility;
                 if (_ValleySunShafts > 0)

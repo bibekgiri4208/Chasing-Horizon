@@ -6,6 +6,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 public static class TougeDownhillValidation
@@ -65,10 +66,16 @@ public static class TougeDownhillValidation
                 roadside.Length == course.TougeMeshTreeRoots.Count && roadside.All(f =>
                     f.GetComponent<MeshRenderer>().sharedMaterial == mapleMaterial && !f.GetComponent<Collider>()),
                 "Roadside trees must use both refined parking lot maples and their painted material.");
-            Require(mapleInk && mapleMaterial && roadside.All(f =>
+            int inkLayer = LayerMask.NameToLayer("Touge Tree Ink");
+            Require(inkLayer >= 0 && Camera.main.layerCullDistances[inkLayer] == 55 &&
+                mapleInk && mapleMaterial && roadside.All(f =>
                 f.GetComponentsInChildren<MeshRenderer>().Any(r => r.sharedMaterial == mapleInk &&
+                    r.gameObject.layer == inkLayer && f.gameObject.layer != inkLayer &&
                     r.GetComponent<MeshFilter>().sharedMesh == f.sharedMesh)),
-                "Missing matching menu outline hull on a roadside maple.");
+                "Only the matching outline hulls should be culled at the end of the ink fade.");
+            var cameraData = Camera.main.GetUniversalAdditionalCameraData();
+            Require(!cameraData.requiresColorTexture && cameraData.requiresDepthTexture,
+                "Touge needs depth for fog, but no opaque colour copy.");
             var views = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Touge/Maple Views.png");
             Require(views && course.forestMaterial.GetTexture("_TreeAtlas") == views &&
                 course.forestMaterial.enableInstancing && course.forestMaterial.GetFloat("_ForestPaletteStrength") == 0,
@@ -169,7 +176,13 @@ public static class TougeDownhillValidation
                         Vector3 c = renderer.transform.TransformPoint(vertices[triangles[t + 2]]);
                         Vector3 middle = (a + b + c) / 3;
                         bool inside = middle.x > -256 && middle.x < 256 && middle.z > -128 && middle.z < 768;
-                        if (distant == inside) continue;
+                        if (distant && inside)
+                        {
+                            Require(Mathf.Abs(middle.x) >= 240 || middle.z <= -112 || middle.z >= 752,
+                                "Hidden lake geometry was built under the detailed terrain corridor.");
+                            continue;
+                        }
+                        if (!distant && !inside) continue;
                         float area = Vector3.Cross(b - a, c - a).y * .5f;
                         Require(area > 0, "Lake surface contains a back-facing or degenerate triangle.");
                         waterArea += area;

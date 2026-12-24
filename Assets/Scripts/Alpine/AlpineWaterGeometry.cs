@@ -10,6 +10,7 @@ public sealed partial class AlpineEndlessRoad
     private Material BridgeMaterial => bridgeMaterial ? bridgeMaterial : PropMaterial;
     private Vector2Int waterWindow;
     private int waterWindowRadius;
+    private static readonly Vector4 TougeDetailWindow = new Vector4(-256, -128, 256, 768);
     // Scratch caches for ONE background band, reused rather than retained for
     // the endless map. Every queried coordinate lies on the same 4 m lattice.
     private readonly Dictionary<Vector2Int,float> backdropHeights=new Dictionary<Vector2Int,float>(32768);
@@ -20,7 +21,7 @@ public sealed partial class AlpineEndlessRoad
     {
         if (tougeDownhill)
         {
-            Shader.SetGlobalVector("_AlpineWaterBounds", new Vector4(-256, -128, 256, 768));
+            Shader.SetGlobalVector("_AlpineWaterBounds", TougeDetailWindow);
             return;
         }
         Vector3 p = driver && Application.isPlaying ? driver.Body.position : Vector3.zero;
@@ -62,6 +63,11 @@ public sealed partial class AlpineEndlessRoad
                 {
                     streamingOperation="Backdrop ground/water cell";
                     float left = X(x), right = X(x + 1), back = z * 16;
+                    // Touge never streams its detailed tiles out. Omit the hidden
+                    // coarse land and lake, keeping the stitched perimeter cells.
+                    if (tougeDownhill && left > TougeDetailWindow.x && right < TougeDetailWindow.z &&
+                        zBase + back > TougeDetailWindow.y && zBase + back + 16 < TougeDetailWindow.w)
+                        continue;
                     int width = Mathf.RoundToInt(right - left);
                     if (FineBackdropCell(left, zBase + back, width))
                     {

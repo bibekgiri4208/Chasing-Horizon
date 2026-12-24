@@ -14,9 +14,9 @@ public sealed partial class AlpineEndlessRoad
     {
         float px = (float)x, pz = (float)z;
         TougeLakeBanks(px, out float nearBank, out float farBank);
-        var lake = TougeWater(x, z);
-        if (lake.shoreDistance < 0)
-            return 34.85f - 24 * (1 - Mathf.Exp(lake.shoreDistance / 65));
+        float shore = TougeShoreDistance(px, pz, nearBank, farBank);
+        if (shore < 0)
+            return 34.85f - 24 * (1 - Mathf.Exp(shore / 65));
         if (pz <= nearBank)
         {
             float inland = nearBank - pz;
@@ -39,11 +39,11 @@ public sealed partial class AlpineEndlessRoad
                 float fold = Mathf.PerlinNoise(px * .002f + 94, pz * .0018f + 32);
                 slope += shoulder * (90 + 240 * fold + 55 * relief);
             }
-            float coast = 35 + Mathf.Max(inland, lake.shoreDistance) * .12f;
+            float coast = 35 + Mathf.Max(inland, shore) * .12f;
             return Mathf.Lerp(coast, Mathf.Max(coast, slope),
                 Mathf.SmoothStep(0, 1, inland / 100));
         }
-        if (pz < farBank) return 35 + lake.shoreDistance * .12f;
+        if (pz < farBank) return 35 + shore * .12f;
         // Only the low, irregular shoreline needs real relief. The forested
         // skyline beyond it is painted on three distant billboard arcs.
         float beyond = pz - farBank;
@@ -70,11 +70,14 @@ public sealed partial class AlpineEndlessRoad
             430 * Mathf.Exp(-Mathf.Pow((x - 500) / 400, 2)));
     }
 
+    private static float TougeShoreDistance(float x, float z, float near, float far) =>
+        Mathf.Max(Mathf.Max(near - z, z - far), Mathf.Abs(x) - 1950);
+
     private AlpineLandscape.Water TougeWater(double x, double z)
     {
         float px = (float)x, pz = (float)z;
         TougeLakeBanks(px, out float near, out float far);
-        float shore = Mathf.Max(Mathf.Max(near - pz, pz - far), Mathf.Abs(px) - 1950);
+        float shore = TougeShoreDistance(px, pz, near, far);
         return new AlpineLandscape.Water { level = 35, river = false, shoreDistance = shore,
             flow = new Vector2(.8f, .6f), streamUV = new Vector2(px * .8f + pz * .6f, -px * .6f + pz * .8f) };
     }
