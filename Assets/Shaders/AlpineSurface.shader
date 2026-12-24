@@ -61,6 +61,7 @@ Shader "Chasing Horizon/Alpine Surface"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             #include "LandscapeWeather.hlsl"
+            #include "RainWeather.hlsl"
             #include "AlpineFoliage.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
@@ -187,7 +188,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float2 p = ws.xz + float2(-1.6,.48)*_Time.y;
                 half cloud = LandscapeCloudLight(ws,_Time.y);
                 half gap = LandscapeWeatherNoise(p*.056+47)*.72h + LandscapeWeatherNoise(p*.14)*.28h;
-                return smoothstep(.32h,.62h,gap + (cloud-.86h)*.72h);
+                return lerp(smoothstep(.32h,.62h,gap + (cloud-.86h)*.72h), .36h, _CHWeather.x);
             }
             half3 TougeHillside(half3 meadow, float3 ws, half3 normal, half shade)
             {
@@ -517,6 +518,10 @@ Shader "Chasing Horizon/Alpine Surface"
                         result=lerp(grass*.55,grass*warmth,wrap*shadow);
                     }
                 }
+                if (_Asphalt > .5)
+                    result = WetPavement(result, i.ws, normal, GetNormalizedScreenSpaceUV(i.p));
+                else if (abs(_SurfaceType-1)<.5 || abs(_SurfaceType-3)<.5 || abs(_SurfaceType-6)<.5)
+                    result = WetVegetation(result, normal, i.ws);
                 return half4(MixFog(result,i.fog),1);
             }
             ENDHLSL

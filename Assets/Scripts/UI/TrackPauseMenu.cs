@@ -10,12 +10,13 @@ public sealed class TrackPauseMenu : MonoBehaviour
 {
     [SerializeField] private TMP_FontAsset labelFont;
     [SerializeField] private Texture2D loadingArtwork;
+    public WeatherManager weather;
     private SessionOverlay ui;
     private RectTransform actions, options;
     private Button resume, back;
     private Slider volume;
-    private Toggle fullscreen;
-    private TMP_Text volumeValue, fullscreenValue;
+    private Toggle fullscreen, rain;
+    private TMP_Text volumeValue, fullscreenValue, rainValue;
     private EventSystem ownedEvents;
     private bool paused, leaving, priorAudioPause, priorCursorVisible;
     private float priorTimeScale;
@@ -115,6 +116,11 @@ public sealed class TrackPauseMenu : MonoBehaviour
             volumeValue.text = MenuSettings.Percent(volume.value);
             fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
             fullscreenValue.text = fullscreen.isOn ? "ON" : "OFF";
+            if (rain)
+            {
+                rain.SetIsOnWithoutNotify(weather.Rainy);
+                rainValue.text = rain.isOn ? "ON" : "OFF";
+            }
         }
         if (EventSystem.current)
             EventSystem.current.SetSelectedGameObject(show ? volume.gameObject : resume.gameObject);
@@ -149,12 +155,13 @@ public sealed class TrackPauseMenu : MonoBehaviour
         options = SessionOverlay.Rect("Pause Options", ui.Frame, 0, 0, 1672, 941);
         Header(options, "OPTIONS", MenuIconGraphic.Symbol.Settings);
         Shape(options, "Options surround", 475, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
-        Label(options, "Section", "AUDIO  /  DISPLAY", 536, 322, 600, 38, 28,
+        Label(options, "Section", weather ? "AUDIO  /  DISPLAY  /  WEATHER" : "AUDIO  /  DISPLAY", 536, 322, 600, 38, 28,
             new Color32(195, 200, 200, 255));
         Rule(options, 536, 392, 520);
         BuildOptions();
         back = PauseButton("BACK", options, 620.5f, 737, 431, 70, false, () => ShowOptions(false));
-        LinkVertical(volume, fullscreen, back);
+        if (rain) LinkVertical(volume, fullscreen, rain, back);
+        else LinkVertical(volume, fullscreen, back);
     }
 
     private void Header(RectTransform page, string title, MenuIconGraphic.Symbol symbol)
@@ -216,7 +223,7 @@ public sealed class TrackPauseMenu : MonoBehaviour
 
     private void BuildOptions()
     {
-        Shape(options, "Option well", 536, 414, 570, 250, GaragePanelGraphic.Profile.Recess);
+        Shape(options, "Option well", 536, 414, 570, weather ? 290 : 250, GaragePanelGraphic.Profile.Recess);
         Label(options, "Master volume label", "MASTER VOLUME", 578, 440, 360, 44, 32,
             RallyMenuTheme.Paper);
         volumeValue = Label(options, "Master volume value", "", 960, 440, 126, 44, 32,
@@ -247,29 +254,34 @@ public sealed class TrackPauseMenu : MonoBehaviour
             volumeValue.text = MenuSettings.Percent(value);
         });
 
-        var row = SessionOverlay.Box("Fullscreen", options, 578, 552, 486, 62, Color.clear);
+        EnsureMotion(volume);
+        fullscreen = ToggleRow("Fullscreen", 552, MenuSettings.SetFullscreen, out fullscreenValue);
+        if (weather) rain = ToggleRow("Rainy Weather", 620, weather.SetRainy, out rainValue);
+    }
+
+    private Toggle ToggleRow(string title, float y, UnityEngine.Events.UnityAction<bool> changed, out TMP_Text valueLabel)
+    {
+        var row = SessionOverlay.Box(title, options, 578, y, 486, 62, Color.clear);
         row.raycastTarget = true;
-        Label(row.transform, "Fullscreen label", "FULLSCREEN", 0, 0, 305, 62, 32,
+        Label(row.transform, title + " label", title.ToUpperInvariant(), 0, 0, 305, 62, 32,
             RallyMenuTheme.Paper);
-        fullscreenValue = Label(row.transform, "Fullscreen value", "", 294, 0, 139, 62, 26,
+        var status = Label(row.transform, title + " value", "", 294, 0, 139, 62, 26,
             RallyMenuTheme.Paper, TextAlignmentOptions.Right);
+        valueLabel = status;
         var toggleBox = SessionOverlay.Box("Box", row.transform, 448, 12, 38, 38,
             RallyMenuTheme.Control);
         var check = SessionOverlay.Box("Enabled", toggleBox.transform, 7, 7, 24, 24,
             RallyMenuTheme.Accent);
-        fullscreen = row.gameObject.AddComponent<Toggle>();
-        fullscreen.targetGraphic = toggleBox;
-        fullscreen.graphic = check;
-        fullscreen.onValueChanged.AddListener(value =>
+        var toggle = row.gameObject.AddComponent<Toggle>();
+        toggle.targetGraphic = toggleBox;
+        toggle.graphic = check;
+        toggle.onValueChanged.AddListener(value =>
         {
-            MenuSettings.SetFullscreen(value);
-            fullscreenValue.text = value ? "ON" : "OFF";
+            changed(value);
+            status.text = value ? "ON" : "OFF";
         });
-
-        // Slider handles and toggle boxes use the same comic focus band as the
-        // garage settings controls.
-        EnsureMotion(volume);
-        EnsureMotion(fullscreen);
+        EnsureMotion(toggle);
+        return toggle;
     }
 
     private static void EnsureMotion(Selectable target)

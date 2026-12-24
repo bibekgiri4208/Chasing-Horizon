@@ -22,6 +22,7 @@ Copy-Item "$root/Assets/Editor/TougeMapleBaker.cs*" "$Destination/Assets/Editor/
 Copy-Item "$root/Assets/Editor/MenuTypographyAuthoring.cs*" "$Destination/Assets/Editor/" -Force
 Copy-Item "$root/Assets/Editor/TougeFinishPaddockAuthoring.cs*" "$Destination/Assets/Editor/" -Force
 Copy-Item "$PSScriptRoot/TougeDownhillValidation.cs" "$Destination/Assets/Editor/" -Force
+Copy-Item "$PSScriptRoot/TougeWeatherValidation.cs" "$Destination/Assets/Editor/" -Force
 $index = @{}
 foreach ($meta in Get-ChildItem "$root/Assets" -Filter *.meta -Recurse) {
     $text = [IO.File]::ReadAllText($meta.FullName)

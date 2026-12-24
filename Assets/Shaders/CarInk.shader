@@ -77,6 +77,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "MenuParkingLighting.hlsl"
+            #include "RainWeather.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
             struct Attributes { float3 pos:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; half4 color:COLOR; };
@@ -94,6 +95,49 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 o.fog=ComputeFogFactor(o.pos.z);
                 return o;
             }
+            half3 WetCoachwork(half3 color, half3 normal, float3 ws)
+            {
+                half water = _CHWeather.z;
+                [branch] if (water <= 0) return color;
+                half3 view = GetWorldSpaceNormalizeViewDir(ws);
+                half rim = 1 - saturate(dot(normal, view));
+                half exposure = smoothstep(-.48h, .42h, normal.y);
+                half3 sky = half3(.18h,.25h,.32h) * (.24h + .76h * saturate(reflect(-view,normal).y));
+                half3 wet = color * half3(.84h,.87h,.92h) + sky * (.22h + .58h * rim * rim);
+                half detail = (1 - smoothstep(5, 13, distance(ws, _WorldSpaceCameraPos))) * _CHWetDetail.y;
+                [branch] if (detail > 0)
+                {
+                    // Project in model space, in metres regardless of FBX scale.
+                    // This also works for glass and kits without paint atlas UVs.
+                    float3 axisX = TransformObjectToWorldDir(float3(1,0,0));
+                    float3 axisY = TransformObjectToWorldDir(float3(0,1,0));
+                    float3 axisZ = TransformObjectToWorldDir(float3(0,0,1));
+                    float3 facing = abs(float3(dot(normal,axisX),dot(normal,axisY),dot(normal,axisZ)));
+                    bool top = facing.y > max(facing.x,facing.z);
+                    float3 u = !top && facing.x > facing.z ? axisZ : axisX;
+                    float3 v = top ? axisZ : axisY;
+                    float3 local = ws - TransformObjectToWorld(float3(0,0,0));
+                    float2 cell = float2(dot(local,u), dot(local,v)) * 19;
+                    cell.x += cell.y * .31;
+                    float3 seed = RainSeed(floor(cell));
+                    float phase = frac(_Time.y * (.31 + seed.y * .45) + seed.x);
+                    float2 fall = -float2(u.y + .31 * v.y, v.y);
+                    float slide = smoothstep(.35, 1, phase);
+                    float2 bead = frac(cell) - .5 - (seed.yz - .5) * .5 - fall * (slide - .5) * .32;
+                    float radius = .048 + .066 * seed.z;
+                    float size = length(bead);
+                    half glint = 1 - smoothstep(.012, .072, length(bead + float2(.03,.04)));
+                    half edge = 1 - smoothstep(radius, radius + .04, size);
+                    float2 trail = bead + fall * clamp(-dot(bead,fall), 0, slide * .36);
+                    half streak = (1 - smoothstep(.018,.067,length(trail))) * slide;
+                    half life = smoothstep(0,.13,phase) * (1 - smoothstep(.74,1,phase));
+                    half strength = detail * life * (.28h + .6h * exposure) * smoothstep(.18,.68,seed.x);
+                    wet = wet * (1 - .24h * edge * strength)
+                        + half3(.55h,.7h,.79h) * (glint + .24h * streak + .08h * edge) * strength;
+                }
+                return lerp(color, wet, water);
+            }
+
             half4 Frag(Varyings i):SV_Target
             {
                 bool embeddedGlass=_CarToon>.5h && _GlassAtlasRegion.z>_GlassAtlasRegion.x &&
@@ -108,6 +152,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
                     if (_MenuParkingLight.x > .5h)
                         tint += MenuParkingReflection(SafeNormalize(i.normal),
                             GetWorldSpaceNormalizeViewDir(i.ws),i.ws,GetNormalizedScreenSpaceUV(i.pos),.29h,1,1.15h);
+                    tint = WetCoachwork(tint, SafeNormalize(i.normal), i.ws);
                     return half4(MixFog(tint,i.fog),1);
                 }
                 // Same palette and faceted lighting as the non-ink material.
@@ -187,6 +232,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
                                 saturate(dot(normal,lamp.direction))*.5h;
                         }
                     #endif
+                    result = WetCoachwork(result, normal, i.ws);
                 }
                 return half4(MixFog(result,i.fog),1);
             }

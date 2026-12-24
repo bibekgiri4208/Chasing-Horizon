@@ -34,6 +34,20 @@ Endless remains endless.
 - An open, collidable finish apron leading into the paddock, instead of the old
   cross-road end barrier.
 
+## Rainy weather
+
+Open **Pause → Options → Rainy Weather** to switch rain on or off. The
+transition starts on resume. Each visit starts clear; restarting the descent
+keeps the current weather. The sky and light change over 5 seconds. Water
+builds up on the road, car and vegetation and takes up to 24 seconds to dry.
+
+Tune **Weather Manager** on `Touge Downhill - Finite Alpine Drift Course`
+for timing, lighting, fog, surface effects, wind, emission and spray. It
+uses the existing Alpine volume and broadcasts wetness to shared shaders,
+including newly streamed surfaces. Puddles follow the course origin and
+beads follow the body panels. Two camera-area particle systems handle rain
+and impacts; tire spray reads the active driver's wheel contacts.
+
 ## Finish paddock
 
 The road and apron meet at one shared cross-section. The shoulders widen

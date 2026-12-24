@@ -119,6 +119,12 @@ public static class TougeDownhillBuilder
 
     private static void ConfigureVista(AlpineEndlessRoad course, Camera camera)
     {
+        if (!course.TryGetComponent<WeatherManager>(out var weather))
+            weather = course.gameObject.AddComponent<WeatherManager>();
+        weather.drivingCamera = camera;
+        weather.rainShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/RainDrops.shader");
+        course.gameObject.scene.GetRootGameObjects()
+            .SelectMany(g => g.GetComponentsInChildren<TrackPauseMenu>()).Single().weather = weather;
         camera.farClipPlane = 6200;
         // Touge's lake uses painted reflections, and mist reads depth only.
         camera.GetUniversalAdditionalCameraData().requiresColorOption = CameraOverrideOption.Off;

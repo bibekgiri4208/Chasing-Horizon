@@ -10,6 +10,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
         #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "RainWeather.hlsl"
         TEXTURE3D(_AirNoise); SAMPLER(sampler_AirNoise);
         TEXTURE2D_X_FLOAT(_AirSceneDepth);
         float4 _Haze, _Mist, _AirShape, _AirOffset, _AirBufferSize;
@@ -67,7 +68,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             float distance = min(length(endWS - _WorldSpaceCameraPos), _Haze.z);
             float sky = step(_Haze.z - 1, distance);
             // Upper blue sky stays clean; the horizon still receives real air.
-            float skyWeight = 1 - sky * smoothstep(.04, .48, ray.y);
+            float skyWeight = 1 - sky * smoothstep(.04, lerp(.48, .23, _CHWeather.x), ray.y);
             float hazeTau = _Haze.x * HeightIntegral(_WorldSpaceCameraPos.y, ray.y, distance, _Haze.y);
             hazeTau *= smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, distance) * skyWeight;
             Light sun = GetMainLight();
@@ -117,6 +118,17 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                     detail=SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise, q * 3 + .37, 0).r;
                 float patch = smoothstep(.25, .73, broad * .78 + detail * .22);
                 patch = lerp(1, patch * 1.8, _AirShape.y);
+                // Wind pushes thinner sheets across the existing volume. Use
+                // the same depth endpoint, height integral and low-res march.
+                [branch] if (_CHWeather.x > 0 && t < 950)
+                {
+                    float3 bankUV = q;
+                    bankUV.xz -= _CHRainField.zw * _Time.y * _AirShape.x;
+                    float sheet = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise,
+                        bankUV * float3(4, 14, 4), 0).r;
+                    float drift = smoothstep(.38, .73, sheet) * 1.9;
+                    patch = lerp(patch, drift, _CHWeather.x * .66 * (1 - smoothstep(550, 950, t)));
+                }
                 float integral=HeightIntegral(_WorldSpaceCameraPos.y+ray.y*a*lengthToMarch-_Mist.y,ray.y,dt,_Mist.z);
                 float density = _Mist.x * patch * integral/max(.001,dt);
                 // Wind stretches a second, broken layer along the high slopes.

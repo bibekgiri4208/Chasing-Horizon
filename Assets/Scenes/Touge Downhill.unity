@@ -408,6 +408,7 @@ GameObject:
   - component: {fileID: 141386821}
   - component: {fileID: 141386823}
   - component: {fileID: 141386824}
+  - component: {fileID: 141386825}
   m_Layer: 0
   m_Name: Touge Downhill - Finite Alpine Drift Course
   m_TagString: Untagged
@@ -539,6 +540,45 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TougeDownhillRun
   labelFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+--- !u!114 &141386825
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 141386820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5098b398d0a641e9b7a334f9852efef3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::WeatherManager
+  drivingCamera: {fileID: 62509948}
+  rainShader: {fileID: 4800000, guid: 0af027c197434b7d99ed84ed8b50e7eb, type: 3}
+  rainy: 0
+  transitionSeconds: 5
+  soakSeconds: 9
+  dryingSeconds: 24
+  sunlight: 0.32
+  shadowStrength: 0.28
+  lightColor: {r: 0.8, g: 0.88, b: 1, a: 1}
+  ambientSky: {r: 0.48, g: 0.56, b: 0.65, a: 1}
+  ambientHorizon: {r: 0.39, g: 0.46, b: 0.53, a: 1}
+  ambientGround: {r: 0.26, g: 0.29, b: 0.32, a: 1}
+  hazeColor: {r: 0.42, g: 0.51, b: 0.59, a: 1}
+  mistColor: {r: 0.57, g: 0.64, b: 0.68, a: 1}
+  hazeDensity: 0.00034
+  mistDensity: 0.00145
+  mistHeight: 96
+  puddleCoverage: 0.42
+  roadReflection: 1
+  carDroplets: 1
+  vegetationWetness: 1
+  wind: {x: 4.5, y: 1.6}
+  fallSpeed: 23
+  dropsPerSecond: 4800
+  splashesPerSecond: 56
+  sprayPerWheel: 95
+  fullSprayKmh: 90
 --- !u!1 &246367738
 GameObject:
   m_ObjectHideFlags: 0
@@ -1269,6 +1309,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
+  weather: {fileID: 141386825}
   labelFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
 --- !u!4 &1747856287

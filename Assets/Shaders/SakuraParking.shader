@@ -38,6 +38,7 @@ Shader "Chasing Horizon/Sakura Parking"
             #include "LandscapeWeather.hlsl"
             #include "MenuParkingLighting.hlsl"
             #include "AlpineFoliage.hlsl"
+            #include "RainWeather.hlsl"
 
             TEXTURE2D(_Aggregate); SAMPLER(sampler_Aggregate);
             TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
@@ -336,6 +337,10 @@ Shader "Chasing Horizon/Sakura Parking"
                     half exposure = smoothstep(.32h,.86h,edgeLight) * smoothstep(1.15,1.85,input.positionWS.y);
                     result += half3(1,.66,.14) * exposure * (paint.g + .1h) * 1.1h;
                 }
+                if (_ValleyTree > .5h && leaves)
+                    result = WetVegetation(result, n, input.positionWS);
+                if (_PaddockInk > 0)
+                    result *= lerp(half3(1,1,1), half3(.64,.73,.84), _CHWeather.x);
                 // The pass road uses depth-clipped volume lighting instead of
                 // the parking lot's short-range aerial perspective.
                 if (_ValleyTree > .5h || _PaddockInk > 0) return half4(result,1);

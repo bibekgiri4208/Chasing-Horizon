@@ -12,6 +12,60 @@ half ChassisShade(float3 ws)
     return _TougeChassis.w * height * (1-smoothstep(.02,.61,length(edge)));
 }
 
+// Wrap the lattice, not the interpolated result, at the floating-origin
+// period. Both sides of every seam see the same four seeds.
+float PoolNoise(float2 world, float scale)
+{
+    float period = scale * 1024;
+    float2 cell = floor(world * scale);
+    float2 f = frac(world * scale);
+    f = f * f * (3 - 2 * f);
+    float2 a = frac(cell / period) * period;
+    float2 b = frac((cell + 1) / period) * period;
+    return lerp(lerp(RainSeed(a).x, RainSeed(float2(b.x,a.y)).x, f.x),
+                lerp(RainSeed(float2(a.x,b.y)).x, RainSeed(b).x, f.x), f.y);
+}
+
+half3 WetPavement(half3 color, float3 ws, half3 normal, float2 screenUV)
+{
+    half water = _CHWeather.z;
+    [branch] if (water <= 0) return color;
+    float2 world = ws.xz + _CHRainField.xy;
+    float2 cells = world * 2;
+    float footprint = length(fwidth(cells));
+    half3 view = GetWorldSpaceNormalizeViewDir(ws);
+    half grazing = 1 - saturate(dot(normal, view));
+    half pool = 0, ring = 0;
+    float d = distance(ws, _WorldSpaceCameraPos);
+    [branch] if (d < 65 && _CHWeather.w > 0)
+    {
+        float basin = PoolNoise(world, .5) * .72 + PoolNoise(world, 2) * .28;
+        float level = 1.04 - (.27 + .55 * _CHWeather.w) * water;
+        pool = smoothstep(level, level + .065, basin) * (1 - smoothstep(32, 65, d));
+        [branch] if (_CHWeather.y > 0 && footprint < .24)
+        {
+            float3 seed = RainSeed(frac(floor(cells) / 2048) * 2048);
+            float phase = frac(_Time.y * (.85 + seed.x) + seed.z) * 1.42;
+            float2 offset = frac(cells) - (.3 + .4 * seed.xy);
+            float radius = length(offset);
+            float width = .018 + footprint * .55;
+            ring = (1 - smoothstep(.008, width, abs(radius - (.16 + .13 * seed.y) * phase)))
+                * saturate(1 - phase) * (1 - smoothstep(.07, .24, footprint)) * _CHWeather.y;
+            ring *= .42 + .58 * smoothstep(.012, .07, abs(offset.x + offset.y * .45));
+        }
+    }
+    // A single rough probe lookup, tinted to match the cloud cover. Pooled
+    // water reflects a sharper horizon than the thin film over the aggregate.
+    half3 reflected = reflect(-view, normal);
+    half3 probe = GlossyEnvironmentReflection(reflected, ws, lerp(.48h,.18h,pool), 1, screenUV, true);
+    half3 sky = lerp(half3(.29,.37,.45), half3(.09,.13,.19), saturate(reflected.y * 1.5));
+    half3 mirror = lerp(sky, min(probe, .6h), .36h);
+    half sheen = (.04h + .18h * Pow4(grazing) + pool * .33h) * _CHWetDetail.x;
+    half3 wet = color * (.65h - .19h * pool) + mirror * sheen;
+    wet += half3(.16h,.21h,.25h) * ring * (.15h + .85h * pool);
+    return lerp(color, wet, water);
+}
+
 // World projection keeps the aggregate fixed across curved ribbons, painted
 // overlays and the rotated finish apron. Only rubber follows the road UVs.
 half3 TougePavement(V i, half3 normal, Light sun, half shadow)
@@ -72,7 +126,8 @@ half3 TougePavement(V i, half3 normal, Light sun, half shadow)
     // A wide, rough highlight catches the bank as the road turns into the sun.
     half glint = saturate(dot(n, SafeNormalize(view+sun.direction)));
     half3 sheen = sun.color * Pow4(Pow4(glint)) * direct * (.052h+stone*.028h);
-    return (pigment*lit + sky + sheen) * ao.indirectAmbientOcclusion * (1-.78h*ChassisShade(i.ws));
+    half3 surface = WetPavement(pigment*lit + sky + sheen, i.ws, normal, GetNormalizedScreenSpaceUV(i.p));
+    return surface * ao.indirectAmbientOcclusion * (1-.78h*ChassisShade(i.ws));
 }
 
 #endif

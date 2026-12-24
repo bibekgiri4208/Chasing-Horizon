@@ -18,6 +18,7 @@ Shader "Chasing Horizon/Alpine Sky"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "RainWeather.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Zenith, _Horizon, _Cloud;
                 half _CloudLayers;
@@ -56,6 +57,21 @@ Shader "Chasing Horizon/Alpine Sky"
                 }
                 float dist=length(d-sun.direction);
                 sky+=half3(1,.89,.68)*(exp(-dist*dist*28)*.13+(1-smoothstep(.006,.009,dist))*.8);
+                [branch] if (_CHWeather.x > 0)
+                {
+                    // Two cool, stepped cloud decks. Break the silhouette with
+                    // a slower layer above the wind-driven lower scud.
+                    float2 plane = d.xz * 1.48 / max(.085, d.y + .13);
+                    float2 drift = _CHRainField.zw * _Time.y * .0025;
+                    float2 low = plane - drift;
+                    float deck = noise(plane * .82 - drift * .45) * .52
+                               + noise(low * 1.9 + 17) * .31 + noise(low * 4.6) * .17;
+                    half3 clouds = lerp(half3(.039,.056,.084), half3(.085,.116,.155),
+                        smoothstep(.34,.41,deck));
+                    clouds = lerp(clouds, half3(.20,.247,.292), smoothstep(.55,.64,deck));
+                    clouds = lerp(half3(.19,.24,.29), clouds, smoothstep(.02,.21,d.y));
+                    sky = lerp(sky, clouds, _CHWeather.x);
+                }
                 return half4(sky,1);
             }
             ENDHLSL

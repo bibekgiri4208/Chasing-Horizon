@@ -1,4 +1,5 @@
 #include "LandscapeWeather.hlsl"
+#include "RainWeather.hlsl"
 
 TEXTURE2D(_HillNear); SAMPLER(sampler_HillNear);
 TEXTURE2D(_HillMiddle);
@@ -69,5 +70,8 @@ half4 PaintedLake(float3 ws, float depth, float time)
     color += lerp(half3(.095, .14, .16), half3(.42, .36, .23), path) * sparkle * cloud;
     float rim = 1 - smoothstep(.2, 1.0, depth + ripple);
     color = lerp(color, half3(.23, .34, .31), rim * .53);
+    half3 rainy = lerp(color * half3(.57,.63,.68), half3(.11,.15,.18), .29);
+    rainy += half3(.025,.034,.043) * smoothstep(.52,.7,fine) * fineFade;
+    color = lerp(color, rainy, _CHWeather.x);
     return half4(color, 1);
 }
