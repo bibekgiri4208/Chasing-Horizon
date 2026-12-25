@@ -206,6 +206,10 @@ public sealed class ArcadeCarController : MonoBehaviour
     public float FrontWheelAngle { get; private set; }
     public float CameraSteeringInput => arcadeDrift ? Mathf.Lerp(steering, driftPathSteering, driftBlend) : steering;
     public float ThrottleInput => smoothThrottle;
+    // Keep the two trigger positions independent for the driver's feet, even
+    // when the drivetrain combines them for a burnout or switches to reverse.
+    public float AcceleratorPedal => accelerator;
+    public float BrakePedal => serviceBrake;
     public float DriveInput => IsBurningOut ? accelerator : throttle;
     public bool IsHandbraking => handbrake;
     public bool IsBurningOut { get; private set; }

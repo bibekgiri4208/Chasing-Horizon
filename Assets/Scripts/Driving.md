@@ -17,7 +17,13 @@ The cockpit's left dial shows speed and the right dial shows engine RPM.
 The wheel follows the rendered front tires, including assisted countersteer.
 The hand nearest the console works the shifter and handbrake, then catches
 the turning wheel again. A quick drift tap plays the full pull and release.
-The other hand keeps steering throughout. Mirrors are decorative.
+The other hand keeps steering throughout. The right boot presses the gas
+and the left boot presses the brake. Each follows its own trigger, including
+partial presses and holding both pedals for a burnout.
+
+The driver's view eases back under power and forward under braking, widens
+with speed and looks through corners. During a drift it follows the slide
+even as the steering wheel turns the other way. Mirrors are decorative.
 
 Use the mouse or right stick to orbit the moving car while continuing to drive.
 **V** captures the mouse cursor; the gamepad toggle does not. **Esc**, pausing
@@ -71,7 +77,10 @@ two wheel-local hand targets above the horizontal. `Steering Ratio` gives
 wheel rotation per degree of front steer. Keep the grips within reach at both
 locks. Copy `Trim` and `Racer` from an existing car. Enter first person to
 inspect the meshes under `Car body/Cockpit`. The `Grip` children of `Gear lever`
-and `Handbrake` mark where the glove closes on each moving control.
+and `Handbrake` mark where the glove closes on each moving control. The
+`Cockpit Trim` material uses the cabin shader for cel shading, red stitching,
+window lighting, contact shadows and instrument backlighting. `Racer` supplies
+the sleeve palette and cuff patch.
 The panel under the windshield and the wing mirrors pick
 up the body color when the cockpit is built. The combined exterior shell
 casts shadows only while seated, so its original glass and pillars don't

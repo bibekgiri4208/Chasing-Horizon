@@ -78,9 +78,14 @@ release and chase restoration. Inspect the `CockpitPreviews` car/kit images
 and `Wide.png` for windshield clearance and dashboard fit. Check `Turn-42.png`
 and `Turn42.png` for wrist contact at both locks. The control sequence taps the
 handbrake mid-shift, then holds it through a reverse request. It checks grip
-contact during lever travel, constant arm lengths, steering with the other
-hand, regripping, pause and reset. Compare the Red Coupe and BMW `-Shift` and
-`-Brake` captures for left- and right-hand reaches.
+contact during lever travel, sleeve-to-glove contact, steering with the other
+hand, finger opening and regripping, pause and reset. Compare the Red Coupe
+and BMW `-Reach`, `-Shift` and `-Brake` captures on the two driving sides.
+At rest, thumbs should sit inside the wheel, fingers behind it and boots on
+opposite sides of the lower spoke. Compare `-Gas` with `-FootBrake` for knee
+travel and load transfer, and `-Slip` for the driver's view into a drift.
+The check exercises both pedals separately and together, including partial
+trigger pressure, and checks stance width and boot contact through travel.
 In Play mode use **Pause → Options → Camera** on Track and Touge,
 check the selected view survives a scene change, then link drifts and compare
 the wheel's top stripe against the front tires in exterior free look.

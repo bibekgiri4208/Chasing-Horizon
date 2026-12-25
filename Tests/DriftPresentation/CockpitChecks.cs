@@ -98,12 +98,17 @@ public static class CockpitChecks
                     var hand = seat.Find(side + " glove");
                     Check(Vector3.Distance(hand.position, grip.position) < .0001f &&
                         Quaternion.Angle(hand.rotation, grip.rotation) < .1f, name + " lost " + side + " grip");
+                    // A rotated grip can still match its own marker with
+                    // the wrist wrapped around the wrong side of the rim.
+                    var cuff = seat.Find(side + " forearm").TransformPoint(0,0,.226f);
+                    Check(pivot.InverseTransformPoint(cuff).z < -.032f, name + " reversed " + side + " grip");
                 }
                 Check(Vector3.Distance(elbow, seat.Find("Left forearm").localPosition) > .01f, name + " fixed elbow");
                 if (id == GarageCar.RedCoupe && kit == 0) Capture(camera, "Turn" + angle);
             }
             car.ResetCar();
             Check(Quaternion.Angle(pivot.localRotation, rest) < .1f, name + " reset");
+            CheckDriver(name, car, chase, seat, camera, kit == 0 && id == GarageCar.RedCoupe);
             CheckControls(name, car, chase, seat, camera, kit == 0 && (id == GarageCar.RedCoupe || id == GarageCar.BmwM3));
             chase.SetFreeLook(true);
             Check(!seat.gameObject.activeSelf && !chase.IsFirstPerson, name + " exterior orbit");
@@ -122,7 +127,79 @@ public static class CockpitChecks
             Object.DestroyImmediate(model);
             cases++;
         }
+        Check(!ShaderUtil.ShaderHasError(Shader.Find("Chasing Horizon/Cockpit")), "cockpit shader");
         Debug.Log($"Cockpit checks passed for {cases} car/kit combinations.");
+    }
+
+    private static void CheckDriver(string name, ArcadeCarController car, RacingChaseCamera chase,
+        Transform seat, Camera camera, bool preview)
+    {
+        var gas = seat.Find("Gas pedal");
+        var brake = seat.Find("Brake pedal");
+        var right = seat.Find("Right boot");
+        var left = seat.Find("Left boot");
+        var rightRest = right.localPosition;
+        var leftRest = left.localPosition;
+        Check(rightRest.x - leftRest.x > .15f, name + " narrow pedal stance");
+        var knee = seat.Find("Right shin");
+        var bent = knee.localPosition;
+        Vector3[] Sole(Transform boot) => boot.GetComponent<MeshFilter>().sharedMesh.vertices;
+        var legs = new[] { (right, gas, knee, seat.Find("Right thigh"), Sole(right)),
+            (left, brake, seat.Find("Left shin"), seat.Find("Left thigh"), Sole(left)) };
+        var rest = camera.transform.rotation;
+        void Load(Vector3 acceleration) => typeof(ArcadeCarController).GetProperty("LocalAcceleration")
+            .SetValue(car, acceleration);
+        void Pedals(float accelerator, float pedal)
+        {
+            Set(car, "accelerator", accelerator);
+            Set(car, "serviceBrake", pedal);
+            for (int frame = 0; frame < 32; frame++)
+            {
+                Call(chase, "UpdateCamera", 1f/60);
+                foreach (var (boot, hinge, shin, thigh, sole) in legs)
+                {
+                    Check(Vector3.Distance(boot.position, hinge.TransformPoint(0,-.069f,-.027f)) < .0002f,
+                        name + " lost pedal contact");
+                    // The ball must touch the pad and the raised toe must
+                    // clear it, even as foot and pedal rotate opposite ways.
+                    Matrix4x4 toPedal = hinge.worldToLocalMatrix * boot.localToWorldMatrix;
+                    float front = float.NegativeInfinity;
+                    foreach (var vertex in sole) front = Mathf.Max(front, toPedal.MultiplyPoint3x4(vertex).z);
+                    Check(Mathf.Abs(front + .027f) < .0002f, name + " sole crossed " + hinge.name);
+                    Check(Vector3.Distance(thigh.TransformPoint(0,0,.227f), shin.position) < .0002f &&
+                        Vector3.Distance(shin.TransformPoint(0,0,.108f),boot.TransformPoint(0,-.063f,-.052f)) < .0002f,
+                        name + " disconnected " + boot.name);
+                }
+            }
+        }
+        typeof(ArcadeCarController).GetProperty("GroundedFraction").SetValue(car, 1f);
+        Load(Vector3.forward*9);
+        Pedals(1,0);
+        Check(right.localPosition.z > rightRest.z + .025f && Vector3.Distance(left.localPosition,leftRest)<.001f
+            && Vector3.Distance(knee.localPosition,bent) > .009f, name + " accelerator");
+        Check(seat.InverseTransformPoint(camera.transform.position).z < -.008f, name + " acceleration sway");
+        if (preview) Capture(camera, name + "-Gas");
+        Load(Vector3.back*10);
+        Pedals(0,1);
+        Check(left.localPosition.z > leftRest.z + .025f && Vector3.Distance(right.localPosition,rightRest)<.001f,
+            name + " foot brake");
+        Check(seat.InverseTransformPoint(camera.transform.position).z > .008f, name + " braking sway");
+        if (preview) Capture(camera, name + "-FootBrake");
+        Load(Vector3.left*8);
+        typeof(ArcadeCarController).GetProperty("SlipAngle").SetValue(car, 32f);
+        typeof(ArcadeCarController).GetProperty("ForwardSpeedKmh").SetValue(car, 38f);
+        Pedals(.5f,1f);
+        Check(right.localPosition.z > rightRest.z + .01f && right.localPosition.z < rightRest.z + .022f &&
+            left.localPosition.z > leftRest.z + .025f, name + " independent analog triggers");
+        Check(Vector3.Dot(camera.transform.forward, seat.right) > .09f, name + " slide look-ahead");
+        if (preview) Capture(camera, name + "-Slip");
+        var paused = camera.transform.rotation;
+        Call(chase, "UpdateCamera", 0f);
+        Check(Quaternion.Angle(paused, camera.transform.rotation) < .1f, name + " camera moved on pause");
+        car.ResetCar();
+        Check(Quaternion.Angle(rest,camera.transform.rotation) < .1f &&
+            Vector3.Distance(camera.transform.position,seat.position) < .0001f &&
+            right.localPosition == rightRest && left.localPosition == leftRest, name + " stale head or foot pose");
     }
 
     private static void CheckControls(string name, ArcadeCarController car, RacingChaseCamera chase,
@@ -141,12 +218,15 @@ public static class CockpitChecks
         var grip = seat.Find("Steering wheel/" + inside + "grip");
         var other = seat.Find(outside + "glove");
         var steering = seat.Find("Steering wheel/" + outside + "grip");
-        var arms = new[] { (glove, sign, seat.Find(inside + "upper arm"), seat.Find(inside + "forearm")),
-            (other, -sign, seat.Find(outside + "upper arm"), seat.Find(outside + "forearm")) };
+        var arms = new[] { (glove, seat.Find(inside + "upper arm"), seat.Find(inside + "forearm")),
+            (other, seat.Find(outside + "upper arm"), seat.Find(outside + "forearm")) };
+        var vertices = new System.Collections.Generic.List<Vector3>();
         bool Holding(Transform hand, Transform target) => Vector3.Distance(hand.position, target.position) < .0001f &&
             Quaternion.Angle(hand.rotation, target.rotation) < .1f;
         var first = stick.localRotation;
         var down = brake.localRotation;
+        var gloveMesh = glove.GetComponent<MeshFilter>().sharedMesh;
+        var closed = gloveMesh.bounds;
         bool pulled = false, shifted = false;
         void Step(bool braking)
         {
@@ -157,15 +237,26 @@ public static class CockpitChecks
             Call(chase, "UpdateCamera", 1f / 60);
             Check(Holding(other, steering), name + " lost steering hand");
             if (Quaternion.Angle(lastGear, stick.localRotation) > .1f)
+            {
                 Check(onStick && Holding(glove, knob), name + " unattended gear shift");
+                var cuff = seat.Find(inside + "forearm").TransformPoint(0,0,.226f);
+                var wrist = stick.InverseTransformPoint(cuff) - knob.localPosition;
+                Check(wrist.y > .01f && wrist.z < -.025f, name + " wrist not over knob");
+            }
             if (Quaternion.Angle(lastBrake, brake.localRotation) > .1f)
                 Check(onBrake && Holding(glove, handle), name + " unattended brake");
-            foreach (var (hand, side, upper, forearm) in arms)
+            foreach (var (hand, upper, forearm) in arms)
             {
-                var wrist = hand.localPosition + hand.localRotation * new Vector3(side*.014f, -.008f, -.044f);
                 var cuff = forearm.localPosition + forearm.localRotation * (Vector3.forward * .226f);
+                var centre = Quaternion.Inverse(hand.localRotation) * (cuff - hand.localPosition);
+                hand.GetComponent<MeshFilter>().sharedMesh.GetVertices(vertices);
+                // The heel of the glove must actually sit inside the open cuff
+                // at the end of the fixed-length sleeve in each grip pose.
+                bool connected = false;
+                foreach (var v in vertices)
+                    if ((v-centre).sqrMagnitude < .019f*.019f) { connected = true; break; }
                 Check(Mathf.Abs(Vector3.Distance(upper.localPosition, forearm.localPosition) - .213f) < .0001f &&
-                    Vector3.Distance(cuff, wrist) < .0001f, name + " stretched " + hand.name);
+                    connected, name + " stretched " + hand.name);
             }
             pulled |= Quaternion.Angle(down, brake.localRotation) > 18;
             shifted |= Quaternion.Angle(first, stick.localRotation) > 19;
@@ -177,10 +268,16 @@ public static class CockpitChecks
         {
             angle.SetValue(car, Mathf.Sin(i * .09f) * 40);
             Step(i == 11);
+            if (i == 4)
+            {
+                Check(gloveMesh.bounds.max.z > closed.max.z + .01f, name + " fingers stayed closed");
+                if (preview) Capture(camera, name + "-Reach");
+            }
             if (preview && i == 13) Capture(camera, name + "-Shift");
         }
         Check(shifted && pulled && Holding(glove, grip) && Quaternion.Angle(down, brake.localRotation) < .1f,
             name + " lost quick tap, shift or regrip");
+        Check(Mathf.Abs(gloveMesh.bounds.max.z - closed.max.z) < .002f, name + " fingers failed to regrip");
 
         // Change steering lock faster than the shoulders can follow.
         angle.SetValue(car, 42f);

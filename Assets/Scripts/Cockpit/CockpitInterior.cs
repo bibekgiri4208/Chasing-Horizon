@@ -5,10 +5,10 @@ using Fascia = CarCockpit.Fascia;
 // are in the compact cars' own units, relative to the driver's eye.
 internal sealed class CockpitInterior
 {
-    private static readonly Color Ink = Paint(24, 21, 35), Rubber = Paint(42, 39, 57),
-        Dash = Paint(64, 59, 77), Leather = Paint(79, 73, 93), Steel = Paint(112, 108, 128),
-        Alloy = Paint(204, 198, 204), Paper = Paint(255, 250, 232) * 1.6f,
-        Red = Paint(250, 51, 57) * 1.6f, Amber = Paint(255, 176, 42);
+    private static readonly Color Ink = Paint(16, 19, 27), Rubber = Paint(30, 35, 45),
+        Dash = Paint(48, 53, 66), Leather = Paint(72, 77, 87), Steel = Metal(109, 114, 128),
+        Alloy = Metal(210, 205, 208), Paper = Lamp(255, 250, 242),
+        Red = Lamp(250, 43, 46), Amber = Lamp(255, 181, 35);
     private readonly Transform seat;
     private readonly Material material;
     private readonly Fascia fascia;
@@ -29,6 +29,7 @@ internal sealed class CockpitInterior
         depth = windshieldDepth;
         centre = -seat.localPosition.x;
         face = hub.z + .126f;
+        material.SetVector("_Fit", new Vector4(hub.x, centre - side*.049f, face, centre + side*width));
         accent = fascia switch
         {
             Fascia.Classic => Paint(222, 160, 80),
@@ -38,14 +39,22 @@ internal sealed class CockpitInterior
         };
         upholstery = fascia switch
         {
-            Fascia.Classic => Paint(79, 66, 69),
-            Fascia.Sport => Paint(56, 57, 72),
-            Fascia.Utility => Paint(63, 75, 80),
-            _ => Paint(80, 72, 93)
+            Fascia.Classic => Paint(59, 54, 59),
+            Fascia.Sport => Paint(40, 44, 55),
+            Fascia.Utility => Paint(50, 62, 64),
+            _ => Paint(50, 55, 68)
         };
     }
 
     private static Color Paint(byte r, byte g, byte b) => ((Color)new Color32(r, g, b, 255)).linear;
+    private static Color Metal(byte r, byte g, byte b) => ((Color)new Color32(r, g, b, 191)).linear;
+    private static Color Lamp(byte r, byte g, byte b) => ((Color)new Color32(r, g, b, 128)).linear;
+    // Artwork on the existing panels. Alpha selects the treatment in Cockpit.shader.
+    private static Color Finish(Color color, float treatment)
+    {
+        color.a = treatment;
+        return color;
+    }
     private static Vector3 Radial(float degrees)
     {
         float a = degrees * Mathf.Deg2Rad;
@@ -72,12 +81,15 @@ internal sealed class CockpitInterior
         Vector3[] corners = { p-r-u+dy, p-r+u-dy, p-r+u+dx, p+r+u-dx,
             p+r+u-dy, p+r-u+dy, p+r-u-dx, p-r-u+dx };
         Vector3 z = Vector3.forward * thick;
+        float lip = Mathf.Min(.0025f, thick * .38f);
+        Vector3 Inset(Vector3 v) => v - new Vector3(Mathf.Sign(v.x-p.x)*lip, Mathf.Sign(v.y-p.y)*lip, 0);
         for (int i = 0; i < corners.Length; i++)
         {
             Vector3 a = corners[i], b = corners[(i + 1) % corners.Length];
-            mesh.Triangle(p, a, b, color);
+            mesh.Triangle(p, Inset(a), Inset(b), color);
+            mesh.Quad(Inset(a), a + Vector3.forward*lip, b + Vector3.forward*lip, Inset(b), color);
             mesh.Triangle(p + z, b + z, a + z, color);
-            mesh.Quad(a, a + z, b + z, b, color);
+            mesh.Quad(a + Vector3.forward*lip, a + z, b + z, b + Vector3.forward*lip, color);
         }
     }
 
@@ -122,21 +134,33 @@ internal sealed class CockpitInterior
     internal Transform SteeringWheel(float radius)
     {
         // A faceted leather torus, including one contrasting centre stripe.
-        const int segments = 44;
+        const int segments = 80, slices = 14;
+        Vector3 Normal(int i, int j)
+        {
+            float a = j * 2 * Mathf.PI / slices;
+            Vector3 n = Radial((i - .5f) * 360f / segments);
+            if (fascia == Fascia.Sport && n.y < -.91f) n = Vector3.down;
+            return n * Mathf.Cos(a) + Vector3.forward * Mathf.Sin(a);
+        }
         Vector3 Point(int i, int j)
         {
-            float a = j * Mathf.PI / 4;
+            float a = j * 2 * Mathf.PI / slices;
             Vector3 n = Radial((i - .5f) * 360f / segments);
             if (fascia == Fascia.Sport) n.y = Mathf.Max(-.91f, n.y);
             return n * (radius + .012f * Mathf.Cos(a)) + Vector3.forward * (.013f * Mathf.Sin(a));
         }
         for (int i = 0; i < segments; i++)
-        for (int j = 0; j < 8; j++)
+        for (int j = 0; j < slices; j++)
         {
-            Color leather = j == 6 || j == 7 ? upholstery : Rubber;
+            Color leather = j >= 8 ? Color.Lerp(Rubber, upholstery, .43f) : Rubber;
+            if (j == 8) leather = Finish(Rubber,.625f);
             if (i == 1 || i == segments - 1) leather = Dash;
-            mesh.Quad(Point(i,j), Point(i,j+1), Point(i+1,j+1), Point(i+1,j),
-                i == 0 ? (fascia == Fascia.Sport ? Red : Amber) : leather);
+            if (i == 0) leather = fascia == Fascia.Sport ? Red : Amber;
+            Vector3 a = Point(i,j), b = Point(i,j+1), c = Point(i+1,j+1), d = Point(i+1,j);
+            Vector3 na = Normal(i,j), nb = Normal(i,j+1), nc = Normal(i+1,j+1), nd = Normal(i+1,j);
+            mesh.SmoothTriangle(a,b,c,na,nb,nc,leather);
+            mesh.SmoothTriangle(a,c,d,na,nc,nd,leather);
+            if (j == 8) mesh.SetLastQuadUV(new Vector2(2*i,0),new Vector2(2*i+2,1));
         }
         float[] spokes = fascia == Fascia.Utility ? new[] { -119f, -68f, 68f, 119f } : new[] { -81f, 81f, 180f };
         foreach (float angle in spokes)
@@ -155,14 +179,16 @@ internal sealed class CockpitInterior
             mesh.Quad(c + back, e + back, e + front, c + front, Rubber);
             mesh.Quad(e + back, c + back, b + back, a + back, Rubber);
             mesh.Quad(a + front, b + front, c + front, e + front, Steel);
-            Stripe(start + front*1.3f, end + front*1.3f, .019f, tip-.0015f,
-                fascia == Fascia.Classic ? Paint(150, 142, 135) : Leather);
+            Color plate = fascia == Fascia.Classic ? Metal(139, 134, 128) : Metal(87, 93, 107);
+            Stripe(start + front*1.4f, end + front*1.4f, .019f, tip-.0015f, plate);
+            mesh.Quad(a+front,b+front,b+front*1.4f+across*.0015f,a+front*1.4f+across*.002f,plate);
+            mesh.Quad(c+front,e+front,e+front*1.4f-across*.002f,c+front*1.4f-across*.0015f,plate);
             for (int hole = 0; hole < 2; hole++)
             {
                 Vector3 p = d * (radius * (.49f + .17f * hole)) + Vector3.back*.007f;
                 float r = .0052f - hole*.0006f;
-                Ring(p, r+.001f, r, .0006f, Rubber, steps: 12);
-                Disc(p + Vector3.forward*.0006f, r, .002f, Ink, 12);
+                Ring(p, r+.001f, r, .0012f, Steel, steps: 18);
+                Disc(p + Vector3.forward*.0012f, r, .002f, Ink, 18);
             }
         }
         Disc(Vector3.back*.007f, .036f, .044f, Rubber, 32);
@@ -171,6 +197,12 @@ internal sealed class CockpitInterior
         Disc(Vector3.back*.009f, .029f, .004f, Ink, 32);
         Ring(Vector3.back*.01f, .026f, .023f, -.004f, Dash);
         Disc(Vector3.back*.014f, .023f, .006f, Rubber, 32);
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3 screw = Radial(i*60) * .0274f + Vector3.back*.0115f;
+            Disc(screw, .00185f, .003f, Alloy, 8);
+            Disc(screw + Vector3.back*.0003f, .00083f, .001f, Ink, 6);
+        }
         // Slanted BG badge on the horn, matching the driver's cuffs.
         Vector3 Badge(float x, float y) => new((x + .23f * y) * .001f, y * .001f, -.015f);
         void Stroke(float x0, float y0, float x1, float y1) =>
@@ -220,7 +252,6 @@ internal sealed class CockpitInterior
     {
         Cabin(bodyColor);
         Windscreen(bodyColor);
-        Footwell();
         // Fold a continuous dash pad from the windscreen down to the
         // lower valance. The doors overlap its ends, hiding the end cuts.
         Vector3 span = Vector3.right * (width - .018f);
@@ -231,22 +262,31 @@ internal sealed class CockpitInterior
             mesh.Quad(edge - span, edge + span, next + span, next - span, color);
             edge = next;
         }
-        Fold(-.101f, .019f, upholstery);
-        Fold(-.112f, -.004f, Leather);
-        Fold(-.169f, -.004f, upholstery);
+        Fold(-.101f, .024f, upholstery);
+        Fold(-.104f, .009f, upholstery);
+        Fold(-.109f, 0, Leather);
+        Fold(-.115f, -.004f, upholstery);
+        Fold(-.169f, -.004f, Finish(Rubber,.125f));
         Fold(-.173f, -.006f, Rubber);
         Fold(-.176f, -.006f, fascia == Fascia.Classic ? accent : Steel);
         Fold(-.183f, .003f, Ink);
-        Fold(-.254f, .003f, Dash);
+        Fold(-.254f, .003f, Finish(Dash,.375f));
         Fold(-.282f, .035f, Rubber);
         Fold(-.296f, depth - face, Ink);
-        Panel(new(centre - side*.293f, -.218f, face), .258f, .069f, .01f, .01f, Rubber);
-        Panel(new(centre - side*.293f, -.218f, face-.002f), .252f, .063f, .004f, .008f, Dash);
-        Panel(new(centre - side*.293f, -.201f, face-.004f), .046f, .012f, .004f, .003f, Steel);
+        // Defroster recesses and a rolled seam along the windscreen pad.
+        for (int i = -1; i <= 1; i += 2)
+        {
+            Vector3 vent = new(centre + i*width*.51f, -.099f, face+.052f);
+            Box(vent, new(width*.43f,.006f,.029f), Rubber);
+            for (int j = -1; j <= 1; j++)
+                Box(vent + new Vector3(0,.003f,j*.008f), new(width*.395f,.002f,.005f), Ink);
+        }
+        Vector3 seam = new(centre, -.169f, face-.004f);
+        Rod(seam - span, seam + span, .0016f, .0016f, Rubber, 8);
         ClusterHood();
         Vector3 column = Quaternion.Euler(columnTilt, 0, 0) * Vector3.forward;
         Rod(hub + column*.017f, hub + column*.073f, .026f, .035f, Ink);
-        Rod(hub + column*.056f, hub + column*.148f, .034f, .051f, Rubber);
+        Rod(hub + column*.056f, hub + column*.148f, .034f, .051f, Rubber, 16);
 
         Vector3 cluster = new(hub.x, -.124f, face - .024f);
         Vector3 speedPos = cluster + Vector3.left * .049f;
@@ -294,7 +334,9 @@ internal sealed class CockpitInterior
         {
             Vector3 a = Profile(i), b = Profile(i+1);
             mesh.Quad(a, a + Vector3.forward*.09f, b + Vector3.forward*.09f, b, upholstery);
-            mesh.Quad(a, b, Rim(b), Rim(a), Leather);
+            Vector3 Inner(Vector3 v) => Vector3.Lerp(v, Rim(v), .78f) + Vector3.up*.001f;
+            mesh.Quad(a, b, Inner(b), Inner(a), upholstery);
+            mesh.Quad(Inner(a), Inner(b), Rim(b), Rim(a), Leather);
             mesh.Quad(Rim(a), Rim(b), Well(b), Well(a), Rubber);
             mesh.Triangle(origin, Well(a), Well(b), Ink);
         }
@@ -306,59 +348,106 @@ internal sealed class CockpitInterior
 
     private void Dial(Vector3 p, float radius, bool rpm)
     {
-        Disc(p, radius, .006f, Ink, 32);
-        Ring(p, radius, radius*.965f, -.002f, fascia == Fascia.Classic ? accent : Steel);
-        Ring(p + Vector3.back*.002f, radius*.965f, radius*.91f, .001f, Dash);
+        Disc(p, radius, .006f, Ink, 48);
+        Ring(p, radius, radius*.964f, -.006f, fascia == Fascia.Classic ? accent : Steel, steps: 48);
+        p.z -= .006f;
+        Ring(p, radius*.964f, radius*.93f, -.0008f, Leather, steps: 48);
+        Ring(p + Vector3.back*.0008f, radius*.93f, radius*.89f, .0058f, Rubber, steps: 48);
+        p.z += .005f;
+        Color glass = Ink;
+        if (radius > .03f) glass.a = .875f;
+        Disc(p, radius*.89f, .002f, glass, 48);
+        Ring(p + Vector3.back*.00035f, radius*.67f, radius*.64f, 0, Steel, -125, 125);
         p.z -= .001f;
-        Disc(p, radius*.91f, .002f, Rubber, 32);
-        p.z -= .001f;
-        if (rpm) Ring(p, radius*.88f, radius*.8f, 0, Red, 82, 125, 8);
+        if (rpm) Ring(p, radius*.88f, radius*.8f, 0, Red, 82, 125, 12);
         int ticks = radius < .03f ? 8 : 24;
         for (int i = 0; i <= ticks; i++)
         {
             Vector3 d = Radial(-125 + 250f * i / ticks) * radius;
             bool major = i % 3 == 0;
-            float w = radius * (major ? .035f : .019f);
-            Stripe(p + d * (major ? .68f : .79f), p + d * .88f, w, w,
-                rpm && i >= 20 ? Red : major ? Paper : Alloy);
+            float w = radius * (major ? .037f : .019f);
+            Color tick = rpm && i >= 20 ? Red : major ? Paper : Alloy;
+            tick.a = 0; // Filtered gauge markings in Cockpit.shader.
+            Stripe(p + d * (major ? .69f : .78f), p + d * .88f, w, w, tick);
+            mesh.SetLastQuadUV(Vector2.zero, Vector2.one);
         }
         Box(p + new Vector3(0, -radius * .49f, 0), new(radius * .42f, .0025f, .001f), rpm ? Red : accent);
     }
 
     private Transform Needle(string name, Vector3 p)
     {
-        Stripe(Vector3.down * .008f, Vector3.up * .037f, .0025f, .0007f, Red);
-        Disc(Vector3.back * .001f, .005f, .002f, Steel, 12);
+        Stripe(Vector3.down * .008f, Vector3.up * .037f, .0025f, .0011f, Red);
+        Disc(Vector3.back * .001f, .005f, .002f, Steel, 16);
+        Disc(Vector3.back * .002f, .0038f, .0015f, Rubber, 16);
         return Finish(name, p + Vector3.back * .005f);
     }
 
-    private void Footwell()
+    internal DriverLeg Leg(int sign)
     {
-        // Keep the boots and perforated pedals in the shadow of the dash.
-        Color suit = Paint(160, 38, 46);
-        for (int sign = -1; sign <= 1; sign += 2)
-        {
-            Vector3 pedal = new(hub.x + sign*.038f, -.324f, face - .01f);
-            Panel(pedal, .03f, .043f, .005f, .004f, Steel);
-            for (int row = -1; row <= 1; row++)
-            for (int col = -1; col <= 1; col += 2)
-                Disc(pedal + new Vector3(col*.006f, row*.011f, -.001f), .0035f, .001f, Ink, 6);
+        string name = sign < 0 ? "Left " : "Right ";
+        var red = Paint(214, 46, 52);
+        var seam = Paint(119, 21, 35);
+        // Leave a clear lane either side of the lower wheel spoke. The
+        // narrower gas pedal sits slightly farther out than the brake.
+        float offset = sign < 0 ? -.078f : .086f;
+        Vector3 pivot = new(hub.x + offset, -.224f, hub.z+.139f);
+        Vector3 pad = DriverLeg.Pad;
+        Panel(pad, sign < 0 ? .06f : .045f, .054f, .008f, .005f, Steel);
+        for (int row = -1; row <= 1; row++)
+        for (int col = -1; col <= 1; col += 2)
+            Disc(pad + new Vector3(col*.016f, row*.014f, -.001f), .0035f, .001f, Ink, 8);
+        Rod(pad + Vector3.forward*.008f, Vector3.zero, .006f, .007f, Rubber, 8);
+        var pedal = Finish(sign < 0 ? "Brake pedal" : "Gas pedal", pivot);
 
-            Rod(pedal + Vector3.forward*.008f, pedal + new Vector3(0, .063f, .018f), .006f, .007f, Rubber, 6);
-            Vector3 toe = new(hub.x + sign*.081f, -.261f, face - .041f);
-            Rod(toe, toe + new Vector3(0, -.017f, .004f), .012f, .027f, suit);
-            Rod(toe + new Vector3(0, -.017f, .004f), toe + new Vector3(0, -.09f, -.048f), .027f, .024f, suit);
-            for (int i = 0; i < 3; i++)
-            {
-                Vector3 lace = toe + new Vector3(0, -.018f - i*.008f, -.03f - i*.006f);
-                Vector3 tilt = new(.014f, (i == 1 ? -1 : 1)*sign*.003f, 0);
-                Stripe(lace - tilt, lace + tilt, .0019f, .0019f, Alloy);
-            }
-            // Tuck the knees behind the bottom of the tilted rim, leaving
-            // room for the near wrist to pass in front at full lock.
-            Vector3 knee = new(hub.x + sign*.102f, -.336f, .314f);
-            Rod(new(hub.x + sign*.088f, -.316f, .162f), knee, .062f, .05f, suit);
-            Rod(knee, toe + new Vector3(0, -.094f, -.063f), .044f, .027f, suit);
+        RacingBoot();
+        var boot = Finish(name + "boot", Vector3.zero);
+        Vector3 knee = Vector3.forward*DriverLeg.Thigh;
+        Rod(Vector3.zero, knee-Vector3.forward*.046f, .059f, .049f, red, 12);
+        Rod(knee-Vector3.forward*.046f, knee-Vector3.forward*.04f, .049f, .05f, seam, 12);
+        Rod(knee-Vector3.forward*.04f, knee, .05f, .044f, red, 12);
+        Rod(knee, knee+Vector3.forward*.026f, .044f, .032f, red, 12);
+        var thigh = Finish(name + "thigh", new(hub.x+sign*.097f, -.417f, .095f));
+        Rod(Vector3.zero, Vector3.forward*DriverLeg.Shin, .043f, .025f, red, 12);
+        return new DriverLeg(sign, pedal, boot, thigh, Finish(name+"shin", Vector3.zero));
+    }
+
+    private void RacingBoot()
+    {
+        // One continuous upper. The sole rolls away from the pedal on
+        // either side of the ball (the origin), even at full travel.
+        Color upper = Finish(Paint(192,38,44),.25f), tongue = Finish(Paint(153,30,39),.25f);
+        Vector3[] ring = null;
+        void Band(float y, float width, float top, float sole, bool laced = false)
+        {
+            Vector3 Point(float x, float z) => new(x*width, y, z);
+            float edge = Mathf.Lerp(top, sole, .35f);
+            Vector3[] next = { Point(-.62f,top), Point(.62f,top), Point(1,edge),
+                Point(.9f,sole-.004f), Point(0,sole), Point(-.9f,sole-.004f), Point(-1,edge) };
+            if (ring != null)
+                for (int i = 0; i < ring.Length; i++)
+                {
+                    int j = (i+1) % ring.Length;
+                    Color tint = i == 3 || i == 4 ? Rubber : laced && i == 0 ? tongue : upper;
+                    mesh.Quad(ring[i], next[i], next[j], ring[j], tint);
+                }
+            ring = next;
+        }
+        Band(-.083f,.019f,-.067f,-.033f);
+        for (int i = 1; i < ring.Length-1; i++) mesh.Triangle(ring[0],ring[i],ring[i+1],Rubber);
+        Band(-.059f,.024f,-.078f,-.025f);
+        Band(0,.026f,-.055f,0,true);
+        Band(.024f,.026f,-.046f,-.019f,true);
+        Band(.039f,.019f,-.042f,-.03f);
+        Band(.045f,.01f,-.039f,-.034f);
+        for (int i = 1; i < ring.Length-1; i++) mesh.Triangle(ring[0],ring[i+1],ring[i],upper);
+
+        // Crossed strokes painted just above the sloping tongue.
+        Vector3 Lace(float x, float y) => new(x, y, -.056f + y*.38f);
+        for (int i = 0; i < 3; i++)
+        {
+            float y = .024f - i*.011f;
+            Stripe(Lace(-.013f,y),Lace(.013f,y-.009f),.0016f,.0016f,Alloy);
+            Stripe(Lace(.013f,y),Lace(-.013f,y-.009f),.0016f,.0016f,Alloy);
         }
     }
 
@@ -392,7 +481,7 @@ internal sealed class CockpitInterior
     {
         float z = face - .016f;
         float x = centre - side * .049f;
-        // A shared surround ties the vents, heater and radio to the tunnel.
+        // A shared surround ties the vents and heater to the tunnel.
         Panel(new(x, -.217f, z + .005f), .214f, .202f, .06f, .009f, Rubber);
         Panel(new(x, -.144f, z), .208f, .052f, .009f, .006f, Dash);
         for (int i = -1; i <= 1; i += 2)
@@ -404,24 +493,19 @@ internal sealed class CockpitInterior
         Panel(button + Vector3.forward*.003f, .029f, .032f, .007f, .004f, Ink);
         Panel(button, .023f, .026f, .006f, .003f, Red);
         Ring(button + Vector3.back*.001f, .01f, .004f, 0, Paper, steps: 3);
-        Panel(new(x, -.233f, z), .195f, .11f, .013f, .008f, Dash);
-        Panel(new(x, -.259f, z-.002f), .167f, .032f, .004f, .004f, Ink);
-        for (int i = -1; i <= 1; i += 2)
-            Disc(new(x+i*.07f, -.259f, z-.009f), .009f, .01f, Steel, 12);
-        Box(new(x, -.254f, z-.003f), new(.097f, .002f, .002f), Leather);
-        for (int i = -2; i <= 2; i++)
-            Box(new(x+i*.019f, -.265f, z-.004f), new(.016f, .006f, .004f), i == 0 ? accent : Dash);
+        Panel(new(x, -.21f, z), .195f, .068f, .013f, .007f, Dash);
+        Panel(new(x, -.269f, z+.002f), .183f, .039f, .004f, .004f, Ink);
         for (int i = -1; i <= 1; i++)
         {
             Vector3 p = new(x + .06f*i, -.21f, z-.004f);
             Disc(p, .024f, .006f, Ink);
             p.z -= .001f;
-            Ring(p, .024f, .021f, 0, i == 0 ? Paint(67, 157, 235) : Steel, -128, -3, 12);
-            Ring(p, .024f, .021f, 0, i == 0 ? Red : Steel, 3, 128, 12);
-            Disc(p + Vector3.back*.007f, .018f, .01f, Rubber, 16);
-            Ring(p + Vector3.back*.007f, .018f, .015f, -.003f, Leather, steps: 16);
-            Disc(p + Vector3.back*.01f, .015f, .004f, Dash, 16);
-            p.z -= .012f;
+            Ring(p, .024f, .021f, 0, i == 0 ? Lamp(67, 157, 235) : Steel, -128, -3, 16);
+            Ring(p, .024f, .021f, 0, i == 0 ? Red : Steel, 3, 128, 16);
+            Disc(p + Vector3.back*.012f, .018f, .015f, Rubber);
+            Ring(p + Vector3.back*.012f, .018f, .015f, -.003f, Steel, steps: 24);
+            Disc(p + Vector3.back*.015f, .015f, .004f, Dash);
+            p.z -= .016f;
             Stripe(p, p + Radial(i * 36) * .015f, .0016f, .0016f, Alloy);
         }
     }
@@ -434,9 +518,10 @@ internal sealed class CockpitInterior
         Box(stick + new Vector3(0, -.05f, -.07f), new(.248f, .098f, .39f), Dash);
         Box(stick, new(.134f, .012f, .137f), Leather);
         Box(stick + Vector3.up*.004f, new(.118f, .011f, .123f), Ink);
-        Rod(stick + Vector3.up*.009f, stick + Vector3.up*.021f, .053f, .04f, Rubber, 8);
+        Color boot = Finish(Rubber,.94f);
+        Rod(stick + Vector3.up*.009f, stick + Vector3.up*.021f, .053f, .04f, boot, 8);
         Rod(stick + Vector3.up*.021f, stick + Vector3.up*.026f, .04f, .043f, Dash, 8);
-        Rod(stick + Vector3.up*.026f, stick + Vector3.up*.049f, .043f, .019f, Rubber, 8);
+        Rod(stick + Vector3.up*.026f, stick + Vector3.up*.049f, .043f, .019f, boot, 8);
         Box(lever, new(.053f, .012f, .173f), Ink);
         Finish("Transmission tunnel", Vector3.zero);
 
@@ -444,16 +529,20 @@ internal sealed class CockpitInterior
         Rod(Vector3.up*.066f, Vector3.up*.074f, .014f, .014f, Steel);
         Rod(Vector3.up*.074f, Vector3.up*.084f, .014f, .023f, Rubber);
         Color knob = fascia == Fascia.Utility || fascia == Fascia.Sport ? Leather : Alloy;
-        Rod(Vector3.up*.084f, Vector3.up*.1f, .023f, .024f, knob, 12);
-        Rod(Vector3.up*.1f, Vector3.up*.111f, .024f, .017f, knob, 12);
-        Rod(Vector3.up*.111f, Vector3.up*.112f, .014f, .013f, Rubber, 12);
+        Rod(Vector3.up*.084f, Vector3.up*.09f, .023f, .024f, knob, 20);
+        Rod(Vector3.up*.09f, Vector3.up*.1f, .024f, .024f, knob, 20);
+        Rod(Vector3.up*.1f, Vector3.up*.106f, .024f, .022f, knob, 20);
+        Rod(Vector3.up*.106f, Vector3.up*.111f, .022f, .017f, knob, 20);
+        Rod(Vector3.up*.111f, Vector3.up*.112f, .014f, .013f, Rubber, 20);
         Box(Vector3.up*.112f, new(.017f, .0012f, .0013f), Paper);
         for (int i = -1; i <= 1; i++)
             Box(new(.008f*i, .112f, 0), new(.0013f, .0012f, .013f), Paper);
         var shifter = Finish("Gear lever", stick);
         Rod(Vector3.zero, Vector3.up * .111f, .009f, .009f, Steel);
         Rod(Vector3.up * .085f, Vector3.up * .093f, .012f, .016f, Steel);
-        Rod(Vector3.up * .093f, Vector3.up * .167f, .016f, .014f, Dash);
+        Rod(Vector3.up * .093f, Vector3.up * .1f, .016f, .016f, Rubber, 16);
+        Rod(Vector3.up * .1f, Vector3.up * .163f, .016f, .014f, Dash, 16);
+        Rod(Vector3.up * .163f, Vector3.up * .167f, .014f, .014f, Steel, 16);
         Rod(Vector3.up * .167f, Vector3.up * .174f, .014f, .011f, Rubber);
         Rod(Vector3.up * .174f, Vector3.up * .18f, .008f, .008f, Alloy);
         return new DriverControls(shifter, Finish("Handbrake", lever), -side);
@@ -504,17 +593,16 @@ internal sealed class CockpitInterior
         Box(new(x, -.25f, depth*.5f), new(.066f, .332f, depth), Rubber);
         Box(new(x - sign*.008f, -.10f, depth*.5f), new(.074f, .029f, depth), upholstery);
         Box(new(x - sign*.009f, -.084f, depth*.5f), new(.022f, .008f, depth), Ink);
-        Box(new(x - sign*.014f, -.119f, depth*.5f), new(.055f, .009f, depth), Dash);
-        Box(new(x - sign*.018f, -.18f, .238f), new(.041f, .11f, .456f), upholstery);
+        Box(new(x - sign*.014f, -.117f, depth*.5f), new(.055f, .0025f, depth), Red);
+        Box(new(x - sign*.018f, -.18f, .238f), new(.041f, .11f, .456f), Finish(Dash,.375f));
         Box(new(x - sign*.043f, -.251f, .22f), new(.07f, .036f, .4f), Dash);
         Box(new(x - sign*.046f, -.23f, .22f), new(.068f, .008f, .384f), Leather);
         Vector3 recess = new(x - sign*.043f, -.162f, .309f);
         Box(recess, new(.011f, .054f, .119f), Dash);
         Box(recess + Vector3.left*(sign*.005f), new(.007f, .045f, .108f), Ink);
-        Vector3 pivot = recess + new Vector3(-sign*.014f, 0, .036f);
-        Box(pivot, new(.026f, .035f, .017f), Steel);
-        Box(pivot + new Vector3(-sign*.007f, -.009f, -.036f), new(.012f, .014f, .076f), Steel);
-        Box(pivot + new Vector3(-sign*.008f, -.002f, -.036f), new(.011f, .002f, .076f), Alloy);
+        Vector3 pull = recess + new Vector3(-sign*.01f, 0, .007f);
+        Box(pull, new(.007f, .021f, .078f), Steel);
+        Box(pull + Vector3.up*.0105f, new(.007f, .001f, .078f), Alloy);
     }
 
     private void Pillar(float x, int sign, float top, float roof)

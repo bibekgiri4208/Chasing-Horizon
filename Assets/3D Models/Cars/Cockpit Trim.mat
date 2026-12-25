@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Cockpit Trim
-  m_Shader: {fileID: 4800000, guid: 3e51d17426d34c0994e8aa7fd706623d, type: 3}
+  m_Shader: {fileID: 4800000, guid: f03f5671bfc64bc6896d24963a8042cf, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -29,13 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _VertexTint: 1
     - _Cull: 2
-    - _OutlineWidth: 0.00075
-    - _CarToon: 0
-    - _CarSilhouetteMask: 0
-    m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _OutlineColor: {r: 0.06, g: 0.05, b: 0.09, a: 1}
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
