@@ -3,16 +3,23 @@ using UnityEngine.Rendering;
 
 public sealed partial class WeatherManager
 {
-    private ParticleSystem rainCurtain, waterKicks;
+    private enum WaterEffect { Rain, Splash, DriftMist }
+    private ParticleSystem rainCurtain, waterKicks, driftMist;
+    private ArcadeCarController wetDriver;
+    private TireSmoke tireSmoke;
+    private int driverRevision;
     private Material waterMaterial;
     private readonly System.Random random = new System.Random(61423);
     private readonly float[] sprayBudget = new float[4];
+    private readonly float[] mistBudget = new float[2];
     private float splashBudget;
     private Vector3 lastEye;
     private Vector3 lastVelocity;
 
-    private ParticleSystem CreateWater(string title, bool falling)
+    private ParticleSystem CreateWater(string title, WaterEffect effect)
     {
+        bool falling = effect == WaterEffect.Rain;
+        bool mist = effect == WaterEffect.DriftMist;
         var go = new GameObject(title);
         go.transform.SetParent(transform, false);
         var system = go.AddComponent<ParticleSystem>();
@@ -22,11 +29,11 @@ public sealed partial class WeatherManager
         main.loop = true;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
-        main.maxParticles = falling ? 7500 : 600;
+        main.maxParticles = falling ? 7500 : mist ? 160 : 600;
         main.startSpeed = 0;
         main.startSize = new ParticleSystem.MinMaxCurve(.014f, .031f);
         main.startColor = new Color(.69f, .83f, .93f, .43f);
-        main.gravityModifier = falling ? 0 : 1.4f;
+        main.gravityModifier = falling ? 0 : mist ? .12f : 1.4f;
         var shape = system.shape;
         shape.enabled = falling;
         if (falling)
@@ -47,12 +54,28 @@ public sealed partial class WeatherManager
         renderer.sharedMaterial = waterMaterial;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         renderer.receiveShadows = false;
-        renderer.renderMode = ParticleSystemRenderMode.Stretch;
+        renderer.renderMode = mist ? ParticleSystemRenderMode.Billboard : ParticleSystemRenderMode.Stretch;
         renderer.lengthScale = 1;
         renderer.velocityScale = falling ? .018f : .025f;
-        renderer.maxParticleSize = .05f;
+        renderer.maxParticleSize = mist ? .32f : .05f;
+        if (mist)
+        {
+            // Fine airborne water fans out and loses opacity close to the road.
+            var growth = system.sizeOverLifetime;
+            growth.enabled = true;
+            growth.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, .38f, 1, 1.65f));
+        }
         system.Play();
         return system;
+    }
+
+    private void SetWetDriver(ArcadeCarController car)
+    {
+        if (tireSmoke) tireSmoke.SetWetRoad(false);
+        wetDriver = car;
+        tireSmoke = car ? car.GetComponent<TireSmoke>() : null;
+        if (tireSmoke) tireSmoke.SetWetRoad(true);
+        driverRevision = car ? car.ResetRevision : 0;
     }
 
     private void UpdateParticles(float dt, float rain, ArcadeCarController car)
@@ -63,14 +86,18 @@ public sealed partial class WeatherManager
         {
             if (rain <= 0) return;
             waterMaterial = new Material(rainShader) { name = "Touge water drops" };
-            rainCurtain = CreateWater("Camera rain", true);
-            waterKicks = CreateWater("Rain impacts and wheel spray", false);
+            rainCurtain = CreateWater("Camera rain", WaterEffect.Rain);
+            waterKicks = CreateWater("Rain impacts and wheel spray", WaterEffect.Splash);
         }
-        else if ((eye - lastEye).sqrMagnitude > 25 * 25)
+        if (car != wetDriver) SetWetDriver(car);
+        if ((eye - lastEye).sqrMagnitude > 25 * 25 || (car && car.ResetRevision != driverRevision))
         {
             // Restart, recovery or a floating-origin shift.
             rainCurtain.Clear();
             waterKicks.Clear();
+            if (driftMist) driftMist.Clear();
+            if (car) driverRevision = car.ResetRevision;
+            System.Array.Clear(mistBudget, 0, mistBudget.Length);
         }
         lastEye = eye;
         Vector3 ahead = Vector3.ProjectOnPlane(camera.forward, Vector3.up).normalized;
@@ -128,8 +155,10 @@ public sealed partial class WeatherManager
             if (!car.TryGetWheelContact(i, out var contact) ||
                 !car.TryGetWheelVisualContact(i, out var point, out _)) continue;
             float speed = Mathf.InverseLerp(5, fullSprayKmh, contact.velocity.magnitude * 3.6f);
-            sprayBudget[i] = Mathf.Min(12, sprayBudget[i] + dt * speed * wetness * sprayPerWheel);
             Vector3 outward = car.transform.right * (i % 2 == 0 ? -1 : 1);
+            if (i >= 2 && tireSmoke)
+                SprayDriftMist(i - 2, dt, speed, point, outward, contact);
+            sprayBudget[i] = Mathf.Min(12, sprayBudget[i] + dt * speed * wetness * sprayPerWheel);
             // Distribute water along the swept contact patch. Emitting a
             // whole frame's budget in one spot makes bright, detached puffs.
             float step = Mathf.Min(dt, .08f) / Mathf.Max(1, Mathf.Floor(sprayBudget[i]));
@@ -149,6 +178,37 @@ public sealed partial class WeatherManager
         }
     }
 
+    private void SprayDriftMist(int rear, float dt, float speed, Vector3 point, Vector3 outward,
+        ArcadeCarController.WheelContact contact)
+    {
+        float slip = tireSmoke.WetSlide(rear);
+        if (slip <= 0 || driftMistPerRearWheel <= 0 || driftMistOpacity <= 0)
+        {
+            mistBudget[rear] = 0;
+            return;
+        }
+        if (!driftMist) driftMist = CreateWater("Wet drift mist", WaterEffect.DriftMist);
+        float strength = Mathf.Sqrt(wetness) * Mathf.Lerp(.45f, 1, speed);
+        float rate = driftMistPerRearWheel * Mathf.Lerp(.45f, 1, slip) * strength;
+        mistBudget[rear] += Mathf.Min(dt, .08f) * rate;
+        Vector3 breeze = new Vector3(wind.x, 0, wind.y) * .16f;
+        Vector3 origin = point - contact.velocity.normalized * .1f + contact.normal * .085f;
+        while (mistBudget[rear] >= 1)
+        {
+            // Spread births along the slide, including the sideways component.
+            float age = --mistBudget[rear] / rate;
+            Vector3 velocity = contact.velocity * Range(.25f, .55f) + outward * Range(.35f, 1.8f)
+                + contact.normal * Range(.55f, 1.25f) + breeze;
+            driftMist.Emit(new ParticleSystem.EmitParams {
+                position = origin + (velocity - contact.velocity) * age,
+                velocity = velocity,
+                startLifetime = Range(.38f, .62f) - age,
+                startSize = Range(.55f, .95f),
+                startColor = new Color(.68f, .79f, .86f, driftMistOpacity * strength)
+            }, 1);
+        }
+    }
+
     private void EmitWater(Vector3 point, Vector3 velocity, float size, float lifetime, float alpha)
     {
         waterKicks.Emit(new ParticleSystem.EmitParams {
@@ -159,11 +219,14 @@ public sealed partial class WeatherManager
 
     private void ReleaseParticles()
     {
+        SetWetDriver(null);
         if (rainCurtain) Destroy(rainCurtain.gameObject);
         if (waterKicks) Destroy(waterKicks.gameObject);
+        if (driftMist) Destroy(driftMist.gameObject);
         if (waterMaterial) Destroy(waterMaterial);
         lastVelocity = Vector3.zero;
         splashBudget = 0;
         System.Array.Clear(sprayBudget, 0, sprayBudget.Length);
+        System.Array.Clear(mistBudget, 0, mistBudget.Length);
     }
 }

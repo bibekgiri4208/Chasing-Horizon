@@ -30,7 +30,7 @@ public sealed partial class TireSmoke : MonoBehaviour
 
     private sealed class Emitter
     {
-        public float heat, remainder, sourceRemainder;
+        public float heat, remainder, sourceRemainder, wetSlide;
         public Vector3 previousPoint;
         public bool hasPoint, sliding;
         public Collider surface;
@@ -61,6 +61,29 @@ public sealed partial class TireSmoke : MonoBehaviour
     private ArcadeCarController car;
     private GameObject smokeObject;
     private int resetRevision;
+    private bool wetRoad;
+
+    // Weather reads this after the tire pass, using the same slip thresholds,
+    // hysteresis and road classification as the dry effect.
+    internal float WetSlide(int rearIndex) => isActiveAndEnabled ? emitters[rearIndex].wetSlide : 0f;
+
+    internal void SetWetRoad(bool wet)
+    {
+        if (wetRoad == wet) return;
+        wetRoad = wet;
+        if (wet)
+        {
+            if (plume) plume.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (freshSmoke) freshSmoke.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+        foreach (var emitter in emitters)
+        {
+            emitter.wetSlide = 0;
+            if (emitter.surfaceKind != TireEffectSurface.Kind.Road) continue;
+            emitter.hasPoint = false;
+            emitter.heat = emitter.remainder = emitter.sourceRemainder = 0;
+        }
+    }
 
     private void Awake()
     {
@@ -205,6 +228,7 @@ public sealed partial class TireSmoke : MonoBehaviour
         for (int i = 0; i < emitters.Length; i++)
         {
             Emitter emitter = emitters[i];
+            emitter.wetSlide = 0;
             if (!car.isActiveAndEnabled || !car.TryGetWheelContact(i + 2, out ArcadeCarController.WheelContact contact)
                 || !CanEmit(contact)
                 || !car.TryGetWheelVisualContact(i + 2, out Vector3 visualContact, out float radius))
@@ -247,6 +271,11 @@ public sealed partial class TireSmoke : MonoBehaviour
             // Heat thickens an already visible source, rather than delaying all
             // visible smoke until the car has travelled several metres away.
             float intensity = emitter.sliding ? Mathf.Lerp(0.5f, 1f, emitter.heat) * Mathf.Lerp(0.65f, 1f, slip) : 0f;
+            if (wetRoad && emitter.surfaceKind == TireEffectSurface.Kind.Road)
+            {
+                emitter.wetSlide = intensity;
+                continue;
+            }
             intensity = Mathf.Max(intensity, burnout * Mathf.Lerp(.56f, .92f, emitter.heat));
             // Use the rendered tire's horizontal position but the actual support
             // plane's height. A sliding tire sheds smoke at the trailing edge of
@@ -320,7 +349,7 @@ public sealed partial class TireSmoke : MonoBehaviour
     {
         foreach (Emitter emitter in emitters)
         {
-            emitter.heat = emitter.remainder = emitter.sourceRemainder = 0f;
+            emitter.heat = emitter.remainder = emitter.sourceRemainder = emitter.wetSlide = 0f;
             emitter.hasPoint = emitter.sliding = false;
             emitter.surface = null;
             emitter.surfaceKind = TireEffectSurface.Kind.None;

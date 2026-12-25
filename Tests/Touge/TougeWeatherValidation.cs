@@ -19,6 +19,7 @@ public static class TougeWeatherValidation
     private static Color ambient;
     private static int frame;
     private static float sprayStart;
+    private static int slideFrames;
     private static bool error;
 
     public static void Run()
@@ -47,6 +48,27 @@ public static class TougeWeatherValidation
     private static void Check(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
+    }
+
+    private static bool Slide(ArcadeCarController car)
+    {
+        if (slideFrames == 0 && car.GroundedFraction < 1) return false;
+        if (slideFrames++ < 7)
+        {
+            car.Body.linearVelocity = car.transform.forward * 13 + car.transform.right * 6;
+            return false;
+        }
+        slideFrames = 0;
+        return true;
+    }
+
+    private static int SmokeParticles(ArcadeCarController car)
+    {
+        var root = GameObject.Find("Tire Smoke - " + car.name);
+        if (!root) return 0;
+        return root.GetComponentsInChildren<ParticleSystem>()
+            .Where(p => p.name == "Rolling plume" || p.name == "Fresh tire smoke")
+            .Sum(p => p.particleCount);
     }
 
     private static void ToggleRain(bool value)
@@ -110,6 +132,7 @@ public static class TougeWeatherValidation
                     // Isolate wheel spray from the short-lived ground splashes.
                     manager.splashesPerSecond = 0;
                     manager.transform.Find("Rain impacts and wheel spray").GetComponent<ParticleSystem>().Clear();
+                    Time.captureDeltaTime = .025f;
                     sprayStart = Time.time;
                     course.driver.Body.linearVelocity = course.driver.transform.forward * 14;
                     stage++;
@@ -120,10 +143,21 @@ public static class TougeWeatherValidation
                         "No spray from moving wheels");
                     manager.drivingCamera.GetComponent<RacingChaseCamera>().SnapToTarget();
                     Capture(manager.drivingCamera, "Spray");
-                    ToggleRain(false);
+                    course.GetComponent<TougeDownhillRun>().RestartRun();
                     stage++;
                     break;
                 case 4:
+                    if (!Slide(course.driver)) return;
+                    var mist = manager.transform.Find("Wet drift mist");
+                    Check(mist && mist.GetComponent<ParticleSystem>().particleCount > 0, "No wet drift mist");
+                    Check(SmokeParticles(course.driver) == 0, "Dry smoke appeared during a wet drift");
+                    Capture(manager.drivingCamera, "WetDrift");
+                    course.GetComponent<TougeDownhillRun>().RestartRun();
+                    Time.captureDeltaTime = 0;
+                    ToggleRain(false);
+                    stage++;
+                    break;
+                case 5:
                     if (state.x > 0) return;
                     Check(state.y == 0 && state.z > 0 && state.z < 1, "Expected a drying interval");
                     Check(sun.intensity == initialSun && sun.shadowStrength == initialShadow &&
@@ -132,9 +166,17 @@ public static class TougeWeatherValidation
                     Capture(manager.drivingCamera, "Drying");
                     stage++;
                     break;
-                case 5:
+                case 6:
                     if (state.z > 0 || manager.transform.Find("Camera rain")) return;
                     Check(state == Vector4.zero, "Weather left stale globals");
+                    Check(!manager.transform.Find("Wet drift mist"), "Mist not released after drying");
+                    Time.captureDeltaTime = .025f;
+                    stage++;
+                    break;
+                case 7:
+                    if (!Slide(course.driver)) return;
+                    Check(SmokeParticles(course.driver) > 0, "Drift smoke did not return after drying");
+                    Capture(manager.drivingCamera, "DryDrift");
                     Check(!error, "Unity reported errors");
                     Debug.Log("Touge weather validation passed");
                     Finish(0);
@@ -169,6 +211,7 @@ public static class TougeWeatherValidation
 
     private static void Finish(int code)
     {
+        Time.captureDeltaTime = 0;
         EditorApplication.update -= Tick;
         SessionState.SetBool(Key, false);
         EditorApplication.isPlaying = false;

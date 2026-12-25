@@ -40,6 +40,8 @@ public sealed partial class WeatherManager : MonoBehaviour
     [Range(0, 100)] public float splashesPerSecond = 56f;
     [Range(0, 200)] public float sprayPerWheel = 95f;
     [Min(10)] public float fullSprayKmh = 90f;
+    [Range(0, 120)] public float driftMistPerRearWheel = 68f;
+    [Range(0, .4f)] public float driftMistOpacity = .16f;
 
     public bool Rainy => rainy;
     public void SetRainy(bool value) => rainy = value;

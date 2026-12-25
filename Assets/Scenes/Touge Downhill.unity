@@ -579,6 +579,8 @@ MonoBehaviour:
   splashesPerSecond: 56
   sprayPerWheel: 95
   fullSprayKmh: 90
+  driftMistPerRearWheel: 68
+  driftMistOpacity: 0.16
 --- !u!1 &246367738
 GameObject:
   m_ObjectHideFlags: 0
