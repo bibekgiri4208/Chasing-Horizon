@@ -6,6 +6,13 @@ float4 _CHNight;      // mix, visibility, stars, beam scatter
 float4 _CHEmission;   // windows, bulbs, signs, tail lenses
 float _CHBrakeBoost;
 
+// Keep the prop, its depth and the ink shell on the same dither pattern.
+void ClipVergeLamp(float2 pixel, float distanceToEye)
+{
+    float fade = smoothstep(0,.55,_CHNight.x) * (1-smoothstep(155,210,distanceToEye));
+    clip(fade - frac(52.9829189 * frac(dot(floor(pixel),float2(.06711056,.00583715)))));
+}
+
 half3 MoonPalette(half3 color)
 {
     half luma = dot(color, half3(.22,.69,.09));

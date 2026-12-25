@@ -222,22 +222,29 @@ public sealed partial class AlpineEndlessRoad
         foreach (var source in painted.GetComponentsInChildren<MeshFilter>(true))
         {
             source.GetComponent<MeshRenderer>().SetPropertyBlock(paint);
-            var hull = new GameObject("Prop silhouette ink",typeof(MeshFilter),typeof(MeshRenderer));
-            hull.transform.SetParent(painted.parent,false);
-            hull.transform.SetLocalPositionAndRotation(painted.localPosition,painted.localRotation);
-            hull.transform.localScale = painted.localScale;
-            hull.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
-            if (tougeTreeInkLayer >= 0) hull.layer = tougeTreeInkLayer;
-            var renderer = hull.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = tougeMapleInk;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            var style = new MaterialPropertyBlock();
-            style.SetFloat("_TreeInkReach",TougeTreeInkReach);
-            style.SetFloat("_PropHull",1);
-            style.SetFloat("_PropPixels",1.55f);
-            renderer.SetPropertyBlock(style);
+            var hull = CreatePropInk(painted.parent, source.sharedMesh, 1.55f);
+            hull.SetLocalPositionAndRotation(painted.localPosition,painted.localRotation);
+            hull.localScale = painted.localScale;
         }
+    }
+
+    internal Transform CreatePropInk(Transform parent, Mesh mesh, float pixels, bool vergeLamp = false)
+    {
+        var hull = new GameObject("Prop silhouette ink",typeof(MeshFilter),typeof(MeshRenderer));
+        hull.transform.SetParent(parent,false);
+        hull.GetComponent<MeshFilter>().sharedMesh = mesh;
+        if (tougeTreeInkLayer >= 0) hull.layer = tougeTreeInkLayer;
+        var renderer = hull.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = tougeMapleInk;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        var style = new MaterialPropertyBlock();
+        style.SetFloat("_TreeInkReach",TougeTreeInkReach);
+        style.SetFloat("_PropHull",1);
+        style.SetFloat("_PropPixels",pixels);
+        if (vergeLamp) style.SetFloat("_VergeLamp",1);
+        renderer.SetPropertyBlock(style);
+        return hull.transform;
     }
 
     // Level a small shelf in the same height field used for the meadow mesh,

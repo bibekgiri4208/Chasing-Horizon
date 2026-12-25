@@ -306,9 +306,14 @@ public sealed partial class WeatherManager
         Housing(.21f,.27f,.52f,steel);
         Housing(.296f,.175f,.386f,steel);
         Housing(.296f,0,0,rim);
+        // Weld the silhouette across the octagonal rings without smoothing
+        // the face normals used for the steel's cel shading.
+        mesh.PreparePropInk();
         pole = mesh.ToMesh("Touge night • shared verge lamp");
         poleStyle = new MaterialPropertyBlock();
-        poleStyle.SetFloat("_SceneUnlit", 2);
+        poleStyle.SetFloat("_TougeToon", 1);
+        poleStyle.SetFloat("_VergeLamp", 1);
+        poleStyle.SetFloat("_OutlinePixels", 0); // The separate prop hull draws the silhouette.
     }
 
     private void PlacePole(int index, Vector3 p, Vector3 forward)
@@ -320,8 +325,9 @@ public sealed partial class WeatherManager
             go.GetComponent<MeshFilter>().sharedMesh = pole;
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.sharedMaterial = course.inkMaterial;
+            renderer.sharedMaterial = course.propMaterial;
             renderer.SetPropertyBlock(poleStyle);
+            course.CreatePropInk(go.transform, pole, 2f, vergeLamp: true);
             polePool.Add(go.transform);
         }
         polePool[index].SetPositionAndRotation(p, Quaternion.LookRotation(forward));

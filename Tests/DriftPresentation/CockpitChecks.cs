@@ -1,0 +1,229 @@
+// Copy into Assets/Editor of an isolated graphical project; see README.
+using System;
+using System.IO;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public static class CockpitChecks
+{
+    private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    private static void Call(object obj, string method, params object[] args) =>
+        obj.GetType().GetMethod(method, Fields).Invoke(obj, args);
+    private static void Set(object obj, string field, object value) =>
+        obj.GetType().GetField(field, Fields).SetValue(obj, value);
+    private static void Check(bool ok, string message)
+    {
+        if (!ok) throw new InvalidOperationException(message);
+    }
+
+    public static void Run()
+    {
+        Check(Application.isBatchMode, "Use an isolated graphical batch project.");
+        ShaderUtil.allowAsyncCompilation = false;
+        EditorSceneManager.OpenScene("Assets/Scenes/Track.unity");
+        var grid = Object.FindAnyObjectByType<TrackCarSelection>();
+        GameObject[] entries = { grid.redCoupe, grid.tofu86, grid.bmwM3, grid.roadster, grid.lancerEvo,
+            grid.skyline, grid.syclone, grid.peugeot, grid.wrangler, grid.porsche911, grid.dodgeViper };
+        foreach (var entry in entries) entry.SetActive(false);
+        var camera = Camera.main;
+        var chase = camera.GetComponent<RacingChaseCamera>();
+        Call(chase, "Awake");
+        chase.SetFirstPerson(false);
+        Directory.CreateDirectory("CockpitPreviews");
+        int cases = 0;
+        foreach (GarageCar id in Enum.GetValues(typeof(GarageCar)))
+        for (int kit = 0; kit < GarageBodyKit.CountFor(id); kit++)
+        {
+            var model = Object.Instantiate(entries[(int)id]);
+            var t = model.transform;
+            var car = model.GetComponent<ArcadeCarController>();
+            string name = id + "-" + kit;
+            Check(GarageBodyKit.Apply(t, id, kit), name + " body kit");
+            Check(GarageWheels.Apply(t, cases % GarageWheels.Count), name + " wheels");
+            GarageTunes.Apply(t, cases % GarageTunes.Count);
+            GarageEngines.Apply(t, cases % GarageEngines.Count);
+            model.SetActive(true);
+            GarageLivery.Apply(t, id, cases % GarageLivery.Count);
+            Check(GarageUnderglow.Apply(t, cases % GarageUnderglow.Count), name + " underglow");
+            Call(car, "Awake");
+            var box = car.GetComponent<BoxCollider>();
+            var size = box.size;
+            var centre = box.center;
+            chase.SetTarget(car);
+            Transform body = t.Find("Car body");
+            var shell = (body.Find("Body") ?? body).GetComponent<MeshRenderer>();
+            var ink = shell.transform.Find("Toon Panel Lines").GetComponent<MeshRenderer>();
+            var shadows = shell.shadowCastingMode;
+            bool hidden = ink.forceRenderingOff;
+            Check(!body.Find("Cockpit"), "Unexpected cockpit in chase mode");
+            chase.SetFirstPerson(true);
+            Transform seat = body.Find("Cockpit");
+            Check(seat && chase.IsFirstPerson && seat.gameObject.activeInHierarchy, name + " missing cockpit");
+            Check(seat.GetComponentsInChildren<Collider>().Length == 0 && box.size == size && box.center == centre,
+                name + " changed the chassis");
+            Check(Vector3.Distance(camera.transform.position, seat.position) < .0001f, name + " eye position");
+            Capture(camera, name);
+            if (id == GarageCar.RedCoupe && kit == 0) Capture(camera, "Wide", 1680, 720);
+            var pivot = seat.Find("Steering wheel");
+            var rest = pivot.localRotation;
+            var wheels = (Array)typeof(ArcadeCarController).GetField("wheels", Fields).GetValue(car);
+            Transform fl = t.Find("FL"), fr = t.Find("FR");
+            Call(car, "UpdateWheelVisuals", .016f, 1f);
+            Quaternion left = fl.localRotation, right = fr.localRotation;
+            float Yaw(Transform visual, Quaternion initial) =>
+                Mathf.DeltaAngle(0, (visual.localRotation * Quaternion.Inverse(initial)).eulerAngles.y);
+            var elbow = seat.Find("Left forearm").localPosition;
+            // Opposite lock with positive input. The first sample also exercises
+            // render interpolation and asymmetric inner/outer steering angles.
+            Set(car, "steering", 1f);
+            foreach (float angle in new[] { -37f, -42f, 42f })
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    Set(wheels.GetValue(i), "previousSteer", 0f);
+                    Set(wheels.GetValue(i), "steer", angle + (i == 0 ? -5 : 5));
+                }
+                Call(car, "UpdateWheelVisuals", .016f, angle == -37f ? .65f : 1f);
+                Call(chase, "UpdateCamera", .016f);
+                float rendered = (Yaw(fl, left) + Yaw(fr, right)) * .5f;
+                Check(Mathf.Abs(rendered - car.FrontWheelAngle) < .01f, name + " axle mismatch");
+                float roll = Mathf.DeltaAngle(0, (Quaternion.Inverse(rest) * pivot.localRotation).eulerAngles.z);
+                Check(roll * rendered < 0 && Mathf.Abs(roll) > 20, name + " steering sign");
+                foreach (var side in new[] { "Left", "Right" })
+                {
+                    var grip = pivot.Find(side + " grip");
+                    var hand = seat.Find(side + " glove");
+                    Check(Vector3.Distance(hand.position, grip.position) < .0001f &&
+                        Quaternion.Angle(hand.rotation, grip.rotation) < .1f, name + " lost " + side + " grip");
+                }
+                Check(Vector3.Distance(elbow, seat.Find("Left forearm").localPosition) > .01f, name + " fixed elbow");
+                if (id == GarageCar.RedCoupe && kit == 0) Capture(camera, "Turn" + angle);
+            }
+            car.ResetCar();
+            Check(Quaternion.Angle(pivot.localRotation, rest) < .1f, name + " reset");
+            CheckControls(name, car, chase, seat, camera, kit == 0 && (id == GarageCar.RedCoupe || id == GarageCar.BmwM3));
+            chase.SetFreeLook(true);
+            Check(!seat.gameObject.activeSelf && !chase.IsFirstPerson, name + " exterior orbit");
+            Check(shell.shadowCastingMode == shadows && ink.forceRenderingOff == hidden, name + " lost exterior");
+            chase.SetFreeLook(false);
+            Check(seat.gameObject.activeSelf && chase.IsFirstPerson, name + " return from orbit");
+            chase.SetFirstPerson(false);
+            Check(!seat.gameObject.activeSelf && camera.nearClipPlane == .1f &&
+                Vector3.Distance(camera.transform.position, seat.position) > 1, name + " chase restore");
+            chase.SetFirstPerson(true);
+            Check(body.Find("Cockpit") == seat && seat.gameObject.activeSelf, name + " cockpit reuse");
+            chase.SetTarget(null);
+            Check(!seat.gameObject.activeSelf && !chase.IsFirstPerson, name + " target release");
+            Check(shell.shadowCastingMode == shadows && ink.forceRenderingOff == hidden, name + " shell restore");
+            chase.SetFirstPerson(false);
+            Object.DestroyImmediate(model);
+            cases++;
+        }
+        Debug.Log($"Cockpit checks passed for {cases} car/kit combinations.");
+    }
+
+    private static void CheckControls(string name, ArcadeCarController car, RacingChaseCamera chase,
+        Transform seat, Camera camera, bool preview)
+    {
+        var drive = typeof(ArcadeCarController).GetField("powertrain", Fields).GetValue(car);
+        var gear = typeof(ArcadePowertrain).GetProperty("Gear");
+        var angle = typeof(ArcadeCarController).GetProperty("FrontWheelAngle");
+        var stick = seat.Find("Gear lever");
+        var brake = seat.Find("Handbrake");
+        var knob = stick.Find("Grip");
+        var handle = brake.Find("Grip");
+        int sign = seat.localPosition.x > 0 ? -1 : 1;
+        string inside = sign < 0 ? "Left " : "Right ", outside = sign < 0 ? "Right " : "Left ";
+        var glove = seat.Find(inside + "glove");
+        var grip = seat.Find("Steering wheel/" + inside + "grip");
+        var other = seat.Find(outside + "glove");
+        var steering = seat.Find("Steering wheel/" + outside + "grip");
+        var arms = new[] { (glove, sign, seat.Find(inside + "upper arm"), seat.Find(inside + "forearm")),
+            (other, -sign, seat.Find(outside + "upper arm"), seat.Find(outside + "forearm")) };
+        bool Holding(Transform hand, Transform target) => Vector3.Distance(hand.position, target.position) < .0001f &&
+            Quaternion.Angle(hand.rotation, target.rotation) < .1f;
+        var first = stick.localRotation;
+        var down = brake.localRotation;
+        bool pulled = false, shifted = false;
+        void Step(bool braking)
+        {
+            Set(car, "handbrake", braking);
+            var lastGear = stick.localRotation;
+            var lastBrake = brake.localRotation;
+            bool onStick = Holding(glove, knob), onBrake = Holding(glove, handle);
+            Call(chase, "UpdateCamera", 1f / 60);
+            Check(Holding(other, steering), name + " lost steering hand");
+            if (Quaternion.Angle(lastGear, stick.localRotation) > .1f)
+                Check(onStick && Holding(glove, knob), name + " unattended gear shift");
+            if (Quaternion.Angle(lastBrake, brake.localRotation) > .1f)
+                Check(onBrake && Holding(glove, handle), name + " unattended brake");
+            foreach (var (hand, side, upper, forearm) in arms)
+            {
+                var wrist = hand.localPosition + hand.localRotation * new Vector3(side*.014f, -.008f, -.044f);
+                var cuff = forearm.localPosition + forearm.localRotation * (Vector3.forward * .226f);
+                Check(Mathf.Abs(Vector3.Distance(upper.localPosition, forearm.localPosition) - .213f) < .0001f &&
+                    Vector3.Distance(cuff, wrist) < .0001f, name + " stretched " + hand.name);
+            }
+            pulled |= Quaternion.Angle(down, brake.localRotation) > 18;
+            shifted |= Quaternion.Angle(first, stick.localRotation) > 19;
+        }
+
+        // Trigger a one-frame drift kick mid-shift, then turn during recovery.
+        gear.SetValue(drive, 2);
+        for (int i = 0; i < 70; i++)
+        {
+            angle.SetValue(car, Mathf.Sin(i * .09f) * 40);
+            Step(i == 11);
+            if (preview && i == 13) Capture(camera, name + "-Shift");
+        }
+        Check(shifted && pulled && Holding(glove, grip) && Quaternion.Angle(down, brake.localRotation) < .1f,
+            name + " lost quick tap, shift or regrip");
+
+        // Change steering lock faster than the shoulders can follow.
+        angle.SetValue(car, 42f);
+        for (int i = 0; i < 30; i++) Step(false);
+        angle.SetValue(car, -42f);
+        Step(false);
+        angle.SetValue(car, 0f);
+
+        // Holding the brake reserves the hand. A pending reverse selection
+        // should be made only after the lever has been lowered.
+        var second = stick.localRotation;
+        for (int i = 0; i < 40; i++)
+        {
+            if (i == 18) gear.SetValue(drive, -1);
+            Step(true);
+            if (i >= 18) Check(Holding(glove, handle) && Quaternion.Angle(down, brake.localRotation) > 18 &&
+                Quaternion.Angle(second, stick.localRotation) < .1f, name + " brake hold");
+        }
+        if (preview) Capture(camera, name + "-Brake");
+        for (int i = 0; i < 55; i++) Step(false);
+        Check(Quaternion.Angle(second, stick.localRotation) > 16 && Holding(glove, grip), name + " reverse");
+        for (int i = 0; i < 5; i++) Step(true);
+        var paused = glove.localPosition;
+        Call(chase, "UpdateCamera", 0f);
+        Check(glove.localPosition == paused, name + " paused reach");
+        car.ResetCar();
+        Check(Holding(glove, grip) && Quaternion.Angle(first, stick.localRotation) < .1f &&
+            Quaternion.Angle(down, brake.localRotation) < .1f, name + " stale control on reset");
+    }
+
+    private static void Capture(Camera camera, string name, int w = 1280, int h = 720)
+    {
+        var rt = new RenderTexture(w, h, 24);
+        camera.targetTexture = rt;
+        camera.Render();
+        RenderTexture.active = rt;
+        var image = new Texture2D(w, h, TextureFormat.RGB24, false);
+        image.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+        image.Apply();
+        File.WriteAllBytes("CockpitPreviews/" + name + ".png", image.EncodeToPNG());
+        RenderTexture.active = null;
+        camera.targetTexture = null;
+        Object.DestroyImmediate(image);
+        Object.DestroyImmediate(rt);
+    }
+}

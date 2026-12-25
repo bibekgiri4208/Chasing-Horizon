@@ -62,6 +62,29 @@ controllers share the same inputs and automatically target the Main Camera.
 These are visual acceptance checks; successful C# compilation does not establish
 visual quality or frame-rate performance.
 
+## First-person camera
+
+Copy `CockpitChecks.cs` into `Assets/Editor` in an isolated copy of the project
+and run with graphics:
+
+```text
+Unity.exe -batchmode -noaudio -projectPath <copy> -executeMethod CockpitChecks.Run -quit -logFile <log>
+```
+
+The check uses the Track grid, fits each car and kit with rotating samples of
+paint, tune, wheel, engine and underglow choices, and exercises both steering
+signs, hand and elbow motion, reset, exterior orbit, cockpit reuse, target
+release and chase restoration. Inspect the `CockpitPreviews` car/kit images
+and `Wide.png` for windshield clearance and dashboard fit. Check `Turn-42.png`
+and `Turn42.png` for wrist contact at both locks. The control sequence taps the
+handbrake mid-shift, then holds it through a reverse request. It checks grip
+contact during lever travel, constant arm lengths, steering with the other
+hand, regripping, pause and reset. Compare the Red Coupe and BMW `-Shift` and
+`-Brake` captures for left- and right-hand reaches.
+In Play mode use **Pause → Options → Camera** on Track and Touge,
+check the selected view survives a scene change, then link drifts and compare
+the wheel's top stripe against the front tires in exterior free look.
+
 ## Automated surface/emission checks
 
 Copy `UnityTireSurfaceChecks.cs` into `Assets/Editor` of an isolated project copy.

@@ -202,6 +202,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     public float DrivenWheelRadius => drivenWheelRadius;
     public float SlipAngle { get; private set; }
     public float SteeringInput => steering;
+    // Mean of the two rendered Ackermann angles, including assisted countersteer.
+    public float FrontWheelAngle { get; private set; }
     public float CameraSteeringInput => arcadeDrift ? Mathf.Lerp(steering, driftPathSteering, driftBlend) : steering;
     public float ThrottleInput => smoothThrottle;
     public float DriveInput => IsBurningOut ? accelerator : throttle;
@@ -927,6 +929,7 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void UpdateWheelVisuals(float dt, float renderFraction)
     {
+        float frontAngle = 0f;
         for (int i = 0; i < wheels.Length; i++)
         {
             Wheel wheel = wheels[i];
@@ -953,6 +956,7 @@ public sealed class ArcadeCarController : MonoBehaviour
                 Mathf.Min(upper, target + maximumVisualSuspensionError));
             Vector3 position = mount - transform.up * wheel.visualLength;
             float angle = Mathf.LerpAngle(wheel.previousSteer, wheel.steer, renderFraction);
+            if (i < 2) frontAngle += angle;
             // Steer the complete authored wheel pose, then roll around its own
             // axle. Spinning around car-root X before the model rotation would
             // rotate camber through the rolling cycle and make tilted wheels wobble.
@@ -961,6 +965,7 @@ public sealed class ArcadeCarController : MonoBehaviour
                 * Quaternion.AngleAxis(wheel.spinAngle - wheel.lastSpinStep * (1f - renderFraction), wheel.localSpinAxis);
             wheel.visual.SetPositionAndRotation(position - rotation * wheel.centerOffset, rotation);
         }
+        FrontWheelAngle = frontAngle * .5f;
     }
 
     private void OnValidate()
@@ -1149,7 +1154,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         body.rotation = spawnRotation;
         // Update the interpolated transform immediately, before snapping the camera.
         transform.SetPositionAndRotation(resetPosition, spawnRotation);
-        currentSteering = 0f;
+        FrontWheelAngle = currentSteering = 0f;
         throttle = steering = smoothThrottle = 0f;
         accelerator = serviceBrake = 0f;
         IsBurningOut = false;

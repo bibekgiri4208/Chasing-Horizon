@@ -27,6 +27,7 @@ Shader "Chasing Horizon/Alpine Surface"
         [HideInInspector] _ElevationDatum ("Scene mountain altitude datum", Float) = 0
         [HideInInspector] _TougeVista ("Illustrated touge mountain palette", Float) = 0
         [HideInInspector] _SceneUnlit ("Scene-local unlit scenery", Float) = 0
+        [HideInInspector] _VergeLamp ("Touge verge lamp", Float) = 0
         [HideInInspector] _RoadRelief ("Scene-local asphalt relief", Range(0,1)) = 0
         [HideInInspector] _FinishPaint ("Paddock enamel and tyre wear", Float) = 0
         [HideInInspector] _WoodlandBackdrop ("Scene-local wooded ridges", Range(0,1)) = 0
@@ -38,11 +39,6 @@ Shader "Chasing Horizon/Alpine Surface"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
         HLSLINCLUDE
         float4 _AlpineWaterBounds;
-        void ClipVergeLamp(float2 pixel, float distanceToEye, float amount)
-        {
-            float fade = smoothstep(0,.55,amount) * (1-smoothstep(155,210,distanceToEye));
-            clip(fade - frac(52.9829189 * frac(dot(floor(pixel),float2(.06711056,.00583715)))));
-        }
         void AlpineClipLOD(float3 ws,float backdrop,float detailed)
         {
             float inside=min(min(ws.x-_AlpineWaterBounds.x,_AlpineWaterBounds.z-ws.x),
@@ -82,7 +78,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
                 float _ElevationDatum;
-                float _TougeVista, _SceneUnlit;
+                float _TougeVista, _SceneUnlit, _VergeLamp;
                 float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside, _FinishPaint;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
@@ -239,8 +235,8 @@ Shader "Chasing Horizon/Alpine Surface"
             half4 Frag(V i):SV_Target
             {
                 AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
-                if (_SceneUnlit > 1.5)
-                    ClipVergeLamp(i.p.xy, distance(i.ws,_WorldSpaceCameraPos), _CHNight.x);
+                if (_VergeLamp > .5)
+                    ClipVergeLamp(i.p.xy, distance(i.ws,_WorldSpaceCameraPos));
                 Light sun=GetMainLight();
                 float shadowFade=GetMainLightShadowFade(i.ws);
                 half shadow=1;
@@ -535,25 +531,17 @@ Shader "Chasing Horizon/Alpine Surface"
                 [branch] if (_CHNight.x > 0)
                 {
                     half3 base = result;
-                    if (_SceneUnlit > 1.5)
+                    result = MoonPalette(base);
+                    if (_VergeLamp > .5)
+                        // Glass and reflective bands retain the authored lamp
+                        // pigment independently of the metal's light bands.
+                        result += pigment * (1-i.color.a) * _CHNight.x * _CHEmission.y;
+                    else if (_SceneUnlit > .5)
                     {
-                        // The pooled pole uses the ink material. Give its metal
-                        // broad moonlit facets, reserving glow for glass and tape.
-                        half band = .56h + .48h*smoothstep(-.24h,-.12h,dot(normal,sun.direction))
-                            + .64h*smoothstep(.42h,.56h,dot(normal,sun.direction));
-                        result = MoonPalette(base) * band;
-                        result += base * (1-i.color.a) * _CHNight.x * _CHEmission.y;
+                        half intensity = i.color.a < .01 ? _CHEmission.y : _CHEmission.z;
+                        result += base * smoothstep(.55,.86,base.r) * _CHNight.x * intensity;
                     }
-                    else
-                    {
-                        result = MoonPalette(base);
-                        if (_SceneUnlit > .5)
-                        {
-                            half intensity = i.color.a < .01 ? _CHEmission.y : _CHEmission.z;
-                            result += base * smoothstep(.55,.86,base.r) * _CHNight.x * intensity;
-                        }
-                    }
-                    result += NightSpots(i.ws, normal, GetNormalizedScreenSpaceUV(i.p), max(base,.024h), 0);
+                    result += NightSpots(i.ws, normal, GetNormalizedScreenSpaceUV(i.p), max(_VergeLamp > .5 ? pigment : base,.024h), 0);
                 }
                 return half4(MixFog(result,i.fog),1);
             }
@@ -581,7 +569,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
                 float _ElevationDatum;
-                float _TougeVista, _SceneUnlit;
+                float _TougeVista, _SceneUnlit, _VergeLamp;
                 float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside, _FinishPaint;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
@@ -644,7 +632,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _Backdrop, _DetailedGround;
                 float _ForestFloorData;
                 float _ElevationDatum;
-                float _TougeVista, _SceneUnlit;
+                float _TougeVista, _SceneUnlit, _VergeLamp;
                 float _RoadRelief, _RoadHalfWidth, _WoodlandBackdrop, _TougeHillside, _FinishPaint;
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
@@ -658,8 +646,8 @@ Shader "Chasing Horizon/Alpine Surface"
             half4 DepthFrag(D i):SV_Target
             {
                 AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
-                if (_SceneUnlit > 1.5)
-                    ClipVergeLamp(i.p.xy, distance(i.ws,_WorldSpaceCameraPos), _CHNight.x);
+                if (_VergeLamp > .5)
+                    ClipVergeLamp(i.p.xy, distance(i.ws,_WorldSpaceCameraPos));
                 return 0;
             }
             ENDHLSL

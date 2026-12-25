@@ -79,13 +79,17 @@ public sealed class RacingChaseCamera : MonoBehaviour
     private bool cursorCaptured;
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisible;
+    private bool firstPerson;
+    private CarCockpit cockpit;
 
     public ArcadeCarController Target => target;
     public bool IsFreeLooking => freeLook;
+    public bool IsFirstPerson => cockpit && cockpit.IsConfigured && !freeLook;
 
     private void Awake()
     {
         view = GetComponent<Camera>();
+        firstPerson = MenuSettings.FirstPerson;
         view.nearClipPlane = 0.1f;
         // Preserve Unity's SRP lamp-source glows and HDR particle highlights.
         // Nearby brake-light illumination comes from the prefab's Unity Lights.
@@ -112,9 +116,28 @@ public sealed class RacingChaseCamera : MonoBehaviour
     public void SetTarget(ArcadeCarController car)
     {
         if (target != car)
-            SetFreeLook(false);
+        {
+            ReleaseCursor();
+            freeLook = false;
+            LeaveCockpit();
+        }
         target = car;
         SnapToTarget();
+    }
+
+    public void SetFirstPerson(bool enabled)
+    {
+        firstPerson = enabled;
+        ReleaseCursor();
+        freeLook = false;
+        SnapToTarget();
+    }
+
+    private void LeaveCockpit()
+    {
+        if (cockpit) cockpit.Hide();
+        cockpit = null;
+        if (view) view.nearClipPlane = .1f;
     }
 
     private void Update()
@@ -172,6 +195,16 @@ public sealed class RacingChaseCamera : MonoBehaviour
             return;
         if (!initialized)
             SnapToTarget();
+        if (firstPerson)
+        {
+            // Free look still orbits the exterior. Cut past the roof in both
+            // directions rather than interpolating through the driver's seat.
+            freeLook = enabled;
+            SnapToTarget();
+            if (enabled && captureMouse) CaptureCursor();
+            if (!enabled) ReleaseCursor();
+            return;
+        }
         if (enabled)
         {
             // Start from the current camera side/elevation, not a preset angle.
@@ -226,6 +259,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
 
     private void OnDisable()
     {
+        LeaveCockpit();
         ReleaseCursor();
         freeLook = false;
         initialized = false;
@@ -237,6 +271,18 @@ public sealed class RacingChaseCamera : MonoBehaviour
             return;
         if (view == null)
             view = GetComponent<Camera>();
+        if (firstPerson && !freeLook && isActiveAndEnabled)
+        {
+            if (!cockpit) cockpit = target.GetComponentInChildren<CarCockpit>();
+            if (IsFirstPerson)
+            {
+                view.nearClipPlane = .04f;
+                cockpit.Pose(target, view, 0f);
+                initialized = true;
+                return;
+            }
+        }
+        LeaveCockpit();
         driftBlend = driftBlendVelocity = driftSide = driftSideVelocity = 0f;
         bankVelocity = pitch = 0f;
         yaw = GetTargetYaw();
@@ -270,6 +316,12 @@ public sealed class RacingChaseCamera : MonoBehaviour
             SnapToTarget();
         if (dt <= 0f)
             return;
+        if (cockpit)
+        {
+            if (cockpit.IsConfigured) cockpit.Pose(target, view, dt);
+            else SnapToTarget();
+            return;
+        }
 
         // A damped anchor absorbs bumps, while a separate yaw spring lets the
         // car rotate within the frame instead of dragging the camera rigidly.

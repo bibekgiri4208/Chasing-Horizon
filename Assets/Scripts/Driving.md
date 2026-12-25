@@ -1,10 +1,28 @@
 # Driving the car
 
-In the main menu, open **Garage**, choose **Red Coupe**, **Tofu86**, **BMW M3**, or **Roadster**, then
+In the main menu, open **Garage**, choose a car, then
 select **Use Car**. Track uses that choice even when opened directly and defaults
 to the red coupe if you haven't equipped a car.
 The active car automatically connects the **MainCamera**-tagged
 camera to its racing chase camera; no camera assignment is required.
+
+### Camera
+
+Use **Pause → Options → Camera** to switch between **Third Person** (default)
+and **First Person**. The view changes while paused and the choice carries over
+to the other cars and courses. **V** or **Y / Triangle** temporarily switches
+either view to exterior free look. Press it again to return to the selected view.
+
+The cockpit's left dial shows speed and the right dial shows engine RPM.
+The wheel follows the rendered front tires, including assisted countersteer.
+The hand nearest the console works the shifter and handbrake, then catches
+the turning wheel again. A quick drift tap plays the full pull and release.
+The other hand keeps steering throughout. Mirrors are decorative.
+
+Use the mouse or right stick to orbit the moving car while continuing to drive.
+**V** captures the mouse cursor; the gamepad toggle does not. **Esc**, pausing
+or losing focus releases the cursor; left-click the Game view to capture it again.
+Camera collision avoidance is active in both exterior modes.
 
 In `Track.unity`, **Main Camera** already has a **Racing Chase Camera** component.
 Before entering Play mode, select it and edit **Chase framing → Distance** in the
@@ -21,7 +39,8 @@ Play starts and reuses these saved settings instead of creating a new component.
 | Handbrake / drift | Space | East face button (B / Circle) |
 | Exhaust fireball and sparks | Tap Space; hold W + Space for rev bursts | Tap B / Circle; hold right trigger too for rev bursts |
 | Reset to starting position | R | Select / View |
-| Toggle chase / free-look camera | V | North face button (Y / Triangle) |
+| Pause / options | Esc | Start / Menu |
+| Toggle exterior free look | V | North face button (Y / Triangle) |
 | Look around in free-look mode | Move mouse | Right stick |
 | Release free-look cursor / capture again | Esc / left click in Game view | — |
 
@@ -30,23 +49,35 @@ Play starts and reuses these saved settings instead of creating a new component.
 Ordinary steering stays in grip mode. To start an assisted drift, build speed
 above **16 km/h**, accelerate into a turn and tap **Space / B / Circle**. Release
 the handbrake and keep accelerating and steering to hold the slide. Steer the
-other way to link turns, or straighten up to recover grip. All four cars use a 32°
+other way to link turns, or straighten up to recover grip. All cars use a 32°
 maximum drift angle and a 32 km/h tight-drift speed target. During a slide, the
 front wheel meshes aim along the slide with less inner/outer angle difference.
 This visual adjustment does not change the assisted drift path or grip.
 
-**V** or **Y / Triangle** switches between the automatic chase view and free look.
-Use the mouse or right stick to orbit the moving car while continuing to drive.
-Press the toggle again to smoothly return to the chase view. Free look is not
-a detached flying camera. **V** captures the mouse cursor; the gamepad toggle
-does not. **Esc**, pausing or losing focus releases the cursor; left-click the Game
-view to capture it again. Camera collision avoidance remains active in both modes.
+`Assets/Prefab/Cars` contains the playable prefabs. Drag one into a scene with
+a collidable surface. Each includes driving controls, raycast suspension, an
+automatic gearbox, body/wheel animation, camera hookup and engine and exhaust
+audio. On Track, the Garage selection activates one player car before its
+driving and audio components start.
 
-`Assets/Prefab/Cars` contains playable prefabs for the Red Coupe, Tofu86,
-BMW M3, and Roadster. Drag one into a scene with a collidable surface. Each includes the same driving controls, raycast
-suspension, automatic gearbox, body/wheel animation, chase-camera hookup and
-the same engine and exhaust mix. On Track, the Garage selection activates one
-player car before its driving and audio components start.
+### Fitting a cockpit
+
+Edit **Car body → Car Cockpit** on the driving prefab. `Eye` uses body-local
+coordinates (positive X for right-hand drive). `Wheel Centre` is relative to
+the eye, before camera pitch and the cockpit's uniform scale. `Fascia` selects
+the Rally, Classic, Sport or Utility dashboard, wheel and trim. Set the cabin
+dimensions, column tilt and rim radius to fit the shell. `Grip Rise` places the
+two wheel-local hand targets above the horizontal. `Steering Ratio` gives
+wheel rotation per degree of front steer. Keep the grips within reach at both
+locks. Copy `Trim` and `Racer` from an existing car. Enter first person to
+inspect the meshes under `Car body/Cockpit`. The `Grip` children of `Gear lever`
+and `Handbrake` mark where the glove closes on each moving control.
+The panel under the windshield and the wing mirrors pick
+up the body color when the cockpit is built. The combined exterior shell
+casts shadows only while seated, so its original glass and pillars don't
+overlap the interior. Use exterior free look to inspect the complete body kit.
+
+### Track test area
 
 In `Track.unity`, **Track Test Area** is a paved proving ground with three zones.
 All distances below are local to the starting car, which still faces forward:

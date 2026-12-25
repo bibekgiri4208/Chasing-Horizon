@@ -1236,6 +1236,7 @@ GameObject:
   - component: {fileID: 7472164720586362971}
   - component: {fileID: 5489256997032222681}
   - component: {fileID: 4042398219420268499}
+  - component: {fileID: 7910543864591220310}
   m_Layer: 0
   m_Name: Car body
   m_TagString: Untagged
@@ -1243,6 +1244,31 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7910543864591220310
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8321463934213040060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12270e86dbde4960aa59f13201c77ad9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CarCockpit
+  eye: {x: 0.222, y: 0.454, z: -0.108}
+  pitch: 11
+  fieldOfView: 69
+  fascia: 0
+  halfWidth: 0.566
+  windshieldDepth: 0.65
+  wheelCentre: {x: 0.026, y: -0.155, z: 0.32}
+  columnTilt: 16
+  rimRadius: 0.111
+  gripRise: 12
+  steeringRatio: 1.8
+  trim: {fileID: 2100000, guid: ba7247c13ba04f638bb749f2f75b2aae, type: 2}
+  racer: {fileID: 2100000, guid: 2fac69080e695f048902dd501b530ac4, type: 2}
 --- !u!4 &7472164720586362971
 Transform:
   m_ObjectHideFlags: 0

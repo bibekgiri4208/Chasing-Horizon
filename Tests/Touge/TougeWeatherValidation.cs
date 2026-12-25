@@ -197,7 +197,7 @@ public static class TougeWeatherValidation
     {
         var camera = manager.drivingCamera;
         var rig = manager.transform.Find("Night illumination");
-        var pole = rig.GetComponentsInChildren<MeshRenderer>()
+        var pole = rig.GetComponentsInChildren<MeshRenderer>().Where(r => r.transform.parent == rig)
             .OrderBy(r => (r.transform.position-camera.transform.position).sqrMagnitude).First();
         var spot = rig.GetComponentsInChildren<Light>().Where(l => l.enabled)
             .OrderBy(l => (l.transform.position-pole.bounds.max).sqrMagnitude).First().transform;
@@ -209,6 +209,14 @@ public static class TougeWeatherValidation
         camera.transform.LookAt(centre, -spot.forward);
         manager.SendMessage("LateUpdate");
         var beam = Capture(camera, "VergeLamp");
+        var ink = pole.transform.Find("Prop silhouette ink").GetComponent<MeshRenderer>();
+        ink.enabled = false;
+        var bare = Capture(camera, "VergeLampNoInk");
+        ink.enabled = true;
+        int inkPixels = 0;
+        for (int i = 0; i < beam.Length; i++)
+            if (bare[i].b > beam[i].b + 12) inkPixels++;
+        Check(inkPixels > 300, $"Missing toon silhouette on verge lamp ({inkPixels} ink pixels)");
         float strength = manager.beamScattering;
         manager.beamScattering = 0;
         manager.SendMessage("LateUpdate");
