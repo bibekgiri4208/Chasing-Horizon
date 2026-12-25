@@ -66,8 +66,12 @@ public static class CockpitChecks
                 name + " changed the chassis");
             Check(Vector3.Distance(camera.transform.position, seat.position) < .0001f, name + " eye position");
             Capture(camera, name);
-            if (id == GarageCar.RedCoupe && kit == 0) Capture(camera, "Wide", 1680, 720);
             var pivot = seat.Find("Steering wheel");
+            if (id == GarageCar.RedCoupe && kit == 0)
+            {
+                Capture(camera, "Wide", 1680, 720);
+                CheckInk(camera, pivot.GetComponent<MeshRenderer>().sharedMaterial);
+            }
             var rest = pivot.localRotation;
             var wheels = (Array)typeof(ArcadeCarController).GetField("wheels", Fields).GetValue(car);
             Transform fl = t.Find("FL"), fr = t.Find("FR");
@@ -128,6 +132,7 @@ public static class CockpitChecks
             cases++;
         }
         Check(!ShaderUtil.ShaderHasError(Shader.Find("Chasing Horizon/Cockpit")), "cockpit shader");
+        Check(!ShaderUtil.ShaderHasError(Shader.Find("Hidden/Chasing Horizon/Car Outer Outline")), "ink shader");
         Debug.Log($"Cockpit checks passed for {cases} car/kit combinations.");
     }
 
@@ -308,7 +313,38 @@ public static class CockpitChecks
             Quaternion.Angle(down, brake.localRotation) < .1f, name + " stale control on reset");
     }
 
-    private static void Capture(Camera camera, string name, int w = 1280, int h = 720)
+    private static void CheckInk(Camera camera, Material cabin)
+    {
+        float width = cabin.GetFloat("_InkPixels");
+        Check(width > 0, "Missing cabin outline");
+        // Render identical poses. A compiled shader alone doesn't guarantee
+        // that the active renderer picked up the custom contour pass.
+        var ink = Capture(camera, null, readPixels: true);
+        Color32[] plain;
+        try
+        {
+            cabin.SetFloat("_InkPixels", 0);
+            plain = Capture(camera, "NoInk", readPixels: true);
+        }
+        finally { cabin.SetFloat("_InkPixels", width); }
+        int Darkened(int x0, int y0, int x1, int y1)
+        {
+            int count = 0;
+            for (int y = y0; y < y1; y++)
+            for (int x = x0; x < x1; x++)
+            {
+                int i = y*1280+x;
+                if (plain[i].r - ink[i].r > 24) count++;
+            }
+            return count;
+        }
+        // ReadPixels starts at the bottom left. Exclude the roof and mirrors.
+        Check(Darkened(380,0,970,370) > 1200, "Missing driver / wheel ink");
+        Check(Darkened(0,0,340,360) > 200, "Missing dash / console ink");
+        Check(Darkened(400,460,870,600) < 20, "Cockpit ink on scenery");
+    }
+
+    private static Color32[] Capture(Camera camera, string name, int w = 1280, int h = 720, bool readPixels = false)
     {
         var rt = new RenderTexture(w, h, 24);
         camera.targetTexture = rt;
@@ -317,10 +353,12 @@ public static class CockpitChecks
         var image = new Texture2D(w, h, TextureFormat.RGB24, false);
         image.ReadPixels(new Rect(0, 0, w, h), 0, 0);
         image.Apply();
-        File.WriteAllBytes("CockpitPreviews/" + name + ".png", image.EncodeToPNG());
+        if (name != null) File.WriteAllBytes("CockpitPreviews/" + name + ".png", image.EncodeToPNG());
+        var pixels = readPixels ? image.GetPixels32() : null;
         RenderTexture.active = null;
         camera.targetTexture = null;
         Object.DestroyImmediate(image);
         Object.DestroyImmediate(rt);
+        return pixels;
     }
 }

@@ -98,6 +98,30 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
 
             float4 Form(float2 uv) { return SAMPLE_TEXTURE2D_X(_CarBodyForms,sampler_PointClamp,uv); }
             float3 FormNormal(float4 value) { return UnpackNormalOctQuadEncode(value.xy*2-1); }
+
+            // Cockpit: ink the near side of a silhouette, with a finer line
+            // where surfaces meet. Opposing depth taps cancel a sloped plane.
+            half CabinPair(float4 c, float3 n, float4 a, float4 b)
+            {
+                float jump = (2*c.w-a.w-b.w)/max(c.w,.001);
+                half silhouette = smoothstep(.016,.048,jump);
+                float crease = 1-min(dot(n,FormNormal(a)),dot(n,FormNormal(b)));
+                half seam = smoothstep(.30,.69,crease)*smoothstep(.002,.014,abs(jump));
+                return max(silhouette,.85h*seam);
+            }
+
+            half CabinInk(float2 uv, float4 c)
+            {
+                float2 pixel = -c.z/_ScreenParams.xy;
+                float2 x = float2(pixel.x,0), y = float2(0,pixel.y);
+                float2 d = pixel*.7071;
+                float3 n = FormNormal(c);
+                half sum = CabinPair(c,n,Form(uv-x),Form(uv+x)) + CabinPair(c,n,Form(uv-y),Form(uv+y));
+                sum += CabinPair(c,n,Form(uv-d),Form(uv+d));
+                d.y = -d.y;
+                sum += CabinPair(c,n,Form(uv-d),Form(uv+d));
+                return (1+254*smoothstep(.32h,1.96h,sum))/255;
+            }
             // Evaluate opposite taps together: a ramp in inverse depth is a
             // tilted panel, while a jump is a panel gap or an overlapping part.
             half Stroke(float4 c,float3 n,float4 a,float4 b)
@@ -134,6 +158,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 uv=i.texcoord;
                 float4 c=Form(uv);
+                [branch] if(c.z<0) return CabinInk(uv,c);
                 if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return 0;
                 float2 pixel=_BodyDetailPixels/_ScreenParams.xy;
                 float2 x=float2(pixel.x,0), y=float2(0,pixel.y);

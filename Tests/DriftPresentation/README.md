@@ -76,8 +76,12 @@ paint, tune, wheel, engine and underglow choices, and exercises both steering
 signs, hand and elbow motion, reset, exterior orbit, cockpit reuse, target
 release and chase restoration. Inspect the `CockpitPreviews` car/kit images
 and `Wide.png` for windshield clearance and dashboard fit. Check `Turn-42.png`
-and `Turn42.png` for wrist contact at both locks. The control sequence taps the
-handbrake mid-shift, then holds it through a reverse request. It checks grip
+and `Turn42.png` for wrist contact at both locks. The check compares the Red
+Coupe with and without outlines (`NoInk.png`) at the same pose, looking for
+ink on the driver, wheel and dash and a clear view through the windshield.
+Inspect dial markings and stitching for readability at both locks.
+The control sequence taps the handbrake mid-shift, then holds it through a
+reverse request. It checks grip
 contact during lever travel, sleeve-to-glove contact, steering with the other
 hand, finger opening and regripping, pause and reset. Compare the Red Coupe
 and BMW `-Reach`, `-Shift` and `-Brake` captures on the two driving sides.

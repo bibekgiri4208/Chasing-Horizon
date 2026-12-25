@@ -27,6 +27,8 @@ internal sealed class DriverArm
 
         var block = new MaterialPropertyBlock();
         block.SetTexture("_BaseMap", racer.GetTexture("_BaseMap"));
+        // Mirror the painted fold and anchor its end to the cuff seam.
+        block.SetVector("_Sleeve", new Vector4(side, Forearm-.055f, 0, 0));
         Transform Part(AlpineMesh mesh, string part)
         {
             var go = mesh.Bake(name + part, seat, cabin, shadows: false);

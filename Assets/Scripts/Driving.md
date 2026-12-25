@@ -78,9 +78,12 @@ wheel rotation per degree of front steer. Keep the grips within reach at both
 locks. Copy `Trim` and `Racer` from an existing car. Enter first person to
 inspect the meshes under `Car body/Cockpit`. The `Grip` children of `Gear lever`
 and `Handbrake` mark where the glove closes on each moving control. The
-`Cockpit Trim` material uses the cabin shader for cel shading, red stitching,
-window lighting, contact shadows and instrument backlighting. `Racer` supplies
-the sleeve palette and cuff patch.
+`Cockpit Trim` material controls **Toon outline** (display pixels), **Cel edge
+softness** and **Window highlights**. The cabin uses the body detail pass of
+`CarOuterOutlineFeature` on both quality tiers. It inks depth breaks and sharp
+folds, with heavier lines on the driver and no strokes on backlit markings.
+Set the material's outline width to zero to preview the cel shading alone.
+`Racer` supplies the sleeve palette and cuff patch.
 The panel under the windshield and the wing mirrors pick
 up the body color when the cockpit is built. The combined exterior shell
 casts shadows only while seated, so its original glass and pillars don't

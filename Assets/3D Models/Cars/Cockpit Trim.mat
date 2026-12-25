@@ -29,7 +29,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CelFeather: 0.026
     - _Cull: 2
+    - _InkPixels: 3.2
+    - _WindowLight: 1
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
