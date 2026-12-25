@@ -575,12 +575,15 @@ MonoBehaviour:
   vegetationWetness: 1
   wind: {x: 4.5, y: 1.6}
   fallSpeed: 23
+  rainParallax: 0.34
   dropsPerSecond: 4800
   splashesPerSecond: 56
   sprayPerWheel: 95
   fullSprayKmh: 90
-  driftMistPerRearWheel: 68
-  driftMistOpacity: 0.16
+  mistPerFrontWheel: 78
+  frontMistOpacity: 0.19
+  driftMistPerRearWheel: 100
+  driftMistOpacity: 0.22
 --- !u!1 &246367738
 GameObject:
   m_ObjectHideFlags: 0

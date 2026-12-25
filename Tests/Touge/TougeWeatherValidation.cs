@@ -5,6 +5,8 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -12,14 +14,21 @@ using Object = UnityEngine.Object;
 // PrepareValidation.ps1 project, with graphics enabled.
 public static class TougeWeatherValidation
 {
-    private const string Key = "TougeWeatherValidation";
+    private const string SessionKey = "TougeWeatherValidation";
     private static double deadline;
     private static int stage;
     private static float initialSun, initialMist, initialShadow;
     private static Color ambient;
     private static int frame;
     private static float sprayStart;
-    private static int slideFrames;
+    private static float rearRate;
+    private static readonly ParticleSystem.Particle[] drops = new ParticleSystem.Particle[7500];
+    private static uint trackedDrop;
+    private static Vector3 previousDrop, previousEye;
+    private static float peakSpeed, peakParallax;
+    private static Keyboard keyboard;
+    private static KeyboardState keys;
+    private static int turnFrames, driftFrames;
     private static bool error;
 
     public static void Run()
@@ -27,14 +36,21 @@ public static class TougeWeatherValidation
         PlayerSettings.companyName = "Chasing Horizon Touge Validation";
         PlayerSettings.runInBackground = true;
         EditorSceneManager.OpenScene(TougeDownhillBuilder.ScenePath);
-        SessionState.SetBool(Key, true);
+        SessionState.SetBool(SessionKey, true);
         EditorApplication.isPlaying = true;
     }
 
     [InitializeOnLoadMethod]
     private static void Resume()
     {
-        if (!SessionState.GetBool(Key, false)) return;
+        if (!SessionState.GetBool(SessionKey, false)) return;
+        ShaderUtil.allowAsyncCompilation = false;
+        InputSystem.settings = Object.Instantiate(InputSystem.settings);
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        InputSystem.settings.editorInputBehaviorInPlayMode =
+            InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        keyboard = InputSystem.AddDevice<Keyboard>();
+        InputSystem.onBeforeUpdate += FeedInput;
         deadline = EditorApplication.timeSinceStartup + 300;
         EditorApplication.update += Tick;
         Application.logMessageReceived += (_, stack, type) =>
@@ -50,15 +66,39 @@ public static class TougeWeatherValidation
         if (!condition) throw new Exception(message);
     }
 
-    private static bool Slide(ArcadeCarController car)
+    private static void FeedInput()
     {
-        if (slideFrames == 0 && car.GroundedFraction < 1) return false;
-        if (slideFrames++ < 7)
+        if (Application.isPlaying && InputState.currentUpdateType == InputUpdateType.Dynamic)
+            InputSystem.QueueStateEvent(keyboard, keys);
+    }
+
+    private static bool Slide(ArcadeCarController car, WeatherManager manager)
+    {
+        if (turnFrames == 0)
         {
-            car.Body.linearVelocity = car.transform.forward * 13 + car.transform.right * 6;
+            if (car.GroundedFraction < 1) return false;
+            car.Body.linearVelocity = car.transform.forward * 12;
+            keys = new KeyboardState(Key.W, Key.A);
+        }
+        // Turn at full lock first, then tap the handbrake to enter a real drift.
+        if (++turnFrames <= 11)
+        {
+            var mist = manager.transform.Find("Wet drift mist");
+            Check(!mist || mist.GetComponent<ParticleSystem>().particleCount == 0,
+                "Mist appeared in a normal turn");
+            if (turnFrames == 11)
+            {
+                Check(car.SteeringInput < -.9f && !car.IsArcadeDrifting, "Failed to exercise normal steering");
+                keys = new KeyboardState(Key.W, Key.A, Key.Space);
+            }
             return false;
         }
-        slideFrames = 0;
+        if (turnFrames == 14) keys = new KeyboardState(Key.W, Key.A);
+        Check(turnFrames < 55, $"Drift entry failed: angle {car.SlipAngle:F1}, speed {car.SpeedKmh:F1}");
+        if (!car.IsArcadeDrifting || ++driftFrames < 9) return false;
+        Debug.Log($"Turn and drift: angle {car.SlipAngle:F1}, speed {car.SpeedKmh:F1} km/h");
+        turnFrames = driftFrames = 0;
+        keys = default;
         return true;
     }
 
@@ -69,6 +109,68 @@ public static class TougeWeatherValidation
         return root.GetComponentsInChildren<ParticleSystem>()
             .Where(p => p.name == "Rolling plume" || p.name == "Fresh tire smoke")
             .Sum(p => p.particleCount);
+    }
+
+    private static void TrackRain(WeatherManager manager, bool start)
+    {
+        // Track a long-lived streak relative to the rendered camera. A fast
+        // launch should not displace it by the full distance driven per frame.
+        var rain = manager.transform.Find("Camera rain").GetComponent<ParticleSystem>();
+        Vector3 eye = manager.drivingCamera.transform.position;
+        int count = rain.GetParticles(drops);
+        int index = Array.FindIndex(drops, 0, count, p =>
+            start ? p.remainingLifetime > .56f : p.randomSeed == trackedDrop);
+        Check(index >= 0, "Lost a live rain streak during acceleration");
+        var drop = drops[index];
+        Vector3 position = rain.main.simulationSpace == ParticleSystemSimulationSpace.World
+            ? drop.position : rain.transform.TransformPoint(drop.position);
+        Vector3 relative = position - eye;
+        if (!start)
+        {
+            float speed = Vector3.Distance(eye, previousEye) / Time.deltaTime;
+            float parallax = Vector3.ProjectOnPlane(relative - previousDrop, Vector3.up).magnitude / Time.deltaTime;
+            peakSpeed = Mathf.Max(peakSpeed, speed);
+            peakParallax = Mathf.Max(peakParallax, parallax);
+        }
+        trackedDrop = drop.randomSeed;
+        previousDrop = relative;
+        previousEye = eye;
+    }
+
+    private static void CheckFrontMist(WeatherManager manager, Transform car)
+    {
+        var mist = manager.transform.Find("Wet drift mist");
+        Check(mist, "Front tires did not emit mist");
+        int count = mist.GetComponent<ParticleSystem>().GetParticles(drops);
+        float leftAge = float.MaxValue, rightAge = float.MaxValue;
+        float freshZ = 0, oldZ = 0;
+        int fresh = 0, old = 0;
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 local = car.InverseTransformDirection(drops[i].position - car.position);
+            float age = drops[i].startLifetime - drops[i].remainingLifetime;
+            if (local.x < -.4f) leftAge = Mathf.Min(leftAge, age);
+            if (local.x > .4f) rightAge = Mathf.Min(rightAge, age);
+            if (age < .06f) { freshZ += local.z; fresh++; }
+            if (age > .14f) { oldZ += local.z; old++; }
+        }
+        Check(leftAge < .1f && rightAge < .1f, "Missing fresh front mist on one side");
+        Check(fresh > 0 && old > 0, "Front mist did not form a continuous trail");
+        float trail = freshZ / fresh - oldZ / old;
+        Debug.Log($"Front mist: older wisps trail fresh ones by {trail:F2} m");
+        Check(trail > .55f, "Front mist stays pinned to the wheels");
+        // Ground impacts are disabled and rear spray travels backwards.
+        var spray = manager.transform.Find("Rain impacts and wheel spray").GetComponent<ParticleSystem>();
+        count = spray.GetParticles(drops);
+        for (int i = 0; i < count; i++)
+            Check(car.InverseTransformPoint(drops[i].position).z < 0, "Droplet emitted at the front axle");
+        var camera = manager.drivingCamera;
+        var position = camera.transform.position;
+        var rotation = camera.transform.rotation;
+        camera.transform.position = car.position - car.right * 3.4f + Vector3.up * 1.65f - car.forward * 1.4f;
+        camera.transform.LookAt(car.position + car.forward * .35f);
+        Capture(camera, "FrontMist");
+        camera.transform.SetPositionAndRotation(position, rotation);
     }
 
     private static void ToggleRain(bool value)
@@ -131,25 +233,47 @@ public static class TougeWeatherValidation
                     Capture(manager.drivingCamera, "Rain");
                     // Isolate wheel spray from the short-lived ground splashes.
                     manager.splashesPerSecond = 0;
+                    rearRate = manager.driftMistPerRearWheel;
+                    manager.driftMistPerRearWheel = 0;
                     manager.transform.Find("Rain impacts and wheel spray").GetComponent<ParticleSystem>().Clear();
                     Time.captureDeltaTime = .025f;
                     sprayStart = Time.time;
-                    course.driver.Body.linearVelocity = course.driver.transform.forward * 14;
+                    course.driver.Body.linearVelocity = course.driver.transform.forward * 42;
+                    TrackRain(manager, true);
                     stage++;
                     break;
                 case 3:
+                    TrackRain(manager, false);
+                    // Speed alone should only produce droplets on the straight.
+                    if (Time.time - sprayStart <= .15f)
+                    {
+                        var frontMist = manager.transform.Find("Wet drift mist");
+                        Check(!frontMist || frontMist.GetComponent<ParticleSystem>().particleCount == 0,
+                            "Front mist appeared while rolling straight");
+                    }
                     if (Time.time - sprayStart < .35f) return;
+                    Debug.Log($"Rain test: peak camera speed {peakSpeed:F1} m/s, peak horizontal drop motion {peakParallax:F1} m/s");
+                    Check(peakSpeed > 30 && peakParallax < 20, "Excessive camera-relative rain movement at speed");
                     Check(manager.transform.Find("Rain impacts and wheel spray").GetComponent<ParticleSystem>().particleCount > 0,
                         "No spray from moving wheels");
-                    manager.drivingCamera.GetComponent<RacingChaseCamera>().SnapToTarget();
                     Capture(manager.drivingCamera, "Spray");
                     course.GetComponent<TougeDownhillRun>().RestartRun();
                     stage++;
                     break;
                 case 4:
-                    if (!Slide(course.driver)) return;
+                    if (!Slide(course.driver, manager)) return;
+                    CheckFrontMist(manager, course.driver.transform);
+                    manager.driftMistPerRearWheel = rearRate;
+                    manager.mistPerFrontWheel = 0; // Isolate rear mist in the slide check.
+                    course.GetComponent<TougeDownhillRun>().RestartRun();
+                    stage++;
+                    break;
+                case 5:
+                    if (!Slide(course.driver, manager)) return;
                     var mist = manager.transform.Find("Wet drift mist");
                     Check(mist && mist.GetComponent<ParticleSystem>().particleCount > 0, "No wet drift mist");
+                    Check(mist.GetComponent<ParticleSystemRenderer>().sharedMaterial.IsKeywordEnabled("DRIFT_MIST"),
+                        "Mist is using the rain streak shader variant");
                     Check(SmokeParticles(course.driver) == 0, "Dry smoke appeared during a wet drift");
                     Capture(manager.drivingCamera, "WetDrift");
                     course.GetComponent<TougeDownhillRun>().RestartRun();
@@ -157,7 +281,7 @@ public static class TougeWeatherValidation
                     ToggleRain(false);
                     stage++;
                     break;
-                case 5:
+                case 6:
                     if (state.x > 0) return;
                     Check(state.y == 0 && state.z > 0 && state.z < 1, "Expected a drying interval");
                     Check(sun.intensity == initialSun && sun.shadowStrength == initialShadow &&
@@ -166,15 +290,15 @@ public static class TougeWeatherValidation
                     Capture(manager.drivingCamera, "Drying");
                     stage++;
                     break;
-                case 6:
+                case 7:
                     if (state.z > 0 || manager.transform.Find("Camera rain")) return;
                     Check(state == Vector4.zero, "Weather left stale globals");
                     Check(!manager.transform.Find("Wet drift mist"), "Mist not released after drying");
                     Time.captureDeltaTime = .025f;
                     stage++;
                     break;
-                case 7:
-                    if (!Slide(course.driver)) return;
+                case 8:
+                    if (!Slide(course.driver, manager)) return;
                     Check(SmokeParticles(course.driver) > 0, "Drift smoke did not return after drying");
                     Capture(manager.drivingCamera, "DryDrift");
                     Check(!error, "Unity reported errors");
@@ -212,8 +336,9 @@ public static class TougeWeatherValidation
     private static void Finish(int code)
     {
         Time.captureDeltaTime = 0;
+        InputSystem.onBeforeUpdate -= FeedInput;
         EditorApplication.update -= Tick;
-        SessionState.SetBool(Key, false);
+        SessionState.SetBool(SessionKey, false);
         EditorApplication.isPlaying = false;
         EditorApplication.Exit(code);
     }

@@ -45,10 +45,18 @@ Tune **Weather Manager** on `Touge Downhill - Finite Alpine Drift Course`
 for timing, lighting, fog, surface effects, wind, emission and spray. It
 uses the existing Alpine volume and broadcasts wetness to shared shaders,
 including newly streamed surfaces. Puddles follow the course origin and
-beads follow the body panels. Tire spray reads the active driver's wheel
-contacts. On wet asphalt, sliding rear tires throw a soft fan of mist
-instead of smoke. Adjust **Drift Mist Per Rear Wheel** and **Drift Mist
-Opacity** to tune it. Normal drift smoke returns once the road dries.
+beads follow the body panels. The rain volume follows the chase camera
+without rotating with it. **Rain Parallax** controls how strongly camera
+motion tilts the falling streaks. Tire spray stays in world space. Only the
+rear tires kick up individual droplets. Mist requires the controller's
+active drift state, so normal turns don't trigger it. During a drift the
+front tires leave thin, low wisps along their path on wet asphalt.
+Tune it with **Mist Per Front Wheel** and **Front Mist Opacity**.
+On wet asphalt, sliding rear tires throw a narrow spray that opens into
+a wider, wind-blown mist. The mist fades against the road and bodywork
+using the valley fog pass's depth texture. Adjust **Drift Mist Per Rear
+Wheel** and **Drift Mist Opacity** to tune it. Normal drift smoke returns
+once the road dries.
 
 ## Finish paddock
 

@@ -36,12 +36,16 @@ public sealed partial class WeatherManager : MonoBehaviour
     [Tooltip("Wind velocity in world X/Z, metres per second.")]
     public Vector2 wind = new Vector2(4.5f, 1.6f);
     [Range(10, 40)] public float fallSpeed = 23f;
+    [Tooltip("How much horizontal camera motion affects streaks. Lower values steady the rain at speed.")]
+    [Range(0, 1)] public float rainParallax = .34f;
     [Range(0, 9000)] public float dropsPerSecond = 4800f;
     [Range(0, 100)] public float splashesPerSecond = 56f;
     [Range(0, 200)] public float sprayPerWheel = 95f;
     [Min(10)] public float fullSprayKmh = 90f;
-    [Range(0, 120)] public float driftMistPerRearWheel = 68f;
-    [Range(0, .4f)] public float driftMistOpacity = .16f;
+    [Range(0, 120)] public float mistPerFrontWheel = 78f;
+    [Range(0, .4f)] public float frontMistOpacity = .19f;
+    [Range(0, 120)] public float driftMistPerRearWheel = 100f;
+    [Range(0, .4f)] public float driftMistOpacity = .22f;
 
     public bool Rainy => rainy;
     public void SetRainy(bool value) => rainy = value;
