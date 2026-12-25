@@ -160,26 +160,24 @@ root and adjust the model's size before tuning suspension.
 
 ### Visible body momentum
 
-The shell has a small, damped spring response to **measured local acceleration**:
-acceleration lifts the nose, braking dips it, cornering leans it outward, and
-bumps/landings briefly compress it. This is visual body movement, **not physical
-tyre-load transfer**. Longitudinal/lateral driving forces still act through the
-Rigidbody centre; wheel suspension, grip, steering, acceleration, gearbox and
-engine audio are unchanged. The wheels stay independent and follow their ground
-rays rather than tilting with the body mesh.
+The shell responds to **measured acceleration**. It squats on launch, dives
+under braking, rolls and sways outward around the axle midpoint in corners,
+and compresses on landing. Half the longitudinal load remains after the
+initial pitch settles. During a drift, pitch follows changes in road speed
+so a steady slide can lean without dipping the nose.
 
-**Visual Body Momentum** uses transient acceleration for pitch: the body takes
-up load, then settles instead of holding the nose up throughout a powered run.
-Both cars use pitch 0.4° and roll 0.12° per m/s², with 1.2° / 0.8° limits.
-A shared 12 mm shell-travel budget bounds combined pitch, roll and rebound
-using the model's dimensions, rather than allowing each rotation to add up
-at an outside wheel arch. Extra heave is compression-only, capped at 2 mm.
-**Body Spring Frequency** is 1.7 Hz and **Body Spring Damping** is 0.82.
-The spring uses an analytic time step to
-remain stable through low frame rates. Airborne body offsets settle toward
-neutral; actual jump and landing attitude still belongs to the Rigidbody.
-Reset/disable clears the
-offsets and spring velocity. **Body Lean** scales the effect; zero disables it.
+Under **Visual Body Momentum**, **Body Lean** scales the effect; zero disables
+it. Pitch and roll are limited to 1.6° and 2.5°. **Body Max Sway** adds up to
+7 mm of lateral movement at axle height. Spring frequency (1.9 Hz) sets how
+quickly weight shifts, and damping (0.64) controls rebound. Offsets settle
+in flight and clear on reset or disable.
+
+The wheels follow the road independently. Each frame the controller checks
+combined pitch, roll and heave against **Body Maximum Visual Travel** (32 mm)
+at each tire, including its steered shoulders. **Body Arch Allowance** sets
+how far the tire can tuck before the shell compensates (X front, Y rear,
+in metres). At full compression, the shell can ride up by up to 16 mm
+and reduce lean. This visual response does not apply forces to the Rigidbody.
 
 Check launch/lift, braking, left/right corners, reversing and jump/landing from
 the chase camera. Confirm the shell does not visibly clip the wheel arches;

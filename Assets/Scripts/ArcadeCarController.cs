@@ -70,19 +70,23 @@ public sealed class ArcadeCarController : MonoBehaviour
     [Header("Visual body momentum (does not change grip or driving forces)")]
     [SerializeField, Range(0f, 1f)] private float bodyLean = 1f;
     [SerializeField, Min(0f)] private float bodyPitchPerAcceleration = 0.4f;
-    [SerializeField, Min(0f)] private float bodyRollPerAcceleration = 0.12f;
-    [SerializeField, Range(0f, 6f)] private float bodyMaxPitch = 1.2f;
-    [SerializeField, Range(0f, 6f)] private float bodyMaxRoll = 0.8f;
+    [SerializeField, Min(0f)] private float bodyRollPerAcceleration = 0.29f;
+    [SerializeField, Range(0f, 6f)] private float bodyMaxPitch = 1.6f;
+    [SerializeField, Range(0f, 6f)] private float bodyMaxRoll = 2.5f;
+    [Tooltip("Outward shift at axle height, in metres at maximum body roll.")]
+    [SerializeField, Range(0f, .015f)] private float bodyMaxSway = .007f;
     [Tooltip("Fraction of the pitch load retained during sustained acceleration/braking; the rest reacts to load changes.")]
-    [SerializeField, Range(0f, 1f)] private float bodySustainedPitch = .35f;
-    [Tooltip("Shared maximum visual travel from pitch, roll and heave in metres. Does not change wheel suspension.")]
-    [SerializeField, Range(0f, .04f)] private float bodyMaximumVisualTravel = .02f;
+    [SerializeField, Range(0f, 1f)] private float bodySustainedPitch = .5f;
+    [Tooltip("Combined pitch, roll and heave travel at the wheel arches in metres.")]
+    [SerializeField, Range(0f, .04f)] private float bodyMaximumVisualTravel = .032f;
+    [Tooltip("Visual compression allowed above the authored wheel centres, in metres (X: front, Y: rear). Use smaller values for tucked tires.")]
+    [SerializeField] private Vector2 bodyArchAllowance = new Vector2(.014f, .014f);
     [Tooltip("Small extra compression on bumps/landing, in metres per m/s². Wheel suspension is unchanged.")]
-    [SerializeField, Min(0f)] private float bodyHeavePerAcceleration = 0.0003f;
-    [SerializeField, Range(0f, 0.03f)] private float bodyMaxHeave = 0.002f;
-    [SerializeField, Range(0.5f, 5f)] private float bodySpringFrequency = 1.7f;
+    [SerializeField, Min(0f)] private float bodyHeavePerAcceleration = 0.0007f;
+    [SerializeField, Range(0f, 0.03f)] private float bodyMaxHeave = 0.006f;
+    [SerializeField, Range(0.5f, 5f)] private float bodySpringFrequency = 1.9f;
     [Tooltip("Near 1 settles firmly; lower values give more rebound. This is not a physics suspension setting.")]
-    [SerializeField, Range(0.4f, 0.95f)] private float bodySpringDamping = 0.82f;
+    [SerializeField, Range(0.4f, 0.95f)] private float bodySpringDamping = 0.64f;
 
     [Header("Suspension")]
     [Tooltip("Full spring travel in metres. The authored wheel centre is halfway along this travel.")]
@@ -177,7 +181,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     // Pitch (degrees), heave (metres), roll (degrees), and their spring velocities.
     private Vector3 bodyMotion;
     private Vector3 bodyMotionVelocity;
-    private float sustainedAcceleration, pitchLever, rollLever;
+    private float sustainedAcceleration;
+    private Vector3 bodyPivot;
 
     public float SpeedKmh => body == null ? 0f : body.linearVelocity.magnitude * 3.6f;
     public Rigidbody Body => body;
@@ -327,8 +332,6 @@ public sealed class ArcadeCarController : MonoBehaviour
         // Fit the chassis only, not the wheels. A box is stable and inexpensive.
         chassisBounds = GetMeshBounds(carBody);
         Bounds chassis = chassisBounds;
-        pitchLever = Mathf.Max(Mathf.Abs(chassis.min.z - bodyRestPosition.z), Mathf.Abs(chassis.max.z - bodyRestPosition.z));
-        rollLever = Mathf.Max(Mathf.Abs(chassis.min.x - bodyRestPosition.x), Mathf.Abs(chassis.max.x - bodyRestPosition.x));
         BoxCollider chassisCollider = GetComponent<BoxCollider>();
         chassisCollider.center = chassis.center;
         chassisCollider.size = Vector3.Scale(chassis.size, new Vector3(0.92f, 0.85f, 0.94f));
@@ -338,6 +341,9 @@ public sealed class ArcadeCarController : MonoBehaviour
         wheels[1] = CreateWheel(frontRight, 1);
         wheels[2] = CreateWheel(rearLeft, 2);
         wheels[3] = CreateWheel(rearRight, 3);
+        // Keep weight transfer centred between the axles even on offset imports.
+        bodyPivot = (wheels[0].localRestCenter + wheels[1].localRestCenter
+            + wheels[2].localRestCenter + wheels[3].localRestCenter) * .25f;
         wheelbase = Mathf.Abs(wheels[0].localMount.z - wheels[2].localMount.z) * transform.lossyScale.z;
         trackWidth = Mathf.Abs(wheels[0].localMount.x - wheels[1].localMount.x) * transform.lossyScale.x;
         drivenWheelRadius = (wheels[2].radius + wheels[3].radius) * 0.5f;
@@ -354,17 +360,21 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void OnEnable() => RunningCars.Add(this);
 
-    // The rendered shell dives and rolls relative to the physics root.
-    // Fit both beams to its unshrunk nose, excluding the wheel meshes.
+    // Lamp and exhaust mounts are authored in the car root's resting frame.
+    private Quaternion BodyTilt => carBody.localRotation * Quaternion.Inverse(bodyRestRotation);
+    internal Quaternion RenderedBodyRotation => transform.rotation * BodyTilt;
+
+    internal Vector3 BodyMountPoint(Vector3 restPoint) =>
+        transform.TransformPoint(carBody.localPosition + BodyTilt * (restPoint - bodyRestPosition));
+
     internal void GetHeadlightMounts(out Vector3 centre, out Vector3 halfSpan, out Quaternion rotation)
     {
-        Quaternion tilt = carBody.localRotation * Quaternion.Inverse(bodyRestRotation);
         Vector3 nose = chassisBounds.center;
         nose.z = chassisBounds.max.z;
         nose.y -= chassisBounds.size.y * .13f;
-        centre = transform.TransformPoint(carBody.localPosition + tilt * (nose - bodyRestPosition));
-        halfSpan = transform.TransformVector(tilt * Vector3.right * (chassisBounds.size.x * .315f));
-        rotation = transform.rotation * tilt;
+        centre = BodyMountPoint(nose);
+        rotation = RenderedBodyRotation;
+        halfSpan = transform.TransformVector(BodyTilt * Vector3.right * (chassisBounds.size.x * .315f));
     }
 
     private void Start()
@@ -926,9 +936,9 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void LateUpdate()
     {
-        UpdateBodyMotion(Time.deltaTime);
         float renderFraction = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
         UpdateWheelVisuals(Time.deltaTime, renderFraction);
+        UpdateBodyMotion(Time.deltaTime);
     }
 
     private void UpdateWheelVisuals(float dt, float renderFraction)
@@ -1074,16 +1084,15 @@ public sealed class ArcadeCarController : MonoBehaviour
         bodyMotion = target + decay * (displacement * cosine + (velocity + decayRate * displacement) * (sine / frequency));
         bodyMotionVelocity = decay * (velocity * cosine - (decayRate * velocity + omega * omega * displacement) * (sine / frequency));
 
-        // Pitch and roll share a travel budget: separately safe limits can add
-        // up at an outside wheel arch. Include the spring rebound in this bound.
         float pitch = Mathf.Clamp(bodyMotion.x, -bodyMaxPitch, bodyMaxPitch);
         float roll = Mathf.Clamp(bodyMotion.z, -bodyMaxRoll, bodyMaxRoll);
         float heave = Mathf.Clamp(bodyMotion.y, -bodyMaxHeave, 0f);
-        float travel = Mathf.Abs(pitch) * Mathf.Deg2Rad * pitchLever
-            + Mathf.Abs(roll) * Mathf.Deg2Rad * rollLever + Mathf.Abs(heave);
-        float clearance = Mathf.Min(1f, bodyMaximumVisualTravel / Mathf.Max(.0001f, travel));
-        Quaternion tilt = Quaternion.Euler(pitch * clearance, 0f, roll * clearance);
-        Vector3 offset = Vector3.up * (heave * clearance);
+        float scale = LimitBodyTravel(pitch, roll, heave, out float lift);
+        Quaternion tilt = Quaternion.Euler(pitch * scale, 0f, roll * scale);
+        float sway = -bodyMaxSway * roll / Mathf.Max(.01f, bodyMaxRoll);
+        Vector3 pivotOffset = bodyRestPosition - bodyPivot;
+        Vector3 offset = tilt * pivotOffset - pivotOffset
+            + new Vector3(sway * scale, heave * scale + lift, 0f);
         carBody.localRotation = tilt * bodyRestRotation;
         carBody.localPosition = bodyRestPosition + offset;
         if (bodyLenses)
@@ -1091,6 +1100,43 @@ public sealed class ArcadeCarController : MonoBehaviour
             bodyLenses.localPosition = bodyRestPosition + offset + tilt * (bodyLensesRestPosition - bodyRestPosition);
             bodyLenses.localRotation = tilt * bodyLensesRestRotation;
         }
+    }
+
+    private float LimitBodyTravel(float pitch, float roll, float heave, out float lift)
+    {
+        // Small-angle vertical drop across the body. Project it along and across
+        // each rendered axle to include the shoulders of a steered/cambered tire.
+        Vector3 slope = new Vector3(-roll, 0f, pitch) * Mathf.Deg2Rad;
+        Vector4 drops = default, room = default;
+        float scale = 1f;
+        float maxLift = bodyMaximumVisualTravel * .5f;
+        float bumpLift = maxLift * .4f * GroundedFraction * bodyLean;
+        for (int i = 0; i < wheels.Length; i++)
+        {
+            Wheel wheel = wheels[i];
+            Vector3 axle = wheel.visual.localRotation * wheel.localSpinAxis;
+            float shoulder = Mathf.Abs(Vector3.Dot(slope, axle)) * wheel.width * .5f
+                + Vector3.Cross(slope, axle).magnitude * wheel.radius;
+            float drop = Vector3.Dot(slope, wheel.localRestCenter - bodyPivot) - heave;
+            float travel = Mathf.Abs(drop) + shoulder;
+            if (travel > bodyMaximumVisualTravel)
+                scale = Mathf.Min(scale, bodyMaximumVisualTravel / travel);
+            drops[i] = drop + shoulder;
+            // Tight arches can run out of space before the physical bump stop.
+            // At deep compression, absorb only part of the bump with shell lift.
+            float allowance = Mathf.Max(0f, i < 2 ? bodyArchAllowance.x : bodyArchAllowance.y);
+            float limit = Mathf.Max(wheel.minimumLength, suspensionTravel * .5f - allowance);
+            room[i] = Mathf.Max(-bumpLift, wheel.visualLength - limit);
+            if (drops[i] > room[i] + maxLift)
+                scale = Mathf.Min(scale, (room[i] + maxLift) / drops[i]);
+        }
+
+        // A bump can use the last of the travel mid-turn. Let the shell ride
+        // up slightly rather than snapping level or pushing a tire off the road.
+        lift = 0f;
+        for (int i = 0; i < wheels.Length; i++)
+            lift = Mathf.Max(lift, drops[i] * scale - room[i]);
+        return scale;
     }
 
     private void ResetBodyMotion()

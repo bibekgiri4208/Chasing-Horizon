@@ -1637,13 +1637,14 @@ MonoBehaviour:
   driftDirectionChangeTime: 0.38
   bodyLean: 1
   bodyPitchPerAcceleration: 0.4
-  bodyRollPerAcceleration: 0.12
-  bodyMaxPitch: 1.2
-  bodyMaxRoll: 0.8
-  bodyHeavePerAcceleration: 0.0003
-  bodyMaxHeave: 0.002
-  bodySpringFrequency: 1.7
-  bodySpringDamping: 0.82
+  bodyRollPerAcceleration: 0.29
+  bodyMaxPitch: 1.6
+  bodyMaxRoll: 2.5
+  bodyArchAllowance: {x: 0.014, y: 0.007}
+  bodyHeavePerAcceleration: 0.0007
+  bodyMaxHeave: 0.006
+  bodySpringFrequency: 1.9
+  bodySpringDamping: 0.64
   suspensionTravel: 0.18
   suspensionSpring: 32000
   suspensionDamper: 4000

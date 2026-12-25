@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
+[DefaultExecutionOrder(40)]
 [DisallowMultipleComponent]
 public sealed class ExhaustAfterfire : MonoBehaviour
 {
@@ -137,10 +138,10 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         Vector3 direction = outletDirections != null && index < outletDirections.Length &&
             outletDirections[index].sqrMagnitude > .001f ? outletDirections[index].normalized : Vector3.back;
         Vector3 outlet = outlets[index] + direction * .018f;
-        Vector3 mouth = transform.TransformPoint(outlet);
+        Vector3 mouth = car.BodyMountPoint(outlet);
         Vector3 carry = car.Body.GetPointVelocity(mouth);
-        Vector3 jet = transform.TransformDirection(direction);
-        Vector3 up = transform.up;
+        Vector3 jet = car.RenderedBodyRotation * direction;
+        Vector3 up = car.RenderedBodyRotation * Vector3.up;
         Vector3 fanAxis = Vector3.Cross(jet, up).normalized;
         // Only the ignition has the violet pilot and sparks. Feed fresh hot
         // tongues during the clip so the plume keeps moving and curling.
@@ -173,7 +174,7 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         FlamePacket flame = flames[nextPacket];
         nextPacket = (nextPacket + 1) % flames.Length;
         flame.outlet = outlet;
-        flame.outletDirection = transform.InverseTransformDirection(jet).normalized;
+        flame.outletDirection = Quaternion.Inverse(car.RenderedBodyRotation) * jet.normalized;
         flame.origin = origin;
         flame.carry = carry;
         flame.jet = jet;
@@ -206,7 +207,7 @@ public sealed class ExhaustAfterfire : MonoBehaviour
             const float drag = 8f;
             float jetTravel = (1f - Mathf.Exp(-drag * elapsed)) / drag;
             flame.renderer.transform.position = flame.flash
-                ? transform.TransformPoint(flame.outlet + flame.outletDirection * .036f)
+                ? car.BodyMountPoint(flame.outlet + flame.outletDirection * .036f)
                 : flame.origin + flame.carry * elapsed + flame.jet * jetTravel + flame.lift * (3.4f * elapsed * elapsed);
             float expansion = 1f - (1f - age) * (1f - age);
             float opacity = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(flame.flash ? .20f : .44f, 1f, age));
@@ -214,7 +215,7 @@ public sealed class ExhaustAfterfire : MonoBehaviour
             flameProperties.SetVector(FlameShape, new Vector4(width * Mathf.Lerp(flame.elongation, 1.17f, age),
                 width, opacity * burstOpacity, flame.seed));
             flameProperties.SetFloat(BurstAge, age);
-            Vector3 axis = flame.flash ? transform.TransformDirection(flame.outletDirection) : flame.jet.normalized;
+            Vector3 axis = flame.flash ? car.RenderedBodyRotation * flame.outletDirection : flame.jet.normalized;
             flameProperties.SetVector(BurstAxis, new Vector4(axis.x, axis.y, axis.z, flame.flash ? 1f : 0f));
             flame.renderer.SetPropertyBlock(flameProperties);
         }

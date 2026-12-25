@@ -42,7 +42,7 @@ public static class UnityBodyMomentumChecks
             }
             Require(cars == 11, "All eleven cars checked.");
             Results.Add($"{cars} cars / {combinations} body-kit combinations: sustained squat/dive, drift lean and transfers, neutral recovery, airborne fade, pause/reset/disable, frame-rate consistency, body/lamp alignment.");
-            Results.Add("Pitch <= 1.2 degrees, roll <= 0.8 degrees, combined visual travel <= 20 mm. Wheel poses, camber tune, chassis, colliders and handling settings unchanged.");
+            Results.Add("Pitch <= 1.6 degrees, roll <= 2.5 degrees, axle sway <= 7 mm. Checked front/rear arch allowances and tire shoulder travel under combined load, steering lock, camber and full compression. Wheel poses, chassis, colliders and handling settings unchanged.");
             File.WriteAllText("BodyMomentumResult.txt", "PASS\n" + string.Join("\n", Results));
         }
         catch (Exception error)
@@ -98,7 +98,7 @@ public static class UnityBodyMomentumChecks
 
             Call(car, "ResetBodyMotion");
             Feed(car, new Vector3(0, 0, -8f), 1, 3);
-            Require(Angles(shell, rotation).x > .15f, label + ": sustained braking dive.");
+            Require(Angles(shell, rotation).x > .9f, label + ": sustained braking dive.");
             CheckLimits(car, shell, rotation, rest, label);
 
             Call(car, "ResetBodyMotion");
@@ -108,7 +108,7 @@ public static class UnityBodyMomentumChecks
             car.Body.linearVelocity = go.transform.TransformDirection(new Vector3(6, 0, 10));
             Feed(car, new Vector3(6, 0, -3.6f), 1, 4);
             Vector3 drift = Angles(shell, rotation);
-            Require(drift.z > .15f && Mathf.Abs(drift.x) < .03f,
+            Require(drift.z > 1.25f && Mathf.Abs(drift.x) < .03f && PivotShift(car, shell, rotation, rest).x < -.003f,
                 label + ": outward drift lean without a permanently dipped nose.");
             float previousRoll = drift.z;
             Set(car, "<LocalAcceleration>k__BackingField", new Vector3(-6, 0, -3.6f));
@@ -117,11 +117,12 @@ public static class UnityBodyMomentumChecks
             {
                 Call(car, "UpdateBodyMotion", 1f / 60);
                 float roll = Angles(shell, rotation).z;
-                Require(Mathf.Abs(roll - previousRoll) < .15f, label + ": no snap in a drift transfer.");
+                Require(Mathf.Abs(roll - previousRoll) < .4f, label + ": no snap in a drift transfer.");
                 previousRoll = roll;
                 CheckLimits(car, shell, rotation, rest, label);
             }
-            Require(previousRoll < -.15f, label + ": opposite drift leans the other way.");
+            Require(previousRoll < -1.25f && PivotShift(car, shell, rotation, rest).x > .003f,
+                label + ": opposite drift leans and sways the other way.");
             if (lenses)
                 Require(Vector3.Distance(lensInBody, shell.InverseTransformPoint(lenses.position)) < .00001f,
                     "Inset lamps remain attached to the tilted body.");
@@ -165,6 +166,7 @@ public static class UnityBodyMomentumChecks
                 Require(wheel.localPosition == wheelPositions[i] && wheel.localRotation == wheelRotations[i] &&
                     wheel.localScale == wheelScales[i], "Body motion does not animate the wheels.");
             }
+            CheckCompression(car, shell, rotation, rest, label);
         }
         finally { Object.DestroyImmediate(go); }
     }
@@ -182,14 +184,77 @@ public static class UnityBodyMomentumChecks
         return new Vector3(Mathf.DeltaAngle(0, angles.x), Mathf.DeltaAngle(0, angles.y), Mathf.DeltaAngle(0, angles.z));
     }
 
+    private static Vector3 PivotShift(ArcadeCarController car, Transform shell, Quaternion rotation, Vector3 rest)
+    {
+        Vector3 pivot = (Vector3)Get(car, "bodyPivot");
+        return shell.localPosition + shell.localRotation * Quaternion.Inverse(rotation) * (pivot - rest) - pivot;
+    }
+
     private static void CheckLimits(ArcadeCarController car, Transform shell, Quaternion rotation, Vector3 rest, string label)
     {
         Vector3 angles = Angles(shell, rotation);
-        Require(Mathf.Abs(angles.x) <= 1.201f && Mathf.Abs(angles.z) <= .801f && Mathf.Abs(angles.y) < .01f,
+        Require(Mathf.Abs(angles.x) <= 1.601f && Mathf.Abs(angles.z) <= 2.501f && Mathf.Abs(angles.y) < .01f,
             label + ": restrained pitch/roll, no added yaw.");
-        float travel = Mathf.Abs(angles.x) * Mathf.Deg2Rad * (float)Get(car, "pitchLever") +
-            Mathf.Abs(angles.z) * Mathf.Deg2Rad * (float)Get(car, "rollLever") + Mathf.Abs(shell.localPosition.y - rest.y);
-        Require(travel <= .02005f, label + ": combined body travel capped at 20 mm.");
+        Vector3 shift = PivotShift(car, shell, rotation, rest);
+        Require(Mathf.Abs(shift.x) <= .00701f && Mathf.Abs(shift.z) < .00001f, label + ": bounded lateral sway.");
+        foreach (object wheel in (Array)Get(car, "wheels"))
+        {
+            Vector3 center = (Vector3)Get(wheel, "localRestCenter");
+            Vector3 moved = shell.localPosition + shell.localRotation * Quaternion.Inverse(rotation) * (center - rest);
+            Require(center.y - moved.y <= .0321f, label + ": combined arch drop within budget.");
+        }
+    }
+
+    private static void CheckCompression(ArcadeCarController car, Transform shell, Quaternion rotation, Vector3 rest, string label)
+    {
+        var wheels = (Array)Get(car, "wheels");
+        float restLength = (float)Get(car, "suspensionTravel") * .5f;
+        Vector2 allowance = (Vector2)Get(car, "bodyArchAllowance");
+        float steeringLock = (float)Get(car, "steeringAngle");
+        var ackermann = typeof(ArcadeCarController).GetMethod("GetAckermannAngle", Fields);
+        foreach (int tune in new[] { GarageTunes.Default, GarageTunes.Drift })
+        for (int loaded = 0; loaded < 4; loaded++)
+        foreach (float bump in new[] { 0f, .65f, 1f })
+        {
+            car.VisualTune = tune;
+            float sign = loaded % 2 == 0 ? 1f : -1f;
+            for (int i = 0; i < wheels.Length; i++)
+            {
+                object wheel = wheels.GetValue(i);
+                float length = Mathf.Lerp(restLength, (float)Get(wheel, "minimumLength"), i == loaded ? bump : 0f);
+                Set(wheel, "suspensionLength", length);
+                Set(wheel, "visualLength", length);
+                Set(wheel, "steer", i < 2 ? (float)ackermann.Invoke(car, new object[] { -sign * steeringLock, i == 0 }) : 0f);
+            }
+            Call(car, "UpdateWheelVisuals", .02f, 1f);
+            Feed(car, new Vector3(sign * 14, 12, loaded < 2 ? -12 : 12), 1, .75f);
+            CheckLimits(car, shell, rotation, rest, label);
+            Require(Mathf.Abs(Angles(shell, rotation).z) > .2f, label + ": a single bump does not snap the car level.");
+            for (int i = 0; i < wheels.Length; i++)
+            {
+                object wheel = wheels.GetValue(i);
+                var tire = (Transform)Get(wheel, "visual");
+                Vector3 axle = tire.localRotation * (Vector3)Get(wheel, "localSpinAxis");
+                Vector3 center = (Vector3)Get(wheel, "localRestCenter");
+                Vector3 radial = Vector3.Cross(axle, Vector3.forward).normalized * (float)Get(wheel, "radius");
+                float archLimit = i < 2 ? allowance.x : allowance.y;
+                float compression = restLength - (float)Get(wheel, "visualLength");
+                float width = (float)Get(wheel, "width");
+                // Sample both shoulder rings against the actual rendered shell transform.
+                for (int side = -1; side <= 1; side += 2)
+                for (int angle = 0; angle < 360; angle += 15)
+                {
+                    Vector3 point = center + axle * (side * .5f * width)
+                        + Quaternion.AngleAxis(angle, axle) * radial;
+                    Vector3 moved = shell.localPosition + shell.localRotation * Quaternion.Inverse(rotation) * (point - rest);
+                    // At full bump even the neutral shell can overlap: the lean
+                    // must reduce that intrusion instead of adding to it.
+                    float closure = compression + point.y - moved.y;
+                    Require(closure <= Mathf.Max(archLimit, compression - .006f) + .0005f,
+                        label + ": excessive closure over " + tire.name + " at " + bump + " compression.");
+                }
+            }
+        }
     }
 
     private static void Require(bool condition, string message)
