@@ -290,21 +290,30 @@ public sealed partial class AlpineEndlessRoad
 
     private void PaddockOffice(AlpineMesh mesh, AlpineMesh light, Transform root)
     {
+        if (Application.isPlaying)
+            GetComponent<WeatherManager>()?.RegisterLamp(root, WeatherManager.LampKind.Porch,
+                new Vector3(15,2.8f,17), Vector3.down + Vector3.back * .45f);
         Color timber = new Color(.49f,.34f,.25f), glass = new Color(.37f,.50f,.60f);
+        void Window(Vector3 position, Vector3 size)
+        {
+            int first = mesh.VertexCount;
+            PadBox(mesh, position, size, glass);
+            mesh.SetPanelFinish(first, 239);
+        }
         PadBox(mesh, new Vector3(17,1.65f,20), new Vector3(7,3,5), timber);
         for (float y=.3f; y<3.1f; y+=.28f)
             PadBeam(mesh,new Vector3(13.5f,y,17.47f),new Vector3(20.5f,y,17.47f),.025f,timber*.7f);
         PadBox(mesh, new Vector3(15,1.4f,17.42f), new Vector3(1.1f,2.5f,.13f), PaddockInk);
-        PadBox(mesh, new Vector3(15,1.7f,17.33f), new Vector3(.72f,1.5f,.05f), glass);
+        Window(new Vector3(15,1.7f,17.33f), new Vector3(.72f,1.5f,.05f));
         PadBox(mesh, new Vector3(15.45f,1.15f,17.31f), new Vector3(.045f,.32f,.09f), PaddockSteel);
         PadBox(mesh, new Vector3(17.9f,1.14f,17.29f), new Vector3(3,.08f,.42f), PaddockNavy);
         PadBox(mesh, new Vector3(13.46f,1.8f,20), new Vector3(.14f,1.25f,3.7f), PaddockPaper);
         for(int i=-1;i<=1;i++)
-            PadBox(mesh,new Vector3(13.37f,1.8f,20+i*1.2f),new Vector3(.06f,1.08f,1.11f),glass);
+            Window(new Vector3(13.37f,1.8f,20+i*1.2f),new Vector3(.06f,1.08f,1.11f));
         foreach(float x in new[]{17.2f,18.6f})
         {
             PadBox(mesh,new Vector3(x,1.8f,17.38f),new Vector3(1.25f,1.25f,.14f),PaddockPaper);
-            PadBox(mesh,new Vector3(x,1.8f,17.29f),new Vector3(1.08f,1.08f,.04f),glass);
+            Window(new Vector3(x,1.8f,17.29f),new Vector3(1.08f,1.08f,.04f));
             PadBeam(mesh,new Vector3(x-.47f,1.3f,17.25f),new Vector3(x+.4f,2.3f,17.25f),.045f,new Color(.65f,.72f,.74f));
         }
         PadBox(mesh, new Vector3(17,3.25f,20), new Vector3(7.8f,.22f,6), new Color(.20f,.24f,.30f));

@@ -90,7 +90,7 @@ public sealed partial class AlpineEndlessRoad
                     Fascia(graphics,new Vector3(x,2.92f+j*.33f,face*.806f),.49f,.17f,.04f,.055f,
                         j==2?PaddockPaper:PaddockGold);
             }
-            FloodlightHead(mesh,graphics,new Vector3(x-side*1.42f,6.71f,0),0,.76f);
+            FloodlightHead(root,mesh,graphics,new Vector3(x-side*1.42f,6.71f,0),0,.76f);
         }
         Fascia(mesh,new Vector3(0,5.02f,0),15.15f,1.89f,1.24f,.38f,PaddockInk);
         for(int face=-1;face<=1;face+=2)
@@ -129,10 +129,13 @@ public sealed partial class AlpineEndlessRoad
         }
     }
 
-    private static void FloodlightHead(AlpineMesh mesh, AlpineMesh lit, Vector3 p, float yaw, float scale)
+    private static void FloodlightHead(Transform root, AlpineMesh mesh, AlpineMesh lit, Vector3 p, float yaw, float scale)
     {
         Quaternion rotation=Quaternion.Euler(0,yaw,0)*Quaternion.Euler(-18,0,0);
         Vector3 right=rotation*Vector3.right, up=rotation*Vector3.up, forward=rotation*Vector3.forward;
+        if (Application.isPlaying)
+            root.GetComponentInParent<WeatherManager>(true)?.RegisterLamp(root, WeatherManager.LampKind.Flood,
+                p-forward*(.22f*scale), -forward + Vector3.down*.7f);
         void Plate(AlpineMesh target, Vector3 local, Vector3 size, Color color)
         {
             Vector3 c=p+rotation*local*scale;
@@ -156,7 +159,7 @@ public sealed partial class AlpineEndlessRoad
                 Plate(mesh,c,new Vector3(.63f,.46f,.07f),PaddockSteel);
                 Plate(lit,c+Vector3.back*.04f,new Vector3(.54f,.37f,0),PaddockGold);
                 for(int k=-1;k<=1;k+=2)
-                    Plate(lit,c+new Vector3(k*.132f,0,-.047f),new Vector3(.235f,.31f,0),new Color(1,.99f,.88f));
+                    Plate(lit,c+new Vector3(k*.132f,0,-.047f),new Vector3(.235f,.31f,0),new Color(1,.99f,.88f,0));
             }
         for(int side=-1;side<=1;side+=2)
             PadBeam(mesh,p+right*(side*.91f*scale)+forward*.18f*scale,
@@ -174,7 +177,7 @@ public sealed partial class AlpineEndlessRoad
             Mast(mesh,p+Vector3.up*(.98f+i*.29f),.115f,.25f,PaddockGold);
         for(int i=0;i<3;i++)
             PadBox(mesh,p+Vector3.up*(height-1-i*2),new Vector3(.32f,.12f,.32f),PaddockNavy);
-        FloodlightHead(mesh,lit,p+Vector3.up*height,yaw,1.3f);
+        FloodlightHead(root,mesh,lit,p+Vector3.up*height,yaw,1.3f);
     }
 
     private void PaddockFlags(Transform root, AlpineMesh poles)

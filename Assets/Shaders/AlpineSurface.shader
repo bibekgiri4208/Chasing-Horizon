@@ -38,6 +38,11 @@ Shader "Chasing Horizon/Alpine Surface"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
         HLSLINCLUDE
         float4 _AlpineWaterBounds;
+        void ClipVergeLamp(float2 pixel, float distanceToEye, float amount)
+        {
+            float fade = smoothstep(0,.55,amount) * (1-smoothstep(155,210,distanceToEye));
+            clip(fade - frac(52.9829189 * frac(dot(floor(pixel),float2(.06711056,.00583715)))));
+        }
         void AlpineClipLOD(float3 ws,float backdrop,float detailed)
         {
             float inside=min(min(ws.x-_AlpineWaterBounds.x,_AlpineWaterBounds.z-ws.x),
@@ -53,6 +58,8 @@ Shader "Chasing Horizon/Alpine Surface"
             #pragma target 3.0
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
@@ -62,6 +69,7 @@ Shader "Chasing Horizon/Alpine Surface"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             #include "LandscapeWeather.hlsl"
             #include "RainWeather.hlsl"
+            #include "NightLighting.hlsl"
             #include "AlpineFoliage.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
@@ -231,6 +239,8 @@ Shader "Chasing Horizon/Alpine Surface"
             half4 Frag(V i):SV_Target
             {
                 AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
+                if (_SceneUnlit > 1.5)
+                    ClipVergeLamp(i.p.xy, distance(i.ws,_WorldSpaceCameraPos), _CHNight.x);
                 Light sun=GetMainLight();
                 float shadowFade=GetMainLightShadowFade(i.ws);
                 half shadow=1;
@@ -522,6 +532,29 @@ Shader "Chasing Horizon/Alpine Surface"
                     result = WetPavement(result, i.ws, normal, GetNormalizedScreenSpaceUV(i.p));
                 else if (abs(_SurfaceType-1)<.5 || abs(_SurfaceType-3)<.5 || abs(_SurfaceType-6)<.5)
                     result = WetVegetation(result, normal, i.ws);
+                [branch] if (_CHNight.x > 0)
+                {
+                    half3 base = result;
+                    if (_SceneUnlit > 1.5)
+                    {
+                        // The pooled pole uses the ink material. Give its metal
+                        // broad moonlit facets, reserving glow for glass and tape.
+                        half band = .56h + .48h*smoothstep(-.24h,-.12h,dot(normal,sun.direction))
+                            + .64h*smoothstep(.42h,.56h,dot(normal,sun.direction));
+                        result = MoonPalette(base) * band;
+                        result += base * (1-i.color.a) * _CHNight.x * _CHEmission.y;
+                    }
+                    else
+                    {
+                        result = MoonPalette(base);
+                        if (_SceneUnlit > .5)
+                        {
+                            half intensity = i.color.a < .01 ? _CHEmission.y : _CHEmission.z;
+                            result += base * smoothstep(.55,.86,base.r) * _CHNight.x * intensity;
+                        }
+                    }
+                    result += NightSpots(i.ws, normal, GetNormalizedScreenSpaceUV(i.p), max(base,.024h), 0);
+                }
                 return half4(MixFog(result,i.fog),1);
             }
             ENDHLSL
@@ -616,6 +649,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 float _TougeToon;
                 float _TerrainTextureStrength, _TerrainTiling;
             CBUFFER_END
+            #include "NightLighting.hlsl"
             struct D { float4 p:SV_POSITION; float3 ws:TEXCOORD0; };
             D DepthVert(float3 p:POSITION)
             {
@@ -623,7 +657,10 @@ Shader "Chasing Horizon/Alpine Surface"
             }
             half4 DepthFrag(D i):SV_Target
             {
-                AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);return 0;
+                AlpineClipLOD(i.ws,_Backdrop,_DetailedGround);
+                if (_SceneUnlit > 1.5)
+                    ClipVergeLamp(i.p.xy, distance(i.ws,_WorldSpaceCameraPos), _CHNight.x);
+                return 0;
             }
             ENDHLSL
         }

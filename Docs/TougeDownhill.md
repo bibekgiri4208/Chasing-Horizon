@@ -58,6 +58,26 @@ using the valley fog pass's depth texture. Adjust **Drift Mist Per Rear
 Wheel** and **Drift Mist Opacity** to tune it. Normal drift smoke returns
 once the road dries.
 
+## Night Mode
+
+In Touge Downhill, use **Pause → Options → Night Mode** below **Rainy
+Weather**. Resume to fade between day and night over five seconds. The
+two toggles are independent: you can drive a dry night, add rain or let
+the road dry under the headlights. Restarting the run keeps both settings.
+Entering the map starts in clear daylight.
+
+The course's **Weather Manager** controls moon direction and brightness,
+stars, visibility, moving fog, beam scattering, bloom and emission. **Light
+Distance** and **Max Scenery Lights** limit nearby spots (78 m and six by
+default). Distant windows, signs and lamps use the same shared materials
+as the daylight scenery. The atmosphere pass clips light beams against
+the scene depth.
+
+The driver's headlights and the nearest other running car's pair have a
+separate light budget. Adjust their range, angle, dip, colour and intensity
+under **Vehicle lamps**. **Tail Emission** controls the running lights;
+**Night Brake Boost** scales the existing brake fade.
+
 ## Finish paddock
 
 The road and apron meet at one shared cross-section. The shoulders widen
@@ -332,6 +352,12 @@ tree-shadow bake data is released afterwards.
   finite course, warm sun, valley atmosphere and close Touge chase-camera framing.
 
 ## Validation
+
+Run `TougeWeatherValidation.Run` with graphics enabled in the isolated
+project from `Tests/Touge/PrepareValidation.ps1`. It exercises the pause
+toggles, compares lit and unlit road captures, swaps vehicles, checks
+rain and drying, and verifies restoration of daylight. Look in
+`Captures/Weather-*.png` for the driving and landmark views.
 
 `Tests/Touge/Benchmark.ps1` builds an isolated Windows player and records frame
 times, GPU timings and visible outline counts at 21 fixed chase-camera

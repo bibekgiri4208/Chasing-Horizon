@@ -19,6 +19,7 @@ Shader "Chasing Horizon/Toon Brake Lens"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "NightLighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half4 _EmissionColor;
@@ -35,10 +36,12 @@ Shader "Chasing Horizon/Toon Brake Lens"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                // Flat, non-HDR pigment stays red even on the shaded rear of
-                // the car. Only the controller's brake radiance produces glow.
-                // No specular/reflection term: keep the lens treatment matte.
-                return half4(MixFog(_BaseColor.rgb + _EmissionColor.rgb, input.fog), 1);
+                half3 tail = half3(1,.012,.003) * _CHEmission.w * _CHNight.x;
+                // Keep the red lens filter at night. Boosting the full daylight
+                // amber core clips it to yellow-white under the bloom grade.
+                half3 brake = _EmissionColor.rgb * lerp(half3(1,1,1),
+                    half3(1,.017,.025) * _CHBrakeBoost, _CHNight.x);
+                return half4(MixFog(_BaseColor.rgb + tail + brake, input.fog), 1);
             }
             ENDHLSL
         }

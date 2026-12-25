@@ -127,6 +127,8 @@ half3 TougePavement(V i, half3 normal, Light sun, half shadow)
     half glint = saturate(dot(n, SafeNormalize(view+sun.direction)));
     half3 sheen = sun.color * Pow4(Pow4(glint)) * direct * (.052h+stone*.028h);
     half3 surface = WetPavement(pigment*lit + sky + sheen, i.ws, normal, GetNormalizedScreenSpaceUV(i.p));
+    surface = MoonPalette(surface) + NightSpots(i.ws,n,GetNormalizedScreenSpaceUV(i.p),
+        pigment, _CHWeather.z * _CHWetDetail.x);
     return surface * ao.indirectAmbientOcclusion * (1-.78h*ChassisShade(i.ws));
 }
 

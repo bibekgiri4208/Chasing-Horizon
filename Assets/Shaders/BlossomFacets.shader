@@ -7,6 +7,7 @@ Shader "Chasing Horizon/Matte Facets"
         _VertexTint ("Use painted vertex colours", Range(0,1)) = 0
         _Cull ("Cull", Float) = 2
         _FillLight ("Painted fill light", Color) = (0,0,0,1)
+        [PerRendererData] _NightPoster ("Touge backlit print", Float) = 0
         [Toggle(_SHRINE_GLOW)] _ShrineGlow ("Light the lamp atlas", Float) = 0
         _EmissionMap ("Lamp windows", 2D) = "black" {}
         [HDR] _EmissionColor ("Window light", Color) = (0,0,0,1)
@@ -29,10 +30,12 @@ Shader "Chasing Horizon/Matte Facets"
             #pragma shader_feature_local_fragment _SHRINE_GLOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "NightLighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST; half4 _BaseColor, _EmissionColor, _FillLight; half _VertexTint; half _Cull;
+                half _NightPoster;
             CBUFFER_END
             struct Attributes { float3 pos:POSITION; float2 uv:TEXCOORD0; half4 color:COLOR; };
             struct Varyings { float4 pos:SV_POSITION; float3 ws:TEXCOORD0; float2 uv:TEXCOORD1; half3 color:COLOR; half fog:TEXCOORD2; };
@@ -61,6 +64,8 @@ Shader "Chasing Horizon/Matte Facets"
                     half window = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).r;
                     color += window * _EmissionColor.rgb;
                 #endif
+                if (_NightPoster > .5h)
+                    color = lerp(color,paint * _CHEmission.z * (.75h + .65h * i.uv.y),_CHNight.x);
                 return half4(MixFog(color,i.fog),1);
             }
             ENDHLSL

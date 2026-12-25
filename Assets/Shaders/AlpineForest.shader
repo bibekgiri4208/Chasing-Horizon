@@ -202,6 +202,7 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
             #pragma multi_compile_instancing
             #pragma shader_feature_local_fragment _ ALPINE_FOREST_COVERAGE
             #include "RainWeather.hlsl"
+            #include "NightLighting.hlsl"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             half4 Frag(Varyings input):SV_Target
             {
@@ -232,7 +233,7 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
                         float crownY=frac(input.atlasUV.y*4);
                         crown=lerp(_ForestShadow.rgb,crown,smoothstep(.02,.25,crownY));
                         original.rgb=lerp(half3(.11,.070,.035),crown,foliage) * wetTint;
-                        return original;
+                        return half4(MoonPalette(original.rgb),original.a);
                     }
                     // Preserve ink/trunks and the original crown detail, but
                     // soften isolated bright/dark azimuths into one stand palette.
@@ -262,7 +263,7 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
                     luma=dot(original.rgb,half3(.2126,.7152,.0722));
                     original.rgb=lerp(original.rgb,luma.xxx,air*.55);
                     original.rgb=lerp(original.rgb,_ForestHazeColor.rgb,air*.30);
-                    original.rgb *= wetTint;
+                    original.rgb = MoonPalette(original.rgb * wetTint);
                     return original;
                 }
                 if(max(input.color.r,max(input.color.g,input.color.b))<.012)
@@ -294,7 +295,7 @@ Shader "Chasing Horizon/Alpine Instanced Forest"
                 half luma=dot(result,half3(.2126,.7152,.0722));
                 result=lerp(result,luma.xxx,aerial*.55);
                 result=lerp(result,_ForestHazeColor.rgb,aerial*.30);
-                return half4(WetVegetation(result, normalize(input.normalWS), input.positionWS),1);
+                return half4(MoonPalette(WetVegetation(result, normalize(input.normalWS), input.positionWS)),1);
             }
             ENDHLSL
         }

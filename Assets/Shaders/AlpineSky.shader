@@ -19,6 +19,7 @@ Shader "Chasing Horizon/Alpine Sky"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "RainWeather.hlsl"
+            #include "NightLighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Zenith, _Horizon, _Cloud;
                 half _CloudLayers;
@@ -31,6 +32,36 @@ Shader "Chasing Horizon/Alpine Sky"
             {
                 float2 c=floor(p), f=frac(p); f=f*f*(3-2*f);
                 return lerp(lerp(hash(c),hash(c+float2(1,0)),f.x),lerp(hash(c+float2(0,1)),hash(c+1),f.x),f.y);
+            }
+            float Stars(float2 p)
+            {
+                float2 cell = floor(p);
+                float3 seed = RainSeed(cell);
+                float2 v = frac(p) - .18 - seed.xy * .64;
+                float width = clamp(length(fwidth(p)),.014,.28);
+                float radius = .012 + seed.x * .028;
+                return smoothstep(.81,1,seed.z) * (1-smoothstep(0,radius+width*.67,length(v)))
+                    * saturate(.15/width);
+            }
+
+            half3 NightSky(float3 d, float3 moon)
+            {
+                float elevation = saturate(d.y);
+                half3 color = lerp(half3(.028,.063,.131),half3(.0018,.004,.021),
+                    smoothstep(0,.68,sqrt(elevation)));
+                float2 uv = float2(atan2(d.x,d.z)/TWO_PI+.5, asin(clamp(d.y,-.9999,.9999))/TWO_PI);
+                float stars = Stars(uv*178) + .48 * Stars(uv*319+51);
+                color += half3(.76,.88,1) * stars * _CHNight.z * smoothstep(.035,.22,elevation);
+                float r = length(d-moon);
+                float edge = max(.0005,fwidth(r));
+                float disk = 1-smoothstep(.032-edge,.032+edge,r);
+                half3 halo = half3(.26,.43,.78) * (.18*exp(-r*r*80)+.38*exp(-r*r*560));
+                color += halo + disk * half3(1.34,1.57,1.86) * (.88+.12*noise(d.xy*137));
+                float2 cloudUV = d.xz / max(.09,d.y+.125) * float2(1.1,1.5) - _Time.y*float2(.009,.003);
+                float deck = noise(cloudUV)*.57 + noise(cloudUV*2.35+8)*.3 + noise(cloudUV*5.3)*.13;
+                half coverage = smoothstep(.51-.23*_CHWeather.x,.69-.18*_CHWeather.x,deck);
+                half3 bank = lerp(half3(.009,.018,.043),half3(.049,.084,.145),smoothstep(.5,.78,deck));
+                return lerp(color,bank+halo*.55,lerp(coverage*.72,.64+.34*coverage,_CHWeather.x));
             }
             half4 Frag(V i):SV_Target
             {
@@ -72,6 +103,7 @@ Shader "Chasing Horizon/Alpine Sky"
                     clouds = lerp(half3(.19,.24,.29), clouds, smoothstep(.02,.21,d.y));
                     sky = lerp(sky, clouds, _CHWeather.x);
                 }
+                [branch] if (_CHNight.x > 0) sky = lerp(sky,NightSky(d,sun.direction),_CHNight.x);
                 return half4(sky,1);
             }
             ENDHLSL

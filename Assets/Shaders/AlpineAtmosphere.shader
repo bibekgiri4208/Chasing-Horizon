@@ -11,6 +11,9 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "RainWeather.hlsl"
+        #include "NightLighting.hlsl"
+        int _CHLampCount;
+        float4 _CHLampOrigins[12], _CHLampDirections[12], _CHLampRadiance[12];
         TEXTURE3D(_AirNoise); SAMPLER(sampler_AirNoise);
         TEXTURE2D_X_FLOAT(_AirSceneDepth);
         float4 _Haze, _Mist, _AirShape, _AirOffset, _AirBufferSize;
@@ -58,6 +61,79 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             return below + height * (exp(-a / height) - exp(-b / height)) / dy;
         }
 
+        // Clip a depth-limited ray to the sides of a soft, finite-aperture
+        // cone. Dividing transverse offsets by the local radius projects
+        // the segment onto a line through a unit disk, even at grazing angles.
+        // Map the disk chord back to metres before sampling the fog.
+        float2 BeamChord(float3 offset, float3 ray, float4 cone, float2 interval, float2 radius)
+        {
+            float3 a = offset + ray * interval.x;
+            float3 b = offset + ray * interval.y;
+            a = (a - cone.xyz * dot(a,cone.xyz)) / radius.x;
+            b = (b - cone.xyz * dot(b,cone.xyz)) / radius.y;
+            float3 lineDir = b - a;
+            float invLengthSq = rcp(max(dot(lineDir,lineDir),1e-9));
+            float mid = -dot(a,lineDir) * invLengthSq;
+            float3 radial = a + mid * lineDir;
+            float span = sqrt(saturate(1-dot(radial,radial)) * invLengthSq);
+            float2 u = saturate(mid + float2(-span,span));
+            float2 fraction = u * radius.x / lerp(radius.y,radius.x,u);
+            return lerp(interval.x,interval.y,fraction);
+        }
+
+        // Integrate only the part of each cone between the eye and the
+        // resolved opaque surface. No extra transparent shells or full-res march.
+        half3 LampAir(float3 ray, float depth)
+        {
+            half3 sum = 0;
+            [loop] for (int j=0; j<_CHLampCount; j++)
+            {
+                float4 source = _CHLampOrigins[j], cone = _CHLampDirections[j];
+                float3 offset = _WorldSpaceCameraPos - source.xyz;
+                float along = dot(offset,ray);
+                float closest = clamp(-along,0,depth);
+                float3 delta = offset + closest * ray;
+                float range = source.w;
+                if (dot(delta,delta) >= range*range) continue;
+                float extent = sqrt(max(0,range*range-dot(offset,offset)+along*along));
+                float nearT = max(0,-along-extent), farT = min(depth,-along+extent);
+                float slope = dot(ray,cone.xyz);
+                float axis = dot(offset,cone.xyz);
+                if (slope > .0001) nearT = max(nearT,-axis/slope);
+                else if (slope < -.0001) farT = min(farT,-axis/slope);
+                else if (axis < 0) continue;
+                if (nearT >= farT) continue;
+                // Sampling the whole range sphere can miss the narrow end of
+                // a lamp entirely, leaving disconnected stripes below its lens.
+                const float aperture = .18;
+                float2 bounds = float2(nearT,farT);
+                float2 radii = aperture + cone.w * max(0,axis+slope*bounds);
+                float2 chord = BeamChord(offset,ray,cone,bounds,radii);
+                if (chord.x >= chord.y) continue;
+                // Concentrate samples around the bulb when looking along the
+                // beam. Side views retain even spacing across the whole cone.
+                float bias = slope * abs(slope);
+                float integral = 0;
+                [unroll] for (int k=0;k<6;k++)
+                {
+                    float u = (k+.5)/6;
+                    float t = lerp(chord.x,chord.y,u + bias*u*(u-1));
+                    float weight = 1 + bias*(2*u-1);
+                    float3 v = offset + ray*t;
+                    float z = max(0,axis+slope*t);
+                    float radius = aperture + cone.w*z;
+                    float r2 = dot(v,v);
+                    float core = saturate(1-(r2-z*z)/(radius*radius));
+                    // A shorter chord near the emitter sees denser light.
+                    // Soften the inverse-square falloff inside the diffuser.
+                    integral += weight*core*core*saturate(1-r2/(range*range))/(.42+.15*r2);
+                }
+                float4 tint = _CHLampRadiance[j];
+                sum += tint.rgb * (tint.a * integral * (chord.y-chord.x)/6);
+            }
+            return sum * _CHNight.w * (.056 + .033*_CHWeather.x);
+        }
+
         half4 Integrate(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -68,7 +144,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             float distance = min(length(endWS - _WorldSpaceCameraPos), _Haze.z);
             float sky = step(_Haze.z - 1, distance);
             // Upper blue sky stays clean; the horizon still receives real air.
-            float skyWeight = 1 - sky * smoothstep(.04, lerp(.48, .23, _CHWeather.x), ray.y);
+            float skyWeight = 1 - sky * smoothstep(.04, lerp(.48, .23, max(_CHWeather.x,_CHNight.x)), ray.y);
             float hazeTau = _Haze.x * HeightIntegral(_WorldSpaceCameraPos.y, ray.y, distance, _Haze.y);
             hazeTau *= smoothstep(_AirShape.z, _AirShape.z + _AirShape.w, distance) * skyWeight;
             Light sun = GetMainLight();
@@ -120,14 +196,15 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                 patch = lerp(1, patch * 1.8, _AirShape.y);
                 // Wind pushes thinner sheets across the existing volume. Use
                 // the same depth endpoint, height integral and low-res march.
-                [branch] if (_CHWeather.x > 0 && t < 950)
+                float movingBanks = max(_CHWeather.x, _CHNight.x);
+                [branch] if (movingBanks > 0 && t < 950)
                 {
                     float3 bankUV = q;
                     bankUV.xz -= _CHRainField.zw * _Time.y * _AirShape.x;
                     float sheet = SAMPLE_TEXTURE3D_LOD(_AirNoise, sampler_AirNoise,
                         bankUV * float3(4, 14, 4), 0).r;
                     float drift = smoothstep(.38, .73, sheet) * 1.9;
-                    patch = lerp(patch, drift, _CHWeather.x * .66 * (1 - smoothstep(550, 950, t)));
+                    patch = lerp(patch, drift, movingBanks * .66 * (1 - smoothstep(550, 950, t)));
                 }
                 float integral=HeightIntegral(_WorldSpaceCameraPos.y+ray.y*a*lengthToMarch-_Mist.y,ray.y,dt,_Mist.z);
                 float density = _Mist.x * patch * integral/max(.001,dt);
@@ -167,6 +244,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             float hazeT = exp(-hazeTau);
             // Gentle aerial veil behind the local wisps, not an opaque fog wall.
             scattering += transmittance * (1 - hazeT) * hazeLight;
+            [branch] if (_CHNight.x > 0 && _CHNight.w > 0) scattering += LampAir(ray,distance);
             return half4(scattering, transmittance * hazeT);
         }
 

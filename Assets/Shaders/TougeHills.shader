@@ -23,6 +23,7 @@ Shader "Chasing Horizon/Touge Hill Billboards"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "LandscapeWeather.hlsl"
             #include "RainWeather.hlsl"
+            #include "NightLighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
                 half _LayerDepth;
@@ -53,7 +54,7 @@ Shader "Chasing Horizon/Touge Hill Billboards"
                 float blend = smoothstep(24, 142, i.clearance);
                 if (blend < 1) forest = lerp(TougeBankCanopy(i.ws, _Time.y), forest, blend);
                 forest *= lerp(half3(1,1,1), half3(.55,.68,.82), _CHWeather.x);
-                return half4(forest, 1);
+                return half4(MoonPalette(forest), 1);
             }
             ENDHLSL
         }

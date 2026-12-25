@@ -31,6 +31,7 @@ public sealed partial class AlpineEndlessRoad
         var deck = RentMesh();
         var bridgeSides = RentMesh(offset);
         var abutments = RentMesh(offset);
+        var night = tougeDownhill && Application.isPlaying ? GetComponent<WeatherManager>() : null;
         Color asphalt = new Color(.46f, .465f, .48f);
         Color sand = new Color(.69f, .67f, .56f, 0f);
         Color ivory = new Color(.94f, .925f, .81f);
@@ -57,6 +58,18 @@ public sealed partial class AlpineEndlessRoad
                 float half = apron ? FinishApproachWidth(a.distance) : roadHalfWidth;
                 float endHalf = apron ? FinishApproachWidth(b.distance) : roadHalfWidth;
                 bool bridge = IsBridge(a, b);
+                // Keep the fixtures local to the streamed ribbon. Avoid the
+                // turnout entrance and the larger dedicated finish floods.
+                if (night && !bridge && !apron && a.distance < FinishDistance - 30 &&
+                    (a.distance < TurnoutBegin - 6 || a.distance > TurnoutEnd + 6) &&
+                    (int)((a.distance + 24) / 46) != (int)((b.distance + 24) / 46))
+                {
+                    float side = (int)((b.distance + 24) / 46) % 2 == 0 ? 1 : -1;
+                    Vector3 p = ap + ar * ((half + 1.15f) * side);
+                    p.y += a.shoulderHeight;
+                    night.RegisterLamp(root.transform, WeatherManager.LampKind.Road, p,
+                        Vector3.ProjectOnPlane(-side * ar, Vector3.up));
+                }
                 var surface = bridge ? deck : road;
                 Color pavement = bridge ? new Color(.63f, .45f, .27f) : asphalt;
                 int asphaltBegin = road.VertexCount;

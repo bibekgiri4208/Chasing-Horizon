@@ -35,6 +35,7 @@ Shader "Chasing Horizon/Tire Smoke"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Shaders/NightLighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
@@ -88,7 +89,7 @@ Shader "Chasing Horizon/Tire Smoke"
                 half3 pigment = lerp(half3(.58h,.61h,.66h), half3(.75h,.78h,.82h),
                     smoothstep(-.38h - aa, -.38h + aa, shade));
                 pigment = lerp(pigment, half3(1.06h,1.06h,1.06h), smoothstep(.02h - aa, .02h + aa, shade));
-                return half4(MixFog(input.color.rgb * pigment, input.fog) * alpha, alpha);
+                return half4(MixFog(MoonPalette(input.color.rgb * pigment), input.fog) * alpha, alpha);
             }
             ENDHLSL
         }

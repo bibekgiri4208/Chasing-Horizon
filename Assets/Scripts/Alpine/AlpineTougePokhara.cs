@@ -178,7 +178,9 @@ public sealed partial class AlpineEndlessRoad
                 {
                     var l = spans[s]; var r = spans[s+1];
                     Vector2 a = new(l.x,y0), b = new(l.y,y1), c = new(r.y,y1), d = new(r.x,y0);
+                    int first = mesh.VertexCount;
                     Panel(At(a,faceZ),At(b,faceZ),At(c,faceZ),At(d,faceZ),enamel);
+                    mesh.SetPanelFinish(first, 238);
                     Panel(At(d,backZ),At(c,backZ),At(b,backZ),At(a,backZ),back);
                 }
             }

@@ -250,6 +250,9 @@ public sealed partial class AlpineEndlessRoad
             PadBox(mesh,new Vector3(x+1,3.31f,28.52f),new Vector3(1.78f,.57f,.09f),PaddockRed);
             PaddockLabel(root,"0"+(i+1),new Vector3(x+1,3.31f,28.44f),new Vector2(1.6f,.54f),6);
             PadBox(lit,new Vector3(mid,3.08f,29.1f),new Vector3(3.2f,.06f,.16f),PaddockPaper);
+            if (Application.isPlaying)
+                GetComponent<WeatherManager>()?.RegisterLamp(root, WeatherManager.LampKind.Canopy,
+                    new Vector3(mid,3,29.1f), Vector3.down + Vector3.forward * .4f);
             for(int j=0;j<8;j++)
                 PadBox(mesh,new Vector3(x+j*pitch/8,3.655f,33),new Vector3(.06f,.06f,8.67f),PaddockSteel);
         }

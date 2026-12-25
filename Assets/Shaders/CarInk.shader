@@ -71,6 +71,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
@@ -78,6 +79,9 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "MenuParkingLighting.hlsl"
             #include "RainWeather.hlsl"
+            #include "NightLighting.hlsl"
+            int _CHHeadlightCount;
+            float4 _CHLampOrigins[12], _CHLampDirections[12], _CHLampRadiance[12];
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
             struct Attributes { float3 pos:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; half4 color:COLOR; };
@@ -153,7 +157,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
                         tint += MenuParkingReflection(SafeNormalize(i.normal),
                             GetWorldSpaceNormalizeViewDir(i.ws),i.ws,GetNormalizedScreenSpaceUV(i.pos),.29h,1,1.15h);
                     tint = WetCoachwork(tint, SafeNormalize(i.normal), i.ws);
-                    return half4(MixFog(tint,i.fog),1);
+                    return half4(MixFog(MoonPalette(tint),i.fog),1);
                 }
                 // Same palette and faceted lighting as the non-ink material.
                 float3 face = SafeNormalize(cross(ddy(i.ws),ddx(i.ws)));
@@ -224,15 +228,34 @@ Shader "Chasing Horizon/Matte Facets Ink"
                         result+=MenuParkingReflection(normal,GetWorldSpaceNormalizeViewDir(i.ws),
                             i.ws,GetNormalizedScreenSpaceUV(i.pos),.5h,ao.indirectAmbientOcclusion,.75h);
                     #if defined(_ADDITIONAL_LIGHTS)
-                        uint count=GetAdditionalLightsCount();
+                        uint count=_CHNight.x < 1 ? GetAdditionalLightsCount() : 0;
                         for (uint index=0u;index<count;index++)
                         {
                             Light lamp=GetAdditionalLight(index,i.ws);
                             result+=paint*lamp.color*lamp.distanceAttenuation*lamp.shadowAttenuation*
-                                saturate(dot(normal,lamp.direction))*.5h;
+                                saturate(dot(normal,lamp.direction))*.5h*(1-_CHNight.x);
                         }
                     #endif
                     result = WetCoachwork(result, normal, i.ws);
+                }
+                [branch] if (_CHNight.x > 0)
+                {
+                    half3 n = SafeNormalize(i.normal);
+                    result = MoonPalette(result) + paint * half3(.055,.084,.135) * _CHNight.x;
+                    result += NightSpots(i.ws,n,GetNormalizedScreenSpaceUV(i.pos),paint*.52h,0);
+                    // Light only the existing pale, forward-facing lens facets
+                    // near a running car's two beams. No extra shell or outline.
+                    [loop] for (int j = 0; j < _CHHeadlightCount; j++)
+                    {
+                        float3 v = i.ws - _CHLampOrigins[j].xyz;
+                        float3 axis = _CHLampDirections[j].xyz;
+                        float axial = dot(v,axis);
+                        float3 across = v - axis*axial;
+                        float lens = 1 - smoothstep(.11,.28,length(across) + abs(across.y));
+                        lens *= (1-smoothstep(.18,.46,abs(axial))) * smoothstep(.25,.74,dot(face,axis));
+                        lens *= smoothstep(.20,.53,min(paint.r,min(paint.g,paint.b)));
+                        result += _CHLampRadiance[j].rgb * (_CHNight.x * _CHEmission.y * lens);
+                    }
                 }
                 return half4(MixFog(result,i.fog),1);
             }

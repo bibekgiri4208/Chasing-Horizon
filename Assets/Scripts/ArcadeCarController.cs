@@ -168,6 +168,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     private Vector3 previousVelocity;
     private Vector3 bodyRestPosition;
     private Quaternion bodyRestRotation;
+    private Bounds chassisBounds;
+    internal static readonly System.Collections.Generic.HashSet<ArcadeCarController> RunningCars = new();
     private Transform bodyLenses;
     private Vector3 bodyLensesRestPosition;
     private Quaternion bodyLensesRestRotation;
@@ -317,7 +319,8 @@ public sealed class ArcadeCarController : MonoBehaviour
         body.linearDamping = 0f;
 
         // Fit the chassis only, not the wheels. A box is stable and inexpensive.
-        Bounds chassis = GetMeshBounds(carBody);
+        chassisBounds = GetMeshBounds(carBody);
+        Bounds chassis = chassisBounds;
         pitchLever = Mathf.Max(Mathf.Abs(chassis.min.z - bodyRestPosition.z), Mathf.Abs(chassis.max.z - bodyRestPosition.z));
         rollLever = Mathf.Max(Mathf.Abs(chassis.min.x - bodyRestPosition.x), Mathf.Abs(chassis.max.x - bodyRestPosition.x));
         BoxCollider chassisCollider = GetComponent<BoxCollider>();
@@ -341,6 +344,21 @@ public sealed class ArcadeCarController : MonoBehaviour
             Debug.LogError("Invalid drivetrain: " + error.Message, this);
             enabled = false;
         }
+    }
+
+    private void OnEnable() => RunningCars.Add(this);
+
+    // The rendered shell dives and rolls relative to the physics root.
+    // Fit both beams to its unshrunk nose, excluding the wheel meshes.
+    internal void GetHeadlightMounts(out Vector3 centre, out Vector3 halfSpan, out Quaternion rotation)
+    {
+        Quaternion tilt = carBody.localRotation * Quaternion.Inverse(bodyRestRotation);
+        Vector3 nose = chassisBounds.center;
+        nose.z = chassisBounds.max.z;
+        nose.y -= chassisBounds.size.y * .13f;
+        centre = transform.TransformPoint(carBody.localPosition + tilt * (nose - bodyRestPosition));
+        halfSpan = transform.TransformVector(tilt * Vector3.right * (chassisBounds.size.x * .315f));
+        rotation = transform.rotation * tilt;
     }
 
     private void Start()
@@ -1080,6 +1098,7 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void OnDisable()
     {
+        RunningCars.Remove(this);
         throttle = steering = currentSteering = 0f;
         accelerator = serviceBrake = 0f;
         IsBurningOut = IsBraking = false;

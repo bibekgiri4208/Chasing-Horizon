@@ -106,6 +106,7 @@ public sealed partial class AlpineEndlessRoad
     private IEnumerator BuildHillsideSteps()
     {
         Transform district = null;
+        var night = Application.isPlaying ? GetComponent<WeatherManager>() : null;
         Mesh dome = null;
         foreach (var site in hillside)
         {
@@ -122,6 +123,22 @@ public sealed partial class AlpineEndlessRoad
             var root = new GameObject($"Hillside {site.style}").transform;
             root.SetParent(district, false);
             root.SetPositionAndRotation(site.centre, site.rotation);
+            if (night)
+            {
+                if (site.Cabin)
+                    night.RegisterLamp(root, WeatherManager.LampKind.Porch, new Vector3(.83f,2.24f,-3.22f),
+                        Vector3.down + Vector3.back * .5f);
+                if (site.style == Clearing.Parking)
+                    for (int side = -1; side <= 1; side += 2)
+                        night.RegisterLamp(root, WeatherManager.LampKind.Road,
+                            new Vector3(side * 10.7f, LotHeight, -4.9f), new Vector3(-side,0,1));
+                if (site.style == Clearing.Green || site.style == Clearing.RidgeTent)
+                    night.RegisterLamp(root, WeatherManager.LampKind.Porch, site.style == Clearing.RidgeTent
+                        ? new Vector3(0,1.9f,-2.24f) : new Vector3(-2.7f,2.3f,2.38f), Vector3.down);
+                if (site.style == Clearing.Fly || site.style == Clearing.FireCircle)
+                    night.RegisterLamp(root, WeatherManager.LampKind.Porch, site.style == Clearing.Fly
+                        ? new Vector3(0,2.1f,-2) : new Vector3(0,1.05f,0), Vector3.down);
+            }
             if (site.style == Clearing.Flowers)
             {
                 foreach (var step in Steps(FlowerField(root,site))) yield return step;

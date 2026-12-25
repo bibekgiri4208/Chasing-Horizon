@@ -182,10 +182,12 @@ public sealed partial class AlpineEndlessRoad
             Foot(-2,4.38f,.13f,.13f,3.4f,Slate);
             Box(-2,3.14f,4.38f,1.87f,1.92f,.15f,Cream);
             Box(-2,3.14f,4.47f,1.7f,1.75f,.06f,new Color32(45,88,138,255));
+            int lettering = mesh.VertexCount;
             Box(-1.65f,3.14f,4.52f,.21f,1.24f,.05f,Cream);
             Box(-2.32f,3.4f,4.52f,.2f,.72f,.05f,Cream);
             for (int i = 0; i <= 1; i++)
                 Box(-1.99f,3.14f+.51f*i,4.52f,.55f,.21f,.05f,Cream);
+            mesh.SetPanelFinish(lettering, 238);
         }
     }
 }

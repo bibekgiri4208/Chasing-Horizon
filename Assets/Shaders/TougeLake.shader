@@ -24,6 +24,7 @@ Shader "Chasing Horizon/Touge Lake"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "TougeLake.hlsl"
+            #include "NightLighting.hlsl"
             float4 _AlpineWaterBounds;
             float _WaterTimeOverride, _DistantWater;
             struct V { float4 position : SV_POSITION; float3 ws : TEXCOORD0; float depth : TEXCOORD1; };
@@ -39,7 +40,9 @@ Shader "Chasing Horizon/Touge Lake"
             {
                 float2 edge = min(i.ws.xz - _AlpineWaterBounds.xy, _AlpineWaterBounds.zw - i.ws.xz);
                 clip(min(edge.x, edge.y) * (_DistantWater > .5 ? -1 : 1));
-                return PaintedLake(i.ws, i.depth, _WaterTimeOverride >= 0 ? _WaterTimeOverride : _Time.y);
+                half4 lake = PaintedLake(i.ws, i.depth, _WaterTimeOverride >= 0 ? _WaterTimeOverride : _Time.y);
+                lake.rgb = MoonPalette(lake.rgb);
+                return lake;
             }
             ENDHLSL
         }

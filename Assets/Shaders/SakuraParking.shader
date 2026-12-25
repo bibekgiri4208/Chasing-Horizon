@@ -39,6 +39,7 @@ Shader "Chasing Horizon/Sakura Parking"
             #include "MenuParkingLighting.hlsl"
             #include "AlpineFoliage.hlsl"
             #include "RainWeather.hlsl"
+            #include "NightLighting.hlsl"
 
             TEXTURE2D(_Aggregate); SAMPLER(sampler_Aggregate);
             TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
@@ -144,7 +145,7 @@ Shader "Chasing Horizon/Sakura Parking"
                 half3 paint = input.pigment.rgb;
                 uint finish = (uint)round(input.pigment.a*255);
                 half ink = PanelInk(input.panel);
-                if (finish == 0) return half4(paint, 1);
+                if (finish == 0) return half4(paint + _CHNight.x * _CHEmission.x * half3(1,.31,.055), 1);
                 half3 n = SafeNormalize(input.normalWS) * IS_FRONT_VFACE(side,1,-1);
                 bool cloud = finish == 32;
                 bool leaves = finish == 64 || finish == 176;
@@ -207,17 +208,22 @@ Shader "Chasing Horizon/Sakura Parking"
                 light *= lerp(half3(.61,.68,.77),half3(1,1,1),shadow);
                 if (road || stripe) light *= .76h+.28h*saturate(ndl);
                 #if defined(_ADDITIONAL_LIGHTS)
+                [branch] if (_CHNight.x < 1)
+                {
                     InputData inputData = (InputData)0;
                     inputData.positionWS = input.positionWS;
                     inputData.normalizedScreenSpaceUV = uv;
                     LIGHT_LOOP_BEGIN(GetAdditionalLightsCount())
                         Light lamp = GetAdditionalLight(lightIndex, input.positionWS);
-                        light += lamp.color * lamp.distanceAttenuation * lamp.shadowAttenuation * saturate(dot(n,lamp.direction))*.5h;
+                        light += lamp.color * lamp.distanceAttenuation * lamp.shadowAttenuation * saturate(dot(n,lamp.direction))*.5h*(1-_CHNight.x);
                     LIGHT_LOOP_END
+                }
                 #endif
                 float depth = distance(input.positionWS,_WorldSpaceCameraPos);
                 half3 result = paint*light*1.1h;
-                if (_PaddockInk > 0 && (finish == 255 || finish == 240))
+                // Sign enamel (238) and office glass (239) use ordinary painted
+                // panels by day, including their original ink and shadow bands.
+                if (_PaddockInk > 0 && (finish == 255 || (finish >= 238 && finish <= 240)))
                 {
                     // Painted metal, timber and canvas: three broad values
                     // with a blue-violet shadow and warm sun-facing planes.
@@ -341,6 +347,15 @@ Shader "Chasing Horizon/Sakura Parking"
                     result = WetVegetation(result, n, input.positionWS);
                 if (_PaddockInk > 0)
                     result *= lerp(half3(1,1,1), half3(.64,.73,.84), _CHWeather.x);
+                [branch] if (_CHNight.x > 0)
+                {
+                    result = MoonPalette(result) + NightSpots(input.positionWS,n,uv,paint*(1-ink*reach),0);
+                    half emissive = (1-ink*reach) * _CHNight.x;
+                    if (finish == 239)
+                        result += half3(1,.38,.095) * _CHEmission.x * emissive;
+                    if (finish == 238)
+                        result += paint * _CHEmission.z * emissive;
+                }
                 // The pass road uses depth-clipped volume lighting instead of
                 // the parking lot's short-range aerial perspective.
                 if (_ValleyTree > .5h || _PaddockInk > 0) return half4(result,1);

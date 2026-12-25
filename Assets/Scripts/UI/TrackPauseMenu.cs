@@ -15,8 +15,8 @@ public sealed class TrackPauseMenu : MonoBehaviour
     private RectTransform actions, options;
     private Button resume, back;
     private Slider volume;
-    private Toggle fullscreen, rain;
-    private TMP_Text volumeValue, fullscreenValue, rainValue;
+    private Toggle fullscreen, rain, night;
+    private TMP_Text volumeValue, fullscreenValue, rainValue, nightValue;
     private EventSystem ownedEvents;
     private bool paused, leaving, priorAudioPause, priorCursorVisible;
     private float priorTimeScale;
@@ -116,6 +116,11 @@ public sealed class TrackPauseMenu : MonoBehaviour
             volumeValue.text = MenuSettings.Percent(volume.value);
             fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
             fullscreenValue.text = fullscreen.isOn ? "ON" : "OFF";
+            if (night)
+            {
+                night.SetIsOnWithoutNotify(weather.NightMode);
+                nightValue.text = night.isOn ? "ON" : "OFF";
+            }
             if (rain)
             {
                 rain.SetIsOnWithoutNotify(weather.Rainy);
@@ -160,7 +165,7 @@ public sealed class TrackPauseMenu : MonoBehaviour
         Rule(options, 536, 392, 520);
         BuildOptions();
         back = PauseButton("BACK", options, 620.5f, 737, 431, 70, false, () => ShowOptions(false));
-        if (rain) LinkVertical(volume, fullscreen, rain, back);
+        if (rain) LinkVertical(volume, fullscreen, rain, night, back);
         else LinkVertical(volume, fullscreen, back);
     }
 
@@ -223,7 +228,7 @@ public sealed class TrackPauseMenu : MonoBehaviour
 
     private void BuildOptions()
     {
-        Shape(options, "Option well", 536, 414, 570, weather ? 290 : 250, GaragePanelGraphic.Profile.Recess);
+        Shape(options, "Option well", 536, 414, 570, weather ? 308 : 250, GaragePanelGraphic.Profile.Recess);
         Label(options, "Master volume label", "MASTER VOLUME", 578, 440, 360, 44, 32,
             RallyMenuTheme.Paper);
         volumeValue = Label(options, "Master volume value", "", 960, 440, 126, 44, 32,
@@ -255,8 +260,12 @@ public sealed class TrackPauseMenu : MonoBehaviour
         });
 
         EnsureMotion(volume);
-        fullscreen = ToggleRow("Fullscreen", 552, MenuSettings.SetFullscreen, out fullscreenValue);
-        if (weather) rain = ToggleRow("Rainy Weather", 620, weather.SetRainy, out rainValue);
+        fullscreen = ToggleRow("Fullscreen", weather ? 526 : 552, MenuSettings.SetFullscreen, out fullscreenValue);
+        if (weather)
+        {
+            rain = ToggleRow("Rainy Weather", 590, weather.SetRainy, out rainValue);
+            night = ToggleRow("Night Mode", 654, weather.SetNightMode, out nightValue);
+        }
     }
 
     private Toggle ToggleRow(string title, float y, UnityEngine.Events.UnityAction<bool> changed, out TMP_Text valueLabel)

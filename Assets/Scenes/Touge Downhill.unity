@@ -316,7 +316,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 46f329a1439c445fb126825fb372de9e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuParkingLighting
   menuCamera: {fileID: 62509948}
   sunlightBoost: 1.3
@@ -448,22 +448,16 @@ MonoBehaviour:
   stonesPerTile: 26
   layoutRevision: 4
   forestMaterial: {fileID: 2100000, guid: fc76c74cd7484d25bbadb6e844180748, type: 2}
-  tougeMaples:
-  - {fileID: 4300000, guid: a3ff5e11a7b6b7d4a9ab1fbfb8aee09d, type: 2}
-  - {fileID: 4300000, guid: 555a52cd0c0326f4d80030883d3de1c9, type: 2}
-  tougeMapleMaterial: {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
-  tougeMapleInk: {fileID: 2100000, guid: 909c7f62f2674712be1447734c44dc99, type: 2}
   hillForestDensity: 0.94
   poleImpactSound: {fileID: 8300000, guid: 59c1562977754566bc5275f9639ad81b, type: 3}
   streamingBudgetMilliseconds: 1.5
-  tougeDownhill: 1
-  tougeHillMaterial: {fileID: 2100000, guid: 461244915c994581a4343566d98df10e, type: 2}
   chimneySmokeMaterial: {fileID: 2100000, guid: d9dfb148c7de40cfb8386ba469e4b451, type: 2}
   campfireMaterial: {fileID: 2100000, guid: c3b1a024767d421a8027b39775d51c1d, type: 2}
   billboardMaterial: {fileID: 2100000, guid: cbcf096b2eb94c54943b955ed2b1c69e, type: 2}
   festivalPoster: {fileID: 2800000, guid: 9e95e45d18de21e45881a0fffe95b3e5, type: 3}
   driftQueenPoster: {fileID: 2800000, guid: 0647b5f6b40c1214f8592688c6cb5f52, type: 3}
   worldTourPoster: {fileID: 2800000, guid: 42c4460d9f89ecf45ac2f4929e93a92b, type: 3}
+  tougeDownhill: 1
   finishFlagMaterial: {fileID: 2100000, guid: f5576a2ceb514ecc86aebfb9f6c9ff4c, type: 2}
   finishWall: {fileID: -7872191333366768371, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
   finishPier: {fileID: 6458339374731374007, guid: 8646bed23704c1b4a957115976b7845d, type: 2}
@@ -476,6 +470,12 @@ MonoBehaviour:
   - {fileID: 3639297082643693121, guid: 2cb982a4c4e9c784599914a0dd82f786, type: 3}
   - {fileID: 4528008075307334546, guid: 6537ca7ee3ae30449bf1e6b5aee2daae, type: 3}
   - {fileID: 5735397536038418819, guid: 139b2a274f8163b46a14e0b301112025, type: 3}
+  tougeMaples:
+  - {fileID: 4300000, guid: a3ff5e11a7b6b7d4a9ab1fbfb8aee09d, type: 2}
+  - {fileID: 4300000, guid: 555a52cd0c0326f4d80030883d3de1c9, type: 2}
+  tougeMapleMaterial: {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
+  tougeMapleInk: {fileID: 2100000, guid: 909c7f62f2674712be1447734c44dc99, type: 2}
+  tougeHillMaterial: {fileID: 2100000, guid: 461244915c994581a4343566d98df10e, type: 2}
   waterMaterial: {fileID: 2100000, guid: efcd4767361844d29623c451ecbe96eb, type: 2}
   bridgeMaterial: {fileID: 2100000, guid: 61423ab17c0d4c4e84bd5f7d123a0005, type: 2}
 --- !u!4 &141386822
@@ -522,11 +522,19 @@ MonoBehaviour:
   sunScattering: 0.25
   valleySunShafts: 0.37
   ridgeMist: 0.78
+  localFogDensity: 0
+  shaftStrength: 1
+  shaftColor: {r: 1, g: 0.88, b: 0.66, a: 1}
+  shaftSlope: {x: 0, y: 0}
+  sunOpenings: []
   lightweightMist: 0
   raySteps: 32
   downsample: 3
   sunShadows: 1
   protectForegroundEdges: 1
+  farBlurStart: 18
+  farBlurEnd: 64
+  farBlurRadius: 0
 --- !u!114 &141386824
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -550,8 +558,40 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5098b398d0a641e9b7a334f9852efef3, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeatherManager
+  nightMode: 0
+  nightTransitionSeconds: 5
+  moonColor: {r: 0.58, g: 0.72, b: 1, a: 1}
+  moonIntensity: 0.48
+  moonElevation: 13
+  moonAzimuth: 46
+  nightAmbient: {r: 0.25, g: 0.34, b: 0.51, a: 1}
+  nightVisibility: 1
+  starBrightness: 1
+  nightHaze: {r: 0.105, g: 0.17, b: 0.29, a: 1}
+  nightMist: {r: 0.18, g: 0.26, b: 0.37, a: 1}
+  nightHazeDensity: 0.00058
+  nightMistDensity: 0.0023
+  nightMistHeight: 88
+  beamScattering: 0.62
+  vergeBeamStrength: 0.86
+  vergeBeamWidth: 0.64
+  windowEmission: 2.4
+  lampEmission: 3.2
+  signEmission: 0.74
+  lampIntensity: 1
+  lightDistance: 78
+  maxSceneryLights: 6
+  nightBloom: 0.27
+  bloomThreshold: 0.93
+  headlightColor: {r: 1, g: 0.96, b: 0.84, a: 1}
+  headlightIntensity: 165
+  headlightRange: 44
+  headlightAngle: 48
+  headlightDip: 4
+  tailEmission: 1.15
+  nightBrakeBoost: 1.35
   drivingCamera: {fileID: 62509948}
   rainShader: {fileID: 4800000, guid: 0af027c197434b7d99ed84ed8b50e7eb, type: 3}
   rainy: 0
@@ -1314,9 +1354,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
-  weather: {fileID: 141386825}
   labelFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
+  weather: {fileID: 141386825}
 --- !u!4 &1747856287
 Transform:
   m_ObjectHideFlags: 0

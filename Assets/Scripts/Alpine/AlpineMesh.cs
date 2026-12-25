@@ -251,6 +251,17 @@ public sealed class AlpineMesh
         if (alongRoad) SetLastQuadUV(startUV, endUV);
     }
 
+    // Apply a Sakura Parking finish after generating the panel UVs and edges.
+    public void SetPanelFinish(int first, byte finish)
+    {
+        for (int i = first; i < colors.Count; i++)
+        {
+            Color paint = colors[i];
+            paint.a = finish / 255f;
+            colors[i] = paint;
+        }
+    }
+
     public void SetLastQuadAlpha(float start, float end)
     {
         int first = colors.Count - 6;
