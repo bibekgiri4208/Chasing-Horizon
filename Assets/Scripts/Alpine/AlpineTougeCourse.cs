@@ -8,7 +8,7 @@ public sealed partial class AlpineEndlessRoad
     [Header("Finite touge course")]
     public bool tougeDownhill;
     public double CourseLength => tougeDownhill && path != null ? path.Length : 0;
-    public double FinishDistance => System.Math.Max(0, CourseLength - 34);
+    public double FinishDistance => System.Math.Max(0, CourseLength - (sakuraPass ? 105 : 34));
 
     private float TougeGroundHeight(double x, double z)
     {
@@ -99,14 +99,11 @@ public sealed partial class AlpineEndlessRoad
             {
                 var a = SampleAtDistance(d);
                 var b = SampleAtDistance(System.Math.Min(d + 2.5, CourseLength));
-                float bend = Vector3.SignedAngle(a.forward, b.forward, Vector3.up);
-                float downhillEdge = a.Right.z >= 0 ? 1 : -1;
                 for (int side = -1; side <= 1; side += 2)
                 {
                     Vector3 p = a.position + a.Right * (side * (roadHalfWidth + .85f));
                     Vector3 q = b.position + b.Right * (side * (roadHalfWidth + .85f));
-                    bool outside = Mathf.Abs(a.forward.z) > .65f ? side == -Mathf.Sign(bend) : side == downhillEdge;
-                    if (!outside || d >= FinishDistance - 14) continue;
+                    if (!TougeHasRail(d, side)) continue;
                     TougeRailContact(wall, apron, d, side);
                     // Narrow folded steel rail, not a thick concrete-looking slab.
                     rails.RibbonBox(p, q, a.Right, b.Right, .035f, .53f, .68f,
@@ -123,6 +120,13 @@ public sealed partial class AlpineEndlessRoad
                     {
                         rails.Box(p + Vector3.up * .32f, a.Right, a.forward,
                             new Vector3(.065f, .78f, .085f), new Color(.33f, .38f, .38f));
+                        if (sakuraPass)
+                        {
+                            rails.Box(p + Vector3.up * .755f, a.Right, a.forward,
+                                new Vector3(.096f, .11f, .08f), PaddockPaper);
+                            rails.Box(p + Vector3.up * .755f - a.forward * .046f, a.Right, a.forward,
+                                new Vector3(.074f, .075f, .018f), PaddockRed);
+                        }
                         for (int sx = -1; sx <= 1; sx += 2)
                             for (int sz = -1; sz <= 1; sz += 2)
                             {
@@ -138,7 +142,9 @@ public sealed partial class AlpineEndlessRoad
                     rails.Reuse(default);
                     foreach (var step in Steps(railInk.BakeSteps("Touge Rail Ink " + (int)d,
                         root, InkMaterial, false, false))) yield return step;
-                    SetFlag(root.Find("Touge Rail Ink " + (int)d), "_SceneUnlit", 1);
+                    var inkBatch = root.Find("Touge Rail Ink " + (int)d);
+                    SetFlag(inkBatch, "_SceneUnlit", 1);
+                    if (sakuraPass) CullSpringDetail(inkBatch);
                     railInk.Reuse(default);
                     foreach (var step in Steps(BakeTougeRailContactSteps(null, apron, root,
                         ((int)d).ToString(), background))) yield return step;

@@ -16,18 +16,19 @@ public sealed class TougeFinishCrowd : MonoBehaviour
     public float LastPoseTime { get; private set; }
     public Vector3 SpectatorFoot(int index) => transform.TransformPoint(people[index].root + Vector3.up*.10f);
 
-    public void Initialize(Material material, AlpineEndlessRoad owner)
+    public void Initialize(Material material, AlpineEndlessRoad owner, bool grid = false)
     {
         course = owner;
         var bodies = new AlpineMesh();
         Color[] shirts = { new Color(.95f,.67f,.12f), new Color(.26f,.43f,.32f),
             new Color(.24f,.35f,.48f), new Color(.42f,.60f,.57f), new Color(.75f,.34f,.25f) };
-        for (int row = 0; row < 3; row++)
-            for (int i = 0; i < (row < 2 ? 12 : 10); i++)
+        for (int row = 0; row < (grid ? 2 : 3); row++)
+            for (int i = 0; i < (grid ? 6 : row < 2 ? 12 : 10); i++)
             {
                 int index = people.Count;
                 Vector3 root = row == 0 ? new Vector3(-8.53f,.26f,-8.25f+i*1.2f) :
                     row == 1 ? new Vector3(-10.79f,1.0f,-7.84f+i*1.18f) : new Vector3(8.9f,.30f,-7.3f+i*1.15f);
+                if (grid) root = new Vector3(row == 0 ? -7.85f : 7.85f, .03f, 1.6f + i * 1.13f);
                 root.x += .13f*Mathf.Sin(index*2.41f);
                 var person = new Spectator {
                     root = root, facing = Quaternion.LookRotation(new Vector3(-root.x,0,-8-root.z+3*Mathf.Sin(index))),

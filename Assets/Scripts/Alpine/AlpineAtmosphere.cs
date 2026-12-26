@@ -30,6 +30,7 @@ public sealed class AlpineAtmosphere : MonoBehaviour
     [Header("Local volumetric light (zero density disables the pass)")]
     [Range(0f, .03f)] public float localFogDensity;
     [Range(0f, 3f)] public float shaftStrength = 1f;
+    [System.NonSerialized] public float localGroundOffset;
     public Color shaftColor = new Color(1f, .88f, .66f);
     [Tooltip("World XZ offset toward the canopy per metre of height. Zero follows the main light.")]
     public Vector2 shaftSlope;

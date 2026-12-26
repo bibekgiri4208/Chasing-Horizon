@@ -54,6 +54,8 @@ public sealed partial class AlpineEndlessRoad
     {
         Vector3 local = new Vector3((float)(x - originX), 0f, (float)(z - originZ));
         int near = Nearest(local, out roadDistance, out Vector3 closest, false);
+        if (sakuraPass && roadDistance > 55)
+            return HillsideShelf(local, SpringHills(local.x, local.z), roadDistance);
         float verge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(roadHalfWidth + 4.5f, 26f, roadDistance));
         Vector3 delta = local - closest;
         var nearestA=path.Samples[near];
@@ -62,6 +64,7 @@ public sealed partial class AlpineEndlessRoad
         float along=segment.sqrMagnitude>.0001f?Mathf.Clamp01(Vector3.Dot(closest-nearestA.position,segment)/segment.sqrMagnitude):0;
         Vector3 right = path.SmoothSample(near,along).Right;
         float roadPlane = closest.y + (delta.x * right.x + delta.z * right.z) * right.y + .07f;
+        if (sakuraPass) return SpringGround(local, roadDistance, roadPlane, nearestA.distance);
         if (tougeDownhill)
         {
             // A narrow real road bench on an exposed mountainside. The endless
@@ -238,7 +241,7 @@ public sealed partial class AlpineEndlessRoad
             }
             var random = new System.Random(unchecked(seed ^ key.x * 73856093 ^ key.y * 19349663));
             float Next() => (float)random.NextDouble();
-            for (int i = 0; i < pinesPerTile + stonesPerTile + grassPerTile; i++)
+            for (int i = 0; !sakuraPass && i < pinesPerTile + stonesPerTile + grassPerTile; i++)
             {
                 streamingOperation = "Terrain vegetation";
                 if (i < pinesPerTile + stonesPerTile || (i & 3) == 0) yield return null;
@@ -320,9 +323,10 @@ public sealed partial class AlpineEndlessRoad
                     grass.GrassClump(p, h, Next() * 6.28f, blade);
                 }
             }
-            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, true, false, background,
+            bool drivable = !sakuraPass || SpringTileHasCollision(root.transform.position);
+            foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, drivable, false, background,
                 tireSurface: TireEffectSurface.Kind.Grass))) yield return step;
-            SetFlag(root.transform.Find("Faceted Meadow"),"_DetailedGround",1);
+            SetFlag(root.transform.Find("Faceted Meadow"),"_DetailedGround",sakuraPass ? 0 : 1);
             SetFlag(root.transform.Find("Faceted Meadow"),"_ForestFloorData",UnifiedForestEnabled?1:0);
             foreach (var step in Steps(waterMesh.BakeSteps("Turquoise Alpine Water", root.transform, waterMaterial, false, false))) yield return step;
             var waterSurface = root.transform.Find("Turquoise Alpine Water");

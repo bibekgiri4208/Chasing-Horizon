@@ -21,6 +21,13 @@ public sealed partial class AlpineEndlessRoad
 
     private bool TougeHasRail(double distance, float side)
     {
+        if (sakuraPass)
+        {
+            if (distance < 55 || distance >= FinishDistance - 38) return false;
+            var s = SampleAtDistance(distance + 1.25);
+            bool cliff = distance > 555 && distance < 1360 && s.Right.z * side > .13f;
+            return cliff || s.crossfall * side > .017f;
+        }
         if (distance < 0 || distance >= FinishDistance - 14) return false;
         var a = SampleAtDistance(distance);
         var b = SampleAtDistance(System.Math.Min(distance + 2.5, CourseLength));

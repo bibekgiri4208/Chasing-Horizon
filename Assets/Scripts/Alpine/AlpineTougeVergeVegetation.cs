@@ -144,8 +144,8 @@ public sealed partial class AlpineEndlessRoad
     private bool TryTougePlantGround(Vector3 p, float minimumUp, out RaycastHit ground)
     {
         ground = default;
-        if (InTougePaddock(p, 1) || InHillsideClearing(p, -.5f)) return false;
-        var water = TougeWater(p.x, p.z);
+        if ((!sakuraPass && InTougePaddock(p, 1)) || InHillsideClearing(p, -.5f)) return false;
+        var water = LandscapeWater(p.x, p.z);
         if (water.shoreDistance < 12) return false;
         float field = TerrainMeshHeight(p.x, p.z);
         float top = Mathf.Max(p.y, field) + 4;

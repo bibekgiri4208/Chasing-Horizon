@@ -164,6 +164,7 @@ public static class MainMenuValidation
             MainMenuBuilder.CapturePreview();
             Require(Application.CanStreamedLevelBeLoaded("Alpine Endless"), "Play destination is available");
             Require(Application.CanStreamedLevelBeLoaded("Touge Downhill"), "Touge Downhill is available");
+            Require(Application.CanStreamedLevelBeLoaded("Sakura Pass"), "Sakura Pass is available");
             Require(Application.CanStreamedLevelBeLoaded("Track"), "Training Track is available");
             Require(menu.gameModePanel && !menu.gameModePanel.activeSelf, "Game modes start hidden");
             menu.playButton.onClick.Invoke();
@@ -173,6 +174,10 @@ public static class MainMenuValidation
             menu.MoveSelection(false);
             Require(EventSystem.current.currentSelectedGameObject == menu.tougeButton.gameObject,
                 "Mode focus moves to Touge Downhill");
+            menu.CycleFocus(1);
+            var sakura = menu.gameModePanel.GetComponentsInChildren<Button>().Single(b => b.name == "Sakura Pass");
+            Require(EventSystem.current.currentSelectedGameObject == sakura.gameObject,
+                "Mode focus moves to Sakura Pass");
             menu.CycleFocus(1);
             Require(EventSystem.current.currentSelectedGameObject == menu.trainingButton.gameObject,
                 "Mode focus moves to Training Track");

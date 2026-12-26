@@ -4,7 +4,8 @@ using UnityEngine;
 // Shared landscape queries and route sampling for Alpine and Touge.
 public sealed partial class AlpineEndlessRoad
 {
-    private AlpineLandscape.Water LandscapeWater(double x, double z) => tougeDownhill
+    private AlpineLandscape.Water LandscapeWater(double x, double z) => sakuraPass
+        ? new AlpineLandscape.Water { shoreDistance = float.MaxValue } : tougeDownhill
         ? TougeWater(x, z) : AlpineLandscape.SampleWater(x, z, seed);
 
     private float LandscapeHeight(double x, double z) => tougeDownhill

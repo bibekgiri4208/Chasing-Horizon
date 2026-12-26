@@ -19,6 +19,7 @@ public sealed partial class AlpineEndlessRoad
 
     private void PublishWaterWindow()
     {
+        if (sakuraPass) return;
         if (tougeDownhill)
         {
             Shader.SetGlobalVector("_AlpineWaterBounds", TougeDetailWindow);

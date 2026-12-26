@@ -4,7 +4,7 @@ using UnityEngine;
 
 // Original circular-bend layout. Landscape planning must not stretch these
 // curves into bridge/lake connectors. Elevation and surface metadata are separate.
-public sealed class AlpineRoadPath
+public sealed partial class AlpineRoadPath
 {
     public const float Step = 1.25f;
     public const int SurfaceSubdivisions = 8;
@@ -52,10 +52,11 @@ public sealed class AlpineRoadPath
     public bool IsFinite => downhill;
     public double Length => distance;
 
-    public AlpineRoadPath(int seed, bool downhill = false)
+    public AlpineRoadPath(int seed, bool downhill = false, bool sakuraPass = false)
     {
-        this.seed = seed; this.downhill = downhill;
-        if (downhill) AppendDownhill();
+        this.seed = seed; this.downhill = downhill || sakuraPass;
+        if (sakuraPass) AppendSakuraPass();
+        else if (downhill) AppendDownhill();
     }
 
     private void AppendDownhill()

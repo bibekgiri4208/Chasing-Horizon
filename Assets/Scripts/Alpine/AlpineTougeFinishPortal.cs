@@ -219,6 +219,14 @@ public sealed partial class AlpineEndlessRoad
             bounds.Expand(new Vector3(.15f,.34f,.42f));
             filter.sharedMesh.bounds=bounds;
         }
+        if (sakuraPass)
+        {
+            Flag(-11.6f,-9.5f,6.32f,-12,1.35f);
+            Flag(11.6f,-9.5f,5.45f,168,1.35f);
+            Flag(-10.5f,8.4f,4.1f,-18,1.23f);
+            Flag(10.5f,8.4f,4.1f,198,1.23f);
+            return;
+        }
         Flag(-11.25f,-9.5f,6.32f,-12,1.35f);
         Flag(7.92f,-8.6f,5.45f,12,1.35f);
         Flag(-8.1f,8.4f,4.1f,-18,1.23f);

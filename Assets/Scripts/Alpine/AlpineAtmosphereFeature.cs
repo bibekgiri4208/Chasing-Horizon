@@ -176,7 +176,8 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             if (s.localFogDensity > 0)
             {
                 frame.GetOrCreate<AirFrame>().depth = depth;
-                air.SetVector("_LocalAir", new Vector4(s.localFogDensity, s.shaftStrength, s.transform.position.y, 18));
+                air.SetVector("_LocalAir", new Vector4(s.localFogDensity, s.shaftStrength,
+                    s.transform.position.y + s.localGroundOffset, 18));
                 air.SetColor("_ShaftColor", WorkingColor(s.shaftColor));
                 air.SetVector("_ShaftSlope", new Vector4(s.shaftSlope.x, s.shaftSlope.y, 0, 0));
                 int count = Mathf.Min(s.sunOpenings.Length, openings.Length);

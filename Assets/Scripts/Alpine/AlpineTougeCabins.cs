@@ -114,7 +114,7 @@ public sealed partial class AlpineEndlessRoad
             {
                 district = new GameObject(site.district.ToString()).transform;
                 district.SetParent(generated, false);
-                if (site.style != Clearing.Flowers && site.style != Clearing.Billboard && site.style != Clearing.Solar)
+                if (!sakuraPass && site.style != Clearing.Flowers && site.style != Clearing.Billboard && site.style != Clearing.Solar)
                 {
                     PlantDistrict(district, site.district);
                     if (site.style != Clearing.Parking) BuildPaths(district, site.district);

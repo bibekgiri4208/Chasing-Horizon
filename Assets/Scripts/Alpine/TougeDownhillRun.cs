@@ -9,7 +9,7 @@ public sealed class TougeDownhillRun : MonoBehaviour
     public bool Running { get; private set; }
     public bool Finished { get; private set; }
     public int CheckpointsPassed { get; private set; }
-    private const double StartDistance = 18;
+    public const double StartDistance = 18;
     private const double CheckpointSpacing = 160;
     private AlpineEndlessRoad course;
     private Vector3 previous;
@@ -59,7 +59,8 @@ public sealed class TougeDownhillRun : MonoBehaviour
         float after = Vector3.Dot(b - sample.position, sample.forward);
         if (before > 0 || after <= 0) return false;
         Vector3 p = Vector3.Lerp(a, b, Mathf.Clamp01(-before / Mathf.Max(.00001f, after - before)));
-        float halfWidth = distance == course.FinishDistance ? 6f : course.roadHalfWidth + 1;
+        float halfWidth = distance == course.FinishDistance || (course.sakuraPass && distance == StartDistance)
+            ? 6f : course.roadHalfWidth + 1;
         return Mathf.Abs(Vector3.Dot(p - sample.position, sample.Right)) <= halfWidth &&
             Mathf.Abs(p.y - sample.position.y) < 3;
     }

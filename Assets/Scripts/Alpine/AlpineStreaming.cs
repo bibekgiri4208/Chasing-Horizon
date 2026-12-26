@@ -53,6 +53,7 @@ public sealed partial class AlpineEndlessRoad
         get
         {
             if (path == null || !generated || roadWork != null || sceneryWork != null) return false;
+            if (sakuraPass) return StartupProgress >= 1;
             if (tougeDownhill) return tiles.Count == 28 && ridges.Count == TougeBackdropBands;
             Vector3 focus = Application.isPlaying && driver ? driver.Body.position : Vector3.zero;
             return !RoadNeeded() && !MissingTile(SceneryCenter(focus), out _) &&
