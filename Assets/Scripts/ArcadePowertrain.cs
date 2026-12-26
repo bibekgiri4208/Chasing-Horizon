@@ -10,15 +10,17 @@ public sealed class ArcadePowertrain
     [Serializable]
     public sealed class Settings
     {
-        public float[] forwardRatios = { 4.5f, 2.5f, 1.6f, 1.15f, 0.9f };
+        public float[] forwardRatios = { 3.5f, 2.22f, 1.63f, 1.22f, 1f };
+        // Road speed at redline in fifth, independent of the track governor.
+        public float gearedSpeedKmh = 85f;
         public float peakTorqueNm = 160f;
         public float efficiency = 0.9f;
         public float upshiftRpm = 6200f;
         public float downshiftRpm = 2600f;
-        public float shiftDuration = 0.16f;
+        public float shiftDuration = 0.28f;
         public float minimumShiftTorque = 0.25f;
         public float launchSlipRpm = 600f;
-        public float freeRevRiseRate = 6500f;
+        public float freeRevRiseRate = 4400f;
         public float freeRevFallRate = 4500f;
         public float freeRevLimit = 6200f;
         public float freeRevLimiterDrop = 350f;
@@ -47,6 +49,7 @@ public sealed class ArcadePowertrain
     private float shiftElapsed;
     private float shiftStartRpm;
     private float shiftCooldown;
+    private float pedalTime;
     private bool initialized;
 
     public int Gear { get; private set; } = 1;
@@ -82,14 +85,19 @@ public sealed class ArcadePowertrain
         float speed = Math.Abs(input.forwardSpeedMps);
         float treadSpeed = speed + (input.forwardSpeedMps > 0f && !input.unloaded ? Math.Max(0f, input.drivenSlipMps) : 0f);
         WheelRpm = treadSpeed / (2f * (float)Math.PI * radius) * 60f;
-        // Calibrate the final drive against the measured tire radius and speed
-        // cap, then use actual ratios throughout the whole rev range.
+        // The compact tracks govern road speed well below the mechanical limit.
+        // Don't shorten every gear (and pin the motor at redline) to fit the cap.
         float lastRatio = settings.forwardRatios[settings.forwardRatios.Length - 1];
-        FinalDrive = RedlineRpm * 2f * (float)Math.PI * radius / (60f * topSpeed * lastRatio);
+        float gearedSpeed = Math.Max(topSpeed, settings.gearedSpeedKmh / 3.6f);
+        FinalDrive = RedlineRpm * 2f * (float)Math.PI * radius / (60f * gearedSpeed * lastRatio);
         bool reverse = input.forwardSpeedMps < -0.5f || (speed < 0.5f && input.throttle < 0f);
         IsUnloaded = input.unloaded;
         DriveAcceleration = EngineTorqueNm = 0f;
         shiftCooldown = Math.Max(0f, shiftCooldown - dt);
+        // A fresh full-pedal press passes through light throttle while the
+        // controller takes up drive. Don't mistake that ramp for cruising.
+        pedalTime = demand > .01f && !input.unloaded && !input.burnout
+            ? Math.Min(.25f, pedalTime + dt) : 0f;
 
         if (input.burnout)
         {
@@ -139,15 +147,26 @@ public sealed class ArcadePowertrain
         }
         IsRevLimiterActive = false;
 
-        if (!IsShifting && shiftCooldown <= 0f && Gear > 0)
+        if (Gear > 1 && treadSpeed < .5f)
+        {
+            // A hard stop can cross several downshift points within one shift.
+            Gear = 1;
+            IsShifting = false;
+            shiftCooldown = 0f;
+        }
+        else if (!IsShifting && shiftCooldown <= 0f && Gear > 0)
         {
             int nextGear = Gear;
-            if (Gear < settings.forwardRatios.Length && CoupledRpm >= settings.upshiftRpm)
+            // Short-shift on a light pedal, hold the gear on lift, and leave
+            // enough room after a downshift to avoid hunting on reapplication.
+            float upshift = settings.upshiftRpm * (pedalTime < .25f ? 1f : Lerp(.73f, 1f, demand));
+            float downshift = settings.downshiftRpm + 800f * demand;
+            if (Gear < settings.forwardRatios.Length && CoupledRpm >= upshift)
                 nextGear++;
-            else if (Gear > 1 && CoupledRpm < settings.downshiftRpm)
+            else if (Gear > 1 && CoupledRpm < downshift)
             {
                 float lowerRpm = WheelRpm * settings.forwardRatios[Gear - 2] * FinalDrive;
-                if (lowerRpm < settings.upshiftRpm * 0.95f)
+                if (lowerRpm < upshift * .90f)
                     nextGear--;
             }
             if (nextGear != Gear)
@@ -156,7 +175,9 @@ public sealed class ArcadePowertrain
 
         GearRatio = Gear < 0 ? GearRatio : settings.forwardRatios[Gear - 1];
         CoupledRpm = WheelRpm * GearRatio * FinalDrive;
-        float launchRpm = IdleRpm + demand * Math.Max(0f, settings.launchSlipRpm);
+        float slip = demand * Math.Max(0f, settings.launchSlipRpm);
+        float takeUpProgress = Clamp(CoupledRpm / (IdleRpm + slip), 0f, 1f);
+        float launchRpm = IdleRpm + slip * Lerp(.35f, 1f, takeUpProgress);
         float targetRpm = Clamp(Math.Max(launchRpm, CoupledRpm), IdleRpm, RedlineRpm);
         ClutchSlipping = CoupledRpm < launchRpm || CoupledRpm > RedlineRpm;
         ShiftTorque = 1f;
@@ -164,7 +185,9 @@ public sealed class ArcadePowertrain
         {
             shiftElapsed += dt;
             float progress = Clamp(shiftElapsed / Math.Max(0.05f, settings.shiftDuration), 0f, 1f);
-            float blend = progress * progress * (3f - 2f * progress);
+            // Unload first, match shaft speeds, then bring the clutch back in.
+            float match = Clamp((progress - .1f) / .8f, 0f, 1f);
+            float blend = match * match * (3f - 2f * match);
             Rpm = Lerp(shiftStartRpm, targetRpm, blend);
             ShiftTorque = Lerp(1f, Clamp(settings.minimumShiftTorque, 0f, 1f), (float)Math.Sin(progress * Math.PI));
             ClutchSlipping = true;
@@ -227,7 +250,7 @@ public sealed class ArcadePowertrain
         Rpm = IdleRpm;
         Load = WheelRpm = CoupledRpm = DriveAcceleration = EngineTorqueNm = 0f;
         GearRatio = settings.forwardRatios[0];
-        FinalDrive = shiftElapsed = shiftStartRpm = shiftCooldown = 0f;
+        FinalDrive = shiftElapsed = shiftStartRpm = shiftCooldown = pedalTime = 0f;
         ShiftTorque = 1f;
         IsShifting = ClutchSlipping = IsUnloaded = IsRevLimiterActive = false;
         initialized = false;

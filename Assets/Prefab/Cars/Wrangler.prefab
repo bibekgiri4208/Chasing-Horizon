@@ -1315,19 +1315,20 @@ MonoBehaviour:
   suspensionGizmos: 0
   drivetrain:
     forwardRatios:
-    - 4.5
-    - 2.5
-    - 1.6
-    - 1.15
-    - 0.9
+    - 3.5
+    - 2.22
+    - 1.63
+    - 1.22
+    - 1
+    gearedSpeedKmh: 102
     peakTorqueNm: 220
     efficiency: 0.9
-    upshiftRpm: 6200
+    upshiftRpm: 5100
     downshiftRpm: 2600
-    shiftDuration: 0.16
+    shiftDuration: 0.36
     minimumShiftTorque: 0.25
     launchSlipRpm: 600
-    freeRevRiseRate: 6500
+    freeRevRiseRate: 4400
     freeRevFallRate: 4500
     freeRevLimit: 6200
     freeRevLimiterDrop: 350
@@ -1344,7 +1345,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f03f327a5d7547d7b15c1e77b408fa82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarEngineAudio
-  engineProfile: {fileID: 11400000, guid: 1a189d00e31e5dbf81705799d007fe00, type: 2}
+  engineProfile: {fileID: 11400000, guid: a5d76a8b0cdd53ee8f334021d3e40c46, type: 2}
   frontLow: {fileID: 8300000, guid: a2739f82479e7f14092a710ff90bf7eb, type: 3}
   frontMid: {fileID: 8300000, guid: 239245ff45763e84685461bf6d9bef62, type: 3}
   frontHigh: {fileID: 8300000, guid: d6a522e491c796d48959c016c870317e, type: 3}
@@ -1375,7 +1376,7 @@ MonoBehaviour:
   unloadedVolume: 0.65
   loopCrossfadeMs: 3
   playerCarMix: 1
-  playerDirectMix: 1
+  playerDirectMix: 0.22
   playerFullVolumeRadius: 12
   engineEmitterOffset: {x: 0.12, y: 0.22, z: -0.96}
   frontSampleRpm: {x: 4200, y: 4160, z: 6120}

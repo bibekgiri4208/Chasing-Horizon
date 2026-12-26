@@ -34,7 +34,10 @@ for name, info in report.items():
     meta = Path(str(path)+".meta").read_text()
     assert "loadType: 0" in meta and "compressionFormat: 0" in meta, name
 
-prefabs = {"BmwM3": "BMW M3", "LancerEvo": "Lancer_Evo", "RedCoupe": "Red Coupe"}
+prefabs = {"BmwM3": "BMW M3", "LancerEvo": "Lancer_Evo", "RedCoupe": "Red Coupe",
+           "Porsche911": "Porsche 911", "DodgeViper": "Dodge Viper"}
+assert {prefabs.get(spec[0], spec[0]) for spec in SPECS} == {
+    p.stem for p in (ROOT / "Assets/Prefab/Cars").glob("*.prefab")}
 tonal = {}
 for car, bank, cylinders, body, bite, bright, drive, half, turbo, anti in SPECS:
     asset = OUT / (car + ".asset")
@@ -46,6 +49,33 @@ for car, bank, cylinders, body, bite, bright, drive, half, turbo, anti in SPECS:
     assert f"turbocharged: {int(turbo)}" in text and f"antiLag: {int(anti)}" in text, car
     if not turbo:
         assert "turboSpool: {fileID: 0}" in text and "boostRelease: {fileID: 0}" in text, car
+    idle_rpm = int(re.search(r"  idleRpm: (\d+)", text)[1])
+    assert idle_rpm * 3 >= 6500, (car, "idle pitch clips at redline")
+    for band, rpm in (("idle", idle_rpm), ("low", 2400), ("mid", 4000), ("high", 6000)):
+        for prefix in ("", "coast-") if band != "idle" else ("",):
+            name = f"{car}-{prefix}{band}"
+            sr, raw = wavfile.read(OUT / (name + ".wav"))
+            x = raw.astype(float) / 32768
+            assert len(x) >= sr * (6 if rpm >= 4000 else 4), (name, "short loop")
+            # Check complete pulses and sustained energy over the wrap and every
+            # interior join, not just the first and last sample.
+            cycles = len(x) / sr * rpm * cylinders / 120
+            assert abs(cycles - round(cycles)) < .001, (name, "fractional firing cycle")
+            spectrum = abs(np.fft.rfft(x))
+            assert spectrum[round(cycles)] > .15 * spectrum.max(), (name, "firing frequency")
+            windows = np.roll(x, sr//20).reshape(-1, sr//10)
+            levels = 10 * np.log10(np.mean(windows**2, axis=1))
+            assert np.ptp(levels) < 4, (name, "level pumping", np.ptp(levels))
+            # Compare tone separately from volume. The loaded intake should
+            # carry more midrange detail even after matching overall energy.
+            hz = np.fft.rfftfreq(len(x), 1/sr)
+            detail = np.sum(spectrum[(hz > 750) & (hz < 5500)]**2) / np.sum(spectrum**2)
+            if not prefix:
+                loaded = x
+                loaded_detail = detail
+            else:
+                assert len(loaded) == len(x) and np.corrcoef(loaded, x)[0,1] > .7, (name, "coast phase")
+                assert loaded_detail > 1.2 * detail, (name, "loaded intake is buried")
     sr, raw = wavfile.read(OUT / (car + "-mid.wav"))
     f, power = welch(raw.astype(float)/32768, sr, nperseg=8192)
     centroid = float(np.sum(f*power) / np.sum(power))

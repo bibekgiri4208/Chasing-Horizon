@@ -25,6 +25,12 @@ public sealed class EngineAudioProfile : ScriptableObject
     [Range(.01f, .12f)] public float rpmSmoothingSeconds = .035f;
     public Vector2 closedThrottleCutoff = new Vector2(1800f, 4200f);
     public Vector2 openThrottleCutoff = new Vector2(5200f, 10000f);
+    [Header("Intake and sustained high-load combustion")]
+    public AudioClip intake;
+    public Vector3 intakeOffset = new Vector3(0f, .45f, .8f);
+    public float intakeRpm = 4800f;
+    [Range(0f, .5f)] public float intakeGain = .23f;
+    [Range(0f, 1.5f)] public float governorBite = 1f;
     [Header("Forced induction (audio pressure, not gameplay boost)")]
     public bool turbocharged;
     public AudioClip turboSpool;

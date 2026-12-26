@@ -437,19 +437,20 @@ MonoBehaviour:
   suspensionGizmos: 0
   drivetrain:
     forwardRatios:
-    - 4.5
-    - 2.5
-    - 1.6
-    - 1.15
-    - 0.9
+    - 3.5
+    - 2.22
+    - 1.63
+    - 1.22
+    - 1
+    gearedSpeedKmh: 83
     peakTorqueNm: 220
     efficiency: 0.9
-    upshiftRpm: 6200
+    upshiftRpm: 6300
     downshiftRpm: 2600
-    shiftDuration: 0.16
+    shiftDuration: 0.26
     minimumShiftTorque: 0.25
     launchSlipRpm: 600
-    freeRevRiseRate: 6500
+    freeRevRiseRate: 4400
     freeRevFallRate: 4500
     freeRevLimit: 6200
     freeRevLimiterDrop: 350
@@ -520,7 +521,7 @@ MonoBehaviour:
   unloadedVolume: 0.65
   loopCrossfadeMs: 3
   playerCarMix: 1
-  playerDirectMix: 1
+  playerDirectMix: 0.22
   playerFullVolumeRadius: 12
   engineEmitterOffset: {x: 0.12, y: 0.22, z: -0.96}
   frontSampleRpm: {x: 4200, y: 4160, z: 6120}

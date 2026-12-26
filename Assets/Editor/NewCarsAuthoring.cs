@@ -174,9 +174,7 @@ public static class NewCarsAuthoring
             for (int i = 0; i < Wheels.Length; i++)
                 controller.FindProperty(Bindings[i]).objectReferenceValue = car.transform.Find(Wheels[i]);
             controller.ApplyModifiedPropertiesWithoutUndo();
-            // Reuse established profiles rather than shipping silent cars.
-            EngineAudioAuthoring.Assign(car.GetComponent<CarEngineAudio>(),
-                name == "Wrangler" ? "Syclone" : name == "Porsche 911" ? "BmwM3" : "RedCoupe");
+            EngineAudioAuthoring.Assign(car.GetComponent<CarEngineAudio>(), name.Replace(" ", ""));
             float lampStart = name == "Wrangler" ? .656f : .75f;
             float lampEnd = name == "Wrangler" ? .766f : .875f;
             FitBrakeLamps(car, pivot, filter, template, folder + "/" + name + " Brake Lenses.asset",

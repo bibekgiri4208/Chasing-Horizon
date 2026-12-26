@@ -8,11 +8,9 @@ if (-not $Destination) {
     $Destination = Join-Path $env:LOCALAPPDATA ("Temp\opencode\engine-audio-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 }
 if (Test-Path $Destination) { throw "Use a fresh destination; existing files will not be overwritten." }
-New-Item -ItemType Directory -Path "$Destination\Assets\Scripts", "$Destination\Assets\Editor", "$Destination\ProjectSettings", "$Destination\Packages" | Out-Null
-foreach ($name in @("CarEngineAudio", "EngineAudioProfile", "ArcadeCarController", "ArcadePowertrain", "RacingChaseCamera", "TireSkidMarks")) {
-    Copy-Item "$root\Assets\Scripts\$name.cs*" "$Destination\Assets\Scripts"
-}
-Copy-Item "$root\Assets\Scripts\Alpine\AlpineRoadsidePost.cs*" "$Destination\Assets\Scripts"
+New-Item -ItemType Directory -Path "$Destination\Assets\Editor", "$Destination\ProjectSettings", "$Destination\Packages" | Out-Null
+Copy-Item "$root\Assets\Scripts" "$Destination\Assets" -Recurse
+Copy-Item "$root\Assets\Prefab\Cars" "$Destination\Assets" -Recurse
 Copy-Item "$root\Assets\Audio" "$Destination\Assets" -Recurse
 Copy-Item "$root\Tests\EngineAudio\UnityEngineAudioChecks.cs" "$Destination\Assets\Editor"
 Copy-Item "$root\Assets\Editor\EngineAudioAuthoring.cs*" "$Destination\Assets\Editor"

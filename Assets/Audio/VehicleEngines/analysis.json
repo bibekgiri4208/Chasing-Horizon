@@ -1,52 +1,59 @@
 {
-  "BmwM3-idle": {
-    "seconds": 2.2,
-    "rms": 0.2,
-    "peak": 0.49367,
+  "BmwM3-intake": {
+    "seconds": 11.0,
+    "rms": 0.18989,
+    "peak": 0.79993,
     "wrap": 0.0,
-    "sha256": "2fb10a8cea77e936e1a52bd4f4721830caef2cf0d5acc68e74a1987cef2ad610"
+    "sha256": "2831f54b6afc74f8a45a398f29fd591646655705120ae99d1fc9efb03be617a6"
   },
-  "BmwM3-low": {
-    "seconds": 1.6417,
+  "BmwM3-idle": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.47449,
+    "peak": 0.46913,
     "wrap": 0.0,
-    "sha256": "bcc5b7af45c20bf86351189a490047c32711f9628b487744cacd9a7b14d6ecb5"
+    "sha256": "28a2bed0b2cb71169cedf4c3627f92fcd654475b0ccb6a988b55911ded551fdd"
   },
   "BmwM3-coast-low": {
-    "seconds": 1.6417,
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.5172,
+    "peak": 0.49757,
     "wrap": 0.0,
-    "sha256": "6727b6ea94b4f4269c3585c9bcbf705d3cebf6a953eac68b7cff03826f250dcd"
+    "sha256": "42a98ac7cad96a4625963ed424fb52e765237a72c90c1f6b3f5e398465cb6377"
   },
-  "BmwM3-mid": {
-    "seconds": 0.975,
+  "BmwM3-low": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.45703,
+    "peak": 0.54653,
     "wrap": 0.0,
-    "sha256": "1b604999f3bdfe74673e8b283af34a348c1258fb16a67489841a51893cf84417"
+    "sha256": "0e0dce59eb548ffd3a2e32d7de64fb58a93c57959afaede280a081aee8c3fb71"
   },
   "BmwM3-coast-mid": {
-    "seconds": 0.975,
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.48326,
+    "peak": 0.52086,
     "wrap": 0.0,
-    "sha256": "a5fb96b9f581ca639dec88f97f2a4201211fa0755fcef284d5d10b370bb73ed9"
+    "sha256": "a82082dcaf3c41ac6f0eb91b166dcb150d37411d8326a0371e10cb3515a01fc9"
   },
-  "BmwM3-high": {
-    "seconds": 0.7,
+  "BmwM3-mid": {
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.38933,
+    "peak": 0.55808,
     "wrap": 0.0,
-    "sha256": "70a09faf57fad498448f27ccba5c8fa6f4d9d10ed69700dcebefb3567f26a197"
+    "sha256": "60ddee4e81a173858fc0c18e92e29e82e5a22175382ce70638d0743a0d0e01e1"
   },
   "BmwM3-coast-high": {
-    "seconds": 0.7,
+    "seconds": 7.2,
     "rms": 0.2,
-    "peak": 0.42403,
+    "peak": 0.40903,
     "wrap": 0.0,
-    "sha256": "612fcc0241f43f44748c144b06a39ca41f76c7f135c8e719f6b30c53cf664eb7"
+    "sha256": "814e161efa45a5f4dcf26ea72dbc3758b2418f31a2be93fd99a22dcb16bea348"
+  },
+  "BmwM3-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.55863,
+    "wrap": 0.0,
+    "sha256": "2afbf80a073d6bf83d93d480ca1ed199c623cdb37416a19f1dc6732d0a1b1025"
   },
   "BmwM3-pop-1": {
     "seconds": 0.15,
@@ -69,54 +76,61 @@
     "wrap": null,
     "sha256": "0d2b776ee69779c532ab9b3f52fee5c10726f8104a3061ede29cea096a48005f"
   },
-  "Skyline-idle": {
-    "seconds": 1.7444,
-    "rms": 0.2,
-    "peak": 0.526,
+  "Skyline-intake": {
+    "seconds": 11.0,
+    "rms": 0.1901,
+    "peak": 0.73862,
     "wrap": 0.0,
-    "sha256": "e8012884175800bbc65d8683a14a58881ce69259b8405c9d28844c9f89d86a88"
+    "sha256": "cb0bc4cd58eaa50916eebdc4e7c5f36b88ff6319774ae8955c8f62dd9a55f5ba"
   },
-  "Skyline-low": {
-    "seconds": 1.3083,
+  "Skyline-idle": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.50446,
+    "peak": 0.52778,
     "wrap": 0.0,
-    "sha256": "51976f52482df182132e3c613f28bc40f38eb83f117712ea348121d0a0b91a07"
+    "sha256": "24dd6c8e841fc2dec37ca103abdffa63a7d74fa1fe61be69ae24b4c052a8094e"
   },
   "Skyline-coast-low": {
-    "seconds": 1.3083,
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.52227,
+    "peak": 0.51749,
     "wrap": 0.0,
-    "sha256": "577dc657f97083161dfe12db15b35ca9f434122cc38f68e9c8752c5e9b1dcfb1"
+    "sha256": "3663d4aad4e485387b0cdac594513648cfac422cae054e2456047d2c33c34de5"
   },
-  "Skyline-mid": {
-    "seconds": 0.775,
+  "Skyline-low": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.47653,
+    "peak": 0.56392,
     "wrap": 0.0,
-    "sha256": "d2b6e42756afeb216023065b07aa926a78d4054860918ec4d52a61275d6af272"
+    "sha256": "a0a27aa932d07887b0e11adc7e56ce165adbfe2e81824edbb458d17794773571"
   },
   "Skyline-coast-mid": {
-    "seconds": 0.775,
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.49197,
+    "peak": 0.50637,
     "wrap": 0.0,
-    "sha256": "ab2ccd6d854775162e753281d6fbb41ac2f71e9f2a3aefabe6aa1a8b5213d019"
+    "sha256": "8ec8dc54ac120effc526f51222c6398a5b6453747b472749d281d3d0f1eaa3e7"
   },
-  "Skyline-high": {
-    "seconds": 0.8767,
+  "Skyline-mid": {
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.49063,
+    "peak": 0.5718,
     "wrap": 0.0,
-    "sha256": "87d92f97401744d67932e33e67af25a16a5745d6027bd0767890b3a513f7b2b4"
+    "sha256": "720da30e82c1ee68e07fae8db175155f7c56416440619c05f2b62bdcc92f91f8"
   },
   "Skyline-coast-high": {
-    "seconds": 0.8767,
+    "seconds": 7.2,
     "rms": 0.2,
-    "peak": 0.50282,
+    "peak": 0.4883,
     "wrap": 0.0,
-    "sha256": "9712ecece3438a78cd61af23f1981d8797789104ddca6f7277e47a922b2098e4"
+    "sha256": "ba33d166b1423ec31a5a986f7dc19982b3f75cdd8343230e92d53ed5e733f164"
+  },
+  "Skyline-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.59472,
+    "wrap": 0.0,
+    "sha256": "48769f8ff34567fe15bdc4ea85c730eea44eb2ddb5528bd2c2b8b142ff717963"
   },
   "Skyline-pop-1": {
     "seconds": 0.15,
@@ -140,11 +154,11 @@
     "sha256": "0f7f720d331ac88a0d7dbd6e6799a532443a1a528a1d0b93a689713cf9b645ad"
   },
   "Skyline-spool": {
-    "seconds": 1.7821,
-    "rms": 0.18551,
-    "peak": 0.76893,
+    "seconds": 0.86,
+    "rms": 0.18936,
+    "peak": 0.70804,
     "wrap": 0.0,
-    "sha256": "da4ee78881395e5ba9d6081e87bc96451efe0190509bb775a4ea01d60084cf32"
+    "sha256": "2623d99e4f045989d9d801f679604f0613178ad412c9e8102580c3df03459124"
   },
   "Skyline-release": {
     "seconds": 0.7793,
@@ -153,54 +167,61 @@
     "wrap": null,
     "sha256": "48617ceadfdea61ec9f1d978cc3c36f750f32bdfa208727d2aad2642fb4d3f65"
   },
-  "LancerEvo-idle": {
-    "seconds": 2.6333,
-    "rms": 0.2,
-    "peak": 0.59266,
+  "LancerEvo-intake": {
+    "seconds": 11.0,
+    "rms": 0.18972,
+    "peak": 0.73821,
     "wrap": 0.0,
-    "sha256": "4c668e56c1e8729367d19c3f0fd8831a61a0bc59ca9d5b944e8eb349b0ee901f"
+    "sha256": "7c7734d27a8e851c6cf3fe3586dfb8deec83d646992bd510d10a16a13d216e5f"
   },
-  "LancerEvo-low": {
-    "seconds": 1.975,
+  "LancerEvo-idle": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.60894,
+    "peak": 0.58365,
     "wrap": 0.0,
-    "sha256": "bb15ea04f5f1e7aae2f4cd2af17acf794922d746a7129b144b4d80f649f44d19"
+    "sha256": "81c87c20d080a07ed1fa202b24dfaf4b9a697852c371c81815a169eb5d75f67c"
   },
   "LancerEvo-coast-low": {
-    "seconds": 1.975,
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.67012,
+    "peak": 0.58552,
     "wrap": 0.0,
-    "sha256": "39ed8f87b17bfc3bb767d4f54f27c341b8b85eec5a39b8a29afe84a0fb3bf21a"
+    "sha256": "7a643f87c0322239a94c70b674aa47a2173c56a7c1f34c4d43d4cbc87bec5381"
   },
-  "LancerEvo-mid": {
-    "seconds": 1.17,
+  "LancerEvo-low": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.5818,
+    "peak": 0.63656,
     "wrap": 0.0,
-    "sha256": "b0abad620ab3a2d34b20f40910bc4c4091006d959316c88315e2b691485d4601"
+    "sha256": "e087c3a0abe48d55e8442eb12c4b718d1fe4998d3ec79fe10c393d1f0aa87824"
   },
   "LancerEvo-coast-mid": {
-    "seconds": 1.17,
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.5676,
+    "peak": 0.54997,
     "wrap": 0.0,
-    "sha256": "034b7ae7f60e44fc242385844048ba771b2b0010198b8fc9fc49b3426638659a"
+    "sha256": "2c1160c71a768515cb106a781495f5c530120de000be3f00cc64317afc44d0f2"
   },
-  "LancerEvo-high": {
-    "seconds": 1.325,
+  "LancerEvo-mid": {
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.59807,
+    "peak": 0.62592,
     "wrap": 0.0,
-    "sha256": "3888bf23f067b493fbb088672b664efe08d87c69e89bd755a12e8f87dc46d341"
+    "sha256": "c53e1a0299feacd4ad78f30ce22e8ba4d8017bcb2a0d622a57158c685c214190"
   },
   "LancerEvo-coast-high": {
-    "seconds": 1.325,
+    "seconds": 7.2,
     "rms": 0.2,
-    "peak": 0.56567,
+    "peak": 0.55784,
     "wrap": 0.0,
-    "sha256": "a94e9d6db3b1c547cd32b8ff2e0c5f058a469f1660bd4fa966bdbec47a0ad782"
+    "sha256": "4645ff9ab84d98b6fab3920aa31960d545a208ce608d230eae06072de348f0cf"
+  },
+  "LancerEvo-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.63939,
+    "wrap": 0.0,
+    "sha256": "e74457f4e53a0c2c4b979a1e23d8e5f35f9c546bf6413921b4dfa7a643096ae8"
   },
   "LancerEvo-pop-1": {
     "seconds": 0.15,
@@ -224,11 +245,11 @@
     "sha256": "432881155383661e518a28cb061a605710be3cab143b11c8c413e6e445ee09af"
   },
   "LancerEvo-spool": {
-    "seconds": 1.7821,
-    "rms": 0.18599,
-    "peak": 0.76462,
+    "seconds": 0.86,
+    "rms": 0.18952,
+    "peak": 0.70567,
     "wrap": 0.0,
-    "sha256": "7b5ada80fab043cbfa37ddf8332096e1e213e939d69e75528256b00b066c5c50"
+    "sha256": "4904f940400a18c93d2f425c1e0cf483830471e3cca2da84771d615f2d8a4407"
   },
   "LancerEvo-release": {
     "seconds": 0.85,
@@ -237,54 +258,61 @@
     "wrap": null,
     "sha256": "b61b9a951e88c6d7ee3b8ae6d606ee09f7a4b8dbd94c876150f911d4bc8d2ff7"
   },
-  "Peugeot-idle": {
-    "seconds": 3.3167,
-    "rms": 0.2,
-    "peak": 0.47558,
+  "Peugeot-intake": {
+    "seconds": 11.0,
+    "rms": 0.18979,
+    "peak": 0.73042,
     "wrap": 0.0,
-    "sha256": "18ee927e115e5cf8fb5bad1540aa768c44fe23664c1b898a92f26972ac1fd5a7"
+    "sha256": "52a74d568216e238edbf1edbea849c45706da7bf07c50ff38594408ac7d6aee5"
   },
-  "Peugeot-low": {
-    "seconds": 2.475,
+  "Peugeot-idle": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.51103,
+    "peak": 0.45157,
     "wrap": 0.0,
-    "sha256": "d5d5bdcb65f87ff000293377e5ecc9ee675e9dc87b6092a2405a264057a8fd07"
+    "sha256": "baab670df78707e10a34ab1ebb77e1bc25cd5267c32febdae82522674c0a344c"
   },
   "Peugeot-coast-low": {
-    "seconds": 2.475,
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.53692,
+    "peak": 0.48937,
     "wrap": 0.0,
-    "sha256": "abf6a57ea21742d13496edfa7e8649acc35a7d531d5937faa691b604e2dd726a"
+    "sha256": "c7add8d842fab84998c31a6ae519cd8c5c758d0f9ddeb392e8c096e9993ffb44"
   },
-  "Peugeot-mid": {
-    "seconds": 1.4775,
+  "Peugeot-low": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.56358,
+    "peak": 0.4873,
     "wrap": 0.0,
-    "sha256": "71650f340317683ed8e2b4a14ac6658ee09b65eabb6f1cf97bf4b82f7cfefd7b"
+    "sha256": "d423de8f1d0c6610f23babb01a223cba573e3b0cbb2faa50e796823a1e88b8de"
   },
   "Peugeot-coast-mid": {
-    "seconds": 1.4775,
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.52543,
+    "peak": 0.55682,
     "wrap": 0.0,
-    "sha256": "fe497071bc51d3e60047ccb14c62d82dadcc68d8f838eaec19bf129d01533229"
+    "sha256": "65a68d0424db8ac0bc9a8fb839b0b2d4f9dc26e44b64f1bdce6577b3aac3f1ae"
   },
-  "Peugeot-high": {
-    "seconds": 1.065,
+  "Peugeot-mid": {
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.4943,
+    "peak": 0.57562,
     "wrap": 0.0,
-    "sha256": "88748906bc32d2130a73a710ed55cdc625b1bbe7c447b1785f9480d109162886"
+    "sha256": "3041fc8ab904c4087446ef59a8f1b2f1d41c2ede43ba3b97502d357f3f032c35"
   },
   "Peugeot-coast-high": {
-    "seconds": 1.065,
+    "seconds": 7.2,
     "rms": 0.2,
-    "peak": 0.50277,
+    "peak": 0.46642,
     "wrap": 0.0,
-    "sha256": "4715b2c2030b1723a05edbe99e384f5461ca3b4f79a5ff891444f5fcadf405b3"
+    "sha256": "00ac95ab6a423a8fb7f7088e19d30ac5f5a1d63fbf89c9f0d4870e25ddc07781"
+  },
+  "Peugeot-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.52864,
+    "wrap": 0.0,
+    "sha256": "fb41cfabfbf9d479f78c89af9b4bf36bb0586734238ac5903fcaaf8493e882ef"
   },
   "Peugeot-pop-1": {
     "seconds": 0.15,
@@ -307,54 +335,61 @@
     "wrap": null,
     "sha256": "d0640d15b6266d94fd6d488eb2a021f4229162bb970d3f6ca2ee662a4d4f7c12"
   },
-  "Syclone-idle": {
-    "seconds": 1.7444,
-    "rms": 0.2,
-    "peak": 0.42239,
+  "Syclone-intake": {
+    "seconds": 11.0,
+    "rms": 0.18983,
+    "peak": 0.76598,
     "wrap": 0.0,
-    "sha256": "422ddf6f7e5ded1e6687c6a09931cdd553674aab4a3f94ffb50f2adae49b932a"
+    "sha256": "3572f8bb411e594c2e24040019553df4de8fb70adafa07484a001daead8a5746"
   },
-  "Syclone-low": {
-    "seconds": 1.3083,
+  "Syclone-idle": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.40325,
+    "peak": 0.42275,
     "wrap": 0.0,
-    "sha256": "f86b16db411374262504b8c2226b38812142f88db3d442cc6631dea11e5b13d3"
+    "sha256": "ce4c06c87412856b959db44282189e171478743de6522c0bfdec4c2332cf9088"
   },
   "Syclone-coast-low": {
-    "seconds": 1.3083,
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.42069,
+    "peak": 0.40472,
     "wrap": 0.0,
-    "sha256": "12aa4b6f93ec0670400679f157ba6a8e36200f0ef8ff173fc7e6cbab043d800d"
+    "sha256": "ddb578d3fdbd6808eb86568532377732e90d4fd4c901e38edac1b04fff6b9ed9"
   },
-  "Syclone-mid": {
-    "seconds": 0.775,
+  "Syclone-low": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.37963,
+    "peak": 0.50824,
     "wrap": 0.0,
-    "sha256": "e88ba33c07646ac0f3ab45e968bc2cccd7b07664631cfec42e1d62a2f129dc49"
+    "sha256": "20e34d10bb850ca83c99770cbce48ae23a36d5efcb5b106735c857509deb4f72"
   },
   "Syclone-coast-mid": {
-    "seconds": 0.775,
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.40701,
+    "peak": 0.40678,
     "wrap": 0.0,
-    "sha256": "ce3f27dbbd7940255e56ce106d40addc6f33be04d626fa40148fd19a92e7b9d0"
+    "sha256": "03e3aa64ee862143c12de704abadb4d57af94fac6b96f83045a7b99758ede8de"
   },
-  "Syclone-high": {
-    "seconds": 0.8767,
+  "Syclone-mid": {
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.43414,
+    "peak": 0.53604,
     "wrap": 0.0,
-    "sha256": "86b30c231a64dd77bbf4cf7340df6a24572121482dc93c7b2cdb0232a0bfdcb8"
+    "sha256": "b1da401d1db0667dc2278e809a9fbcd032c9c30d133e87cf43d2e3b03869471c"
   },
   "Syclone-coast-high": {
-    "seconds": 0.8767,
+    "seconds": 7.2,
     "rms": 0.2,
-    "peak": 0.46451,
+    "peak": 0.4605,
     "wrap": 0.0,
-    "sha256": "6fc809b5123e49e77432f524b5f1e1365d1560859120541c48af0869e8bc14e7"
+    "sha256": "dd9c89d3c7f0015e9686c49803b45fe3c2b6338c8a76c57f4df5114c33b6807e"
+  },
+  "Syclone-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.54413,
+    "wrap": 0.0,
+    "sha256": "e457b354681c58014b02a9667e1aee010fb051242e8d4678e2d128a439bef0df"
   },
   "Syclone-pop-1": {
     "seconds": 0.15,
@@ -378,11 +413,11 @@
     "sha256": "ce019f2cfca97f7d9f26c8de3f7c752a2cf10d92f99389517c0b84806c8d6a27"
   },
   "Syclone-spool": {
-    "seconds": 1.7821,
-    "rms": 0.18725,
-    "peak": 0.72011,
+    "seconds": 0.86,
+    "rms": 0.2,
+    "peak": 0.85444,
     "wrap": 0.0,
-    "sha256": "a4b9160bbccbcb6f69ce1372728f140fe8dc4b4233f4ba108ea40c4d63473a9b"
+    "sha256": "f59ab80a934040c77ec9050f86fa5fff256dcf09a1b6e692090896d839fa26d2"
   },
   "Syclone-release": {
     "seconds": 0.7793,
@@ -391,54 +426,61 @@
     "wrap": null,
     "sha256": "99564e3bc52c30157bc502e9d04a4dabe8aa6c40981a849da286c64db8b4fbe8"
   },
-  "Tofu86-idle": {
-    "seconds": 3.3167,
-    "rms": 0.2,
-    "peak": 0.56961,
+  "Tofu86-intake": {
+    "seconds": 11.0,
+    "rms": 0.18979,
+    "peak": 0.70597,
     "wrap": 0.0,
-    "sha256": "514c4bef401d3c7ce3b2890e48a4aa36cad47cd9adaf06da4b2634caf6a8a7a1"
+    "sha256": "28e3ee99c6abe65132cf86125b6503f8fb91f1eb5ff61a5d87e28783dfbcfff2"
   },
-  "Tofu86-low": {
-    "seconds": 2.475,
+  "Tofu86-idle": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.55818,
+    "peak": 0.53622,
     "wrap": 0.0,
-    "sha256": "21c0c8f1e510ec0b6758c3e5c0e06188e32b9115a08d7c06e1e2e111b24d9816"
+    "sha256": "1b1f56cada46c35978daee4f2903a6616b56546323291a9af1cf51206edc9e73"
   },
   "Tofu86-coast-low": {
-    "seconds": 2.475,
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.58175,
+    "peak": 0.56449,
     "wrap": 0.0,
-    "sha256": "0e54ccf84c43e685bba82074c1f622e185788afd3dbef0fd85d72d37c5ce6417"
+    "sha256": "4eae094abcc43deaca75bb51376a8dd4f6189d53c59c8cc21a7b5c6ed29980fb"
   },
-  "Tofu86-mid": {
-    "seconds": 1.4775,
+  "Tofu86-low": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.5399,
+    "peak": 0.58466,
     "wrap": 0.0,
-    "sha256": "d3529f15312407bd24fa3ab2a0c319aa648d6cd048fe78596cda64c316dfa374"
+    "sha256": "6f400dd9716b0f35fad3386e57ad3f4abe78840cd46ba3e3f8d2f3e4a93aa72e"
   },
   "Tofu86-coast-mid": {
-    "seconds": 1.4775,
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.56597,
+    "peak": 0.61355,
     "wrap": 0.0,
-    "sha256": "f9a28d52822ab656f3b3137839a2380424e45d7b8364fbddf2c880e97b9ad3eb"
+    "sha256": "1cea93f09a5d5bbe3d1619001fe1ca9782a45daaae190a65287bfe7d86e25f84"
   },
-  "Tofu86-high": {
-    "seconds": 1.065,
+  "Tofu86-mid": {
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.55759,
+    "peak": 0.60999,
     "wrap": 0.0,
-    "sha256": "04e1628dd53b4d55d6ded330d8d8805d44611c000bb596f14be14ae2a81e5186"
+    "sha256": "b296774c807bdf87859a1bf1af00e2ca7f58edddbdee0449fe06373b16184925"
   },
   "Tofu86-coast-high": {
-    "seconds": 1.065,
+    "seconds": 7.2,
     "rms": 0.2,
-    "peak": 0.60863,
+    "peak": 0.56329,
     "wrap": 0.0,
-    "sha256": "b7858e9e70a176c3dcd1c681ac28059aa209047f026227960b537b506c489ee7"
+    "sha256": "384dc563081a09ea39c79a3dc181e9b942fa36dc9e4b8b3d9b0f2b3f81ae1bf5"
+  },
+  "Tofu86-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.63488,
+    "wrap": 0.0,
+    "sha256": "eb66b23a742fbf7a2f79fd75abf9a2d7376d574808fcd76e58c14a66326d3b34"
   },
   "Tofu86-pop-1": {
     "seconds": 0.15,
@@ -461,54 +503,61 @@
     "wrap": null,
     "sha256": "8b4cbaef3888b5bdde9eb4c804e5564b159c8c7afe4848688a7230fbab26218f"
   },
-  "RedCoupe-idle": {
-    "seconds": 2.6333,
-    "rms": 0.2,
-    "peak": 0.47686,
+  "RedCoupe-intake": {
+    "seconds": 11.0,
+    "rms": 0.18982,
+    "peak": 0.70863,
     "wrap": 0.0,
-    "sha256": "8fe56a6fac62a9a41161f9804cdab0e32e94a1d393542557951ec0fc54eec84b"
+    "sha256": "5f57a22d24cab9ee34d8b504f18314203be1064a6c808ca85b18d68548ef6854"
   },
-  "RedCoupe-low": {
-    "seconds": 1.975,
+  "RedCoupe-idle": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.45089,
+    "peak": 0.49504,
     "wrap": 0.0,
-    "sha256": "9cfc5033cfe33dd415e026d9db82724e620815ded95337c1c1fb600591936b9f"
+    "sha256": "3eed8a0e8792aa1cef4e5e8c38fc1db5468a1d35f03895bc76d8def975266d44"
   },
   "RedCoupe-coast-low": {
-    "seconds": 1.975,
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.46928,
+    "peak": 0.46986,
     "wrap": 0.0,
-    "sha256": "05b1d431b3dbd92e3fe63f9f29300ea984966892d19d0472f8fc74c3ca0311e0"
+    "sha256": "f1f3fda388d78e08e1ef7f7f02c8203598e82c4a1d1c03110cad7803df2dbfce"
   },
-  "RedCoupe-mid": {
-    "seconds": 1.17,
+  "RedCoupe-low": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.4055,
+    "peak": 0.55354,
     "wrap": 0.0,
-    "sha256": "29332709a1efbd80c3fe872422a599ce1919b8f2a4473fb4887fbc1719b458bd"
+    "sha256": "b1cc8f137cd66235f359615e037a86e344eb5e6ef697284e0a0d7a7be4efd92f"
   },
   "RedCoupe-coast-mid": {
-    "seconds": 1.17,
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.43103,
+    "peak": 0.44349,
     "wrap": 0.0,
-    "sha256": "1e7fed6706e26be2b5cc9b33b9cb49a9660131bff71b1a74409f0a91c8cf436b"
+    "sha256": "a9f99d12e339f4dd3b547a31222c1c5fe253e697fe483ebace370f349226f34f"
   },
-  "RedCoupe-high": {
-    "seconds": 1.325,
+  "RedCoupe-mid": {
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.3807,
+    "peak": 0.57073,
     "wrap": 0.0,
-    "sha256": "33332cbda14cd2fdca350720eaa4c4edcc4ff10e3bb0f124b102bdee2ef8b158"
+    "sha256": "3ccf4f197b561b1c67ad7c17d65c926edf922c4fe83a4afe66c8f5eb7fe63b20"
   },
   "RedCoupe-coast-high": {
-    "seconds": 1.325,
+    "seconds": 7.2,
     "rms": 0.2,
-    "peak": 0.40086,
+    "peak": 0.41016,
     "wrap": 0.0,
-    "sha256": "d205a436e965a53b9115c53f72f9b2585f0d98649e406aedc961a83a7de3f724"
+    "sha256": "fa1d34ec8ed6611673ccc633c68c3141ecf01d513ddf5ecd4a190d9a0dc0e840"
+  },
+  "RedCoupe-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.59442,
+    "wrap": 0.0,
+    "sha256": "9293f2203a32caef9c921080970d7242ab826c44969765912e9c93bdad192737"
   },
   "RedCoupe-pop-1": {
     "seconds": 0.15,
@@ -532,11 +581,11 @@
     "sha256": "e6e373ba8794c2bea03be0e154402cf7b3ddc2291fab9715423294143c18f5fe"
   },
   "RedCoupe-spool": {
-    "seconds": 1.7821,
-    "rms": 0.18653,
-    "peak": 0.7473,
+    "seconds": 0.86,
+    "rms": 0.18971,
+    "peak": 0.68909,
     "wrap": 0.0,
-    "sha256": "23b27f125e8414d300ef203bb7724ec37466afa5d2fccb8a98c3af1686401384"
+    "sha256": "f9ca1644b10220a9e11079fd76d33b9181b01b5125199585b797bd0ef33ec3d8"
   },
   "RedCoupe-release": {
     "seconds": 0.7793,
@@ -545,54 +594,61 @@
     "wrap": null,
     "sha256": "c8dcd87994b3e3011a44fcf95b9318e4fa164689e9317c30bdd69b162ea9d39c"
   },
-  "Roadster-idle": {
-    "seconds": 3.3167,
-    "rms": 0.2,
-    "peak": 0.60311,
+  "Roadster-intake": {
+    "seconds": 11.0,
+    "rms": 0.18986,
+    "peak": 0.73821,
     "wrap": 0.0,
-    "sha256": "e50a4683e957b04e648fcb76cf75589f5c5a8a3382acadfdf56e19defcd8ac86"
+    "sha256": "5239ba6b5a13dcba75738b8850f1d19a6cec2b9851d46614a1a923409addca5d"
   },
-  "Roadster-low": {
-    "seconds": 2.475,
+  "Roadster-idle": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.58609,
+    "peak": 0.57565,
     "wrap": 0.0,
-    "sha256": "6f000c646ad8e768a9179aca43867e7d591cfa15a342105f05df965131ee0f71"
+    "sha256": "e9ad55ca8c8822eac42c910175ce039d2f44608c2fe764a7a26d765d744a9ff3"
   },
   "Roadster-coast-low": {
-    "seconds": 2.475,
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.62411,
+    "peak": 0.58122,
     "wrap": 0.0,
-    "sha256": "8113f296f61bcf1c33bb6d32662c58a508b70f8ac79b0d0d23d3cf9d1baf299e"
+    "sha256": "4e36ede67288b056d7a9e76efe024267061eef8408ba1046be693ea3e378602f"
   },
-  "Roadster-mid": {
-    "seconds": 1.4775,
+  "Roadster-low": {
+    "seconds": 4.0,
     "rms": 0.2,
-    "peak": 0.58308,
+    "peak": 0.635,
     "wrap": 0.0,
-    "sha256": "b3a203bf81440f0be0a7b7ad96305405b63a13f060bf724858be7ce70379e663"
+    "sha256": "e67fa829d4c8356bd69e2460d01466a2e8f5365abfe0b273ea8f12b8e6267729"
   },
   "Roadster-coast-mid": {
-    "seconds": 1.4775,
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.55989,
+    "peak": 0.62582,
     "wrap": 0.0,
-    "sha256": "e759d3d4e029bcd6da329543f49f99d228048f6e952192d9b5a0cf38f1e4afe8"
+    "sha256": "d7967f32583d1d3110c615a88e7947d9af950dc0cad987ed2ad6e8d54e39ce20"
   },
-  "Roadster-high": {
-    "seconds": 1.065,
+  "Roadster-mid": {
+    "seconds": 6.0,
     "rms": 0.2,
-    "peak": 0.50775,
+    "peak": 0.6871,
     "wrap": 0.0,
-    "sha256": "c1755239c6caed7c7db23e54ba6ff1c6ea0b36c9a6607501162521962cd5a5c6"
+    "sha256": "160a7a76acfee897539c636d9ae7da12a06cf844eec1b4f4f5c36902af1235da"
   },
   "Roadster-coast-high": {
-    "seconds": 1.065,
+    "seconds": 7.2,
     "rms": 0.2,
-    "peak": 0.54933,
+    "peak": 0.52031,
     "wrap": 0.0,
-    "sha256": "56d9ea44ba6ca04395e2bd4ee1a07ef71859aeb2af2d36743a734e92e35c3dc2"
+    "sha256": "e1fa3b4543700a70b2fc166eb46cce23377ec03d53816740ffa57655e461a710"
+  },
+  "Roadster-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.62399,
+    "wrap": 0.0,
+    "sha256": "986df0ec3b1a9011b51418673b9bf78ea71d8a43b8086c3d4f6eedae8cf69369"
   },
   "Roadster-pop-1": {
     "seconds": 0.15,
@@ -614,5 +670,236 @@
     "peak": 0.81783,
     "wrap": null,
     "sha256": "5fc3d0761cf2ee505b6678cf6e544d3f7993300ad461158989647380e9b21330"
+  },
+  "Porsche911-intake": {
+    "seconds": 11.0,
+    "rms": 0.19006,
+    "peak": 0.7772,
+    "wrap": 0.0,
+    "sha256": "fcb8705f62dc2fa6a83fce0b1b0af4603d21587ea81312330c2a3da491b5224b"
+  },
+  "Porsche911-idle": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.49239,
+    "wrap": 0.0,
+    "sha256": "1e522ed708e310afb1ac05715921dba4ec3cf11e871e9e797292d666a71fe0e1"
+  },
+  "Porsche911-coast-low": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.50644,
+    "wrap": 0.0,
+    "sha256": "27bd24d60e6e21a774e117bd7b211709bda053d31a6f8790bd12c219cb933bec"
+  },
+  "Porsche911-low": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.56597,
+    "wrap": 0.0,
+    "sha256": "816ffe08f9f187da63fb6c22f9c88a9d80c4ff7450311b419dfd4d5e9cbd809f"
+  },
+  "Porsche911-coast-mid": {
+    "seconds": 6.0,
+    "rms": 0.2,
+    "peak": 0.56475,
+    "wrap": 0.0,
+    "sha256": "2b16e18160a17e02289a69e4c224fbbece052a6de1a5e6f6041e156f1864c749"
+  },
+  "Porsche911-mid": {
+    "seconds": 6.0,
+    "rms": 0.2,
+    "peak": 0.63277,
+    "wrap": 0.0,
+    "sha256": "a6a77799cd4c1234142da474959d7b29d0deef00fe668f930524ac9a1ac8b3ca"
+  },
+  "Porsche911-coast-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.46101,
+    "wrap": 0.0,
+    "sha256": "1591c01cc9a306e2fc68d7803523147027a4f1aa4f41cca8d879dab0b59d1449"
+  },
+  "Porsche911-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.63027,
+    "wrap": 0.0,
+    "sha256": "7e59ea91cabc3023196c11a3e330dfb2c710d856fb95fdcab88c1b83724d7976"
+  },
+  "Porsche911-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.13941,
+    "peak": 0.80303,
+    "wrap": null,
+    "sha256": "14ba37f1d0b719161a92acc00dc60ad416f5f76df48de7b71fb677b1b71537c0"
+  },
+  "Porsche911-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.151,
+    "peak": 0.82657,
+    "wrap": null,
+    "sha256": "7fa8b3b32f8613aaecb975c4ac4f5d0c6b6f712691ccc00cf7e4b133392f8efc"
+  },
+  "Porsche911-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15072,
+    "peak": 0.82255,
+    "wrap": null,
+    "sha256": "675160288578d7d7a507fbda958b204f4e2dffe357ddcdfd989d55295785955b"
+  },
+  "DodgeViper-intake": {
+    "seconds": 11.0,
+    "rms": 0.19007,
+    "peak": 0.7447,
+    "wrap": 0.0,
+    "sha256": "571e3302bef47acd41224a8ea246cdeebb5240c78911ca98b909ed478e311c0e"
+  },
+  "DodgeViper-idle": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.33612,
+    "wrap": 0.0,
+    "sha256": "06e6fa839dc55fbb19b761676063eaa21e0b2eb9bb76d83c00cef128b8cc01b6"
+  },
+  "DodgeViper-coast-low": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.36204,
+    "wrap": 0.0,
+    "sha256": "24ca8974ef817cd787e06e0eb42db5972894f9d1927aacb2831ac91fde0ad8e5"
+  },
+  "DodgeViper-low": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.52304,
+    "wrap": 0.0,
+    "sha256": "e3ecc200ad460c82fd7ce8a6183536390e5c73879e96c6f2800a7a221d657979"
+  },
+  "DodgeViper-coast-mid": {
+    "seconds": 6.0,
+    "rms": 0.2,
+    "peak": 0.35988,
+    "wrap": 0.0,
+    "sha256": "a27b5f01d9b24f6e3e1386747a2195f672c1aea65b45f014222cfd0fefccfbfa"
+  },
+  "DodgeViper-mid": {
+    "seconds": 6.0,
+    "rms": 0.2,
+    "peak": 0.55173,
+    "wrap": 0.0,
+    "sha256": "79e5134eb2fc690cbf1cf36e5d2b0b683385d4f201552ab4163e92ce830d4975"
+  },
+  "DodgeViper-coast-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.41893,
+    "wrap": 0.0,
+    "sha256": "5e36482629ddf3b8f7b6aae4a38105549628523668b5f7551e4cfab11cb83384"
+  },
+  "DodgeViper-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.63833,
+    "wrap": 0.0,
+    "sha256": "34c884300526a7239dcd81d0fe8502ae8de285134d33d54dd4388279e919e092"
+  },
+  "DodgeViper-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.13923,
+    "peak": 0.81646,
+    "wrap": null,
+    "sha256": "999284d115ee76af1576669af602d83e8bcbdd0940e39af5aa2b75e631e92b56"
+  },
+  "DodgeViper-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.15285,
+    "peak": 0.81617,
+    "wrap": null,
+    "sha256": "9a79649fdc4148914e3e5c13e877ee8a31c8cbbab49ad956dc856b36cb17ab27"
+  },
+  "DodgeViper-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15174,
+    "peak": 0.8226,
+    "wrap": null,
+    "sha256": "df85dbcf4a356a5fd2daf716ff64549cd8853e79e34cc5e430a1be21a7248121"
+  },
+  "Wrangler-intake": {
+    "seconds": 11.0,
+    "rms": 0.19006,
+    "peak": 0.74395,
+    "wrap": 0.0,
+    "sha256": "6fb6a17b829b26f1a5bf4b7f508966ec8fb5d9416222717769548aa34b5f4056"
+  },
+  "Wrangler-idle": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.4405,
+    "wrap": 0.0,
+    "sha256": "710a7912f2d487006a385f16ed1d849305298fc5b3ecbe24de0e98dfc8417b47"
+  },
+  "Wrangler-coast-low": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.41904,
+    "wrap": 0.0,
+    "sha256": "d842a1881919953c02755ba50e9c4225256a439b8e3798f9f6b196e3c8b58c58"
+  },
+  "Wrangler-low": {
+    "seconds": 4.0,
+    "rms": 0.2,
+    "peak": 0.51347,
+    "wrap": 0.0,
+    "sha256": "b8c1086650a0b40b2c995782a3bcf5bf7a2b5fd41ed8543e889465ad2fbdc1b1"
+  },
+  "Wrangler-coast-mid": {
+    "seconds": 6.0,
+    "rms": 0.2,
+    "peak": 0.43047,
+    "wrap": 0.0,
+    "sha256": "96f7a0ca36fbbda123901f09282a1a6637f12bfc4d32ee37326740bde0ab687d"
+  },
+  "Wrangler-mid": {
+    "seconds": 6.0,
+    "rms": 0.2,
+    "peak": 0.5465,
+    "wrap": 0.0,
+    "sha256": "27c62e58800193421df1c51289dde71f9ed50561bc0155b880126bf66ce26cdc"
+  },
+  "Wrangler-coast-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.45278,
+    "wrap": 0.0,
+    "sha256": "cf918153dbf53bb2477ae2fb01db5fc02913714eaa25a930e03167cecf6c789a"
+  },
+  "Wrangler-high": {
+    "seconds": 7.2,
+    "rms": 0.2,
+    "peak": 0.52357,
+    "wrap": 0.0,
+    "sha256": "9477a9307ec691ebaa52990a5bfb46fc63fa34571c7639419c95505e89445101"
+  },
+  "Wrangler-pop-1": {
+    "seconds": 0.15,
+    "rms": 0.13925,
+    "peak": 0.8134,
+    "wrap": null,
+    "sha256": "80707de40c84a4a97d6a4a1782528e4de93428cd7c7fb514504a79eeb3901ee5"
+  },
+  "Wrangler-pop-2": {
+    "seconds": 0.185,
+    "rms": 0.15245,
+    "peak": 0.82087,
+    "wrap": null,
+    "sha256": "28a1f7c37da7ac82e2ed9650ca2eb4fb8faa3e597868b166df18d40ac35d9b5f"
+  },
+  "Wrangler-pop-3": {
+    "seconds": 0.22,
+    "rms": 0.15161,
+    "peak": 0.82343,
+    "wrap": null,
+    "sha256": "cb56073bab89253a5c52b02c3199928d18e5a0a2c060fa8f07a2fac1e91d358b"
   }
 }

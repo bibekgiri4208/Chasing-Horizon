@@ -198,6 +198,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     public bool IsEngineUnloaded => powertrain != null && powertrain.IsUnloaded;
     public bool IsRevLimiterActive => powertrain != null && powertrain.IsRevLimiterActive;
     public bool IsShifting => powertrain != null && powertrain.IsShifting;
+    public float ShiftTorque => powertrain == null ? 1f : powertrain.ShiftTorque;
     public bool IsClutchSlipping => powertrain != null && powertrain.ClutchSlipping;
     public float WheelRpm => powertrain == null ? 0f : powertrain.WheelRpm;
     public float CoupledEngineRpm => powertrain == null ? 0f : powertrain.CoupledRpm;

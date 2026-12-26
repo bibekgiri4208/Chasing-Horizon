@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62e0d57a4fe94820b3ed4fb3a981c561, type: 3}
+  m_Name: Wrangler
+  m_EditorClassIdentifier: Assembly-CSharp::EngineAudioProfile
+  character: 'NA utility six: mellow low-register pull and restrained intake noise'
+  low: {fileID: 8300000, guid: 9d8db95230c754c294ad6ee4c38f186e, type: 3}
+  mid: {fileID: 8300000, guid: 7cc592b9a43c5df5aa790b9d31652492, type: 3}
+  high: {fileID: 8300000, guid: 5988433a5dbb5958b07c6de5b8865e05, type: 3}
+  coastLow: {fileID: 8300000, guid: 4fceb990f67253b6b46a787a6dcbb5e9, type: 3}
+  coastMid: {fileID: 8300000, guid: 538070d446b859399797c3d46f418a0b, type: 3}
+  coastHigh: {fileID: 8300000, guid: 7aaa9863a9795b84aad58425057626ba, type: 3}
+  recordingRpm: {x: 2400, y: 4000, z: 6000}
+  bandGain: {x: 0.9, y: 0.92, z: 0.95}
+  lowToMid: {x: 2400, y: 3900}
+  midToHigh: {x: 4300, y: 6000}
+  idle: {fileID: 8300000, guid: f5c7f133c3e45ce0b1e3ea05fbf4efe3, type: 3}
+  idleRpm: 2250
+  idleGain: 0.82
+  idleCrossover: {x: 1900, y: 2850}
+  coastGain: 0.84
+  rpmSmoothingSeconds: 0.035
+  closedThrottleCutoff: {x: 1500, y: 4800}
+  openThrottleCutoff: {x: 12500, y: 18000}
+  intake: {fileID: 8300000, guid: 37ff477705435b198688af199a544930, type: 3}
+  intakeRpm: 4800
+  intakeOffset: {x: 0, y: 0.45, z: 0.8}
+  intakeGain: 0.25
+  governorBite: 1.0
+  turbocharged: 0
+  turboSpool: {fileID: 0}
+  boostRelease: {fileID: 0}
+  boostRpm: {x: 2500, y: 5400}
+  spoolSeconds: 0.36
+  bleedSeconds: 0.15
+  spoolVolume: 0.075
+  releaseVolume: 0.32
+  exhaustPops:
+  - {fileID: 8300000, guid: 208c1719f807579a9a139d1087ddd6bb, type: 3}
+  - {fileID: 8300000, guid: 77c017f54dcd501ab7bba78e780d38d5, type: 3}
+  - {fileID: 8300000, guid: 3058f83814775b879c798dd6599b5f0d, type: 3}
+  popVolume: 0.19
+  antiLag: 0
+  liftPopCount: 1

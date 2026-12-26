@@ -14,6 +14,7 @@ internal static class Program
                 PoweredRearAxle(dt);
                 Burnout(dt);
                 LaunchAndShifts(dt);
+                TrackGearing(dt);
                 Reverse(dt);
                 Unloaded(dt);
                 TorqueActuallyDrives(dt);
@@ -143,6 +144,27 @@ internal static class Program
         Check(zeroTo60 > 5f && zeroTo60 < 6f, "Rocket/sluggish acceleration returned: " + zeroTo60);
         Check(speed * 3.6f > 89f, "Cannot reach top speed");
         Console.WriteLine($"dt={dt:F4}: 0-60={zeroTo60:F2}s; gears=1..5; min shift acceleration={smallestShiftForce:F2}; cap={speed * 3.6f:F1}");
+    }
+
+    private static void TrackGearing(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var input = Input(dt, 20f / 3.6f, 0f);
+        input.topSpeedKmh = 54f;
+        model.Step(input);
+        for (int i = 0; i < Math.Ceiling(.6f / dt); i++)
+        {
+            input.throttle = Math.Min(1f, input.throttle + 5f * dt);
+            model.Step(input);
+            Check(model.Gear == 1, "Throttle take-up caused an early economy shift");
+        }
+        input.throttle = .25f;
+        for (int i = 0; i < Math.Ceiling(2f / dt); i++) model.Step(input);
+        Check(model.Gear == 2 && !model.IsShifting, "Light pedal did not settle into a taller gear");
+        input.forwardSpeedMps = 0f;
+        input.throttle = 0f;
+        model.Step(input);
+        Check(model.Gear == 1 && !model.IsShifting, "Hard stop left a pending shift");
     }
 
     private static void PoweredRearAxle(float dt)

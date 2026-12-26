@@ -1,19 +1,22 @@
 # Vehicle engine banks
 
 Authored derivatives of the project's **existing** engine/compressor recordings.
-No original WAV or its importer settings were replaced. These are designed
+The original source WAVs and import settings are preserved. These are designed
 engine characters, **not recordings of the exact vehicles**.
 
 | Profile | Character | Recording perspective |
 |---|---|---|
 | BmwM3 | Metallic racing inline-six, raspy top-end | front |
-| Skyline | Dense turbo inline-six, spool and blow-off | rear |
-| LancerEvo | Aggressive turbo rally four, flutter and lift anti-lag | rear |
+| Skyline | Dense turbo inline-six, spool and blow-off | rear + intake |
+| LancerEvo | Aggressive turbo rally four, flutter and lift anti-lag | rear + intake |
 | Peugeot | Bright, high-revving raspy rally four (NA interpretation) | front |
-| Syclone | Deep turbo V6, strong low/half-order body | rear |
+| Syclone | Deep turbo V6, strong low/half-order body | rear + intake |
 | Tofu86 | Raw naturally aspirated drift four, induction rasp | front |
-| RedCoupe | Rounded street turbo four, gravelly midrange | rear |
+| RedCoupe | Rounded street turbo four, gravelly midrange | rear + intake |
 | Roadster | Lighter, cleaner naturally aspirated four | front |
+| Porsche911 | Naturally aspirated flat-six, paired-bank growl and intake howl | front |
+| DodgeViper | Naturally aspirated V10, five-cylinder bank and side-pipe body | rear + intake |
+| Wrangler | Naturally aspirated utility six, softer exhaust and low-register pull | rear + intake |
 
 ## Sources and rights
 
@@ -38,21 +41,30 @@ using NumPy/SciPy. Run from the repository:
 uv run --no-project --with numpy --with scipy python Tools/EngineAudio/build_banks.py
 ```
 
-Each profile has a dedicated idle, three loaded RPM bands, three coast bands
-and three transient variations. Turbo profiles additionally have spool/release.
+Each profile has a dedicated idle, three loaded RPM bands, three coast bands,
+an 11-second intake take and three transient variations. Turbo profiles
+additionally have spool/release.
 The engine voices retain the recordings' combustion/mechanical grain. Authored
 cylinder firing rates, exhaust/intake resonances, saturation, spectral balance,
 and recorded half-order body differ between profiles, not just playback pitch.
 Coast beds use matched-RPM filtering and exhaust reflections; their waveform
-length matches the loaded bed. Files are mono 44.1 kHz 16-bit PCM, loaded
+length matches the loaded bed. Loaded beds add a parallel dry intake path
+from the front mic, matched by firing rate and scaled by energy per car.
+The additional intake take uses different front-mic sections at 4800 RPM.
+Its mid/high balance follows the recorded pulse envelope and its playback
+is independent of the 6 and 7.2 second exhaust loop points.
+Files are mono 44.1 kHz 16-bit PCM, loaded
 decompressed to avoid compressed-loop padding and transient latency.
 
-Calibration: idle **1800**, low **2400**, mid **4000**, high **6000 RPM**.
-The original four-cylinder front mid/high calibrate to **4160/6120 RPM**;
-rear to **4210/6190 RPM**. Six-cylinder profiles remap the firing order to
-three pulses per revolution. This does not change the gameplay RPM/redline.
-Loops are prepared offline without removing overlap samples. Runtime does not
-shorten these loops or add the old four-cylinder tailpipe to a six-cylinder.
+Clip calibration: idle **2250**, low **2400**, mid **4000**, high **6000 RPM**.
+Idle plays at **1800 RPM** (.8x); this leaves enough pitch range for it to
+stay synchronized even while silent at 6500 RPM.
+The front mid/high firing tones measure **138.25/204.1 Hz**, rear **140.25/206.54 Hz**.
+The corresponding four-, six- and ten-cylinder rates use two, three and five
+pulses per revolution. Longer takes are assembled with phase-aligned overlaps
+on a circular timeline, including across sample zero. The 4/4/6/7.2 second
+beds contain whole firing cycles. Matched coast and loaded beds share their
+cut point and playback rate. Runtime uses the imported PCM directly.
 
 `analysis.json` records duration, RMS, peak, loop boundary delta and SHA-256.
 This verifies technical properties, not subjective fidelity. Exact-model

@@ -1,20 +1,32 @@
 # Vehicle engine audio
 
-All eight `Assets/Prefab/Cars` prefabs reference dedicated profiles in
+All eleven `Assets/Prefab/Cars` prefabs reference dedicated profiles in
 `Assets/Audio/VehicleEngines`. Change the **Engine Profile** field on
 `CarEngineAudio` to audition another profile. Clear it to restore the original
 bank, idle and effects; the old serialized references are preserved.
 
 ## Runtime behaviour
 
-- `CarEngineAudio` only reads `ArcadeCarController`. No wheel, torque, ratio,
-  acceleration, speed limit or physics setting is changed.
-- One lightly smoothed real engine RPM drives every combustion loop. Equal-power
-  adjacent-RPM/idle blends keep the note continuous; correlated loaded/coast
+- `CarEngineAudio` reads `ArcadeCarController` and shares the cockpit's RPM and gear.
+  The controller's **Drivetrain** settings define mechanical gearing independently
+  of the 54 km/h track speed governor. At full pedal the first shift is around
+  23 km/h; lighter throttle selects earlier shifts and can reach fifth for cruising.
+  Shift timing and the RPM at the governor vary by car.
+- One lightly smoothed real engine RPM drives every combustion loop. Adjacent
+  RPM/idle blends compensate for shared firing-pulse energy; correlated loaded/coast
   beds crossfade linearly to avoid a boost in loudness.
 - Engine load/throttle opens the recorded exhaust tone. Lifting retains a
   quieter, darker RPM-matched coast bed rather than muting the motor.
-- Shifts/limiter reduce combustion gain briefly, following the controller state.
+- Pedal input brings the dry intake forward during clutch take-up. A shift briefly
+  softens the intake while the engine matches revs. At the governor the transmission
+  whine falls away; held throttle keeps the same loaded tone and level.
+- With sustained high pedal at the speed cap or near redline, short uneven firing
+  gaps vary the exhaust harmonics and intake attack. All combustion voices share
+  a small timing variation around measured RPM. This changes audio only. Burnouts
+  and unloaded revs follow the actual limiter cut and recovery instead.
+- The intake has its own emitter and recording. The player mix keeps 22% direct
+  sound, with the remaining sound positioned on the vehicle at full level within
+  the chase-camera radius.
 - Only turbo profiles build audio pressure, play compressor spool and release
   pressure on a real lift/upshift after a loaded run. Standing free-revs do not
   generate fictitious boost. NA profiles have no turbo emitters or release.
@@ -30,7 +42,9 @@ bank, idle and effects; the old serialized references are preserved.
 
 Profile assets expose band gains, RPM crossovers, idle trim, closed/open
 exhaust cutoffs, RPM smoothing, turbo spool/bleed time, transient volume/count
-and anti-lag. Master volume, player presence, tire mix and spatial settings
+and anti-lag. **Governor Bite** controls the strength of firing gaps at the cap;
+**Intake Gain** sets the separate upper harmonics. Master volume, player
+presence, tire mix and spatial settings
 remain on the vehicle's `CarEngineAudio`. The profiles never infer identity
 from an object's name and do not require a scene-wide setup/rebuild.
 

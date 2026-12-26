@@ -20,17 +20,22 @@ MonoBehaviour:
   coastMid: {fileID: 8300000, guid: 990e256dee8258a09a8a2cc9ce9787a4, type: 3}
   coastHigh: {fileID: 8300000, guid: 54f4beded5fa52f0b4758bc812066ead, type: 3}
   recordingRpm: {x: 2400, y: 4000, z: 6000}
-  bandGain: {x: 0.72, y: 0.72, z: 0.72}
+  bandGain: {x: 0.9, y: 0.92, z: 0.95}
   lowToMid: {x: 2400, y: 3900}
   midToHigh: {x: 4300, y: 6000}
   idle: {fileID: 8300000, guid: fe60949869305d6a9a17939c8f6cd579, type: 3}
-  idleRpm: 1800
-  idleGain: 0.75
+  idleRpm: 2250
+  idleGain: 0.82
   idleCrossover: {x: 1900, y: 2850}
-  coastGain: 0.8
+  coastGain: 0.84
   rpmSmoothingSeconds: 0.035
   closedThrottleCutoff: {x: 1500, y: 3200}
-  openThrottleCutoff: {x: 4800, y: 11000}
+  openThrottleCutoff: {x: 12500, y: 18000}
+  intake: {fileID: 8300000, guid: ccebd1ad433f594f8700ae1f9d94e76e, type: 3}
+  intakeRpm: 4800
+  intakeOffset: {x: 0, y: 0.45, z: 0.8}
+  intakeGain: 0.2
+  governorBite: 1.2
   turbocharged: 1
   turboSpool: {fileID: 8300000, guid: 23cb46214a035f2989f36a05b44482d2, type: 3}
   boostRelease: {fileID: 8300000, guid: 30887257cf075bc8afd5e95cd42c86a3, type: 3}
