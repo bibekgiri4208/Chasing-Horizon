@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 736433da2f93411a9b56d8b703a32bb0, type: 3}
+  m_Name: Procar
+  m_EditorClassIdentifier: Assembly-CSharp::EngineSimulationProfile
+  onLow:
+    clip: {fileID: 8300000, guid: 6e3b0d34cfc457d88060dbf9f8695678, type: 3}
+    rpm: 3200
+    volume: 1
+  onHigh:
+    clip: {fileID: 8300000, guid: 1adf1caa9adc5ccca427ebc001abeee1, type: 3}
+    rpm: 8000
+    volume: 1
+  offLow:
+    clip: {fileID: 8300000, guid: 29005e7092b752a48fa881bbffca2d8d, type: 3}
+    rpm: 3400
+    volume: 1.3
+  offHigh:
+    clip: {fileID: 8300000, guid: 24fe1b125d585aa5a7761a4acf889be0, type: 3}
+    rpm: 8430
+    volume: 1.3
+  limiter:
+    clip: {fileID: 8300000, guid: 2197094698eb5ab09256cc6ccd61fd48, type: 3}
+    rpm: 8000
+    volume: 0.5
+  softLimiterRpm: 9000
+  limiterRpm: 9000
+  limiterMs: 150
+  shiftTimeMs: 100
+  idle: {fileID: 8300000, guid: 89b00641d3de5d5faf72ced8cd518b94, type: 3}
+  idleGain: 0.5

@@ -1,4 +1,37 @@
-# Sustained-load and limiter pass — 2026-12-26
+# Simulator banks and drift gearing
+
+Unity 6000.7.0f1 isolated checks passed for all 11 prefabs. All three banks
+matched the 24 captured JavaScript mix cases within 0.00001 gain and pitch.
+The controller/powertrain tests covered throttle, lift, shifts, reverse, free
+rev limiter recovery, reset, pause, resume and cleanup. All 11 cars shifted
+at 22.9–23.5, 35.9–37.0 and 48.8–50.4 km/h at full pedal and settled at
+54 km/h in fourth (4198–5159 RPM) without activating the limiter. The
+20% pedal cruise reached sixth. Brief wheelspin increased pitch while the
+car held second through a drift lift and link.
+
+With the accelerator held down, a one-second handbrake slide from 30 to
+24 km/h kept all 11 cars in second without a limiter cut. The Red Coupe
+went from 4810 to 3848 RPM. Holding through a stop and pressing again at
+rest verified the transition back to stationary free revs.
+
+Comparing the pre-audio powertrain with the updated one over 30 seconds at
+30, 50 and 100 Hz, full-throttle acceleration matched for all 11 cars with
+stock and turbo power. At 30% throttle, the additional cruise shift changed
+speed by at most 0.017 km/h. See [vehicle settings](../../Docs/VehicleEngineAudio.md).
+
+All 19 shared PCM loops passed stereo and wrap checks. For every prefab Unity
+verified isolated native-pitch idle, overlap with the loaded loop on launch,
+idle release at speed, and a coast-to-idle handoff. All three idle clips were
+rebuilt with an empty project audio folder using only the simulator download.
+Their 30–110 Hz shares of mono signal power are 63.6% (BAC_Mono), 35.1%
+(Ferr_458) and 53.1% (Procar). Conservative
+coincident engine-layer peak bounds at unity car master: BAC_Mono 0.348,
+Ferr_458 0.648, Procar 0.450. These are engine-only bounds, not a measurement of the listener
+or a subjective road test. The .NET drivetrain suite passed at 30, 50 and 100 Hz.
+
+## Historical results for the retired banks
+
+### Sustained-load and limiter pass — 2026-12-26
 
 All 129 PCM assets passed the asset checks. Offline engine-only previews use
 the measured Unity source volumes, pitches and filter cutoffs, with the previous

@@ -10,8 +10,8 @@ public sealed class ArcadePowertrain
     [Serializable]
     public sealed class Settings
     {
-        public float[] forwardRatios = { 3.5f, 2.22f, 1.63f, 1.22f, 1f };
-        // Road speed at redline in fifth, independent of the track governor.
+        public float[] forwardRatios = { 3.5f, 2.22f, 1.63f, 1.22f, 1f, .88f };
+        // Road speed at redline in direct drive (fifth), before overdrive.
         public float gearedSpeedKmh = 85f;
         public float peakTorqueNm = 160f;
         public float efficiency = 0.9f;
@@ -33,6 +33,7 @@ public sealed class ArcadePowertrain
         // Powered rear-axle slip in m/s; only affects coupling and gear selection,
         // not vehicle direction, speed limiting or available acceleration.
         public float drivenSlipMps;
+        public bool drifting;
         public float throttle;
         public float wheelRadius;
         public float mass;
@@ -41,6 +42,7 @@ public sealed class ArcadePowertrain
         public float powerMultiplier;
         public float topSpeedKmh;
         public float reverseSpeedKmh;
+        public bool driftBrake;
         public bool unloaded;
         public bool burnout;
     }
@@ -50,6 +52,8 @@ public sealed class ArcadePowertrain
     private float shiftStartRpm;
     private float shiftCooldown;
     private float pedalTime;
+    private float driftHold, overrevTime, bogTime, cruiseTime;
+    private bool matchingAfterBrake;
     private bool initialized;
 
     public int Gear { get; private set; } = 1;
@@ -83,24 +87,31 @@ public sealed class ArcadePowertrain
         if (input.throttle * input.forwardSpeedMps < -0.5f)
             demand = 0f; // Opposite pedal is a brake request, never reverse power at speed.
         float speed = Math.Abs(input.forwardSpeedMps);
-        float treadSpeed = speed + (input.forwardSpeedMps > 0f && !input.unloaded ? Math.Max(0f, input.drivenSlipMps) : 0f);
+        bool disconnected = input.unloaded || input.driftBrake;
+        float treadSpeed = speed + (input.forwardSpeedMps > 0f && !disconnected ? Math.Max(0f, input.drivenSlipMps) : 0f);
         WheelRpm = treadSpeed / (2f * (float)Math.PI * radius) * 60f;
         // The compact tracks govern road speed well below the mechanical limit.
         // Don't shorten every gear (and pin the motor at redline) to fit the cap.
-        float lastRatio = settings.forwardRatios[settings.forwardRatios.Length - 1];
         float gearedSpeed = Math.Max(topSpeed, settings.gearedSpeedKmh / 3.6f);
-        FinalDrive = RedlineRpm * 2f * (float)Math.PI * radius / (60f * gearedSpeed * lastRatio);
+        // Adding an overdrive must not retune the launch or any lower gear.
+        FinalDrive = RedlineRpm * 2f * (float)Math.PI * radius / (60f * gearedSpeed);
         bool reverse = input.forwardSpeedMps < -0.5f || (speed < 0.5f && input.throttle < 0f);
         IsUnloaded = input.unloaded;
         DriveAcceleration = EngineTorqueNm = 0f;
         shiftCooldown = Math.Max(0f, shiftCooldown - dt);
+        // Bridge a quick lift or steering reversal while linking corners.
+        driftHold = input.drifting || input.driftBrake ? .35f : Math.Max(0f, driftHold - dt);
+        if (reverse || input.burnout || speed < .5f) driftHold = 0f;
+        if (disconnected || input.burnout || reverse || speed < .5f)
+            overrevTime = bogTime = cruiseTime = 0f;
         // A fresh full-pedal press passes through light throttle while the
         // controller takes up drive. Don't mistake that ramp for cruising.
-        pedalTime = demand > .01f && !input.unloaded && !input.burnout
+        pedalTime = demand > .01f && !disconnected && !input.burnout
             ? Math.Min(.25f, pedalTime + dt) : 0f;
 
         if (input.burnout)
         {
+            matchingAfterBrake = false;
             // The brakes hold the chassis while first gear drives the spinning
             // rear axle. Use the same RPM/limiter response as a free rev, but
             // keep the engine loaded for the exhaust mix.
@@ -137,12 +148,23 @@ public sealed class ArcadePowertrain
             : settings.forwardRatios[Gear - 1];
         CoupledRpm = WheelRpm * GearRatio * FinalDrive;
 
-        if (IsUnloaded)
+        if (disconnected)
         {
             IsShifting = false;
             ShiftTorque = 0f;
             ClutchSlipping = true;
-            UpdateRevLimit(dt, demand);
+            matchingAfterBrake = input.driftBrake;
+            if (input.driftBrake)
+            {
+                // The rear wheels are locked. Hold the selected gear and use
+                // its rolling RPM as a rev-match target, not a neutral rev.
+                IsRevLimiterActive = false;
+                Load = 0f;
+                float sync = Math.Min(RecoveryRpm, Math.Max(CoupledRpm, IdleRpm + settings.launchSlipRpm));
+                ApproachRpm(Lerp(IdleRpm, sync, demand), dt);
+            }
+            else
+                UpdateRevLimit(dt, demand);
             return;
         }
         IsRevLimiterActive = false;
@@ -156,19 +178,7 @@ public sealed class ArcadePowertrain
         }
         else if (!IsShifting && shiftCooldown <= 0f && Gear > 0)
         {
-            int nextGear = Gear;
-            // Short-shift on a light pedal, hold the gear on lift, and leave
-            // enough room after a downshift to avoid hunting on reapplication.
-            float upshift = settings.upshiftRpm * (pedalTime < .25f ? 1f : Lerp(.73f, 1f, demand));
-            float downshift = settings.downshiftRpm + 800f * demand;
-            if (Gear < settings.forwardRatios.Length && CoupledRpm >= upshift)
-                nextGear++;
-            else if (Gear > 1 && CoupledRpm < downshift)
-            {
-                float lowerRpm = WheelRpm * settings.forwardRatios[Gear - 2] * FinalDrive;
-                if (lowerRpm < upshift * .90f)
-                    nextGear--;
-            }
+            int nextGear = SelectGear(dt, demand, speed / topSpeed);
             if (nextGear != Gear)
                 BeginShift(nextGear);
         }
@@ -183,6 +193,7 @@ public sealed class ArcadePowertrain
         ShiftTorque = 1f;
         if (IsShifting)
         {
+            matchingAfterBrake = false;
             shiftElapsed += dt;
             float progress = Clamp(shiftElapsed / Math.Max(0.05f, settings.shiftDuration), 0f, 1f);
             // Unload first, match shaft speeds, then bring the clutch back in.
@@ -198,6 +209,13 @@ public sealed class ArcadePowertrain
                 ClutchSlipping = CoupledRpm < launchRpm || CoupledRpm > RedlineRpm;
                 Rpm = targetRpm;
             }
+        }
+        else if (matchingAfterBrake)
+        {
+            // Reconnect progressively, particularly after a lift mid-slide.
+            ApproachRpm(targetRpm, dt, 2f);
+            matchingAfterBrake = Rpm != targetRpm;
+            ClutchSlipping |= matchingAfterBrake;
         }
         else if (ClutchSlipping)
             Rpm = MoveTowards(Rpm, targetRpm, settings.freeRevFallRate * dt);
@@ -219,8 +237,43 @@ public sealed class ArcadePowertrain
         Load = limit > 0f ? Clamp(Math.Abs(DriveAcceleration) / limit, 0f, 1f) : 0f;
     }
 
+    private int SelectGear(float dt, float demand, float roadSpeedFraction)
+    {
+        bool canUpshift = Gear < settings.forwardRatios.Length;
+        if (driftHold > 0f)
+        {
+            // Let wheelspin change RPM without a torque cut on every spike.
+            // Only intervene for sustained over-rev or a bogged hairpin exit.
+            cruiseTime = 0f;
+            float high = Math.Min(RedlineRpm - 300f, settings.upshiftRpm + 450f);
+            overrevTime = CoupledRpm >= high ? overrevTime + dt : 0f;
+            bogTime = CoupledRpm < IdleRpm + 450f && demand > .1f ? bogTime + dt : 0f;
+            if (canUpshift && overrevTime >= .16f) return Gear + 1;
+            if (Gear > 1 && bogTime >= .32f &&
+                WheelRpm * settings.forwardRatios[Gear - 2] * FinalDrive < settings.upshiftRpm * .90f)
+                return Gear - 1;
+            return Gear;
+        }
+        overrevTime = bogTime = 0f;
+
+        // Keep the original pedal-sensitive pulls. At the road governor a
+        // sustained light pedal can settle into sixth without a rush of shifts.
+        float upshift = settings.upshiftRpm * (pedalTime < .25f ? 1f : Lerp(.73f, 1f, demand));
+        float downshift = settings.downshiftRpm + 800f * demand;
+        bool cruising = canUpshift && settings.forwardRatios[Gear] < 1f && roadSpeedFraction >= .97f
+            && demand > .01f && demand <= .35f
+            && WheelRpm * settings.forwardRatios[Gear] * FinalDrive > downshift + 150f;
+        cruiseTime = cruising ? cruiseTime + dt : 0f;
+        if (canUpshift && (CoupledRpm >= upshift || cruiseTime >= 2f)) return Gear + 1;
+        if (Gear > 1 && CoupledRpm < downshift &&
+            WheelRpm * settings.forwardRatios[Gear - 2] * FinalDrive < upshift * .90f)
+            return Gear - 1;
+        return Gear;
+    }
+
     private void BeginShift(int nextGear)
     {
+        overrevTime = bogTime = cruiseTime = 0f;
         shiftStartRpm = Rpm;
         shiftElapsed = 0f;
         shiftCooldown = Math.Max(0.05f, settings.shiftDuration) + 0.2f;
@@ -228,10 +281,19 @@ public sealed class ArcadePowertrain
         IsShifting = true;
     }
 
+    private float FreeRevCeiling => Clamp(settings.freeRevLimit, IdleRpm + 1000f, RedlineRpm);
+    private float RecoveryRpm => Clamp(FreeRevCeiling - settings.freeRevLimiterDrop, IdleRpm, FreeRevCeiling);
+
+    private void ApproachRpm(float target, float dt, float response = 1f)
+    {
+        float rate = target > Rpm ? settings.freeRevRiseRate : settings.freeRevFallRate;
+        Rpm = MoveTowards(Rpm, target, Math.Max(0f, rate) * response * dt);
+    }
+
     private void UpdateRevLimit(float dt, float demand)
     {
-        float ceiling = Clamp(settings.freeRevLimit, IdleRpm + 1000f, RedlineRpm);
-        float recovery = Math.Max(IdleRpm, ceiling - settings.freeRevLimiterDrop);
+        float ceiling = FreeRevCeiling;
+        float recovery = RecoveryRpm;
         if (demand < 0.95f)
             IsRevLimiterActive = false;
         else if (Rpm >= ceiling - 1f)
@@ -239,8 +301,7 @@ public sealed class ArcadePowertrain
         else if (Rpm <= recovery + 1f)
             IsRevLimiterActive = false;
         float target = IsRevLimiterActive ? recovery : Lerp(IdleRpm, ceiling, demand);
-        float rate = target > Rpm ? settings.freeRevRiseRate : settings.freeRevFallRate;
-        Rpm = MoveTowards(Rpm, target, Math.Max(0f, rate) * dt);
+        ApproachRpm(target, dt);
         Load = IsRevLimiterActive ? 0f : demand;
     }
 
@@ -251,9 +312,10 @@ public sealed class ArcadePowertrain
         Load = WheelRpm = CoupledRpm = DriveAcceleration = EngineTorqueNm = 0f;
         GearRatio = settings.forwardRatios[0];
         FinalDrive = shiftElapsed = shiftStartRpm = shiftCooldown = pedalTime = 0f;
+        driftHold = overrevTime = bogTime = cruiseTime = 0f;
         ShiftTorque = 1f;
         IsShifting = ClutchSlipping = IsUnloaded = IsRevLimiterActive = false;
-        initialized = false;
+        initialized = matchingAfterBrake = false;
     }
 
     private static void ValidateRatios(float[] ratios)

@@ -6,8 +6,14 @@ internal static class EngineAudioAuthoring
 {
     internal static void Assign(CarEngineAudio audio, string profileName)
     {
-        string path = "Assets/Audio/VehicleEngines/" + profileName + ".asset";
-        var profile = AssetDatabase.LoadAssetAtPath<EngineAudioProfile>(path);
+        string bank = profileName switch
+        {
+            "BmwM3" or "Skyline" or "Syclone" or "Wrangler" => "Procar",
+            "Porsche911" or "DodgeViper" => "Ferr_458",
+            _ => "BAC_Mono"
+        };
+        string path = $"Assets/Audio/Engine Audio Simulation/{bank}.asset";
+        var profile = AssetDatabase.LoadAssetAtPath<EngineSimulationProfile>(path);
         if (profile == null) throw new InvalidOperationException("Missing engine profile: " + path);
         var serialized = new SerializedObject(audio);
         serialized.FindProperty("engineProfile").objectReferenceValue = profile;
@@ -24,6 +30,7 @@ internal static class EngineAudioAuthoring
         if (!existing || !existing.TryGetComponent(out ArcadeCarController original)) return;
         var source = new SerializedObject(original);
         var destination = new SerializedObject(audio.GetComponent<ArcadeCarController>());
+        destination.CopyFromSerializedProperty(source.FindProperty("topSpeed"));
         destination.CopyFromSerializedProperty(source.FindProperty("drivetrain"));
         destination.ApplyModifiedPropertiesWithoutUndo();
     }

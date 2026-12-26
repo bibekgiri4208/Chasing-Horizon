@@ -166,6 +166,7 @@ MonoBehaviour:
     - 1.63
     - 1.22
     - 1
+    - 0.88
     gearedSpeedKmh: 87
     peakTorqueNm: 220
     efficiency: 0.9
@@ -191,44 +192,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f03f327a5d7547d7b15c1e77b408fa82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarEngineAudio
-  engineProfile: {fileID: 11400000, guid: 6182ce8fe36e51aeaabb03148e833815, type: 2}
-  frontLow: {fileID: 8300000, guid: a2739f82479e7f14092a710ff90bf7eb, type: 3}
-  frontMid: {fileID: 8300000, guid: 239245ff45763e84685461bf6d9bef62, type: 3}
-  frontHigh: {fileID: 8300000, guid: d6a522e491c796d48959c016c870317e, type: 3}
-  rearLow: {fileID: 8300000, guid: 54e86ad5e5e580a41a37e098082f56ef, type: 3}
-  rearMid: {fileID: 8300000, guid: a863df9e97d815c41acec948f30a6524, type: 3}
-  rearHigh: {fileID: 8300000, guid: 8aee1073048c87f42abb7aa0b1620845, type: 3}
-  useRearBank: 1
-  idleLoop: {fileID: 8300000, guid: f47b154bc6c04799a9930cbb68718df4, type: 3}
-  idleSampleRpm: 1800
-  idleGain: 0.8
-  idleHighPassHz: 42
-  idleToDrivingRpm: {x: 1950, y: 3300}
-  chatter: {fileID: 8300000, guid: 11f9f300f353d0e4093e03925160c21f, type: 3}
-  whine: {fileID: 8300000, guid: ee4981a7caa951b4eaa5b3c756411c1a, type: 3}
+  engineProfile: {fileID: 11400000, guid: e65012c6f254513097b69eda39724de6, type: 2}
   tireScrubLoop: {fileID: 8300000, guid: 9d96ace43aa248b9964cb393d80a5c11, type: 3}
   tireSquealLoop: {fileID: 8300000, guid: e23d41819f35401baee24c62dbbe2aba, type: 3}
   tireScrubVolume: 0.28
-  tailpipeLoop: {fileID: 8300000, guid: e0d5a90fa591416caa8e71101a5bebf3, type: 3}
-  tailpipeSampleRpm: 3000
-  tailpipeVolume: 0.42
   handbrakeDetonation: {fileID: 8300000, guid: 7e5ddcb036fb4fa43a34f6b116cf39ab, type: 3}
   handbrakeDetonationVolume: 0.56
   masterVolume: 0.85
-  chatterVolume: 0.22
-  whineVolume: 0.035
   spatialBlend: 1
-  idleVolume: 0.48
-  unloadedVolume: 0.65
   loopCrossfadeMs: 3
   playerCarMix: 1
   playerDirectMix: 0.22
   playerFullVolumeRadius: 12
   engineEmitterOffset: {x: 0.12, y: 0.22, z: -0.96}
-  frontSampleRpm: {x: 4200, y: 4160, z: 6120}
-  rearSampleRpm: {x: 3500, y: 4210, z: 6190}
-  lowToMidRpm: {x: 1800, y: 3500}
-  midToHighRpm: {x: 3800, y: 5600}
 --- !u!114 &2451870333187805246
 MonoBehaviour:
   m_ObjectHideFlags: 0

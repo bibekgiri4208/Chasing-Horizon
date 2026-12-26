@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 736433da2f93411a9b56d8b703a32bb0, type: 3}
+  m_Name: BAC_Mono
+  m_EditorClassIdentifier: Assembly-CSharp::EngineSimulationProfile
+  onLow:
+    clip: {fileID: 8300000, guid: 3fc81a210f4459728ef3614f76b74d59, type: 3}
+    rpm: 1000
+    volume: 0.5
+  onHigh:
+    clip: {fileID: 8300000, guid: 5a156bee8370592bb664662fc7e95260, type: 3}
+    rpm: 1000
+    volume: 0.5
+  offLow:
+    clip: {fileID: 8300000, guid: 610ac30048785de7bad4177d03db5e12, type: 3}
+    rpm: 1000
+    volume: 0.5
+  offHigh:
+    clip: {fileID: 8300000, guid: d28d3d2ae76454ae9986e88b1db5881c, type: 3}
+    rpm: 1000
+    volume: 0.5
+  limiter:
+    clip: {fileID: 8300000, guid: 2197094698eb5ab09256cc6ccd61fd48, type: 3}
+    rpm: 8000
+    volume: 0.4
+  transmissionOn:
+    clip: {fileID: 8300000, guid: 39d14c1944c75df3ad2b5ff44ee3c25e, type: 3}
+    rpm: 0
+    volume: 0.4
+  transmissionOff:
+    clip: {fileID: 8300000, guid: 66d8265a8b2f5940afd1b0a60ef89c1f, type: 3}
+    rpm: 0
+    volume: 0.2
+  softLimiterRpm: 8950
+  limiterRpm: 9000
+  limiterMs: 0
+  shiftTimeMs: 50
+  idle: {fileID: 8300000, guid: 06a3d506d7cf5a3391dd495f7e35fa6d, type: 3}
+  idleGain: 0.48

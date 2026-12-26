@@ -1,7 +1,9 @@
-// Copy to Assets/Editor in an isolated Unity validation project, not the live project.
+// Isolated batch-editor test. See Tools/EngineAudio/run_unity_checks.ps1.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using UnityEditor;
@@ -13,12 +15,11 @@ public static class UnityEngineAudioChecks
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly StringBuilder Report = new StringBuilder();
+    private static readonly HashSet<string> Tested = new HashSet<string>();
     private static void Set(object target, string name, object value)
         => target.GetType().GetField(name, Private).SetValue(target, value);
     private static T Get<T>(object target, string name)
         => (T)target.GetType().GetField(name, Private).GetValue(target);
-    private static void Property(object target, string name, object value)
-        => Set(target, "<" + name + ">k__BackingField", value);
     private static void Call(object target, string name, params object[] args)
         => target.GetType().GetMethod(name, Private).Invoke(target, args);
     private static void Check(bool condition, string message)
@@ -34,313 +35,258 @@ public static class UnityEngineAudioChecks
         try
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            foreach (string name in Enum.GetNames(typeof(GarageCar))) Profile(name);
-            LoopSeam();
-            Legacy();
+            foreach (var file in Directory.GetFiles("Assets/Cars", "*.prefab"))
+                Drive(AssetDatabase.LoadAssetAtPath<GameObject>(file.Replace('\\', '/')));
+            Check(Tested.SetEquals(new[] { "BAC_Mono", "Ferr_458", "Procar" }), "All simulator banks exercised");
             Check(Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 0,
-                "All owned emitters released after destruction");
+                "No orphaned emitters");
         }
         catch (Exception error) { Report.AppendLine("FAIL " + error); Debug.LogException(error); exit = 1; }
         finally { Time.timeScale = 1; File.WriteAllText("EngineAudioResult.txt", Report.ToString()); }
         EditorApplication.Exit(exit);
     }
 
-    private static void Profile(string name)
+    private static void Reference(EngineSimulationProfile profile)
     {
-        var profile = AssetDatabase.LoadAssetAtPath<EngineAudioProfile>("Assets/Audio/VehicleEngines/" + name + ".asset");
-        Check(profile != null, name + " profile imported");
-        string prefabName = name switch
+        // Captured directly from Qg.applySounds using the stock Xg defaults.
+        int cases = 0;
+        foreach (string row in File.ReadLines("reference.csv").Skip(1))
         {
-            "BmwM3" => "BMW M3", "LancerEvo" => "Lancer_Evo", "RedCoupe" => "Red Coupe",
-            "Porsche911" => "Porsche 911", "DodgeViper" => "Dodge Viper", _ => name
-        };
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cars/" + prefabName + ".prefab");
-        Check(Get<EngineAudioProfile>(prefab.GetComponent<CarEngineAudio>(), "engineProfile") == profile,
-            name + " garage car uses its own bank");
-        var controller = prefab.GetComponent<ArcadeCarController>();
-        var settings = Get<ArcadePowertrain.Settings>(controller, "drivetrain");
-        Drive(controller, settings, 1f);
-        Drive(controller, settings, .3f);
-        foreach (var clip in new[] { profile.low, profile.mid, profile.high, profile.idle,
-            profile.coastLow, profile.coastMid, profile.coastHigh, profile.intake })
-        {
-            Check(clip != null && clip.channels == 1 && clip.frequency == 44100, name + " clip imported as mono PCM");
-            var data = new float[clip.samples];
-            Check(clip.GetData(data, 0) && data.Length > 4000, name + " clip decompressed/readable");
+            string[] fields = row.Split(',');
+            if (fields[0] != profile.name) continue;
+            float Value(int i) => float.Parse(fields[i], CultureInfo.InvariantCulture);
+            var mix = profile.Evaluate(Value(1), Value(2), (int)Value(3), Value(1));
+            var voices = new[] { mix.onLow, mix.onHigh, mix.offLow, mix.offHigh, mix.limiter,
+                mix.transmissionOn, mix.transmissionOff };
+            for (int i = 0; 4 + 2*i < fields.Length; i++)
+            {
+                if (Mathf.Abs(voices[i].gain - Value(4 + 2*i)) > .00001f ||
+                    Mathf.Abs(voices[i].pitch - Value(5 + 2*i)) > .00001f)
+                    throw new Exception($"Reference mismatch: voice {i} at {row}");
+            }
+            cases++;
         }
+        Check(cases == 8, profile.name + " matches JS gain and pitch at idle, crossover, coast, shift and limiter");
+    }
+
+    private static void Drive(GameObject prefab)
+    {
+        var original = prefab.GetComponent<CarEngineAudio>();
+        var profile = Get<EngineSimulationProfile>(original, "engineProfile");
+        string name = prefab.name;
+        Check(profile && profile.IsComplete, name + " complete simulator profile");
+        if (Tested.Add(profile.name)) Reference(profile);
         var go = new GameObject(name);
         try
         {
-            // Edit-mode test: inject read-only controller telemetry. No controller
-            // Awake/FixedUpdate, OS input, physics ticks or live scene manipulation.
             var car = go.AddComponent<ArcadeCarController>();
-            Set(car, "topSpeed", controller.TopSpeedKmh);
-            var powertrain = new ArcadePowertrain(settings);
-            Set(car, "powertrain", powertrain);
+            var controller = prefab.GetComponent<ArcadeCarController>();
+            var settings = Get<ArcadePowertrain.Settings>(controller, "drivetrain");
+            var model = new ArcadePowertrain(settings);
+            Set(car, "drivetrain", settings);
+            Set(car, "powertrain", model);
             Set(car, "body", go.GetComponent<Rigidbody>());
+            Set(car, "topSpeed", controller.TopSpeedKmh);
+            Set(car, "drivenWheelRadius", .2f);
             var audio = go.AddComponent<CarEngineAudio>();
-            Set(audio, "engineProfile", profile);
-            Set(audio, "playerDirectMix", Get<float>(prefab.GetComponent<CarEngineAudio>(), "playerDirectMix"));
-            Set(audio, "engineEmitterOffset", Get<Vector3>(prefab.GetComponent<CarEngineAudio>(), "engineEmitterOffset"));
+            EditorUtility.CopySerialized(original, audio);
             Call(audio, "Awake");
-            Call(audio, "StartEngine");
-            Check(Get<bool>(audio, "profiled"), name + " profile applied");
-            Check(Get<AudioSource>(audio, "tailpipeSource") == null, name + " old four-cylinder overlay removed");
-            var voices = Get<List<AudioSource>>(audio, "sources");
-            var engines = Get<AudioSource[]>(audio, "engine");
-            var coasts = Get<AudioSource[]>(audio, "coast");
-            var idle = Get<AudioSource>(audio, "idleSource");
-            var spool = Get<AudioSource>(audio, "spoolSource");
-            var intake = Get<AudioSource>(audio, "intakeSource");
-            Check(intake.spatialBlend > .5f && engines[0].spatialBlend > .5f
-                && Vector3.Distance(intake.transform.position, engines[0].transform.position) > .2f,
-                name + " distinct intake and exhaust positions");
-            Check(Mathf.Abs(engines[0].pitch * profile.recordingRpm.x
-                - idle.pitch * profile.idleRpm) < .1f, name + " scheduled sources start pitch-calibrated");
-            var recordings = new[] { profile.low, profile.mid, profile.high, profile.coastLow,
-                profile.coastMid, profile.coastHigh, profile.idle };
-            var playback = new[] { engines[0].clip, engines[1].clip, engines[2].clip,
-                coasts[0].clip, coasts[1].clip, coasts[2].clip, idle.clip };
-            for (int i = 0; i < recordings.Length; i++)
+            Call(audio, "Update");
+            AudioSource Source(string field) => Get<AudioSource>(audio, field);
+            var sources = Get<List<AudioSource>>(audio, "sources");
+            bool transmission = profile.name != "Procar";
+            Check(sources.Count == (transmission ? 12 : 10) && (bool)Source("transmissionOn") == transmission
+                && (bool)Source("transmissionOff") == transmission, name + " correct emitter budget, no legacy bank");
+            var loops = sources.Where(s => s.loop && !s.name.Contains("tire")).ToArray();
+            Check(loops.All(s => s.clip && s.clip.channels == 2 && s.clip.loadType == AudioClipLoadType.DecompressOnLoad
+                && s.dopplerLevel == 0f), name + " shared stereo loops, no Doppler detune");
+            var roll = Source("rollSource");
+            Check(loops.Where(s => !s.name.Contains("Transmission")).All(s => s.spatialBlend > .65f
+                && s.minDistance < 3f && s.transform.localPosition.z < 0f)
+                && roll.spatialBlend > .7f && roll.clip == Source("scrubSource").clip,
+                name + " exhaust attached behind the car, localized tire contact");
+
+            var input = new ArcadePowertrain.Input {
+                deltaTime = .02f, topSpeedKmh = controller.TopSpeedKmh, reverseSpeedKmh = controller.ReverseSpeedKmh,
+                wheelRadius = .2f, mass = prefab.GetComponent<Rigidbody>().mass,
+                accelerationLimit = Get<float>(controller, "acceleration")
+            };
+            void Tick(float pedal, int count = 1)
             {
-                Check(playback[i] == recordings[i] && playback[i].length >= 4f,
-                    name + " plays the long PCM loop directly " + i);
-            }
-            // Idle, stationary free rev, progressive launch, gear drop, coast.
-            Sample(car, powertrain, 1800, 0, 0, false);
-            Tick(audio, 100);
-            Check(idle.volume > .1f && engines[0].volume < .001f, name + " settled idle has no driving-bank leak");
-            Check(audio.Boost < .001f && Get<int>(audio, "popSequence") == 0, name + " no idle boost/pops");
-            Sample(car, powertrain, 2050, 1, 2, false);
-            Tick(audio, 8);
-            Check(engines[0].volume > .4f && engines[0].volume > idle.volume,
-                name + " loaded intake responds within 160 ms of launch");
-            Sample(car, powertrain, 6100, 1, 0, true);
-            Tick(audio, 100);
-            Check(audio.Boost < .001f && Get<int>(audio, "popSequence") == 0, name + " no stationary free-rev boost/pops");
-            Check(!Get<bool>(audio, "releaseArmed"), name + " free rev cannot arm lift events");
-            Call(audio, "ResetSoundState");
-            for (int i = 0; i <= 150; i++)
-            {
-                float rpm = Mathf.Lerp(1800, 6200, i / 150f);
-                Sample(car, powertrain, rpm, 1, Mathf.Lerp(0, 65, i/150f), false);
-                string before = JsonUtility.ToJson(powertrain);
-                float readRpm = powertrain.Rpm, readLoad = powertrain.Load;
-                Vector3 velocity = car.Body.linearVelocity;
-                Call(audio, "UpdateSound", .02f);
-                Check(voices.TrueForAll(s => !float.IsNaN(s.volume) && s.volume >= 0 && s.volume <= 1
-                    && s.pitch >= .15f && s.pitch <= 3), name + " finite sweep mix at " + (int)rpm);
-                if (i > 20)
-                    Check(Mathf.Abs(engines[0].pitch * profile.recordingRpm.x
-                        - coasts[2].pitch * profile.recordingRpm.z) < .1f, name + " all bands share RPM");
-                Check(readRpm == powertrain.Rpm && readLoad == powertrain.Load && before == JsonUtility.ToJson(powertrain)
-                    && velocity == car.Body.linearVelocity, name + " audio does not write drivetrain/velocity");
-            }
-            Check(profile.turbocharged ? audio.Boost > .5f : audio.Boost < .001f, name + " correct induction type");
-            foreach (float rpm in new[] { 4800f, 6500f })
-            {
-                Sample(car, powertrain, rpm, 1, controller.TopSpeedKmh, false);
-                Property(powertrain, "Load", 0f);
-                Tick(audio, 80);
-                float lo = 10000, hi = 0, quiet = 1, loud = 0, meanHigh = 0;
-                bool aligned = true;
-                for (int j = 0; j < 500; j++)
+                input.throttle = pedal;
+                Set(car, "throttle", pedal);
+                Set(car, "<ForwardSpeedKmh>k__BackingField", input.forwardSpeedMps * 3.6f);
+                for (int i = 0; i < count; i++)
                 {
-                    Tick(audio, 1);
-                    float firing = engines[2].pitch * profile.recordingRpm.z;
-                    lo = Mathf.Min(lo, firing);
-                    hi = Mathf.Max(hi, firing);
-                    quiet = Mathf.Min(quiet, intake.volume);
-                    loud = Mathf.Max(loud, intake.volume);
-                    meanHigh += engines[2].volume / 500f;
-                    aligned &= Mathf.Abs(idle.pitch * profile.idleRpm - firing) < .1f
-                        && Mathf.Abs(intake.pitch * profile.intakeRpm - firing) < .1f
-                        && Mathf.Abs(firing - rpm) < rpm * .03f && powertrain.Rpm == rpm;
+                    model.Step(input);
+                    float rpm = model.Rpm, load = model.Load;
+                    int gear = model.Gear;
+                    Call(audio, "UpdateSound", input.deltaTime);
+                    if (model.Rpm != rpm || model.Load != load || model.Gear != gear)
+                        throw new Exception(name + " audio modified powertrain");
+                    foreach (var source in loops)
+                        if (!(source.volume >= 0 && source.volume < 1 && source.pitch > 0 && source.pitch <= 3))
+                            throw new Exception(name + " invalid mix at " + rpm);
                 }
-                Check(aligned && hi - lo > 40 && loud - quiet > .09f,
-                    $"{name} held {rpm}: shared firing range {lo:F0}–{hi:F0}, intake {quiet:F2}–{loud:F2}");
-                if (rpm == 6500)
-                    Check(Get<AudioSource>(audio, "whineSource").volume < .00001f
-                        && meanHigh > .74f && coasts[2].volume < .001f
-                        && Get<AudioLowPassFilter[]>(audio, "exhaustFilters")[2].cutoffFrequency > 12000f,
-                        name + " full pedal retains the open exhaust and level at the governor");
             }
-            if (spool != null)
+            Set(car, "<GroundedFraction>k__BackingField", 1f);
+            Tick(0f, 25);
+            var idle = Source("idle");
+            Check(model.Rpm == ArcadePowertrain.IdleRpm && model.Gear == 1 && idle.clip == profile.idle
+                && idle.clip != profile.offLow.clip && idle.volume > 0f && idle.pitch == 1f
+                && loops.All(s => s == idle || s.volume == 0f) && roll.volume == 0f,
+                name + " dedicated idle alone at native pitch");
+            var shifts = new List<float>();
+            bool high = false, heardLimiter = false, launchBlend = false;
+            int audibleShifts = 0;
+            bool unloaded = false;
+            int lastShift = 0;
+            float preShiftRpm = 0f, preShiftPitch = 0f;
+            for (int i = 0; i < 750; i++)
             {
-                Sample(car, powertrain, 4500, 1, 45, false);
-                Tick(audio, 25);
-                Sample(car, powertrain, 6200, 1, 65, false);
-                Tick(audio, 3);
-                Check(spool.volume > .0001f, name + " accelerating engine has a quiet spool accent");
-                Sample(car, powertrain, 6200, 1, 65, false);
-                Tick(audio, 250);
-                Check(audio.Boost > .9f && spool.volume < .00001f,
-                    name + " held boost/RPM does not drone a looping compressor");
-                Sample(car, powertrain, 6200, 0, 65, false);
-                Tick(audio, 100);
-                Check(spool.volume < .00001f, name + " lift silences spool");
-                Sample(car, powertrain, 6200, 1, 65, false);
-                Tick(audio, 10);
-                Check(spool.volume > .0001f, name + " pressure rebuild rearms spool");
-                // Reset before the existing shift/lift scenarios.
-                Call(audio, "ResetSoundState");
-                Tick(audio, 100);
+                int gear = model.Gear;
+                float previousRpm = model.Rpm;
+                float previousPitch = Source("onLow").pitch;
+                Tick(1f);
+                launchBlend |= idle.volume > .01f && Source("onLow").volume > .01f;
+                if (gear != model.Gear)
+                {
+                    if (model.Gear != gear + 1 || (i - lastShift) * input.deltaTime < .8f)
+                        throw new Exception(name + " rushed, hunted or skipped gears");
+                    lastShift = i;
+                    preShiftRpm = previousRpm;
+                    preShiftPitch = previousPitch;
+                    unloaded = false;
+                    shifts.Add(input.forwardSpeedMps * 3.6f);
+                }
+                if (model.IsShifting && model.ShiftTorque < .45f && Get<float>(audio, "throttle") < .55f
+                    && Source("offLow").volume + Source("offHigh").volume > .01f)
+                    unloaded = true;
+                if (!model.IsShifting && preShiftRpm > 0f)
+                {
+                    if (model.Rpm > preShiftRpm - 500f) throw new Exception(name + " missing RPM drop");
+                    if (unloaded && Mathf.Abs(Source("onLow").pitch / preShiftPitch - model.Rpm / preShiftRpm) < .04f)
+                        audibleShifts++;
+                    preShiftRpm = 0f;
+                }
+                high |= Source("onHigh").volume > .05f;
+                heardLimiter |= Source("limiter").volume > 0f;
+                input.forwardSpeedMps += model.DriveAcceleration * input.deltaTime;
             }
-            float[] weights = Get<float[]>(audio, "bandWeights");
-            Check(Mathf.Abs(weights[0]*weights[0] + weights[1]*weights[1]
-                + weights[2]*weights[2] - 1f) < .0001f,
-                name + " recorded RPM bands retain equal-power blending");
-            float pitchBefore = engines[2].pitch;
-            Sample(car, powertrain, 4200, 1, 65, false);
-            Call(audio, "UpdateSound", .02f);
-            Check(engines[2].pitch < pitchBefore && engines[2].pitch > 4200f/6000f,
-                name + " RPM drop follows controller smoothly");
-            Sample(car, powertrain, 5600, 1, 60, false);
-            Tick(audio, 100);
-            Property(powertrain, "Gear", 2);
-            Property(powertrain, "IsShifting", true);
-            Property(powertrain, "ShiftTorque", settings.minimumShiftTorque);
-            Call(audio, "UpdateSound", .02f);
-            Check(Get<float>(audio, "shiftCut") > 0f, name + " controller shift cuts combustion gain");
-            Check(profile.turbocharged ? Get<float>(audio, "chatterCooldown") > 0f
-                : Get<float>(audio, "chatterCooldown") == 0f, name + " pressure release only on turbo upshift");
-            Property(powertrain, "IsShifting", false);
-            Property(powertrain, "ShiftTorque", 1f);
-            Tick(audio, 100);
-            Sample(car, powertrain, 5600, 0, 60, false);
-            Tick(audio, 45);
-            Check(Get<int>(audio, "popSequence") == (profile.antiLag ? profile.liftPopCount : 1), name + " bounded loaded-lift exhaust packet");
-            Check(Get<float>(audio, "coastBlend") > .95f && coasts[2].volume > engines[2].volume, name + " audible matched-RPM coast");
-            int count = Get<int>(audio, "popSequence");
-            Tick(audio, 150);
-            Check(Get<int>(audio, "popSequence") == count, name + " no repeated coast timer pops");
-            Sample(car, powertrain, 5600, 1, 60, false);
-            Tick(audio, 100);
-            Sample(car, powertrain, 5600, 0, 60, false);
-            Call(audio, "UpdateSound", .02f);
-            Check(Get<int>(audio, "pendingPops") > 0, name + " lift queues a short packet");
-            Sample(car, powertrain, 5600, 1, 60, false);
-            Call(audio, "UpdateSound", .02f);
-            Check(Get<int>(audio, "pendingPops") == 0, name + " throttle cancels queued overrun");
-            Sample(car, powertrain, 1800, 0, 0, false);
-            Call(audio, "ResetSoundState");
-            Check(audio.Boost == 0 && Get<float>(audio, "spoolActivity") == 0
-                && Get<int>(audio, "pendingPops") == 0 && voices.TrueForAll(s => s.volume == 0),
-                name + " reset clears state/volumes");
+            Check(launchBlend && idle.volume == 0f, name + " idle blends into power and releases its voice");
+            Check(controller.TopSpeedKmh == 54f && input.accelerationLimit == 3f && shifts.Count == 3
+                && shifts[0] > 21f && shifts[0] < 25f && model.Gear == 4 && !model.IsShifting && !model.ClutchSlipping
+                && model.Rpm < 5300f && Mathf.Abs(input.forwardSpeedMps * 3.6f - 54f) < .1f,
+                $"{name} upshifts (km/h): {string.Join(", ", shifts.Select(v => v.ToString("F1")))}; cap {input.forwardSpeedMps * 3.6f:F1}, {model.Rpm:F0} RPM");
+            Check(high && audibleShifts == shifts.Count && !heardLimiter,
+                name + " torque dips and pitch follows shaft speed on all three upshifts without limiter");
+            Check(Source("offHigh").volume > .01f && Source("onHigh").volume > .01f
+                && model.Load < .01f && (!transmission || Source("transmissionOn").volume > .01f),
+                name + " held pedal settles to a lighter load at the governor");
+            float roadLevel = roll.volume;
+            Tick(0f, 30);
+            Check(Source("offHigh").volume > .001f && Source("onHigh").volume == 0f
+                && roadLevel > .01f && Mathf.Abs(roll.volume - roadLevel) < .001f,
+                name + " lift blends to coast while tire contact follows the road");
+            Set(car, "<GroundedFraction>k__BackingField", 0f);
+            Tick(0f, 20);
+            Check(roll.volume == 0f, name + " roll silences when airborne");
+            Set(car, "<GroundedFraction>k__BackingField", 1f);
+            Tick(.2f, 50);
+            Check(model.Gear == 5, name + " light pedal takes fifth before overdrive");
+            Tick(.2f, 150);
+            Check(model.Gear == 6 && !model.IsShifting, name + " settled cruise permits sixth");
+            bool blip = false, coastBlend = false;
+            for (int i = 0; i < 550; i++)
+            {
+                input.forwardSpeedMps = Mathf.Max(0, input.forwardSpeedMps - .1f);
+                Tick(0f);
+                blip |= model.IsShifting && Get<float>(audio, "throttle") == .8f;
+                coastBlend |= model.Rpm > 1900f && idle.volume > .01f && idle.pitch > 1f
+                    && Source("offLow").volume > .01f;
+            }
+            Check(blip, name + " actual downshift triggers throttle blip");
+            Tick(0f, 30);
+            Check(coastBlend && idle.pitch == 1f && idle.volume > 0f
+                && loops.All(s => s == idle || s.volume == 0f), name + " coast blends back to isolated idle");
+            model.Reset();
+            input.forwardSpeedMps = 30f / 3.6f;
+            Tick(1f, 40);
+            float entryPitch = Source("onHigh").pitch;
+            float entryRpm = model.Rpm;
+            float roadPitch = roll.pitch;
+            input.drifting = true;
+            input.drivenSlipMps = Get<float>(controller, "poweredWheelSlip");
+            Tick(1f, 5);
+            // Some cars hit clutch slip here: the wheels can spin faster
+            // than the crank can follow. Compare with the actual engine.
+            float ratio = Source("onHigh").pitch / entryPitch;
+            Check(model.Gear == 2 && !model.IsShifting && ratio > 1.05f
+                && Mathf.Abs(ratio - model.Rpm / entryRpm) < .025f
+                && roll.pitch == roadPitch && Source("limiter").volume == 0f,
+                $"{name} wheelspin at 30 km/h: {entryRpm:F0} to {model.Rpm:F0} RPM, {ratio:F3}x pitch, steady road noise");
+            input.drivenSlipMps = 0f;
+            Tick(.12f, 30);
+            input.drifting = false;
+            Tick(.12f, 10);
+            Check(model.Gear == 2 && !model.IsShifting, name + " holds second through drift lift and link");
+
+            // Exercise the controller's actual handbrake routing. Move the
+            // surface under the test body to set its road-relative velocity.
+            void BrakeStep(float kmh, bool held)
+            {
+                Set(car, "handbrake", held);
+                Call(car, "UpdatePowertrain", input.deltaTime, Vector3.up, Vector3.back * (kmh / 3.6f));
+                Call(audio, "UpdateSound", input.deltaTime);
+            }
+            Tick(1f, 25);
+            Set(car, "smoothThrottle", 1f);
+            float approach = model.Rpm;
+            for (int i = 0; i < 50; i++)
+            {
+                BrakeStep(30f - .12f * (i + 1), true);
+                if (model.Gear != 2 || model.IsShifting || model.DriveAcceleration != 0f || model.Rpm > approach + 1f
+                    || model.IsRevLimiterActive || Source("limiter").volume > 0f)
+                    throw new Exception(name + " moving handbrake triggered flare, torque, shift or limiter");
+            }
+            Check(model.Rpm < approach - 500f && (!transmission || Source("transmissionOn").volume == 0f),
+                $"{name} full-pedal handbrake 30 to 24 km/h: {approach:F0} to {model.Rpm:F0} RPM, no cuts");
+            for (int i = 0; i < 65; i++) BrakeStep(0f, true);
+            Check(model.Rpm < 3000f && !car.IsEngineUnloaded, name + " slide to a stop does not switch to free revs");
+            BrakeStep(0f, false);
+            BrakeStep(0f, true);
+            Check(car.IsEngineUnloaded, name + " fresh stationary handbrake permits free revs");
+            BrakeStep(0f, false);
+            input.forwardSpeedMps = 0f;
+            input.unloaded = true;
+            bool hit = false, recovered = false;
+            for (int i = 0; i < 160; i++)
+            {
+                Tick(1f);
+                hit |= model.IsRevLimiterActive && Source("limiter").volume > .01f && Source("limiter").pitch == 1f;
+                recovered |= hit && !model.IsRevLimiterActive && Get<float>(audio, "throttle") > 0f;
+            }
+            Check(hit && recovered && (!transmission || Source("transmissionOn").volume == 0f),
+                name + " real free-rev cuts, limiter recovery, unloaded transmission mute");
+            input.unloaded = false;
+            input.forwardSpeedMps = -2f;
+            Tick(-1f, 40);
+            Check(model.Gear < 0 && Source("onLow").volume > 0f && (!transmission ||
+                Source("transmissionOn").volume + Source("transmissionOff").volume == 0f), name + " reverse");
+            model.Reset();
+            input.forwardSpeedMps = 0;
+            Set(car, "<ResetRevision>k__BackingField", 1);
+            Tick(0f, 30);
+            Check(idle.volume > 0f && Source("limiter").volume == 0f && Source("onLow").volume == 0f,
+                name + " reset returns to idle");
             Time.timeScale = 0;
             Call(audio, "Update");
-            Check(Get<bool>(audio, "paused"), name + " pause applied to audio");
+            Check(Get<bool>(audio, "paused"), name + " pause");
             Time.timeScale = 1;
             Call(audio, "Update");
-            Check(!Get<bool>(audio, "paused"), name + " resume applied");
-            Call(audio, "StopEngine");
-            Check(!Get<bool>(audio, "started") && voices.TrueForAll(s => !s.isPlaying), name + " stop halts every source");
-            Call(audio, "StartEngine");
-            Check(Get<bool>(audio, "started") && audio.Boost == 0, name + " restart has no stale pressure");
-            Check(profile.turbocharged == (Get<AudioSource>(audio, "spoolSource") != null), name + " NA has no turbo emitter");
-        }
-        finally
-        {
-            Time.timeScale = 1;
-            // OnDestroy runs for components even outside play mode in this test.
-            var audio = go.GetComponent<CarEngineAudio>();
-            Call(audio, "OnDestroy");
-            Object.DestroyImmediate(go);
-        }
-    }
-
-    private static void Drive(ArcadeCarController car, ArcadePowertrain.Settings settings, float demand)
-    {
-        var model = new ArcadePowertrain(settings);
-        var input = new ArcadePowertrain.Input {
-            deltaTime = .02f, topSpeedKmh = car.TopSpeedKmh, reverseSpeedKmh = car.ReverseSpeedKmh,
-            wheelRadius = .2f, mass = car.GetComponent<Rigidbody>().mass,
-            accelerationLimit = Get<float>(car, "acceleration"), throttle = demand
-        };
-        int gear = 1;
-        float first = 0, previous = 0;
-        for (int i = 0; i < 1500; i++)
-        {
-            model.Step(input);
-            if (gear != model.Gear)
-            {
-                float time = i * input.deltaTime;
-                Check(model.Gear == gear + 1 && time - previous > .8f, car.name + " distinct pulls without hunting");
-                if (gear == 1) first = input.forwardSpeedMps * 3.6f;
-                gear = model.Gear;
-                previous = time;
-            }
-            input.forwardSpeedMps += model.DriveAcceleration * input.deltaTime;
-        }
-        Check(demand == 1f ? first > 21f && first < 25f : first > 16f && first < 21f,
-            $"{car.name} pedal {demand:F1}: first upshift {first:F1} km/h");
-        Check(Mathf.Abs(input.forwardSpeedMps * 3.6f - car.TopSpeedKmh) < .1f && model.Rpm < 5300f
-            && !model.IsShifting && !model.ClutchSlipping, $"{car.name} settles at {model.Rpm:F0} RPM at speed cap");
-    }
-
-    private static void Sample(ArcadeCarController car, ArcadePowertrain powertrain,
-        float rpm, float demand, float speed, bool unloaded)
-    {
-        Property(powertrain, "Rpm", rpm);
-        Property(powertrain, "Load", demand);
-        Property(powertrain, "IsUnloaded", unloaded);
-        Property(car, "ForwardSpeedKmh", speed);
-        Property(car, "GroundedFraction", unloaded ? 0f : 1f);
-        Set(car, "throttle", demand);
-    }
-
-    private static void Tick(CarEngineAudio audio, int ticks)
-    {
-        for (int i = 0; i < ticks; i++) Call(audio, "UpdateSound", .02f);
-    }
-
-    private static void LoopSeam()
-    {
-        var go = new GameObject("Seam repair");
-        var clip = AudioClip.Create("Recorded seam fixture", 1024, 2, 44100, false);
-        try
-        {
-            go.AddComponent<ArcadeCarController>();
-            var audio = go.AddComponent<CarEngineAudio>();
-            Call(audio, "Awake");
-            var original = new float[2048];
-            for (int i = 0; i < 1024; i++)
-            {
-                original[i*2] = i < 512 ? -.5f : .5f;
-                original[i*2+1] = -original[i*2];
-            }
-            clip.SetData(original, 0);
-            var repairedClip = (AudioClip)typeof(CarEngineAudio).GetMethod("PrepareLoop", Private)
-                .Invoke(audio, new object[] { clip });
-            var repaired = new float[2048];
-            repairedClip.GetData(repaired, 0);
-            Check(repairedClip.samples == clip.samples && repairedClip.channels == 2,
-                "Boundary smoothing retains frame count and stereo channels");
-            float before = Mathf.Abs(original[2046] - 2*original[0] + original[2]);
-            float after = Mathf.Abs(repaired[2046] - 2*repaired[0] + repaired[2]);
-            Check(after < before * .2f, "Boundary smoothing reduces abrupt seam curvature");
-            bool bounded = true;
-            for (int i = 0; i < repaired.Length; i += 2)
-                if (Mathf.Abs(repaired[i]) > .5f || repaired[i] != -repaired[i+1]) bounded = false;
-            Check(bounded, "Seam repair does not overshoot or mix stereo channels");
-            Check(repaired[400] == original[400] && repaired[1600] == original[1600],
-                "Seam repair leaves the recording interior untouched");
-            Call(audio, "OnDestroy");
-        }
-        finally { Object.DestroyImmediate(go); Object.DestroyImmediate(clip); }
-    }
-
-    private static void Legacy()
-    {
-        var go = new GameObject("Legacy");
-        try
-        {
-            go.AddComponent<ArcadeCarController>();
-            var audio = go.AddComponent<CarEngineAudio>();
-            Call(audio, "Awake");
-            Call(audio, "ResetSoundState");
-            Call(audio, "UpdateSound", .02f);
-            Check(!Get<bool>(audio, "profiled"), "No-profile legacy path remains valid");
+            Check(!Get<bool>(audio, "paused"), name + " resume");
+            Call(audio, "OnDisable");
+            Check(sources.TrueForAll(s => !s.isPlaying && s.volume == 0), name + " disable releases voices");
             Call(audio, "OnDestroy");
         }
         finally { Object.DestroyImmediate(go); }

@@ -15,6 +15,8 @@ internal static class Program
                 Burnout(dt);
                 LaunchAndShifts(dt);
                 TrackGearing(dt);
+                DriftShifts(dt);
+                DriftHandbrake(dt);
                 Reverse(dt);
                 Unloaded(dt);
                 TorqueActuallyDrives(dt);
@@ -84,7 +86,8 @@ internal static class Program
         Check(model.Rpm >= ArcadePowertrain.IdleRpm && model.Rpm <= ArcadePowertrain.RedlineRpm, "RPM outside limits");
         Check(Math.Abs(model.DriveAcceleration) <= input.accelerationLimit + 0.001f, "Acceleration exceeds chosen cap");
         Check(model.Load >= 0f && model.Load <= 1f, "Invalid load");
-        float wheelRpm = Math.Abs(input.forwardSpeedMps) / (2f * (float)Math.PI * input.wheelRadius) * 60f;
+        float treadSpeed = Math.Abs(input.forwardSpeedMps) + (input.unloaded || input.driftBrake ? 0f : input.drivenSlipMps);
+        float wheelRpm = treadSpeed / (2f * (float)Math.PI * input.wheelRadius) * 60f;
         Near(model.WheelRpm, wheelRpm, 0.001f, "Wheel RPM not derived from actual road speed/radius");
         Near(model.CoupledRpm, wheelRpm * model.GearRatio * model.FinalDrive, 0.01f, "Wrong physical ratio");
         if (!model.ClutchSlipping && !model.IsShifting && !model.IsUnloaded)
@@ -139,11 +142,11 @@ internal static class Program
             if (zeroTo60 < 0f && speed * 3.6f >= 60f) zeroTo60 = (i + 1) * dt;
             Check(speed * 3.6f <= 90.01f, "Powertrain exceeds speed cap");
         }
-        Check(gears.Count == 5, "Did not use all five forward gears");
+        Check(gears.SetEquals(new[] { 1, 2, 3, 4, 5, 6 }), "Did not use all six forward gears");
         Check(smallestShiftForce < 1.2f, "Shift affects sound but not movement");
         Check(zeroTo60 > 5f && zeroTo60 < 6f, "Rocket/sluggish acceleration returned: " + zeroTo60);
         Check(speed * 3.6f > 89f, "Cannot reach top speed");
-        Console.WriteLine($"dt={dt:F4}: 0-60={zeroTo60:F2}s; gears=1..5; min shift acceleration={smallestShiftForce:F2}; cap={speed * 3.6f:F1}");
+        Console.WriteLine($"dt={dt:F4}: 0-60={zeroTo60:F2}s; gears=1..6; min shift acceleration={smallestShiftForce:F2}; cap={speed * 3.6f:F1}");
     }
 
     private static void TrackGearing(float dt)
@@ -165,6 +168,97 @@ internal static class Program
         input.throttle = 0f;
         model.Step(input);
         Check(model.Gear == 1 && !model.IsShifting, "Hard stop left a pending shift");
+    }
+
+    private static void DriftShifts(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var input = Input(dt, 30f / 3.6f, 1f);
+        input.topSpeedKmh = 54f;
+        void Run(float seconds)
+        {
+            for (int i = 0; i < Math.Ceiling(seconds / dt); i++)
+            {
+                model.Step(input);
+                Invariants(model, input);
+            }
+        }
+        Run(.5f);
+        Check(model.Gear == 2, "Unexpected approach gear");
+        input.drifting = true;
+        float entry = model.Rpm;
+        input.drivenSlipMps = 2.6f;
+        Run(.09f);
+        Check(model.Gear == 2 && !model.IsShifting && model.Rpm > entry + 350f && model.Rpm < ArcadePowertrain.RedlineRpm,
+            "Short wheelspin should raise RPM without shifting");
+        input.drivenSlipMps = 0;
+        input.throttle = .15f;
+        Run(.6f);
+        input.drifting = false;
+        Run(.2f);
+        Check(model.Gear == 2 && !model.IsShifting, "Lift or direction change caused an economy shift");
+        input.drifting = true;
+        input.throttle = 1f;
+        input.drivenSlipMps = 2.6f;
+        Run(.8f);
+        Check(model.Gear == 3 && !model.IsShifting && model.Rpm < 5600f,
+            "Sustained over-rev failed to shift safely");
+        input.drivenSlipMps = 0;
+        input.forwardSpeedMps = 16f / 3.6f;
+        Run(.2f);
+        Check(model.Gear == 3, "Brief apex speed dip caused a downshift");
+        Run(.7f);
+        Check(model.Gear == 2 && !model.IsShifting, "Sustained bog must allow a safe downshift");
+        input.forwardSpeedMps = 30f / 3.6f;
+        input.throttle = .15f;
+        input.drifting = false;
+        Run(1f);
+        Check(model.Gear == 3, "Normal automatic shifting did not resume after the slide");
+        model.Reset();
+        input.forwardSpeedMps = 54f / 3.6f;
+        input.throttle = 1f;
+        Run(3f);
+        Check(model.Gear == 4 && model.Rpm < 5300f, "Road governor should hold fourth below the limiter");
+        input.throttle = .2f;
+        Run(1f);
+        Check(model.Gear == 5, "Overdrive engaged before a settled cruise");
+        Run(3f);
+        Check(model.Gear == 6 && !model.IsShifting, "Sixth unavailable at light cruise");
+    }
+
+    private static void DriftHandbrake(float dt)
+    {
+        var model = new ArcadePowertrain(new ArcadePowertrain.Settings());
+        var input = Input(dt, 30f / 3.6f, 1f);
+        input.topSpeedKmh = 54f;
+        model.Step(input);
+        float entry = model.Rpm;
+        input.driftBrake = true;
+        input.drivenSlipMps = 2.6f;
+        for (int i = 0; i < Math.Ceiling(1f / dt); i++)
+        {
+            input.forwardSpeedMps -= 1.5f * dt;
+            model.Step(input);
+            Invariants(model, input);
+            Check(model.Gear == 2 && !model.IsShifting && !model.IsRevLimiterActive &&
+                model.Rpm <= entry && model.DriveAcceleration == 0f, "Handbrake flared or drove the locked axle");
+        }
+        Check(model.Rpm < entry - 500f, "Handbrake RPM did not follow the slowing car");
+        input.throttle = 0f;
+        for (int i = 0; i < Math.Ceiling(.7f / dt); i++) model.Step(input);
+        Near(model.Rpm, ArcadePowertrain.IdleRpm, .01f, "Lifting during a slide should let revs fall");
+        input.driftBrake = false;
+        input.drivenSlipMps = 0f;
+        input.throttle = 1f;
+        for (int i = 0; i < Math.Ceiling(.5f / dt); i++)
+        {
+            float before = model.Rpm;
+            model.Step(input);
+            Invariants(model, input);
+            Check(Math.Abs(model.Rpm - before) <= 9000f * dt && model.DriveAcceleration > 0f,
+                "Releasing the handbrake snapped RPM or delayed propulsion");
+        }
+        Near(model.Rpm, model.CoupledRpm, .01f, "Clutch did not reconnect after handbrake");
     }
 
     private static void PoweredRearAxle(float dt)

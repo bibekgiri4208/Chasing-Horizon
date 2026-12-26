@@ -13,6 +13,7 @@ Copy-Item "$root\Assets\Scripts" "$Destination\Assets" -Recurse
 Copy-Item "$root\Assets\Prefab\Cars" "$Destination\Assets" -Recurse
 Copy-Item "$root\Assets\Audio" "$Destination\Assets" -Recurse
 Copy-Item "$root\Tests\EngineAudio\UnityEngineAudioChecks.cs" "$Destination\Assets\Editor"
+Copy-Item "$root\Tests\EngineAudio\reference.csv" "$Destination"
 Copy-Item "$root\Assets\Editor\EngineAudioAuthoring.cs*" "$Destination\Assets\Editor"
 Copy-Item "$root\ProjectSettings\ProjectVersion.txt" "$Destination\ProjectSettings"
 Copy-Item "$root\Packages\*.json" "$Destination\Packages"
