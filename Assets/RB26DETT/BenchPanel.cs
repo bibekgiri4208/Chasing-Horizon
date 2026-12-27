@@ -21,7 +21,7 @@ namespace RB26DETT
         private readonly Controls controls;
         private readonly RectTransform root;
         private readonly Text rpm, boost, state, start, pedal, gear, speed, brake;
-        private readonly Text six, eight, hemi, ten, description, timing, meterTitle;
+        private readonly Text six, eight, hemi, ten, four, description, timing, meterTitle;
         private readonly Text[] scale = new Text[6];
         private readonly Text[] modes = new Text[5];
         private readonly Text help, releaseFx;
@@ -67,10 +67,11 @@ namespace RB26DETT
             eight = ButtonAt(root, "2  /  " + controls.Eight.Name, 186, 39, 119, 42, Track, () => SelectProfile(controls.Eight));
             hemi = ButtonAt(root, "3  /  " + controls.Hemi.Name, 311, 39, 124, 42, Track, () => SelectProfile(controls.Hemi));
             ten = ButtonAt(root, "4  /  " + controls.Ten.Name, 441, 39, 126, 42, Track, () => SelectProfile(controls.Ten));
-            description = Label(root, "", 595, 24, 405, 27, 15, White, true);
-            timing = Label(root, "", 595, 53, 405, 25, 15, Muted);
-            state = Label(root, "OFF", 347, 11, 220, 24, 15, Muted, true, TextAnchor.MiddleRight);
-            start = ButtonAt(root, "START ENGINE", 1024, 26, 220, 50, Amber, ToggleEngine);
+            four = ButtonAt(root, "5  /  " + controls.Four.Name, 573, 39, 111, 42, Track, () => SelectProfile(controls.Four));
+            description = Label(root, "", 704, 24, 358, 27, 15, White, true);
+            timing = Label(root, "", 704, 53, 358, 25, 15, Muted);
+            state = Label(root, "OFF", 464, 11, 220, 24, 15, Muted, true, TextAnchor.MiddleRight);
+            start = ButtonAt(root, "START ENGINE", 1074, 26, 170, 50, Amber, ToggleEngine);
 
             Bar(root, 36, 98, 1208, 140, Panel);
             Bar(root, 865, 118, 1, 100, Track);
@@ -89,7 +90,7 @@ namespace RB26DETT
 
             RectTransform drive = Section("01", "ENGINE", 36, Amber);
             releaseFx = ButtonAt(drive, "SHIFT + FLUTTER", 204, 8, 166, 36, Track, ToggleReleaseFx);
-            refresh += () => Highlight(releaseFx, controls.Six.ReleaseFx);
+            refresh += () => Highlight(releaseFx, controls.Profile.ReleaseFx);
             modes[(int)BenchMode.WhineTest] = ButtonAt(drive, "WHINE TEST  /  W", 204, 8, 166, 36, Track, ToggleWhineTest);
             throttle = Fader(drive, 0, "Throttle", () => controls.Throttle, null, Amber);
             pedal = ButtonAt(drive, "HOLD TO REV    /    SPACE", 22, 116, 348, 40, Amber, null);
@@ -141,7 +142,7 @@ namespace RB26DETT
             if (!profile.Supercharged && controls.Mode == BenchMode.WhineTest)
                 controls.Mode = BenchMode.Auto;
             modes[(int)BenchMode.WhineTest].transform.parent.gameObject.SetActive(profile.Supercharged);
-            releaseFx.transform.parent.gameObject.SetActive(profile.TwinTurbo);
+            releaseFx.transform.parent.gameObject.SetActive(profile.Turbocharged);
             bool atIdle = manualRpm.value == manualRpm.minValue;
             switching = true;
             manualRpm.minValue = profile.Idle;
@@ -153,6 +154,7 @@ namespace RB26DETT
             Highlight(eight, profile == controls.Eight);
             Highlight(hemi, profile == controls.Hemi);
             Highlight(ten, profile == controls.Ten);
+            Highlight(four, profile == controls.Four);
             description.text = profile.Description;
             timing.text = profile.Timing;
             meterTitle.text = profile.Boosted ? "BOOST  /  BAR" : "THROTTLE  /  %";
@@ -181,8 +183,9 @@ namespace RB26DETT
 
         private void ToggleReleaseFx()
         {
-            controls.Six.ReleaseFx = !controls.Six.ReleaseFx;
-            Highlight(releaseFx, controls.Six.ReleaseFx);
+            EngineProfile profile = controls.Profile;
+            profile.ReleaseFx = !profile.ReleaseFx;
+            Highlight(releaseFx, profile.ReleaseFx);
         }
 
         public void ToggleWhineTest()

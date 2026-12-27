@@ -1,6 +1,6 @@
 namespace RB26DETT
 {
-    internal enum Induction { Natural, TwinTurbo, TwinScrew }
+    internal enum Induction { Natural, TwinTurbo, TwinScrew, TwinScroll }
 
     // One instance per profile per bench. Geometry stays fixed while the UI
     // adjusts the independent mix targets, even across live profile switches.
@@ -11,6 +11,8 @@ namespace RB26DETT
         public readonly float Litres, SecondsPerFiringAtOneRpm;
         private readonly Induction induction;
         public bool TwinTurbo => induction == Induction.TwinTurbo;
+        public bool TwinScroll => induction == Induction.TwinScroll;
+        public bool Turbocharged => TwinTurbo || TwinScroll;
         public bool Supercharged => induction == Induction.TwinScrew;
         public bool Boosted => induction != Induction.Natural;
         public bool IsV8 => Order.Length == 8;
@@ -23,7 +25,7 @@ namespace RB26DETT
         public volatile float Exhaust, Intake, Combustion, Charger, Separation, Mechanical;
         public volatile bool ReleaseFx;
         public volatile float Length, Reflection, PlenumHz, Edge, Variation;
-        public string ChannelName => Supercharged ? "Supercharger" : TwinTurbo ? "Turbo" : "Bank separation";
+        public string ChannelName => Supercharged ? "Supercharger" : Turbocharged ? "Turbo" : "Bank separation";
         public float ChannelLevel
         {
             get => Boosted ? Charger : Separation;
@@ -39,6 +41,12 @@ namespace RB26DETT
             new[] { 1, 5, 3, 6, 2, 4 },
             new[] { 0.39f, 0.30f, 0.35f, 0.34f, 0.29f, 0.42f },
             new[] { 1.01f, 0.98f, 1.025f, 1f, 0.99f, 0.97f });
+
+        public static EngineProfile InlineFour() => new EngineProfile(
+            "4G63T", "2.0 L  /  INLINE FOUR  /  TWIN-SCROLL TURBO", 800, 7500, 1.997f, Induction.TwinScroll,
+            new[] { 1, 3, 4, 2 },
+            new[] { 0.34f, 0.24f, 0.27f, 0.37f },
+            new[] { 1.025f, 0.98f, 1.01f, 0.985f });
 
         public static EngineProfile CrossPlaneV8() => new EngineProfile(
             "6.2 L V8", "CROSS-PLANE V8  /  NATURALLY ASPIRATED", 750, 6600, 6.162f, Induction.Natural,
@@ -79,7 +87,22 @@ namespace RB26DETT
 
         public void Reset()
         {
-            ReleaseFx = TwinTurbo;
+            ReleaseFx = Turbocharged;
+            if (TwinScroll)
+            {
+                Exhaust = 0.87f;
+                Intake = 0.68f;
+                Combustion = 0.64f;
+                Charger = 0.72f;
+                Separation = 0f;
+                Mechanical = 0.46f;
+                Length = 2.84f;
+                Reflection = 0.26f;
+                PlenumHz = 294f;
+                Edge = 0.72f;
+                Variation = 0.54f;
+                return;
+            }
             if (IsV10)
             {
                 Exhaust = 0.84f;

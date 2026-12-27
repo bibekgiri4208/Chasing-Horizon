@@ -11,6 +11,7 @@ namespace RB26DETT
         public readonly EngineProfile Eight = EngineProfile.CrossPlaneV8();
         public readonly EngineProfile Hemi = EngineProfile.SuperchargedHemi();
         public readonly EngineProfile Ten = EngineProfile.CommonPinV10();
+        public readonly EngineProfile Four = EngineProfile.InlineFour();
         public volatile EngineProfile Profile;
 
         public Controls() => Profile = Six;
@@ -75,7 +76,7 @@ namespace RB26DETT
         private double angle;
         private float firingGap = 1f;
         private float rpm, speed, pedal, load, fuel, rotation, effort, speedDrift, driftTarget, airFlow;
-        private float spoolA, spoolB, boost, previousPedal, discharge, lift, flutter, flutterVelocity;
+        private float spoolA, spoolB, boost, previousPedal, discharge, lift, flutter, flutterVelocity, wastegate;
         private float length, reflection, plenumHz, edge, variation;
         private float exhaustGain, intakeGain, combustionGain, chargerGain, mechanicalGain, master;
         private float tailSamples, tailStep, collectorSamples, mixFade;
@@ -107,7 +108,7 @@ namespace RB26DETT
         private void SetProfile(EngineProfile profile)
         {
             engine = profile;
-            bool six = engine.TwinTurbo;
+            bool inline = engine.Turbocharged;
             front.Clear();
             rear.Clear();
             tail.Clear();
@@ -116,7 +117,7 @@ namespace RB26DETT
             bankRumble = default;
             muffled = outlet = default;
             exhaustThroat = default;
-            exhaustThroat.Tune(engine.IsV10 ? 1240f : 790f, 1.3f, rate);
+            exhaustThroat.Tune(engine.IsV10 ? 1240f : engine.TwinScroll ? 940f : 790f, 1.3f, rate);
             intakeTrumpet = default;
             if (engine.IsV10) intakeTrumpet.Tune(730f, 2.1f, rate);
             exhaustValve = startFlare = 0f;
@@ -127,14 +128,19 @@ namespace RB26DETT
             for (int i = 0; i < cylinders.Length; i++)
             {
                 cylinders[i] = default;
-                cylinders[i].FirstBank = engine.IsV8 ? (i & 1) == 0 : i < engine.Order.Length / 2;
+                // The divided four-cylinder manifold pairs 1/4 and 2/3.
+                // Pulses enter each scroll 360° apart, alternating at the wheel.
+                cylinders[i].FirstBank = engine.TwinScroll ? i == 0 || i == 3
+                    : engine.IsV8 ? (i & 1) == 0 : i < engine.Order.Length / 2;
             }
             ignition = valveSeat = default;
-            spoolA = spoolB = boost = discharge = lift = flutter = flutterVelocity = 0f;
+            spoolA = spoolB = boost = discharge = lift = flutter = flutterVelocity = wastegate = 0f;
+            compressorA = compressorB = vent = default;
+            turbineA = turbineB = ventAir = default;
             // Initialize during construction as well as on live switches, so
             // the first HEMI selection doesn't initialize DSP types in Render.
             supercharger.Reset(rate);
-            turboRelease.Reset(rate);
+            turboRelease.Reset(rate, engine.TwinScroll);
             previousPedal = pedal;
             length = engine.Length;
             reflection = engine.Reflection;
@@ -142,10 +148,10 @@ namespace RB26DETT
             edge = engine.Edge;
             variation = engine.Variation;
             tailSamples = 0f;
-            block.Tune(engine.IsV10 ? 820f : six ? 740f : 510f, 2.3f, rate);
-            head.Tune(engine.IsV10 ? 2480f : six ? 2140f : 1670f, 3.8f, rate);
-            valve.Tune(engine.IsV10 ? 4650f : six ? 4100f : 3250f, 3.3f, rate);
-            chain.Tune(engine.IsV10 ? 1820f : six ? 1550f : 1160f, 1.6f, rate);
+            block.Tune(engine.IsV10 ? 820f : inline ? 740f : 510f, 2.3f, rate);
+            head.Tune(engine.IsV10 ? 2480f : inline ? 2140f : 1670f, 3.8f, rate);
+            valve.Tune(engine.IsV10 ? 4650f : inline ? 4100f : 3250f, 3.3f, rate);
+            chain.Tune(engine.IsV10 ? 1820f : inline ? 1550f : 1160f, 1.6f, rate);
         }
 
         private float Noise()
@@ -208,7 +214,7 @@ namespace RB26DETT
             pedal = Smooth(pedal, gearbox.Throttle, dt / 0.022f);
             speedDrift += (driftTarget - speedDrift) * (dt / 0.085f);
             float target = hold ? input.ManualRpm : engine.Idle + (engine.Redline - engine.Idle) * pedal + speedDrift;
-            float rise = engine.TwinTurbo ? 4200f + 2350f * boost : 3650f;
+            float rise = engine.Turbocharged ? 4200f + 2350f * boost : 3650f;
             if (engine.Supercharged) rise += 1750f * boost;
             rise *= 1f - 0.53f * load;
             float fall = 1250f + 0.39f * rpm;
@@ -267,7 +273,7 @@ namespace RB26DETT
             float sustain = hold ? 0.34f * speed * load : 0f;
             float demand = pedal * (0.33f + 0.67f * load) + (1f - pedal) * sustain;
             effort = Smooth(effort, demand, dt / 0.015f);
-            if (engine.TwinTurbo) AdvanceTurbos(running);
+            if (engine.Turbocharged) AdvanceTurbos(running);
             else if (engine.IsV10)
             {
                 float opening = Ramp((speed - 0.30f) * 1.8f + 0.68f * effort - 0.18f);
@@ -289,11 +295,29 @@ namespace RB26DETT
 
         private void AdvanceTurbos(bool running)
         {
-            float drive = live != null ? live.Shaft : Ramp((rpm - 1200f) / 3000f) * effort;
-            spoolA = Smooth(spoolA, drive, dt / (drive > spoolA ? 0.29f : 0.52f));
-            spoolB = Smooth(spoolB, drive, dt / (drive > spoolB ? 0.33f : 0.57f));
-            float shaft = live != null ? live.Shaft : 0.5f * (spoolA + spoolB);
-            float targetBoost = 0.86f * shaft * (0.45f + 0.55f * pedal) * pedal;
+            float shaft, targetBoost;
+            if (engine.TwinScroll)
+            {
+                // One low-inertia rotor fed by both scrolls. The wastegate
+                // diverts hot gas around the wheel as pressure builds.
+                float drive = Ramp((rpm - 1050f) / 2350f) * effort;
+                spoolA = Smooth(spoolA, drive, dt / (drive > spoolA ? 0.19f : 0.39f));
+                shaft = spoolA;
+                float limit = 1f - 0.12f * Ramp((rpm - 5650f) / 1850f);
+                targetBoost = shaft * limit * pedal;
+                wastegate = Smooth(wastegate, Ramp((boost - 0.51f) / 0.36f) * pedal, dt / 0.045f);
+                compressorA.Tune(720f + 2650f * shaft, 46f, rate);
+            }
+            else
+            {
+                float drive = live != null ? live.Shaft : Ramp((rpm - 1200f) / 3000f) * effort;
+                spoolA = Smooth(spoolA, drive, dt / (drive > spoolA ? 0.29f : 0.52f));
+                spoolB = Smooth(spoolB, drive, dt / (drive > spoolB ? 0.33f : 0.57f));
+                shaft = live != null ? live.Shaft : 0.5f * (spoolA + spoolB);
+                targetBoost = 0.86f * shaft * (0.45f + 0.55f * pedal) * pedal;
+                compressorA.Tune(940f + 2120f * spoolA, 58f, rate);
+                compressorB.Tune(987f + 2150f * spoolB, 52f, rate);
+            }
 
             // A rapid pressure differential across the closing butterflies
             // vents stored charge. Rotor speed decays more slowly than boost.
@@ -310,8 +334,6 @@ namespace RB26DETT
             flutterVelocity += dt * omega * ((lift - flutter) - 0.21f * flutterVelocity);
             flutter += dt * omega * flutterVelocity;
             if (Math.Abs(flutter) + Math.Abs(flutterVelocity) < 1e-12f) flutter = flutterVelocity = 0f;
-            compressorA.Tune(940f + 2120f * spoolA, 58f, rate);
-            compressorB.Tune(987f + 2150f * spoolB, 52f, rate);
             vent.Tune(1020f + 2800f * discharge, 1.65f, rate);
         }
 
@@ -345,7 +367,10 @@ namespace RB26DETT
             int[] order = engine.Order;
             int count = order.Length;
             int cylinder = order[firing];
-            int exhaustCylinder = order[(firing + count - 1) % count];
+            // With a 180° firing gap the four's exhaust opens before the next
+            // ignition. Schedule it now rather than starting a burst 50° late.
+            bool sameFiring = count == 4;
+            int exhaustCylinder = sameFiring ? cylinder : order[(firing + count - 1) % count];
             // Four V10 gaps are always 288°: peak induction begins about
             // 72° into the intake stroke regardless of the bank firing next.
             int intakeCylinder = order[(firing + (engine.IsV10 ? 4 : count / 2)) % count];
@@ -368,9 +393,10 @@ namespace RB26DETT
             float exhaust = outlet.Charge + 0.065f * rotation;
             // Exhaust opens ~130° after ignition. Subtract the actual gap
             // just crossed so the V10 blowdowns preserve their uneven spacing.
-            float travel = rate * (engine.Primaries[exhaustCylinder] + (outlet.FirstBank || engine.IsV10 ? 0f : 0.17f))
-                / (510f + 68f * effort);
-            float arrival = interval * (130f * count / 720f - firingGap) + travel + jitter;
+            float crossover = !outlet.FirstBank && (engine.IsV8 || engine.TwinTurbo) ? 0.17f : 0f;
+            float travel = rate * (engine.Primaries[exhaustCylinder] + crossover) / (510f + 68f * effort);
+            float elapsed = sameFiring ? 0f : firingGap;
+            float arrival = interval * (130f * count / 720f - elapsed) + travel + jitter;
             firingGap = engine.GapBefore(firing);
             float bite = edge * (0.26f + 0.54f * effort + 0.20f * speed);
             float width = rate * (0.0061f - 0.00295f * speed) * (1f + 0.065f * wobble * Noise());
@@ -428,7 +454,15 @@ namespace RB26DETT
             float turbulenceWave = turbulence.Tick(flow * gas + rotation * speed * (0.018f + effort * 0.047f) * wind, turbineCut);
             tailSamples += tailStep;
             float pipe, bankSide = 0f;
-            if (engine.TwinTurbo)
+            if (engine.TwinScroll)
+            {
+                float merge = manifoldA + manifoldB;
+                float wheel = turbineA.Tick(merge, turbineCut);
+                float rasp = exhaustThroat.Tick(merge + turbulenceWave);
+                pipe = tail.Tick(wheel + (0.10f + 0.42f * wastegate) * rasp + turbulenceWave,
+                    tailSamples, reflection, pipeCut);
+            }
+            else if (engine.TwinTurbo)
             {
                 float merge = turbineA.Tick(manifoldA, turbineCut) + 0.88f * turbineB.Tick(manifoldB, turbineCut);
                 pipe = tail.Tick(merge + turbulenceWave, tailSamples, reflection, pipeCut);
@@ -459,7 +493,13 @@ namespace RB26DETT
             float wave = pipe - exhaustDC.Tick(pipe, dcCut);
             float note = 0.71f * wave + 0.76f * silencer.Tick(wave) + 0.49f * body.Tick(wave)
                 + (0.19f + 0.34f * effort) * collector.Tick(wave);
-            if (engine.IsV10)
+            if (engine.TwinScroll)
+            {
+                // At high flow the broad downpipe resonance can mask the
+                // sharper wastegate pulses. Dampen the low end progressively.
+                note -= muffled.Tick(note, mufflerCut) * (0.38f * speed * wastegate);
+            }
+            else if (engine.IsV10)
             {
                 // The flaps expose the sharp collector fronts at high load.
                 // Both paths ring continuously through a throttle transition.
@@ -498,21 +538,25 @@ namespace RB26DETT
             float tap = valveSeat.Tick();
             float gear = valve.Tick(tap * (1f + metal)) + chain.Tick(tap + metal * (0.047f + speed * 0.14f));
 
-            // Turbulence excites two narrow, independently tracking compressor
-            // modes instead of perfectly periodic whistling oscillators.
+            // Turbulence excites a narrow tracking mode per compressor.
             float boostSound = 0f, boostSide = 0f;
             chargerGain = Smooth(chargerGain, engine.Charger, gainStep);
-            if (engine.TwinTurbo)
+            if (engine.Turbocharged)
             {
                 float whistleA = compressorA.Tick(gas) * spoolA;
-                float whistleB = compressorB.Tick(wind) * spoolB;
                 float hiss = ventAir.Tick(Noise(), airCut);
                 float dump = discharge * (1.15f + 0.55f * (flutter - lift));
                 float turbo = bypass.Tick(hiss) * (0.16f * boost + dump) + vent.Tick(hiss) * dump * 1.8f;
-                boostSound = chargerGain * (0.68f * turbo + 0.56f * (whistleA + whistleB));
+                if (engine.TwinScroll)
+                    boostSound = chargerGain * (0.61f * turbo + 1.42f * whistleA);
+                else
+                {
+                    float whistleB = compressorB.Tick(wind) * spoolB;
+                    boostSound = chargerGain * (0.68f * turbo + 0.56f * (whistleA + whistleB));
+                    boostSide = 0.08f * chargerGain * (whistleA - whistleB);
+                }
                 releaseGain = Smooth(releaseGain, engine.ReleaseFx ? 1f : 0f, gainStep);
                 boostSound += chargerGain * releaseGain * turboRelease.Tick(wind, hiss);
-                boostSide = 0.08f * chargerGain * (whistleA - whistleB);
             }
             else if (engine.Supercharged)
                 boostSound = chargerGain * supercharger.Tick(suction, Noise());

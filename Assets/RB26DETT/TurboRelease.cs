@@ -2,20 +2,21 @@ using System;
 
 namespace RB26DETT
 {
-    // Additional RB26 lift-off pressure waves. The continuous compressor
+    // Additional lift-off pressure waves. The continuous compressor
     // whistle and original bypass hiss are mixed independently in EngineSynth.
     internal struct TurboRelease
     {
         private bool armed, shiftCut;
         private float strength, age, pressure, rotor, surgePhase, pitchStep;
-        private float flow, airFlow, noiseScale;
+        private float flow, airFlow, noiseScale, coastTime;
         private double phase;
         private Pulse packet;
         private Mode throat, lip, rush;
 
-        public void Reset(float rate)
+        public void Reset(float rate, bool twinScroll)
         {
             this = default;
+            coastTime = twinScroll ? 0.36f : 0.56f;
             noiseScale = (float)Math.Sqrt(rate / 96000f);
             lip.Tune(3850f, 3.2f, rate);
             rush.Tune(6350f, 1.4f, rate);
@@ -54,7 +55,7 @@ namespace RB26DETT
             // compressors sustain a lower note while the throttle stays shut.
             age += dt;
             pressure -= pressure * dt / 0.074f;
-            rotor -= rotor * dt / 0.56f;
+            rotor -= rotor * dt / coastTime;
             float reopen = running ? Ease((pedal - 0.08f) / 0.42f) : 1f;
             strength -= strength * reopen * dt / 0.018f;
             float end = shiftCut ? 1f - Ease((age - 0.115f) / 0.080f)
