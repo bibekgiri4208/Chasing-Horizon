@@ -1,3 +1,4 @@
+Historical validation; retired vehicle rows omitted. Aggregate totals describe the original run.
 6-SPOKE: 770 triangles
 5-SPOKE DEEP: 810 triangles
 MESH: 1050 triangles
@@ -22,7 +23,6 @@ PASS: LancerEvo: all designs/kits; outer-lip join restored; factory lip/barrel/s
 PASS: Skyline: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
 PASS: Syclone: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
 PASS: Peugeot: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
-PASS: Wrangler: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
 PASS: Porsche911: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
 PASS: DodgeViper: all designs/kits; outer-lip join restored; factory lip/barrel/shading and approved thickness retained; kit tires/stance.
 PASS: 448 car/kit/design combinations; independent per-car saves.

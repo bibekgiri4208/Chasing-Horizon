@@ -47,7 +47,8 @@ public static class FenderFinishValidation
             Capture(camera, "Before", false);
             FenderFinishAuthoring.Apply();
             Capture(camera, "After", true);
-            Require(Originals.Count == 60, "All 60 fenders / 15 kits covered.");
+            int kits = ((GarageCar[])Enum.GetValues(typeof(GarageCar))).Sum(car => GarageBodyKit.CountFor(car) - 1);
+            Require(Originals.Count == kits * 4, "All four fenders of each supported kit covered.");
             foreach (var prefab in prefabs) Require(File.ReadAllText(prefab.Key) == prefab.Value, prefab.Key + ": exact stock prefab preserved.");
             var paths = File.ReadAllLines("Library/FenderFinishMeshes.txt").Concat(File.ReadAllLines("Library/FenderFinishPrefabs.txt")).ToArray();
             var snapshots = paths.ToDictionary(p => p, File.ReadAllText);
@@ -97,7 +98,6 @@ public static class FenderFinishValidation
                     .ToDictionary(g => g.Key, g => g.Select(p => p.x).ToArray());
                 foreach (var p in Originals[part.path].points)
                 {
-                    if (part.car == "Wrangler" && part.filter.name.Contains("Front") && p.x * part.sign < .48f) continue;
                     if (!rows.TryGetValue(new Vector2Int(Mathf.RoundToInt(p.y * 1000000), Mathf.RoundToInt(p.z * 1000000)), out var xs) ||
                         xs.Min(x => Mathf.Abs(x - p.x)) > .12f)
                         throw new InvalidOperationException(part.path + ": wheel-opening/liner profile changed.");

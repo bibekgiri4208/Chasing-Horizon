@@ -16,9 +16,9 @@ using Object = UnityEngine.Object;
 public static class UnityNewCarsValidation
 {
     private const string Running = "NewCarsValidation.Running";
-    private static readonly GarageCar[] Types = { GarageCar.Wrangler, GarageCar.Porsche911, GarageCar.DodgeViper };
-    private static readonly string[] Names = { "Wrangler", "Porsche 911", "Dodge Viper" };
-    private static readonly string[] Models = { "Wrangler", "Porsche_911", "Dodge Viper" };
+    private static readonly GarageCar[] Types = { GarageCar.Porsche911, GarageCar.DodgeViper };
+    private static readonly string[] Names = { "Porsche 911", "Dodge Viper" };
+    private static readonly string[] Models = { "Porsche_911", "Dodge Viper" };
     private static readonly string[] Wheels = { "FL", "FR", "RL", "RR" };
     private static readonly string[] Bindings = { "frontLeft", "frontRight", "rearLeft", "rearRight" };
     private static readonly List<string> Results = new();
@@ -81,12 +81,6 @@ public static class UnityNewCarsValidation
                     fl.localPosition.z > rl.localPosition.z, "Correct wheel corners");
                 Require(Vector3.Dot(fl.right, Vector3.left) > .999f &&
                     Vector3.Dot(fr.right, Vector3.right) > .999f, "Straight, outward-facing stock wheels");
-                if (Types[index] == GarageCar.Wrangler)
-                {
-                    var spare = car.transform.Find("Car body/Spare wheel");
-                    Require(spare && spare.GetComponent<MeshFilter>().sharedMesh ==
-                        template.transform.Find("RR").GetComponent<MeshFilter>().sharedMesh, "Default rear-mounted spare");
-                }
                 var body = car.transform.Find("Car body/Body").GetComponent<MeshFilter>();
                 var sourceBody = source.GetComponentsInChildren<MeshFilter>()
                     .Single(f => !f.name.EndsWith("W", StringComparison.Ordinal));
@@ -209,17 +203,17 @@ public static class UnityNewCarsValidation
             if (stage == 0)
             {
                 var menu = Object.FindAnyObjectByType<MainMenuController>();
-                Require(menu && menu.wranglerShowcase && menu.porsche911Showcase && menu.dodgeViperShowcase, "Garage previews");
+                Require(menu && menu.porsche911Showcase && menu.dodgeViperShowcase, "Garage previews");
                 menu.OpenGarage();
-                Require(Mathf.RoundToInt(menu.garageSlider.maxValue) == 10, "Eleven-car garage");
+                Require(Mathf.RoundToInt(menu.garageSlider.maxValue) == 9, "Ten-car garage");
                 for (int i = 0; i < Types.Length; i++)
                 {
-                    menu.garageSlider.value = (int)Types[i];
+                    menu.garageSlider.value = Array.IndexOf((GarageCar[])Enum.GetValues(typeof(GarageCar)), Types[i]);
                     Require(menu.displayCar.name == Names[i] + " - showcase", Names[i] + " garage navigation");
                     Require(!menu.displayCar.GetComponent<ArcadeCarController>() &&
                         !menu.displayCar.GetComponent<Rigidbody>(), "Visual-only showcase");
                 }
-                Results.Add("Garage: eleven cars, three working previews and navigation PASS");
+                Results.Add("Garage: ten cars, two working previews and navigation PASS");
                 LoadDrive(0);
             }
             else
@@ -227,8 +221,8 @@ public static class UnityNewCarsValidation
                 int run = (stage - 1) / 2;
                 var grid = Object.FindAnyObjectByType<TrackCarSelection>();
                 Require(grid, "Map selection");
-                var cars = new[] { grid.wrangler, grid.porsche911, grid.dodgeViper };
-                var car = cars[run % 3];
+                var cars = new[] { grid.porsche911, grid.dodgeViper };
+                var car = cars[run % Types.Length];
                 Require(car && car.activeInHierarchy, "Selected car activates");
                 Require(Object.FindObjectsByType<ArcadeCarController>().Length == 1, "Only selected car drives");
                 var controller = car.GetComponent<ArcadeCarController>();
@@ -240,7 +234,7 @@ public static class UnityNewCarsValidation
                     if (readyAt < 0f) readyAt = Time.time;
                     if (Time.time - readyAt < 1.5f) return;
                     Require(controller.GroundedFraction >= .75f,
-                        $"{Names[run % 3]} / {SceneManager.GetActiveScene().name}: four-wheel road contact " +
+                        $"{Names[run % Types.Length]} / {SceneManager.GetActiveScene().name}: four-wheel road contact " +
                         $"(grounded={controller.GroundedFraction:F2}, position={car.transform.position:F3})");
                     start = car.transform.position;
                     accelerating = true;
@@ -259,9 +253,9 @@ public static class UnityNewCarsValidation
                     Require(camera && camera.Target == controller, "Chase camera follows selected car");
                     var course = Object.FindAnyObjectByType<AlpineEndlessRoad>();
                     if (course) Require(course.driver == controller, "Alpine streaming follows selected car");
-                    Results.Add(Names[run % 3] + " / " + SceneManager.GetActiveScene().name +
+                    Results.Add(Names[run % Types.Length] + " / " + SceneManager.GetActiveScene().name +
                         $": activation, suspension, chase camera and W acceleration PASS ({controller.SpeedKmh:F1} km/h)");
-                    if (run == 5) { Finish(true, "All three cars validated on both maps."); return; }
+                    if (run == Types.Length * 2 - 1) { Finish(true, "Both cars validated on both maps."); return; }
                     LoadDrive(run + 1);
                 }
             }
@@ -271,8 +265,8 @@ public static class UnityNewCarsValidation
 
     private static void LoadDrive(int run)
     {
-        GarageChoice.Equip(Types[run % 3]);
-        SceneManager.LoadScene(run < 3 ? "Track" : "Alpine Endless");
+        GarageChoice.Equip(Types[run % Types.Length]);
+        SceneManager.LoadScene(run < Types.Length ? "Track" : "Alpine Endless");
         stage = run * 2 + 1;
         frames = 0;
         readyAt = -1f;

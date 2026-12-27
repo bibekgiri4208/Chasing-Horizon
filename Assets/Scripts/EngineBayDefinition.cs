@@ -39,7 +39,6 @@ public sealed class EngineBayDefinition : ScriptableObject
             GarageCar.Skyline => (.35f, .55f, 1.18f, .40f, .61f),
             GarageCar.Syclone => (.34f, .74f, 1.20f, .55f, .70f),
             GarageCar.Peugeot => (.36f, .67f, 1.10f, .42f, .62f),
-            GarageCar.Wrangler => (.365f, .385f, .985f, .68f, .85f),
             // A 911's engine is under its rear deck, not its front luggage lid.
             GarageCar.Porsche911 => (.28f, -1.05f, -.64f, .34f, .64f),
             GarageCar.DodgeViper => (.355f, .37f, 1.065f, .39f, .60f),

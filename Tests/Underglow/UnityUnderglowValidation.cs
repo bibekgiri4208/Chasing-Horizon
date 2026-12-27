@@ -113,7 +113,8 @@ public static class UnityUnderglowValidation
             }
             finally { Object.DestroyImmediate(car); }
         }
-        Require(combinations >= 99, "All eleven vehicles and nine colors checked.");
+        Require(combinations >= Enum.GetValues(typeof(GarageCar)).Length * (GarageUnderglow.Count - 1),
+            "All selectable vehicles and enabled colors checked.");
         results.Add(combinations + " vehicle/color combinations: conforming geometry, exact colors, shader compilation, self-filtering, Off, reuse, airborne, inverted, unchanged physics.");
         Object.DestroyImmediate(ground);
         for (int i = 0; i < GarageUnderglow.Count; i++)
@@ -158,10 +159,10 @@ public static class UnityUnderglowValidation
                 var menu = Object.FindAnyObjectByType<MainMenuController>();
                 if (!menu) return;
                 menu.OpenGarage();
-                int count = Enum.GetValues(typeof(GarageCar)).Length;
-                for (int i = 0; i < count; i++)
+                var types = (GarageCar[])Enum.GetValues(typeof(GarageCar));
+                for (int i = 0; i < types.Length; i++)
                 {
-                    var type = (GarageCar)i;
+                    var type = types[i];
                     menu.PreviewGarageIndex(i);
                     menu.OpenCustomize();
                     Require(menu.customizeCategories.Length == 5 &&
@@ -213,7 +214,7 @@ public static class UnityUnderglowValidation
                     menu.CloseCustomize();
                     Require(menu.displayCar.GetComponent<CarUnderglow>().Option == 5, "Reopening restores equipped glow.");
                 }
-                results.Add("Garage: all eleven cars, locked previews, ten swatches, live preview/cancel/apply/click, two-row navigation, wrap, independent paint/body kits, persistence.");
+                results.Add("Garage: all selectable cars, locked previews, ten swatches, live preview/cancel/apply/click, two-row navigation, wrap, independent paint/body kits, persistence.");
                 menu.PreviewGarageIndex(0);
                 menu.OpenCustomize();
                 menu.ChooseCategory(3);

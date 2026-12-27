@@ -17,6 +17,7 @@ public static class UnityEngineShowcaseLifecycleValidation
     private static CarEngineShowcase showcase;
     private static Dictionary<MeshFilter, Mesh> originals;
     private static readonly List<string> Results = new();
+    private static readonly GarageCar[] Types = (GarageCar[])Enum.GetValues(typeof(GarageCar));
     private static int carIndex, kit, stage, waitFrames, combinations;
     private static bool finished;
     private static double started;
@@ -73,15 +74,15 @@ public static class UnityEngineShowcaseLifecycleValidation
             }
             if (stage == 0)
             {
-                if (carIndex >= 11)
+                if (carIndex >= Types.Length)
                 {
-                    Results.Add("PASS: " + combinations + " car/body-kit combinations across all eleven cars: " +
+                    Results.Add("PASS: " + combinations + " car/body-kit combinations across all " + Types.Length + " cars: " +
                         "parent deactivation, reactivation while closed, component disable, same-frame reopen/close, " +
                         "ancestor deactivation, exact stock-mesh restoration and no duplicate active engine bays.");
                     PrepareUnload();
                     return;
                 }
-                GarageCar type = (GarageCar)carIndex;
+                GarageCar type = Types[carIndex];
                 menu.PreviewGarageIndex(carIndex);
                 car = menu.displayCar;
                 Require(GarageBodyKit.Apply(car, type, kit), "Apply kit for " + type + "/" + kit);
@@ -103,7 +104,7 @@ public static class UnityEngineShowcaseLifecycleValidation
                 waitFrames = 0;
                 return; // Allow Update to run without an open definition after reactivation.
             }
-            GarageCar current = (GarageCar)carIndex;
+            GarageCar current = Types[carIndex];
             CheckRestored();
             showcase.Open(current, kit, GarageEngines.Default);
             CheckSingleBay();

@@ -1,4 +1,5 @@
 PASS: 11 cars, 26 factory/body-kit variants. Inner lines removed; soft body-form shading and desktop AO enabled; outer silhouette unchanged.
+Historical validation; retired vehicle rows omitted. Aggregate totals describe the original run.
 Isolated batch editor.
 Red Coupe kit 0 fits.
 Red Coupe kit 0: inner ink disabled.
@@ -68,13 +69,6 @@ Peugeot kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
 Peugeot kit 2 fits.
 Peugeot kit 2: inner ink disabled.
 Peugeot kit 2: keeping legacy ink meshes renders ZERO stroke pixels.
-Wrangler kit 0 fits.
-Wrangler kit 0: inner ink disabled.
-Wrangler kit 0: keeping legacy ink meshes renders ZERO stroke pixels.
-Wrangler: broad body shading visibly defines the surfaces.
-Wrangler kit 1 fits.
-Wrangler kit 1: inner ink disabled.
-Wrangler kit 1: keeping legacy ink meshes renders ZERO stroke pixels.
 Porsche 911 kit 0 fits.
 Porsche 911 kit 0: inner ink disabled.
 Porsche 911 kit 0: keeping legacy ink meshes renders ZERO stroke pixels.

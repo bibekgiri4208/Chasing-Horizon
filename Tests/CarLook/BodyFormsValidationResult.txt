@@ -1,4 +1,5 @@
 PASS: 28 factory/body-kit variants.
+Historical validation; retired vehicle rows omitted. Aggregate totals describe the original run.
 Use an isolated batch editor.
 Red Coupe kit 0 fits.
 Red Coupe kit 0: visible interior form accents (49999 changed pixels).
@@ -88,14 +89,6 @@ Peugeot kit 2 fits.
 Peugeot kit 2: visible interior form accents (34646 changed pixels).
 Peugeot kit 2: rear contours visible in chase view.
 Peugeot kit 2: clean closed hood and no ink on raised lid.
-Wrangler kit 0 fits.
-Wrangler kit 0: visible interior form accents (54908 changed pixels).
-Wrangler kit 0: rear contours visible in chase view.
-Wrangler kit 0: clean closed hood and no ink on raised lid.
-Wrangler kit 1 fits.
-Wrangler kit 1: visible interior form accents (27008 changed pixels).
-Wrangler kit 1: rear contours visible in chase view.
-Wrangler kit 1: clean closed hood and no ink on raised lid.
 Porsche 911 kit 0 fits.
 Porsche 911 kit 0: visible interior form accents (28584 changed pixels).
 Porsche 911 kit 0: rear contours visible in chase view.

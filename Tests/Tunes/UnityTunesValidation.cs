@@ -126,7 +126,7 @@ public static class UnityTunesValidation
             }
             finally { Object.DestroyImmediate(car); Object.DestroyImmediate(clean); }
         }
-        Require(cars == 11, "Every car checked.");
+        Require(cars == Enum.GetValues(typeof(GarageCar)).Length, "Every car checked.");
         GarageTunes.Save(GarageCar.RedCoupe, 1);
         Require(GarageTunes.Get(GarageCar.RedCoupe) == 1 && GarageTunes.Get(GarageCar.Tofu86) == 0,
             "Independent per-car saving.");
@@ -163,9 +163,10 @@ public static class UnityTunesValidation
                 var menu = Object.FindAnyObjectByType<MainMenuController>();
                 if (!menu) return;
                 menu.OpenGarage();
-                for (int i = 0; i < 11; i++)
+                var types = (GarageCar[])Enum.GetValues(typeof(GarageCar));
+                for (int i = 0; i < types.Length; i++)
                 {
-                    var type = (GarageCar)i;
+                    var type = types[i];
                     menu.PreviewGarageIndex(i);
                     menu.OpenCustomize();
                     Require(menu.customizeCategories.Length == 5 &&
@@ -210,7 +211,7 @@ public static class UnityTunesValidation
                     menu.CloseCustomize();
                     Require(menu.displayCar.GetComponent<CarTuneVisual>().Option == 1, "Saved tune reloads.");
                 }
-                results.Add("Garage: eleven cars, category lock, two cards, live previews, cancel/click/apply, keyboard/gamepad navigation, wrap, saved reload, body-kit/rim compatibility.");
+                results.Add("Garage: all selectable cars, category lock, two cards, live previews, cancel/click/apply, keyboard/gamepad navigation, wrap, saved reload, body-kit/rim compatibility.");
                 menu.PreviewGarageIndex(0);
                 menu.OpenCustomize();
                 menu.ChooseCategory(MainMenuController.TunesCategory);

@@ -16,7 +16,6 @@ engine characters, **not recordings of the exact vehicles**.
 | Roadster | Lighter, cleaner naturally aspirated four | front |
 | Porsche911 | Naturally aspirated flat-six, paired-bank growl and intake howl | front |
 | DodgeViper | Naturally aspirated V10, five-cylinder bank and side-pipe body | rear + intake |
-| Wrangler | Naturally aspirated utility six, softer exhaust and low-register pull | rear + intake |
 
 ## Sources and rights
 

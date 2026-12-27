@@ -1,4 +1,5 @@
 PASS
+Historical validation; retired vehicle rows omitted. Aggregate totals describe the original run.
 Use an isolated editor.
 Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: mesh GUID preserved.
 Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: original hardware count/style preserved.
@@ -320,34 +321,6 @@ Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear D
 Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
 Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: fitted contact material is bound.
 Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: mesh GUID preserved.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: original hardware count/style preserved.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: fitted contact material is bound.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: dedicated bright fastener material.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: mesh GUID preserved.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: original hardware count/style preserved.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: fitted contact material is bound.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: dedicated bright fastener material.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: mesh GUID preserved.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: original hardware count/style preserved.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: fitted contact material is bound.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: dedicated bright fastener material.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: mesh GUID preserved.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: original hardware count/style preserved.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: exact projected triangle intersections show no chassis poking through the flare.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: fitted contact material is bound.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: dedicated bright fastener material.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: original wheel-opening/liner Y/Z profile retained; transverse skin fitted outside the chassis.
 Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: mesh GUID preserved.
 Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: original hardware count/style preserved.
 Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: fitted skin/hardware stays inside the original flare envelope plus 16 mm.
@@ -415,7 +388,6 @@ Assets/Prefab/Cars\Roadster.prefab: exact stock prefab preserved.
 Assets/Prefab/Cars\Skyline.prefab: exact stock prefab preserved.
 Assets/Prefab/Cars\Syclone.prefab: exact stock prefab preserved.
 Assets/Prefab/Cars\Tofu86.prefab: exact stock prefab preserved.
-Assets/Prefab/Cars\Wrangler.prefab: exact stock prefab preserved.
 Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Left Riveted Fender.asset: second finish is a no-op.
 Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Rear Left Riveted Fender.asset: second finish is a no-op.
 Assets/3D Models/Cars/Red Coupe Widebody/Reference Kit/Meshes/Front Right Riveted Fender.asset: second finish is a no-op.
@@ -464,10 +436,6 @@ Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Front D
 Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Left Smooth Rear Drag Fender.asset: second finish is a no-op.
 Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Front Drag Fender.asset: second finish is a no-op.
 Assets/3D Models/Cars/Peugeot Drag Spec/Reference Kit/Meshes/Right Smooth Rear Drag Fender.asset: second finish is a no-op.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Front Riveted Fender.asset: second finish is a no-op.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Left Wrangler Rear Riveted Fender.asset: second finish is a no-op.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Front Riveted Fender.asset: second finish is a no-op.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Meshes/Right Wrangler Rear Riveted Fender.asset: second finish is a no-op.
 Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Left Riveted Fender.asset: second finish is a no-op.
 Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Rear Left Riveted Fender.asset: second finish is a no-op.
 Assets/3D Models/Cars/Porsche GT Widebody/Reference Kit/Meshes/Porsche Front Right Riveted Fender.asset: second finish is a no-op.
@@ -532,8 +500,4 @@ Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Parts/Front Left Tofu86 Rive
 Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Parts/Front Right Tofu86 Riveted Fender.prefab: second finish is a no-op.
 Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Parts/Rear Left Tofu86 Riveted Fender.prefab: second finish is a no-op.
 Assets/3D Models/Cars/Tofu86 Widebody/Reference Kit/Parts/Rear Right Tofu86 Riveted Fender.prefab: second finish is a no-op.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Parts/Left Wrangler Front Riveted Fender.prefab: second finish is a no-op.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Parts/Left Wrangler Rear Riveted Fender.prefab: second finish is a no-op.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Parts/Right Wrangler Front Riveted Fender.prefab: second finish is a no-op.
-Assets/3D Models/Cars/Wrangler Widebody/Reference Kit/Parts/Right Wrangler Rear Riveted Fender.prefab: second finish is a no-op.
 Body/detail shader compiles.

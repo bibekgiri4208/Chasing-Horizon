@@ -56,7 +56,7 @@ public static class MenuParkingLightingAuthoring
         probe.cullingMask &= ~(1<<5);
         var cars = new[] { menu.redShowcase,menu.tofuShowcase,menu.bmwShowcase,menu.roadsterShowcase,
             menu.lancerShowcase,menu.skylineShowcase,menu.sycloneShowcase,menu.peugeotShowcase,
-            menu.wranglerShowcase,menu.porsche911Showcase,menu.dodgeViperShowcase,menu.showcaseRider };
+            menu.porsche911Showcase,menu.dodgeViperShowcase,menu.showcaseRider };
         var hidden = new Dictionary<Renderer,bool>();
         var mist = UnityEngine.Object.FindAnyObjectByType<MenuMistClouds>();
         bool mistEnabled = mist && mist.enabled;

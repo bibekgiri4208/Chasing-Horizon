@@ -15,7 +15,7 @@ public static class FenderFinishAuthoring
     internal const string MaterialFolder = "Assets/Effects/Car Body Details";
     private const float CollarWidth = .055f;
     internal static readonly string[] Cars = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo",
-        "Skyline", "Syclone", "Peugeot", "Wrangler", "Porsche 911", "Dodge Viper" };
+        "Skyline", "Syclone", "Peugeot", "Porsche 911", "Dodge Viper" };
     private static Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * 1000000);
     private static Vector3 Unit(Vector3 p) => p / Mathf.Max(p.magnitude, 1e-20f);
 
@@ -88,11 +88,7 @@ public static class FenderFinishAuthoring
                 bounds[pair.Key] = b;
             }
             shell = islands.OrderByDescending(p => p.Value.Count).First().Key;
-            // Wrangler front aprons deliberately bridge inward beneath the
-            // hood. They are not side-facing flare skin and must stay put.
-            skin = islands[shell].Where(f => f.normal.x * part.sign > .03f &&
-                !(part.car == "Wrangler" && part.filter.name.Contains("Front") &&
-                    new[] { f.a,f.b,f.c }.Max(i => points[i].x * part.sign) < .51f)).ToList();
+            skin = islands[shell].Where(f => f.normal.x * part.sign > .03f).ToList();
             var edges = new Dictionary<ulong, (int a, int b, int count)>();
             foreach (var face in skin)
             { Add(ids[face.a], ids[face.b]); Add(ids[face.b], ids[face.c]); Add(ids[face.c], ids[face.a]); }
@@ -173,6 +169,7 @@ public static class FenderFinishAuthoring
 
     internal static void Visit(Action<GameObject, Part> action)
     {
+        var types = (GarageCar[])Enum.GetValues(typeof(GarageCar));
         for (int i = 0; i < Cars.Length; i++)
         {
             var car = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Cars/" + Cars[i] + ".prefab"));
@@ -180,9 +177,9 @@ public static class FenderFinishAuthoring
             {
                 var pivot = car.transform.Find("Car body");
                 var body = (pivot.Find("Body") ?? pivot).GetComponent<MeshFilter>();
-                for (int option = 1; option < GarageBodyKit.CountFor((GarageCar)i); option++)
+                for (int option = 1; option < GarageBodyKit.CountFor(types[i]); option++)
                 {
-                    if (!GarageBodyKit.Apply(car.transform, (GarageCar)i, option)) throw new InvalidOperationException("Kit does not fit: " + Cars[i]);
+                    if (!GarageBodyKit.Apply(car.transform, types[i], option)) throw new InvalidOperationException("Kit does not fit: " + Cars[i]);
                     foreach (var filter in car.GetComponentsInChildren<MeshFilter>().Where(f => f.name.Contains("Fender")))
                     {
                         var wheel = car.transform.Find((filter.name.Contains("Front") ? "F" : "R") + (filter.name.Contains("Left") ? "L" : "R"));
@@ -381,7 +378,7 @@ public static class FenderFinishAuthoring
             .Max(i => shape.points[i].x * part.sign) + .004f;
         var floors = mount.Select(p => BodySide(part, p, maximumWidth) + .0035f).ToArray();
         // Fair only the transverse stand-off, never the opening radius, ground
-        // clearance, squared Wrangler profile, or the deep inner return.
+        // clearance, authored profile, or the deep inner return.
         for (int iteration = 0; iteration < 3; iteration++)
         {
             var previous = (Vector3[])fair.Clone();
@@ -409,30 +406,6 @@ public static class FenderFinishAuthoring
             float change = (fair[station].x - mount[station].x) * weight;
             positions[i].x += change;
             maximumMove = Mathf.Max(maximumMove, Mathf.Abs(change));
-        }
-        var apron = part.car == "Wrangler" && part.filter.name.Contains("Front")
-            ? shape.islands[shape.shell].Where(f => f.normal.x * part.sign > .03f &&
-                new[] { f.a,f.b,f.c }.Max(i => shape.points[i].x * part.sign) < .51f).ToArray()
-            : Array.Empty<Face>();
-        if (apron.Length > 0)
-        {
-            var anchors = apron.SelectMany(f => new[] { f.a,f.b,f.c }).Distinct()
-                .Where(i => Mathf.Abs(shape.points[i].x * part.sign - .405f) < .00001f).GroupBy(i => Key(shape.points[i]))
-                .Select(g => g.First()).OrderBy(i => shape.points[i].z).ToArray();
-            var target = anchors.Select(i => shape.points[i].y).ToArray();
-            for (int pass = 0; pass < 3; pass++)
-            {
-                var previous = (float[])target.Clone();
-                for (int i = 1; i < anchors.Length - 1; i++)
-                {
-                    float y = (previous[Mathf.Max(0,i-2)] + previous[i-1]*4 + previous[i]*6 +
-                        previous[i+1]*4 + previous[Mathf.Min(anchors.Length-1,i+2)]) / 16;
-                    target[i] = Mathf.Clamp(y, shape.points[anchors[i]].y - .012f, shape.points[anchors[i]].y);
-                }
-            }
-            var anchorY = anchors.Select((index,i) => (key:Key(shape.points[index]),y:target[i])).ToDictionary(p => p.key,p => p.y);
-            for (int i = 0; i < positions.Length; i++)
-                if (anchorY.TryGetValue(Key(shape.points[i]), out float y)) positions[i].y = y;
         }
         // Some older flares fit only their outer row; a chassis belt-line
         // therefore cuts through the panel between rows. Fit complete skin
@@ -499,18 +472,6 @@ public static class FenderFinishAuthoring
                 normals[index] = Vector3.Slerp(normals[index], Unit(sums[Key(positions[index])]),
                     Mathf.Max(1 - Mathf.SmoothStep(0, 1, distance / CollarWidth), Mathf.Clamp01(adjustment / .012f))).normalized;
         }
-        if (apron.Length > 0)
-        {
-            var apronNormals = new Dictionary<Vector3Int, Vector3>();
-            foreach (var face in apron)
-            {
-                var n = Vector3.Cross(positions[face.b]-positions[face.a],positions[face.c]-positions[face.a]);
-                foreach (int i in new[] { face.a,face.b,face.c })
-                { var key = Key(positions[i]); apronNormals.TryGetValue(key,out var sum); apronNormals[key] = sum+n; }
-            }
-            foreach (int i in apron.SelectMany(f => new[] { f.a,f.b,f.c }).Distinct())
-                normals[i] = Unit(apronNormals[Key(positions[i])]);
-        }
         var removed = new HashSet<int>(shape.gaskets);
         var heads = shape.Heads();
         foreach (int head in heads)
@@ -531,11 +492,11 @@ public static class FenderFinishAuthoring
             var cross = Vector3.Cross(positions[face.b] - positions[face.a], positions[face.c] - positions[face.a]);
             var geometric = cross / Mathf.Max(cross.magnitude, 1e-20f);
             bool adjusted = new[] { face.a, face.b, face.c }.Any(i => Mathf.Abs(positions[i].x - shape.points[i].x) > .00001f);
-            bool flat = !skinFaces.Contains(face) && ((adjusted && !apron.Contains(face)) ||
+            bool flat = !skinFaces.Contains(face) && (adjusted ||
                 Vector3.Dot(geometric, normals[face.a] + normals[face.b] + normals[face.c]) <= .01f);
             // The return under the mounting lip is a contact/shadow surface,
             // not another brightly lit sliver of paint between every segment.
-            bool mountingReturn = face.island == shape.shell && !skinFaces.Contains(face) && !apron.Contains(face) &&
+            bool mountingReturn = face.island == shape.shell && !skinFaces.Contains(face) &&
                 new[] { face.a,face.b,face.c }.All(i => DistanceToMount(positions[i], mount) < .007f);
             foreach (int old in new[] { face.a, face.b, face.c })
             {

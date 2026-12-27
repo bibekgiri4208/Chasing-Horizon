@@ -47,7 +47,7 @@ public static class TougeDownhillValidation
             Require(course.tougeDownhill, "Incorrect course identity.");
             Require(course.GetComponent<TougeDownhillRun>(), "Missing finite run.");
             Require(scene.GetRootGameObjects().SelectMany(g =>
-                g.GetComponentsInChildren<ArcadeCarController>(true)).Count() == 11, "Missing garage cars.");
+                g.GetComponentsInChildren<ArcadeCarController>(true)).Count() == Enum.GetValues(typeof(GarageCar)).Length, "Missing garage cars.");
             var originals = AssetDatabase.LoadAllAssetsAtPath("Assets/UI/MainMenu/Sakura Parking Lot.asset")
                 .OfType<Mesh>().Where(m => m.name == "Maple" || m.name == "Garden maple").ToArray();
             var maples = originals.Select(m => AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Touge/" + m.name + ".asset")).ToArray();
@@ -1178,7 +1178,7 @@ public static class TougeDownhillValidation
             var physics = testScene.GetPhysicsScene();
             var cars = course.gameObject.scene.GetRootGameObjects()
                 .SelectMany(g => g.GetComponentsInChildren<ArcadeCarController>(true)).ToArray();
-            Require(cars.Length == 11, "Rail test must cover every garage chassis, including inactive cars.");
+            Require(cars.Length == Enum.GetValues(typeof(GarageCar)).Length, "Rail test must cover every garage chassis, including inactive cars.");
             foreach (var source in course.GetComponentsInChildren<MeshCollider>()
                 .Where(c => c.name.StartsWith("Touge Sliding Rail")))
             {

@@ -12,7 +12,6 @@ using Object = UnityEngine.Object;
 // Explicit authoring only; importing a model must never change an open scene.
 public static class NewCarsAuthoring
 {
-    internal const string WranglerPath = "Assets/Prefab/Cars/Wrangler.prefab";
     internal const string PorschePath = "Assets/Prefab/Cars/Porsche 911.prefab";
     internal const string ViperPath = "Assets/Prefab/Cars/Dodge Viper.prefab";
     internal const float SourceScale = .6f;
@@ -20,23 +19,20 @@ public static class NewCarsAuthoring
     private static readonly string[] Wheels = { "FL", "FR", "RL", "RR" };
     private static readonly string[] Bindings = { "frontLeft", "frontRight", "rearLeft", "rearRight" };
 
-    [MenuItem("Tools/Chasing Horizon/Author Wrangler Porsche and Viper")]
+    [MenuItem("Tools/Chasing Horizon/Author Porsche and Viper")]
     public static void Build()
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var previous = EditorSceneManager.GetSceneManagerSetup();
         try
         {
-            SetSourceScale("Wrangler", "Wrangler");
             SetSourceScale("Porsche 911", "Porsche_911");
             SetSourceScale("Dodge Viper", "Dodge Viper");
-            BuildPrefab("Wrangler", "Wrangler", "blue.png");
             BuildPrefab("Porsche 911", "Porsche_911", "Black_Texture_2.png");
             BuildPrefab("Dodge Viper", "Dodge Viper", "Red Texture.png");
-            CarPanelInkBuilder.BakeCars("Wrangler", "Porsche 911", "Dodge Viper");
+            CarPanelInkBuilder.BakeCars("Porsche 911", "Dodge Viper");
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
             var menu = Object.FindAnyObjectByType<MainMenuController>();
-            menu.wranglerShowcase = GarageAuthoring.BuildVisualShowcase(menu, WranglerPath, "Wrangler - showcase");
             menu.porsche911Showcase = GarageAuthoring.BuildVisualShowcase(menu, PorschePath, "Porsche 911 - showcase");
             menu.dodgeViperShowcase = GarageAuthoring.BuildVisualShowcase(menu, ViperPath, "Dodge Viper - showcase");
             if (menu.garageSlider) menu.garageSlider.maxValue = Enum.GetValues(typeof(GarageCar)).Length - 1;
@@ -45,14 +41,13 @@ public static class NewCarsAuthoring
             {
                 scene = EditorSceneManager.OpenScene(path);
                 var grid = Object.FindAnyObjectByType<TrackCarSelection>();
-                grid.wrangler = PlaceCar(scene, grid, grid.wrangler, WranglerPath);
                 grid.porsche911 = PlaceCar(scene, grid, grid.porsche911, PorschePath);
                 grid.dodgeViper = PlaceCar(scene, grid, grid.dodgeViper, ViperPath);
                 EditorUtility.SetDirty(grid);
                 Save(scene);
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("NEW CARS AUTHORING PASS: three default-wheel prefabs, eleven-car Garage, Track and Alpine spawns.");
+            Debug.Log("NEW CARS AUTHORING PASS: two default-wheel prefabs, ten-car Garage, Track and Alpine spawns.");
         }
         finally
         {
@@ -116,24 +111,6 @@ public static class NewCarsAuthoring
             var normalMatrix = matrix.inverse.transpose;
             mesh.normals = mesh.normals.Select(n => normalMatrix.MultiplyVector(n).normalized).ToArray();
             mesh.tangents = Array.Empty<Vector4>();
-            if (name == "Wrangler")
-            {
-                // Its fifth wheel is baked into the shell, unlike the four
-                // separately imported rolling wheels. Remove that geometry too.
-                var vertices = mesh.vertices;
-                bool Spare(int i)
-                {
-                    Vector3 p = vertices[i] / scale;
-                    return Mathf.Abs(p.x) < .43f && p.z < -1.80f && p.y > .65f && p.y < 1.53f;
-                }
-                var remaining = new List<int>();
-                var indices = mesh.triangles;
-                for (int i = 0; i < indices.Length; i += 3)
-                    if (!(Spare(indices[i]) && Spare(indices[i + 1]) && Spare(indices[i + 2])))
-                        remaining.AddRange(new[] { indices[i], indices[i + 1], indices[i + 2] });
-                if (remaining.Count == indices.Length) throw new InvalidOperationException("Wrangler spare wheel not found.");
-                mesh.triangles = remaining.ToArray();
-            }
             mesh.RecalculateBounds();
             var shell = Child(pivot, "Body").gameObject;
             var filter = shell.AddComponent<MeshFilter>();
@@ -145,8 +122,7 @@ public static class NewCarsAuthoring
             for (int i = 0; i < Wheels.Length; i++)
             {
                 var source = imported.transform.Find(Wheels[i] + "W");
-                // Ignore the Wrangler's authored steering when measuring its
-                // tire envelope. All cars start with straight, symmetric axles.
+                // All cars start with straight, symmetric axles.
                 source.localRotation = Quaternion.Euler(-90, 0, 0);
                 var tireBounds = source.GetComponent<MeshRenderer>().bounds;
                 var wheel = car.transform.Find(Wheels[i]);
@@ -159,13 +135,6 @@ public static class NewCarsAuthoring
                 if (i == 0) frontAxle = wheel.localPosition.z;
                 if (i == 2) rearAxle = wheel.localPosition.z;
             }
-            if (name == "Wrangler")
-            {
-                var spare = Object.Instantiate(car.transform.Find("RR").gameObject, pivot).transform;
-                spare.name = "Spare wheel";
-                spare.localPosition = new Vector3(0, 1.092f, -1.992f) * scale;
-                spare.localRotation = Quaternion.Euler(0, 90, 0);
-            }
             var collider = car.GetComponent<BoxCollider>();
             collider.center = bounds.center;
             collider.size = Vector3.Scale(bounds.size, new Vector3(.92f, .85f, .94f));
@@ -175,8 +144,8 @@ public static class NewCarsAuthoring
                 controller.FindProperty(Bindings[i]).objectReferenceValue = car.transform.Find(Wheels[i]);
             controller.ApplyModifiedPropertiesWithoutUndo();
             EngineAudioAuthoring.Assign(car.GetComponent<CarEngineAudio>(), name.Replace(" ", ""));
-            float lampStart = name == "Wrangler" ? .656f : .75f;
-            float lampEnd = name == "Wrangler" ? .766f : .875f;
+            const float lampStart = .75f;
+            const float lampEnd = .875f;
             FitBrakeLamps(car, pivot, filter, template, folder + "/" + name + " Brake Lenses.asset",
                 (p, uv) => uv.x >= lampStart && uv.x < lampEnd && uv.y < .126f &&
                     p.z < rearAxle - .08f && p.y > bounds.min.y + .05f);
@@ -185,11 +154,11 @@ public static class NewCarsAuthoring
             // Measured cabin limits in the original model's metre scale.
             // Rear panes extend behind the rear axle; lamps share their pale
             // atlas swatch, so an axle cutoff would split a pane in half.
-            float glassHeight = (name == "Wrangler" ? 1.23f : .82f) * scale;
-            float glassRear = (name == "Wrangler" ? -1.8f : name == "Porsche 911" ? -1.5f : -1.98f) * scale;
-            bool Window(int i) => uv[i].x >= (name == "Wrangler" ? .328f : .375f) &&
-                uv[i].x < (name == "Wrangler" ? .438f : .5f) &&
-                uv[i].y < (name == "Wrangler" ? .11f : .125f) &&
+            float glassHeight = .82f * scale;
+            float glassRear = (name == "Porsche 911" ? -1.5f : -1.98f) * scale;
+            bool Window(int i) => uv[i].x >= .375f &&
+                uv[i].x < .5f &&
+                uv[i].y < .125f &&
                 points[i].y > glassHeight && points[i].z < frontAxle && points[i].z > glassRear;
             var solid = new List<int>();
             var glass = new List<int>();
@@ -236,14 +205,12 @@ public static class NewCarsAuthoring
         var atlas = new Texture2D(2, 2);
         atlas.LoadImage(File.ReadAllBytes(folder + "/textures/" + texture));
         var pixels = atlas.GetPixels32();
-        Color32 pigment = name == "Wrangler" ? new Color32(60, 100, 149, 255) :
-            name == "Porsche 911" ? new Color32(68, 77, 82, 255) : new Color32(195, 52, 48, 255);
+        Color32 pigment = name == "Porsche 911" ? new Color32(68, 77, 82, 255) : new Color32(195, 52, 48, 255);
         for (int y = 0; y < atlas.height; y++)
             for (int x = 0; x < atlas.width; x++)
             {
                 // Keep the import's lamp, trim, metal and license plate swatches.
-                if (y < atlas.height * (name == "Wrangler" ? .11f : .125f) ||
-                    name == "Wrangler" && x < atlas.width * .11f) continue;
+                if (y < atlas.height * .125f) continue;
                 Color32 p = pixels[y * atlas.width + x];
                 float t = Mathf.InverseLerp(25f, 210f, Mathf.Max(p.r, Mathf.Max(p.g, p.b)));
                 Color32 color = Color.Lerp((Color)pigment * .55f, (Color)pigment * 1.12f, t);

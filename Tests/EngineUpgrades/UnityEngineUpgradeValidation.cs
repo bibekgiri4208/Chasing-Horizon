@@ -74,9 +74,10 @@ public static class UnityEngineUpgradeValidation
                     "Use Car navigates up to Upgrade.");
                 Capture("Engine-Garage");
                 int combinations = 0;
-                for (int i = 0; i < 11; i++)
+                var types = (GarageCar[])Enum.GetValues(typeof(GarageCar));
+                for (int i = 0; i < types.Length; i++)
                 {
-                    GarageCar type = (GarageCar)i;
+                    GarageCar type = types[i];
                     menu.PreviewGarageIndex(i);
                     foreach (int kit in Enumerable.Range(0, GarageBodyKit.CountFor(type)))
                     {
@@ -138,7 +139,7 @@ public static class UnityEngineUpgradeValidation
                         combinations++;
                     }
                 }
-                results.Add($"PASS: all 11 cars / {combinations} body-kit combinations: cut hood/body/ink, " +
+                results.Add($"PASS: all {types.Length} cars / {combinations} body-kit combinations: cut hood/body/ink, " +
                     "both 3D engines, no added colliders, exact close restore, lock/preview/cancel/equip/click, saved reload.");
                 results.Add("PASS: per-car fitted opaque compartment; 121 floor rays and 16 side/underside rays per kit; reference inline-six turbo hardware and round compressor proportions.");
                 GarageEngines.Save(GarageCar.RedCoupe, 1);

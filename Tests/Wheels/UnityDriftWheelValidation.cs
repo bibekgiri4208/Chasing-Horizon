@@ -18,7 +18,7 @@ public static class UnityDriftWheelValidation
     private static readonly string[] Names = { "FL", "FR", "RL", "RR" };
     private static readonly string[] Prefabs = {
         "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo", "Skyline", "Syclone", "Peugeot",
-        "Wrangler", "Porsche 911", "Dodge Viper"
+        "Porsche 911", "Dodge Viper"
     };
     private static readonly float[] Depths = {
         .14f, .28f, .12f, .08f, .13f, .10f, .18f, .12f,
@@ -128,7 +128,7 @@ public static class UnityDriftWheelValidation
         foreach (GarageCar type in Enum.GetValues(typeof(GarageCar)))
         {
             var car = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Prefab/Cars/" + Prefabs[(int)type] + ".prefab"));
+                "Assets/Prefab/Cars/" + Prefabs[Array.IndexOf((GarageCar[])Enum.GetValues(typeof(GarageCar)), type)] + ".prefab"));
             try
             {
                 var wheels = Names.Select(n => car.transform.Find(n)).ToArray();

@@ -61,11 +61,12 @@ public static class UnityExoRuntimeValidation
             Capture("layout-game-modes.png");
             menu.Back();
             menu.OpenGarage();
-            for (int car = 0; car < 11; car++)
+            int carCount = Enum.GetValues(typeof(GarageCar)).Length;
+            for (int car = 0; car < carCount; car++)
             {
                 menu.PreviewGarageIndex(car);
                 Check(menu.transform);
-                if (car == 10) Capture("layout-garage.png");
+                if (car == carCount - 1) Capture("layout-garage.png");
                 menu.OpenCustomize();
                 for (int category = 0; category < MainMenuController.TunesCategory + 1; category++)
                 {
@@ -73,7 +74,7 @@ public static class UnityExoRuntimeValidation
                     Check(menu.transform);
                     menu.ApplyCustomize();
                     Check(menu.transform);
-                    if (car == 10) Capture("layout-customize-" + category + ".png");
+                    if (car == carCount - 1) Capture("layout-customize-" + category + ".png");
                 }
                 menu.CloseCustomize();
                 menu.OpenUpgrade();
@@ -83,10 +84,10 @@ public static class UnityExoRuntimeValidation
                 Check(menu.transform);
                 menu.EquipEngine();
                 Check(menu.transform);
-                if (car == 10) Capture("layout-upgrade.png");
+                if (car == carCount - 1) Capture("layout-upgrade.png");
                 menu.CloseUpgrade();
             }
-            Results.Add("PASS: all eleven cars, customization categories and engine previews use native Exo 2 ExtraBold Italic.");
+            Results.Add("PASS: all selectable cars, customization categories and engine previews use native Exo 2 ExtraBold Italic.");
             menu.Back();
             menu.OpenSettings();
             Check(menu.transform);

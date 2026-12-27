@@ -3,7 +3,7 @@
 [Close-up comparison](../Tests/CarLook/FenderFinishComparison.png) ·
 [Validation results](../Tests/CarLook/FenderFinishValidationResult.txt)
 
-This is an editor bake of the **60 existing fenders across all 15 body kits**,
+This is an editor bake of the **existing fenders across all supported body kits**,
 not another global outline or lighting filter.
 
 - Refines the existing shell topology before fitting; it does not replace each
@@ -18,10 +18,8 @@ not another global outline or lighting filter.
 - Uses dedicated fixed-colour steel/contact materials, unaffected by paint choice.
 - Preserves wheel-opening Y/Z profiles, deep wheel-well returns, mesh GUIDs,
   source car prefabs, wheels, handling, scene settings and the outer outline.
-- Wrangler front hood-apron anchors get a limited downward fairing; their square
-  flare profile is retained.
 
-Only mesh assets, their finish labels, and material arrays on the 60 reusable
+Only mesh assets, their finish labels, and material arrays on the reusable
 fender part prefabs change. Kit and inspection prefabs inherit those parts.
 There is no runtime generation or new per-frame processing.
 
@@ -48,7 +46,7 @@ Start-Process 'D:/Unity Editor/6000.7.0f1/Editor/Unity.exe' -Wait -ArgumentList 
 ```
 
 `FenderFinish/` receives front/rear close-ups and whole-car captures for all kits.
-Checks cover all 60 meshes, winding/normals/UVs, exact projected body intersections,
+Checks cover all fender meshes, winding/normals/UVs, exact projected body intersections,
 hardware counts, bounded width, mounting materials, preserved factory prefabs
 and idempotence. Before/after images require a pre-finish project snapshot;
 running on the already-finished assets checks preservation and idempotence.

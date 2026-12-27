@@ -36,7 +36,6 @@ SPECS = [
     ("Roadster", "f", 4, 340, 2250, 1.10, 1.10, .035, False, False),
     ("Porsche911", "f", 6, 255, 1700, 1.05, 1.42, .36, False, False),
     ("DodgeViper", "r", 10, 155, 1100, .84, 1.65, .95, False, False),
-    ("Wrangler", "r", 6, 180, 1050, .72, 1.12, .28, False, False),
 ]
 CHARACTERS = [
     "Racing inline-six: metallic bark, dry rasp and upper-register scream",
@@ -144,8 +143,6 @@ def character_colour(x, car):
         work += .85 * resonance(work, 1150, 1.1) + .28 * low
     elif car == "DodgeViper":
         work = 1.4 * low + upper + .55 * resonance(work, 850)
-    elif car == "Wrangler":
-        work = 1.1 * low + upper
     return work[n:2*n]
 
 
@@ -242,7 +239,7 @@ def under_load(x, raw, car, bank, rpm, firing, rng):
         intake = np.tile(recording("f", rpm, rate, rng), 3)
         detail = highpass(intake, 550) - .55 * resonance(intake, 10 * rate, 9)
         mix = {"Skyline": .29, "LancerEvo": .33, "RedCoupe": .30,
-               "Syclone": .24, "Wrangler": .27, "DodgeViper": .37}[car]
+               "Syclone": .24, "DodgeViper": .37}[car]
     else:
         # Retain the bite of individual intake strokes, especially as the
         # original high-RPM recording becomes more fundamental-heavy.

@@ -40,7 +40,7 @@ public static class UnityBodyMomentumChecks
                 }
                 cars++;
             }
-            Require(cars == 11, "All eleven cars checked.");
+            Require(cars == Enum.GetValues(typeof(GarageCar)).Length, "All selectable cars checked.");
             Results.Add($"{cars} cars / {combinations} body-kit combinations: sustained squat/dive, drift lean and transfers, neutral recovery, airborne fade, pause/reset/disable, frame-rate consistency, body/lamp alignment.");
             Results.Add("Pitch <= 1.6 degrees, roll <= 2.5 degrees, axle sway <= 7 mm. Checked front/rear arch allowances and tire shoulder travel under combined load, steering lock, camber and full compression. Wheel poses, chassis, colliders and handling settings unchanged.");
             File.WriteAllText("BodyMomentumResult.txt", "PASS\n" + string.Join("\n", Results));

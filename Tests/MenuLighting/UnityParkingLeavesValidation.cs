@@ -206,7 +206,7 @@ public static class UnityParkingLeavesValidation
         {
             foreach (var car in new[] { menu.redShowcase, menu.tofuShowcase, menu.bmwShowcase, menu.roadsterShowcase,
                 menu.lancerShowcase, menu.skylineShowcase, menu.sycloneShowcase, menu.peugeotShowcase,
-                menu.wranglerShowcase, menu.porsche911Showcase, menu.dodgeViperShowcase })
+                menu.porsche911Showcase, menu.dodgeViperShowcase })
             {
                 if (!car) continue;
                 bool active = car.gameObject.activeSelf;
@@ -239,8 +239,8 @@ public static class UnityParkingLeavesValidation
             leaves.PreviewAtTime(0);
             Render(menu.menuCamera);
         }
-        Require(checkedCars == 11, "All eleven showcase cars have been checked.");
-        Results.Add("No ground leaves beneath any of the eleven showcase cars, including a 30-degree rotation.");
+        Require(checkedCars == Enum.GetValues(typeof(GarageCar)).Length, "All selectable showcase cars have been checked.");
+        Results.Add("No ground leaves beneath any selectable showcase car, including a 30-degree rotation.");
     }
 
     private static T Field<T>(object target, string name) =>

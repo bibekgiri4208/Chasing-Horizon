@@ -26,7 +26,7 @@ public static class CockpitChecks
         EditorSceneManager.OpenScene("Assets/Scenes/Track.unity");
         var grid = Object.FindAnyObjectByType<TrackCarSelection>();
         GameObject[] entries = { grid.redCoupe, grid.tofu86, grid.bmwM3, grid.roadster, grid.lancerEvo,
-            grid.skyline, grid.syclone, grid.peugeot, grid.wrangler, grid.porsche911, grid.dodgeViper };
+            grid.skyline, grid.syclone, grid.peugeot, grid.porsche911, grid.dodgeViper };
         foreach (var entry in entries) entry.SetActive(false);
         var camera = Camera.main;
         var chase = camera.GetComponent<RacingChaseCamera>();
@@ -37,7 +37,7 @@ public static class CockpitChecks
         foreach (GarageCar id in Enum.GetValues(typeof(GarageCar)))
         for (int kit = 0; kit < GarageBodyKit.CountFor(id); kit++)
         {
-            var model = Object.Instantiate(entries[(int)id]);
+            var model = Object.Instantiate(entries[Array.IndexOf((GarageCar[])Enum.GetValues(typeof(GarageCar)), id)]);
             var t = model.transform;
             var car = model.GetComponent<ArcadeCarController>();
             string name = id + "-" + kit;

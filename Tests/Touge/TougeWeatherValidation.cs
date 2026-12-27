@@ -261,7 +261,7 @@ public static class TougeWeatherValidation
     private static void CheckReplacement(WeatherManager manager, AlpineEndlessRoad course)
     {
         var driver = course.driver;
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Cars/Wrangler.prefab");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Cars/Red Coupe.prefab");
         var vehicle = Object.Instantiate(prefab, driver.transform.TransformPoint(3, 0, 2), driver.transform.rotation);
         try
         {

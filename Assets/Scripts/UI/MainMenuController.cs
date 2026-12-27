@@ -37,7 +37,6 @@ public sealed partial class MainMenuController : MonoBehaviour
     public Transform skylineShowcase;
     public Transform sycloneShowcase;
     public Transform peugeotShowcase;
-    public Transform wranglerShowcase;
     public Transform porsche911Showcase;
     public Transform dodgeViperShowcase;
     public TMP_Text garageName;
@@ -669,7 +668,6 @@ public sealed partial class MainMenuController : MonoBehaviour
         GarageCar.Skyline => skylineShowcase,
         GarageCar.Syclone => sycloneShowcase,
         GarageCar.Peugeot => peugeotShowcase,
-        GarageCar.Wrangler => wranglerShowcase,
         GarageCar.Porsche911 => porsche911Showcase,
         GarageCar.DodgeViper => dodgeViperShowcase,
         _ => null
@@ -697,7 +695,6 @@ public sealed partial class MainMenuController : MonoBehaviour
             GarageCar.Skyline => "SKYLINE",
             GarageCar.Syclone => "SYCLONE",
             GarageCar.Peugeot => "PEUGEOT",
-            GarageCar.Wrangler => "WRANGLER",
             GarageCar.Porsche911 => "PORSCHE 911",
             GarageCar.DodgeViper => "DODGE VIPER",
             _ => "RED COUPE"

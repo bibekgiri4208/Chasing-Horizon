@@ -14,7 +14,7 @@ public static class CarInnerShadingValidation
 {
     private const string Output = "InnerShading";
     private static readonly string[] Cars = { "Red Coupe", "Tofu86", "BMW M3", "Roadster", "Lancer_Evo",
-        "Skyline", "Syclone", "Peugeot", "Wrangler", "Porsche 911", "Dodge Viper" };
+        "Skyline", "Syclone", "Peugeot", "Porsche 911", "Dodge Viper" };
     private static readonly StringBuilder Report = new StringBuilder();
 
     public static void Run()
@@ -40,7 +40,7 @@ public static class CarInnerShadingValidation
             int variants = 0;
             foreach (string name in Cars)
             {
-                var type = (GarageCar)Array.IndexOf(Cars, name);
+                var type = ((GarageCar[])Enum.GetValues(typeof(GarageCar)))[Array.IndexOf(Cars, name)];
                 var car = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Cars/" + name + ".prefab"));
                 try
                 {

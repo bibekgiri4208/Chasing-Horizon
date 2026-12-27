@@ -4,8 +4,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$views = @('BMW M3-1-Front-Close', 'Red Coupe-1-Front-Close', 'Tofu86-1-Front-Close', 'Wrangler-1-Front-Close')
-$canvas = [Drawing.Bitmap]::new(1440, 4 * 516)
+$views = @('BMW M3-1-Front-Close', 'Red Coupe-1-Front-Close', 'Tofu86-1-Front-Close')
+$canvas = [Drawing.Bitmap]::new(1440, $views.Count * 516)
 $graphics = [Drawing.Graphics]::FromImage($canvas)
 $font = [Drawing.Font]::new('Segoe UI', 14)
 try {
