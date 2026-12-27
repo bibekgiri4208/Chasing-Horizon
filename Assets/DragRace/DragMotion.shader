@@ -14,6 +14,7 @@ Shader "Hidden/Chasing Horizon/Drag Shutter"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X_FLOAT(_AlpineWaterSceneDepth);
             float4 _CarExposure;
+            float3 _CarBounds;
             float2 _SpeedLines; // distance travelled, opacity
 
             float3 RandomStroke(float seed)
@@ -48,7 +49,7 @@ Shader "Hidden/Chasing Horizon/Drag Shutter"
                 return stroke * taper * smoothstep(.42, .76, radius) * lerp(.52, 1, style.z) * _SpeedLines.y;
             }
 
-            bool OnSkyline(float2 uv, float depth)
+            bool OnVehicle(float2 uv, float depth)
             {
                 #if !UNITY_REVERSED_Z
                     depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, depth);
@@ -56,7 +57,7 @@ Shader "Hidden/Chasing Horizon/Drag Shutter"
                 float3 car = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP) - _CarExposure.xyz;
                 // The root is just above the painted strip. Rejecting the
                 // ground here keeps the finish checks moving under the car.
-                return abs(car.x) < 1.2 && abs(car.z) < 2.6 && car.y > 0 && car.y < 1.7;
+                return car.y > 0 && all(abs(car) < _CarBounds);
             }
 
             half4 Expose(float2 uv, float2 ray, float travel, float eyeDepth, half4 centre)
@@ -87,7 +88,7 @@ Shader "Hidden/Chasing Horizon/Drag Shutter"
                     if (abs(ray.x) < .27)
                     {
                         float z = SAMPLE_TEXTURE2D_X_LOD(_AlpineWaterSceneDepth, sampler_PointClamp, tap, 0).r;
-                        if (OnSkyline(tap, z)) continue;
+                        if (OnVehicle(tap, z)) continue;
                     }
                     float weight = 1 - 4 * t * t;
                     sum += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, tap, 0) * weight;
@@ -102,7 +103,7 @@ Shader "Hidden/Chasing Horizon/Drag Shutter"
                 half4 centre = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
                 float depth = SAMPLE_TEXTURE2D_X_LOD(_AlpineWaterSceneDepth, sampler_PointClamp, uv, 0).r;
                 float eyeDepth = LinearEyeDepth(depth, _ZBufferParams);
-                if (OnSkyline(uv, depth)) return centre;
+                if (OnVehicle(uv, depth)) return centre;
 
                 // Project the strip direction, so strokes and scenery share
                 // the same vanishing point through pitch, shake and shifts.

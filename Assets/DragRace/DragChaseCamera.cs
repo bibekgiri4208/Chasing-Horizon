@@ -59,7 +59,7 @@ namespace ChasingHorizon.Drag
             float air = Mathf.InverseLerp(speedLineOnsetKmh, Mathf.Max(speedLineOnsetKmh + 1, speedLineFullKmh), drive.Kmh);
             float opacity = speedLineOpacity * Mathf.SmoothStep(0, 1, air);
             if (travel <= 0 && opacity <= 0) return;
-            motion.SetExposure(race.skyline.position, travel, drive.Distance, opacity);
+            motion.SetExposure(race.Vehicle.position, race.Clearance, travel, drive.Distance, opacity);
             lens.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(motion);
         }
 
@@ -137,15 +137,16 @@ namespace ChasingHorizon.Drag
             float vertical = Noise(clock * 17, 53) * vibration + Noise(travel * .18f, 31) * road;
             float sway = Noise(travel * .014f, 9) * speed * shake;
             float bob = Noise(travel * .021f, 42) * speed * shake;
-            // Give the widebody's diffuser clearance during the rear-quarter view.
-            var offset = Quaternion.Euler(0, swing, 0) * new Vector3(0, height + .09f * speed,
-                -distance - speedPullback * speed - .18f * staged);
+            float lift = Mathf.Max(0, race.Clearance.y - 1.45f);
+            float extra = Mathf.Max(0, race.Clearance.z - 2.5f);
+            var offset = Quaternion.Euler(0, swing, 0) * new Vector3(0, height + lift + .09f * speed,
+                -distance - extra - lift - speedPullback * speed - .18f * staged);
             offset += anchor + new Vector3(.067f * sway + .027f * lateral - drive.LaneOffset,
                 .035f * bob + .024f * vertical, 0);
             float tilt = pitch - 1.6f * speed + anchor.y * 7 + vertical * .11f;
             float yaw = swing * 1.19f - sway * .48f - lateral * .10f;
             float bank = lateral * .16f + sway * .2f - drive.Yaw * .32f;
-            transform.SetPositionAndRotation(race.skyline.position + offset, Quaternion.Euler(tilt, yaw, bank));
+            transform.SetPositionAndRotation(race.Vehicle.position + offset, Quaternion.Euler(tilt, yaw, bank));
         }
 
         private static float Noise(float phase, float seed) => 2f * Mathf.PerlinNoise(phase, seed) - 1f;

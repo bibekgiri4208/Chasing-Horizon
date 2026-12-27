@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace ChasingHorizon.Drag
 {
-    // A local URP pass: the Skyline's toon shaders do not write object motion
+    // A local URP pass: the cars' toon shaders do not write object motion
     // vectors, so ordinary camera-only blur would smear the car with the road.
     internal sealed class DragMotionPass : ScriptableRenderPass
     {
@@ -13,6 +13,7 @@ namespace ChasingHorizon.Drag
         // and strip shaders missing from URP's depth-normals prepass.
         private static readonly int SceneDepth = Shader.PropertyToID("_AlpineWaterSceneDepth");
         private static readonly int CarExposure = Shader.PropertyToID("_CarExposure");
+        private static readonly int CarBounds = Shader.PropertyToID("_CarBounds");
         private static readonly int SpeedLines = Shader.PropertyToID("_SpeedLines");
         private readonly Material material;
         private sealed class Data
@@ -29,9 +30,10 @@ namespace ChasingHorizon.Drag
             requiresIntermediateTexture = true;
         }
 
-        public void SetExposure(Vector3 centre, float metres, float distance, float opacity)
+        public void SetExposure(Vector3 centre, Vector3 clearance, float metres, float distance, float opacity)
         {
             material.SetVector(CarExposure, new Vector4(centre.x, centre.y, centre.z, metres));
+            material.SetVector(CarBounds, Vector3.Max(new Vector3(1.2f, 1.7f, 2.6f), clearance + Vector3.one * .12f));
             material.SetVector(SpeedLines, new Vector4(distance, opacity, 0, 0));
         }
 

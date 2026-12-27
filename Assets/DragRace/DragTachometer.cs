@@ -18,7 +18,6 @@ namespace ChasingHorizon.Drag
         public bool Ready { get; private set; }
         public float NeedleRpm { get; private set; }
         public float NeedleDegrees => Angle(NeedleRpm / Mathf.Max(1, MaximumRpm));
-        private float redline;
         private RectTransform needle;
         private Material drawing;
 
@@ -35,7 +34,6 @@ namespace ChasingHorizon.Drag
         }
 
         public static float Angle(float fraction) => 220 - 260 * Mathf.Clamp01(fraction);
-        public static float MaximumFor(float redline) => Mathf.Ceil(redline / 1000) * 1000;
 
         public void CreateNeedle()
         {
@@ -52,26 +50,24 @@ namespace ChasingHorizon.Drag
 
         public void Follow(DragDrive drive)
         {
-            float maximum = MaximumFor(drive.redline);
+            float maximum = drive.redline;
             // Match the original segmented HUD's near-limiter warning.
             float warning = drive.redline - 120;
             bool visible = drive.CanUpshift && drive.State != Stage.Finished && drive.State != Stage.Foul;
             bool ready = drive.CanPerfectShift && drive.Rpm < warning;
-            if (MaximumRpm != maximum || redline != drive.redline ||
+            if (MaximumRpm != maximum ||
                 PerfectLow != drive.PerfectShiftLow || PerfectHigh != drive.PerfectShiftHigh ||
                 PerfectVisible != visible || Ready != ready)
             {
                 MaximumRpm = maximum;
-                redline = drive.redline;
                 PerfectLow = drive.PerfectShiftLow;
                 PerfectHigh = drive.PerfectShiftHigh;
                 WarningRpm = warning;
                 PerfectVisible = visible;
                 Ready = ready;
-                drawing.SetVector("_Dial", new Vector4(redline / maximum, PerfectLow / maximum,
+                drawing.SetVector("_Dial", new Vector4(warning / maximum, PerfectLow / maximum,
                     PerfectHigh / maximum, visible ? 1 : 0));
-                drawing.SetFloat("_TickCount", Mathf.Round(maximum / 250));
-                drawing.SetFloat("_Warning", warning / maximum);
+                drawing.SetFloat("_TickCount", maximum / 250);
                 drawing.SetColor("_Perfect", ready ? ReadyGreen : PerfectGreen);
             }
             NeedleRpm = drive.Rpm;

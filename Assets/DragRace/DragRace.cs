@@ -4,11 +4,15 @@ using UnityEngine.InputSystem;
 
 namespace ChasingHorizon.Drag
 {
-    [RequireComponent(typeof(TrackPauseMenu))]
+    [DefaultExecutionOrder(-50), RequireComponent(typeof(TrackPauseMenu))]
     public sealed class DragRace : MonoBehaviour
     {
         public DragDrive drive = new DragDrive();
-        public Transform skyline;
+        [SerializeField] private DragDrive sycloneDrive = DragDrive.Syclone();
+        public Transform skyline, syclone;
+        public Transform Vehicle { get; private set; }
+        public GarageCar Car { get; private set; }
+        public Vector3 Clearance { get; private set; }
         public DragChaseCamera chase;
         public DragEngineAudio sound;
         public TMP_FontAsset font;
@@ -16,6 +20,7 @@ namespace ChasingHorizon.Drag
         public Renderer[] tree;
         private readonly Transform[] wheels = new Transform[4];
         private readonly Quaternion[] rest = new Quaternion[4];
+        private readonly Quaternion[] camber = new Quaternion[4];
         private MaterialPropertyBlock lamp;
         private Light[] brakes;
         private Transform body;
@@ -27,24 +32,52 @@ namespace ChasingHorizon.Drag
         private TrackPauseMenu pauseMenu;
         public bool IsPaused => pauseMenu && pauseMenu.IsPaused;
 
+        private void Awake()
+        {
+            // Pick the powertrain before the audio source starts. Other garage
+            // cars fall back to the player's Skyline without changing the save.
+            bool truck = GarageChoice.Selected == GarageCar.Syclone;
+            Car = truck ? GarageCar.Syclone : GarageCar.Skyline;
+            Vehicle = truck ? syclone : skyline;
+            skyline.gameObject.SetActive(!truck);
+            syclone.gameObject.SetActive(truck);
+            if (truck) drive = sycloneDrive;
+            drive.powerMultiplier = GarageEngines.Power(GarageEngines.Get(Car));
+            sound.SelectHemi(truck);
+        }
+
         private void Start()
         {
             lamp = new MaterialPropertyBlock();
             pauseMenu = GetComponent<TrackPauseMenu>();
             pauseMenu.RestartRace = Restart;
-            GarageBodyKit.Apply(skyline, GarageCar.Skyline, GarageBodyKit.Widebody);
-            grid = skyline.position;
-            body = skyline.Find("Car body");
+            GarageBodyKit.Apply(Vehicle, Car, GarageBodyKit.Get(Car));
+            GarageWheels.Apply(Vehicle, GarageWheels.Get(Car));
+            int tune = GarageTunes.Get(Car);
+            GarageTunes.Apply(Vehicle, tune);
+            GarageLivery.Apply(Vehicle, Car, GarageLivery.Get(Car));
+            body = Vehicle.Find("Car body");
             bodyRest = body.localPosition;
             bodyRotation = body.localRotation;
+            // Kits can change both the splitter and the rear overhang. Measure
+            // the fitted, resting shell before adding the ground-light mesh.
+            grid = Vehicle.position;
+            var bounds = new Bounds(grid, Vector3.zero);
+            foreach (var part in body.GetComponentsInChildren<MeshRenderer>())
+                if (part.enabled) bounds.Encapsulate(part.bounds);
+            Clearance = Vector3.Max(bounds.max - grid, grid - bounds.min);
+            grid.z -= bounds.max.z;
+            Vehicle.position = grid;
+            GarageUnderglow.Apply(Vehicle, GarageUnderglow.Get(Car));
             int index = 0;
             foreach (string name in new[] { "FL", "FR", "RL", "RR" })
             {
-                wheels[index] = skyline.Find(name);
-                rest[index] = wheels[index].localRotation;
+                wheels[index] = Vehicle.Find(name);
+                camber[index] = GarageTunes.WheelRotation(tune, index);
+                rest[index] = Quaternion.Inverse(camber[index]) * wheels[index].localRotation;
                 index++;
             }
-            brakes = skyline.GetComponentsInChildren<Light>(true);
+            brakes = Vehicle.GetComponentsInChildren<Light>(true);
             hud = new DragHud(this);
             Restart();
         }
@@ -81,17 +114,17 @@ namespace ChasingHorizon.Drag
 
         private void Present()
         {
-            skyline.SetPositionAndRotation(grid + new Vector3(drive.LaneOffset, 0, drive.Distance),
+            Vehicle.SetPositionAndRotation(grid + new Vector3(drive.LaneOffset, 0, drive.Distance),
                 Quaternion.Euler(0, drive.Yaw, 0));
             var tilt = Quaternion.Euler(drive.Pitch, 0, drive.Roll);
             // Pitch around the sprung mass, keeping tyres on the road and
-            // limiting compression at the Skyline's close-fitting wheel arches.
+            // limiting compression at the close-fitting wheel arches.
             var pivot = Vector3.up * .31f;
             float drop = (.8f * Mathf.Abs(drive.Pitch) + .48f * Mathf.Abs(drive.Roll)) * Mathf.Deg2Rad;
             Vector3 lift = Vector3.up * Mathf.Max(0, drop - .014f);
             body.SetLocalPositionAndRotation(bodyRest + pivot - tilt * pivot + lift, tilt * bodyRotation);
             Quaternion spin = Quaternion.AngleAxis(drive.WheelAngle, Vector3.right);
-            for (int i = 0; i < wheels.Length; i++) wheels[i].localRotation = spin * rest[i];
+            for (int i = 0; i < wheels.Length; i++) wheels[i].localRotation = camber[i] * spin * rest[i];
             foreach (var light in brakes) light.enabled = drive.Braking;
             sound.Follow(drive);
             hud.Refresh(drive);

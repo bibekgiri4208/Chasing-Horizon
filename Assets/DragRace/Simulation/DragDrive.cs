@@ -15,18 +15,19 @@ namespace ChasingHorizon.Drag
         public const int Finish = 1000;
         private const float RadToRpm = 60f / (2f * Mathf.PI);
 
-        [Header("Skyline / longitudinal dynamics")]
+        [Header("Longitudinal dynamics")]
         [Min(500)] public float massKg = 1540;
         [Range(100, 280)] public float topSpeedKmh = 250;
         [Min(.1f)] public float tyreRadius = .326f;
         [Range(.5f, 1.6f)] public float grip = 1.03f;
         [Min(.1f)] public float dragArea = .68f;
         [Range(8, 12)] public float braking = 10.5f;
-        [Header("RB26 / torque at full boost (Nm vs RPM)")]
+        [Header("Engine / torque at full boost (Nm vs RPM)")]
         public AnimationCurve torque = new AnimationCurve(new Keyframe(900, 235), new Keyframe(2800, 420),
             new Keyframe(4800, 550), new Keyframe(6400, 520), new Keyframe(7500, 460), new Keyframe(8000, 390));
-        [Range(750, 1200)] public float idle = 900;
-        [Range(7000, 9000)] public float redline = 8000;
+        [Range(600, 1200)] public float idle = 900;
+        [Range(5000, 9000)] public float redline = 8000;
+        public float powerMultiplier { get; set; } = 1;
         [Range(.1f, .5f)] public float crankInertia = .27f;
         [Range(.1f, .7f)] public float spoolSeconds = .29f;
         [Header("Manual transmission")]
@@ -86,6 +87,16 @@ namespace ChasingHorizon.Drag
         private float countdown, pedal, treadSpeed, clutch, shiftLeft, shiftStart, gradeLeft, limiterTime;
         private bool down;
         private float Gearing(int gear) => Mathf.Max(.1f, ratios[gear - 1]) * finalDrive / tyreRadius;
+
+        public static DragDrive Syclone() => new DragDrive
+        {
+            massKg = 1665, tyreRadius = .335f, dragArea = .87f,
+            idle = 725, redline = 6200, crankInertia = .35f, spoolSeconds = .12f,
+            ratios = new[] { 3.06f, 1.63f, 1f, .70f }, finalDrive = 3.42f,
+            clutchNm = 1100, shiftWindow = 320,
+            torque = new AnimationCurve(new Keyframe(725, 300), new Keyframe(2000, 580),
+                new Keyframe(3500, 830), new Keyframe(4500, 881), new Keyframe(5300, 790), new Keyframe(6200, 660))
+        };
 
         public void Reset()
         {
@@ -190,7 +201,7 @@ namespace ChasingHorizon.Drag
             float demand = Mathf.InverseLerp(1300, 4300, Rpm) * Throttle * (.33f + .67f * Load);
             Shaft += (demand - Shaft) * dt / (demand > Shaft ? spoolSeconds : .55f);
             Boost += (.86f * Shaft * Throttle - Boost) * dt / (Throttle < .5f ? .065f : .105f);
-            float available = torque.Evaluate(Rpm) * (1 + Boost) / 1.86f;
+            float available = torque.Evaluate(Rpm) * powerMultiplier * (1 + Boost) / 1.86f;
             float drive = Limiting ? 0 : available * Throttle;
             float drag = (22 + .007f * Rpm) * (Limiting ? 1 : 1 - Throttle);
             float transmitted = 0;

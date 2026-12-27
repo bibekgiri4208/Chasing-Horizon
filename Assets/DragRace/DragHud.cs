@@ -37,11 +37,10 @@ namespace ChasingHorizon.Drag
             var dial = Rect("Analog tachometer", cluster, 100, 0, 244, 244);
             tach = dial.gameObject.AddComponent<DragTachometer>();
             tach.Initialize(race.dialShader);
-            float maximum = DragTachometer.MaximumFor(race.drive.redline);
-            int thousands = Mathf.RoundToInt(maximum / 1000);
+            float thousands = race.drive.redline / 1000;
             for (int i = 0; i <= thousands; i++)
             {
-                float angle = DragTachometer.Angle((float)i / thousands) * Mathf.Deg2Rad;
+                float angle = DragTachometer.Angle(i / thousands) * Mathf.Deg2Rad;
                 float x = 122 + 83 * Mathf.Cos(angle), y = 122 - 83 * Mathf.Sin(angle);
                 TextAt(dial, i.ToString(), x - 15, y - 17, 30, 34, 24, Theme.Paper, TextAlignmentOptions.Center);
             }

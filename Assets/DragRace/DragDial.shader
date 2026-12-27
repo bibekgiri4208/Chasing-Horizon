@@ -4,9 +4,8 @@ Shader "UI/Chasing Horizon/Drag Dial"
     {
         [PerRendererData] _MainTex ("UI Texture", 2D) = "white" {}
         _Part ("Face / Needle / Hub", Float) = 0
-        _Dial ("Redline / Perfect Low / Perfect High / Visible", Vector) = (1, .9, .97, 1)
+        _Dial ("Warning / Perfect Low / Perfect High / Visible", Vector) = (.985, .9, .97, 1)
         _TickCount ("Ticks", Float) = 32
-        _Warning ("Near-limiter warning", Float) = .985
         _Ink ("Ink", Color) = (.059, .086, .098, 1)
         _Paper ("Paper", Color) = (.92, .906, .882, 1)
         _Accent ("Red", Color) = (.898, .114, .243, 1)
@@ -61,7 +60,7 @@ Shader "UI/Chasing Horizon/Drag Dial"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
             float4 _Dial, _ClipRect;
-            float _Part, _TickCount, _Warning;
+            float _Part, _TickCount;
             half4 _Ink, _Paper, _Accent, _Perfect;
 
             Varyings Vert(Attributes input)
@@ -154,8 +153,8 @@ Shader "UI/Chasing Horizon/Drag Dial"
                     // overlapping hard-edged strips and boundary spikes.
                     // The segmented HUD's ranges, swept clockwise into arcs:
                     // optimal shifts in green, then the max-RPM warning in red.
-                    float green = Arc(p, 105.5, saturate(_Dial.y), min(_Dial.z, _Warning), 2.75);
-                    float red = Arc(p, 105.5, _Warning, _Dial.x, 2.75);
+                    float green = Arc(p, 105.5, saturate(_Dial.y), min(_Dial.z, _Dial.x), 2.75);
+                    float red = Arc(p, 105.5, _Dial.x, 1, 2.75);
                     half4 greenTint = _Perfect;
                     greenTint.a *= _Dial.w * (1 - Coverage(red - .75, pixel));
                     Paint(result, greenTint, green, pixel);
@@ -165,15 +164,17 @@ Shader "UI/Chasing Horizon/Drag Dial"
                     // The unused bottom sector belongs to the nearest end
                     // tick, so zero is not cut in half by the angle wrap.
                     if (fraction > 1) fraction = fraction > (1 + 360.0 / 260) * .5 ? 0 : 1;
-                    float tick = clamp(round(fraction * _TickCount), 0, _TickCount);
+                    // Allow a partial final interval, e.g. 6000 to 6200 RPM.
+                    float tick = min(round(fraction * _TickCount), floor(_TickCount));
+                    if (fraction * _TickCount > (tick + _TickCount) * .5) tick = _TickCount;
                     float2 axis = Direction(tick / _TickCount);
-                    bool major = fmod(tick, 4) < .5;
+                    bool major = tick == _TickCount || fmod(tick, 4) < .5;
                     float inner = major ? 93.5 : fmod(tick, 2) < .5 ? 97.5 : 100;
                     float2 q = float2(dot(p, axis) - (inner + 102) * .5, p.y * axis.x - p.x * axis.y);
                     float distance = Box(q, float2((102 - inner) * .5, major ? 1.2 : .65));
                     float rpm = tick / _TickCount;
-                    half4 ink = rpm >= _Warning ? _Accent : _Paper;
-                    if (_Dial.w > .5 && rpm >= _Dial.y && rpm <= min(_Dial.z, _Warning)) ink = _Perfect;
+                    half4 ink = rpm >= _Dial.x ? _Accent : _Paper;
+                    if (_Dial.w > .5 && rpm >= _Dial.y && rpm <= min(_Dial.z, _Dial.x)) ink = _Perfect;
                     Paint(result, ink, distance, pixel);
                 }
                 // Paint accumulates premultiplied RGB; UGUI uses straight alpha.

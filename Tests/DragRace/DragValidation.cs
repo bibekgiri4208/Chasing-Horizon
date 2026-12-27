@@ -30,6 +30,7 @@ public static class DragValidation
     private static bool failed;
     private static bool captured;
     private static bool perfectCaptured;
+    private static bool truckCaptured;
     private static float previousFov, entryFov, zoom, shakeTravel, deepestSquat;
     private static float shiftAt = -1, recoveryZoom;
     private static bool shifting;
@@ -207,6 +208,13 @@ public static class DragValidation
             {
                 case 0:
                     if (!menu || frames < 25) return;
+                    GarageChoice.Equip(GarageCar.Skyline);
+                    GarageBodyKit.Save(GarageCar.Skyline, GarageBodyKit.Widebody);
+                    GarageLivery.Save(GarageCar.Skyline, 4);
+                    GarageWheels.Save(GarageCar.Skyline, 4);
+                    GarageTunes.Save(GarageCar.Skyline, GarageTunes.Default);
+                    GarageUnderglow.Save(GarageCar.Skyline, 2);
+                    GarageEngines.Save(GarageCar.Skyline, GarageEngines.Default);
                     menu.Play();
                     menuOpened = Time.unscaledTime;
                     menu.MoveSelection(false);
@@ -232,6 +240,9 @@ public static class DragValidation
                     Check(File.ReadAllText("ProjectSettings/AudioManager.asset").Contains("m_DisableAudio: 1"),
                         "Test audio disabled");
                     Check(race.skyline.position.x - race.chase.transform.position.x > 1f, "Staged rear-quarter view");
+                    CheckBuild(race, GarageCar.Skyline, 4, 4, 2);
+                    Check(!race.sound.IsSuperchargedHemi && race.drive.powerMultiplier == 1,
+                        "Skyline retains its RB26 and standard engine power");
                     var kit = race.skyline.GetComponent<SkylineBodyKitVisual>();
                     Check(kit && kit.IsWidebody && kit.KitRoot.gameObject.activeInHierarchy &&
                         kit.KitRoot.parent == race.skyline.Find("Car body"), "Widebody fitted to the sprung shell");
@@ -430,6 +441,13 @@ public static class DragValidation
                     break;
                 case 16:
                     if (!menu || frames < 25) return;
+                    GarageChoice.Equip(GarageCar.Syclone);
+                    GarageBodyKit.Save(GarageCar.Syclone, GarageBodyKit.DragSpec);
+                    GarageLivery.Save(GarageCar.Syclone, 5);
+                    GarageWheels.Save(GarageCar.Syclone, 2);
+                    GarageTunes.Save(GarageCar.Syclone, GarageTunes.Drift);
+                    GarageUnderglow.Save(GarageCar.Syclone, 7);
+                    GarageEngines.Save(GarageCar.Syclone, GarageEngines.Turbo);
                     menu.Play();
                     menu.gameModePanel.transform.Find("Drag Race").GetComponent<Button>().onClick.Invoke();
                     Next();
@@ -447,18 +465,36 @@ public static class DragValidation
                 case 19:
                     if (!menu || frames < 25) return;
                     Check(Time.timeScale == 1 && !race, "Explicit pause exit restores normal menu time");
+                    GarageBodyKit.Save(GarageCar.Skyline, GarageBodyKit.AeroStyle);
+                    GarageChoice.Equip(GarageCar.RedCoupe);
+                    menu.Play();
+                    menu.gameModePanel.transform.Find("Drag Race").GetComponent<Button>().onClick.Invoke();
+                    Next();
+                    break;
+                case 20:
+                    if (!race || frames < 20) return;
+                    Check(race.Vehicle == race.skyline && !race.syclone.gameObject.activeSelf &&
+                        race.Vehicle.GetComponent<SkylineBodyKitVisual>().IsAeroStyle &&
+                        GarageChoice.Selected == GarageCar.RedCoupe && !race.sound.IsSuperchargedHemi,
+                        "Unsupported selection uses saved Skyline Aero Style without changing the equipped car");
+                    Capture(race, "SkylineAero");
+                    race.ReturnToMenu();
+                    Next();
+                    break;
+                case 21:
+                    if (!menu || frames < 25) return;
                     menu.Play();
                     menu.trainingButton.onClick.Invoke();
                     Next();
                     break;
-                case 20:
+                case 22:
                     if (frames < 35 || !Object.FindAnyObjectByType<ArcadeCarController>()) return;
                     Check(!race && Object.FindAnyObjectByType<RacingChaseCamera>() && Object.FindAnyObjectByType<CarEngineAudio>() &&
                         !Object.FindAnyObjectByType<DragEngineAudio>(), "Training Track restores drift systems");
                     Input(Key.Escape);
                     Next();
                     break;
-                case 21:
+                case 23:
                     var pause = Object.FindAnyObjectByType<TrackPauseMenu>();
                     Check(Time.timeScale == 0 && pause.GetComponentsInChildren<Button>().Length == 3 &&
                         pause.GetComponentsInChildren<Toggle>(true).Any(t => t.name == "Camera"),
@@ -467,7 +503,7 @@ public static class DragValidation
                     Input(Key.W);
                     Next();
                     break;
-                case 22:
+                case 24:
                     if (Object.FindAnyObjectByType<ArcadeCarController>().SpeedKmh < 20) return;
                     Check(Camera.main.GetComponent<RacingChaseCamera>().Target.SpeedKmh > 19, "Original camera follows accelerating drift car");
                     Check(!failed, "No play-mode errors");
@@ -543,6 +579,26 @@ public static class DragValidation
             $"Dial has subpixel rim coverage and no sweep-seam artifacts at {size}px");
     }
 
+    private static void CheckBuild(DragRace race, GarageCar car, int paint, int wheels, int glow)
+    {
+        var vehicle = race.Vehicle;
+        Check(race.Car == car && GarageChoice.Selected == car && vehicle.gameObject.activeInHierarchy &&
+            race.skyline.gameObject.activeSelf != race.syclone.gameObject.activeSelf &&
+            !vehicle.GetComponent<ArcadeCarController>() && !vehicle.GetComponent<CarEngineAudio>(),
+            $"{car} is the only active drag vehicle");
+        var shell = vehicle.Find("Car body");
+        var block = new MaterialPropertyBlock();
+        shell.Find("Body").GetComponent<Renderer>().GetPropertyBlock(block, 0);
+        var pool = vehicle.GetComponent<CarUnderglow>();
+        Check(block.GetFloat(GarageLivery.Enabled) == 1 &&
+            block.GetColor(GarageLivery.PaintColor) == GarageLivery.ColorFor(car, paint) &&
+            vehicle.GetComponent<DriftWheelVisual>().Option == wheels && pool.Option == glow && pool.IsIlluminating,
+            $"{car} uses saved paint, wheels and underglow");
+        float nose = shell.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).Max(r => r.bounds.max.z);
+        Debug.Log($"BUILD DATA: {car} nose={nose:F4} bounds={race.Clearance:F3} wheel={vehicle.Find("FL").GetComponent<Renderer>().bounds.min.y:F4}");
+        Check(Mathf.Abs(nose) < .01f, $"{car} fitted body staged at the beam");
+    }
+
     private static void CheckGamepad(DragRace race)
     {
         var drive = race.drive;
@@ -555,6 +611,15 @@ public static class DragValidation
                 break;
             case 1:
                 if (frames < 20) return;
+                CheckBuild(race, GarageCar.Syclone, 5, 2, 7);
+                var kit = race.Vehicle.GetComponent<SycloneBodyKitVisual>();
+                Check(kit.IsDragSpec && kit.KitRoot.gameObject.activeInHierarchy &&
+                    race.Vehicle.GetComponent<CarTuneVisual>().Option == GarageTunes.Drift &&
+                    drive.powerMultiplier == GarageEngines.TurboPower, "Syclone Drag Spec, stance and engine upgrade applied");
+                var dial = race.GetComponentInChildren<DragTachometer>();
+                Check(race.sound.IsSuperchargedHemi && drive.idle == 725 && drive.redline == 6200 &&
+                    dial.MaximumRpm == drive.redline && drive.ratios.Length == 4, "HEMI V8, tachometer and transmission selected");
+                Capture(race, "SycloneGrid");
                 Check(Mathf.Abs(drive.Throttle - .3f) < .01f, "R2 supplies proportional throttle");
                 Pad(1);
                 NextPad();
@@ -611,18 +676,26 @@ public static class DragValidation
             case 10:
                 Check(!race.IsPaused && drive.State == Stage.Countdown && drive.Gear == 1,
                     "Cross or A restarts from the pause menu");
+                Check(race.Vehicle == race.syclone && race.sound.IsSuperchargedHemi &&
+                    drive.powerMultiplier == GarageEngines.TurboPower, "Restart retains Syclone and applies upgrade once");
                 Pad(1);
                 NextPad();
                 break;
             case 11:
+                if (!truckCaptured && drive.Distance > 700)
+                {
+                    Capture(race, "SycloneRun");
+                    truckCaptured = true;
+                }
                 if (drive.State == Stage.Finished)
                 {
-                    Check(drive.Gear >= 5 && drive.TrapKmh > 220, "Gamepad-only race completed");
+                    Debug.Log($"SYCLONE DATA: gear={drive.Gear}, trap={drive.TrapKmh:F1}, elapsed={drive.Elapsed:F3}");
+                    Check(drive.Gear == 4 && drive.TrapKmh > 220, "Gamepad-only Syclone race completed");
                     Pad(0, 0, GamepadButton.Start);
                     NextPad();
                 }
                 else Pad(1, 0, !drive.Shifting && !drive.Spinning && drive.Speed > 3 &&
-                    drive.Rpm >= 7520 && drive.CanUpshift ? new[] { GamepadButton.RightShoulder } : Array.Empty<GamepadButton>());
+                    drive.Rpm >= drive.PerfectShiftLow && drive.CanUpshift ? new[] { GamepadButton.RightShoulder } : Array.Empty<GamepadButton>());
                 break;
             case 12:
                 Check(race.IsPaused, "Gamepad opens pause from the time slip");
