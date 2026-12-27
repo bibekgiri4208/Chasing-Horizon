@@ -14,6 +14,10 @@ namespace RB26DETT
         public bool Supercharged => induction == Induction.TwinScrew;
         public bool Boosted => induction != Induction.Natural;
         public bool IsV8 => Order.Length == 8;
+        public bool IsV10 => Order.Length == 10;
+        // In units of the mean firing interval. On the common-pin V10
+        // each pair fires 90° apart, then 54° to the next pair (mean 72°).
+        public float GapBefore(int index) => IsV10 ? ((index & 1) == 0 ? 0.75f : 1.25f) : 1f;
         public readonly int[] Order;
         public readonly float[] Primaries, Balance;
         public volatile float Exhaust, Intake, Combustion, Charger, Separation, Mechanical;
@@ -48,6 +52,12 @@ namespace RB26DETT
             new[] { 0.61f, 0.57f, 0.49f, 0.43f, 0.40f, 0.46f, 0.53f, 0.64f },
             new[] { 1.025f, 0.985f, 1.01f, 0.96f, 1.04f, 0.975f, 1.015f, 0.99f });
 
+        public static EngineProfile CommonPinV10() => new EngineProfile(
+            "5.2 L V10", "5.2 L V10  /  NATURALLY ASPIRATED", 850, 8700, 5.204f, Induction.Natural,
+            new[] { 1, 6, 5, 10, 2, 7, 3, 8, 4, 9 },
+            new[] { 0.49f, 0.46f, 0.43f, 0.45f, 0.48f, 0.47f, 0.45f, 0.44f, 0.48f, 0.50f },
+            new[] { 1.01f, 0.98f, 1.02f, 0.99f, 1f, 0.985f, 1.015f, 1.01f, 0.975f, 1.015f });
+
         private EngineProfile(string name, string description, int idle, int redline, float litres,
             Induction induction, int[] order, float[] primaries, float[] balance)
         {
@@ -57,9 +67,10 @@ namespace RB26DETT
             Redline = redline;
             Litres = litres;
             this.induction = induction;
-            Timing = string.Join("-", order) + "    /    " + (720 / order.Length) + "°    /    " + redline + " RPM";
-            SecondsPerFiringAtOneRpm = 120f / order.Length;
             Order = order;
+            string spacing = IsV10 ? "54° / 90°" : (720 / order.Length) + "°";
+            Timing = string.Join("-", order) + "    /    " + spacing + "    /    " + redline + " RPM";
+            SecondsPerFiringAtOneRpm = 120f / order.Length;
             for (int i = 0; i < order.Length; i++) Order[i]--; // zero-based DSP indices
             Primaries = primaries;
             Balance = balance;
@@ -69,6 +80,21 @@ namespace RB26DETT
         public void Reset()
         {
             ReleaseFx = TwinTurbo;
+            if (IsV10)
+            {
+                Exhaust = 0.84f;
+                Intake = 0.76f;
+                Combustion = 0.52f;
+                Charger = 0f;
+                Separation = 0.58f;
+                Mechanical = 0.39f;
+                Length = 1.96f;
+                Reflection = 0.36f;
+                PlenumHz = 405f;
+                Edge = 0.78f;
+                Variation = 0.36f;
+                return;
+            }
             if (Supercharged)
             {
                 Exhaust = 0.86f;

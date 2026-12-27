@@ -21,7 +21,7 @@ namespace RB26DETT
         private readonly Controls controls;
         private readonly RectTransform root;
         private readonly Text rpm, boost, state, start, pedal, gear, speed, brake;
-        private readonly Text six, eight, hemi, description, timing, meterTitle;
+        private readonly Text six, eight, hemi, ten, description, timing, meterTitle;
         private readonly Text[] scale = new Text[6];
         private readonly Text[] modes = new Text[5];
         private readonly Text help, releaseFx;
@@ -29,7 +29,8 @@ namespace RB26DETT
         private readonly Image[] tach, pressure;
         private readonly Slider throttle, manualRpm;
         private readonly string[] percentages = new string[101];
-        private readonly string[] speeds = new string[801], pressures = new string[101], roadSpeeds = new string[401];
+        private const int TachThousands = 9;
+        private readonly string[] speeds = new string[TachThousands * 100 + 1], pressures = new string[101], roadSpeeds = new string[401];
         private readonly string[] gears = { "N", "1", "2", "3", "4", "5", "6" };
         private Action refresh;
         private bool switching;
@@ -65,9 +66,10 @@ namespace RB26DETT
             six = ButtonAt(root, "1  /  " + controls.Six.Name, 36, 39, 144, 42, Track, () => SelectProfile(controls.Six));
             eight = ButtonAt(root, "2  /  " + controls.Eight.Name, 186, 39, 119, 42, Track, () => SelectProfile(controls.Eight));
             hemi = ButtonAt(root, "3  /  " + controls.Hemi.Name, 311, 39, 124, 42, Track, () => SelectProfile(controls.Hemi));
-            description = Label(root, "", 455, 24, 356, 27, 15, White, true);
-            timing = Label(root, "", 455, 53, 356, 25, 15, Muted);
-            state = Label(root, "OFF", 816, 26, 182, 50, 15, Muted, true, TextAnchor.MiddleRight);
+            ten = ButtonAt(root, "4  /  " + controls.Ten.Name, 441, 39, 126, 42, Track, () => SelectProfile(controls.Ten));
+            description = Label(root, "", 595, 24, 405, 27, 15, White, true);
+            timing = Label(root, "", 595, 53, 405, 25, 15, Muted);
+            state = Label(root, "OFF", 347, 11, 220, 24, 15, Muted, true, TextAnchor.MiddleRight);
             start = ButtonAt(root, "START ENGINE", 1024, 26, 220, 50, Amber, ToggleEngine);
 
             Bar(root, 36, 98, 1208, 140, Panel);
@@ -82,7 +84,7 @@ namespace RB26DETT
             Label(root, "KM/H", 744, 128, 96, 36, 17, Muted, true);
             boost = Label(root, "0.00", 895, 109, 153, 62, 49, White, true);
             meterTitle = Label(root, "", 1040, 129, 178, 34, 17, Mint, true, TextAnchor.MiddleRight);
-            tach = Meter(60, 778, 64, 8);
+            tach = Meter(60, 778, TachThousands * 8, 8);
             pressure = Meter(896, 322, 25, 5);
 
             RectTransform drive = Section("01", "ENGINE", 36, Amber);
@@ -150,6 +152,7 @@ namespace RB26DETT
             Highlight(six, profile == controls.Six);
             Highlight(eight, profile == controls.Eight);
             Highlight(hemi, profile == controls.Hemi);
+            Highlight(ten, profile == controls.Ten);
             description.text = profile.Description;
             timing.text = profile.Timing;
             meterTitle.text = profile.Boosted ? "BOOST  /  BAR" : "THROTTLE  /  %";
@@ -217,7 +220,7 @@ namespace RB26DETT
             float current = synth != null ? synth.CurrentRpm : 0f;
             bool boosted = controls.Profile.Boosted;
             float meter = synth == null ? 0f : (boosted ? synth.BoostBar : synth.Pedal);
-            rpm.text = speeds[Mathf.Clamp(Mathf.RoundToInt(current * 0.1f), 0, 800)];
+            rpm.text = speeds[Mathf.Clamp(Mathf.RoundToInt(current * 0.1f), 0, speeds.Length - 1)];
             boost.text = (boosted ? pressures : percentages)[Mathf.Clamp(Mathf.RoundToInt(meter * 100), 0, 100)];
             state.text = controls.Running ? (current < 650f ? "STARTING" : "RUNNING")
                 : (current > 0f ? "STOPPING" : "OFF");
@@ -253,9 +256,10 @@ namespace RB26DETT
                 segments[i] = Bar(root, x + step * i, 178, step - 3, 19, Track);
             for (int i = 0; i <= count / major; i++)
             {
-                string mark = count == 64 ? i.ToString() : (0.2f * i).ToString("F1");
+                bool isTach = count == TachThousands * 8;
+                string mark = isTach ? i.ToString() : (0.2f * i).ToString("F1");
                 var label = Label(root, mark, x + step * major * i - 20, 201, 40, 24, 14, Muted, true, TextAnchor.MiddleCenter);
-                if (count != 64) scale[i] = label;
+                if (!isTach) scale[i] = label;
             }
             return segments;
         }

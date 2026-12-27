@@ -10,6 +10,7 @@ namespace RB26DETT
         public readonly EngineProfile Six = EngineProfile.InlineSix();
         public readonly EngineProfile Eight = EngineProfile.CrossPlaneV8();
         public readonly EngineProfile Hemi = EngineProfile.SuperchargedHemi();
+        public readonly EngineProfile Ten = EngineProfile.CommonPinV10();
         public volatile EngineProfile Profile;
 
         public Controls() => Profile = Six;
@@ -48,7 +49,7 @@ namespace RB26DETT
         private LowPass bankDC;
         private Mode bankRumble;
         private LowPass muffled, outlet;
-        private Mode exhaustThroat;
+        private Mode exhaustThroat, intakeTrumpet;
         private readonly float mufflerCut, outletCut;
         private float exhaustValve, startFlare;
         private LowPass turbineA, turbineB, exhaustDC, intakeDC, blockDC, air, ventAir, turbulence;
@@ -61,7 +62,7 @@ namespace RB26DETT
         private Pulse ignition, valveSeat;
         // A cross-plane crank can fire twice into the same bank in 90°.
         // Independent ports let the earlier blowdown ring through the next one.
-        private readonly Cylinder[] cylinders = new Cylinder[8];
+        private readonly Cylinder[] cylinders = new Cylinder[10];
         private struct Cylinder
         {
             public bool FirstBank;
@@ -72,6 +73,7 @@ namespace RB26DETT
         private uint seed = 0x67bac125;
         private int firing, controlClock;
         private double angle;
+        private float firingGap = 1f;
         private float rpm, speed, pedal, load, fuel, rotation, effort, speedDrift, driftTarget, airFlow;
         private float spoolA, spoolB, boost, previousPedal, discharge, lift, flutter, flutterVelocity;
         private float length, reflection, plenumHz, edge, variation;
@@ -105,7 +107,7 @@ namespace RB26DETT
         private void SetProfile(EngineProfile profile)
         {
             engine = profile;
-            bool six = !engine.IsV8;
+            bool six = engine.TwinTurbo;
             front.Clear();
             rear.Clear();
             tail.Clear();
@@ -114,13 +116,18 @@ namespace RB26DETT
             bankRumble = default;
             muffled = outlet = default;
             exhaustThroat = default;
-            exhaustThroat.Tune(790f, 1.3f, rate);
+            exhaustThroat.Tune(engine.IsV10 ? 1240f : 790f, 1.3f, rate);
+            intakeTrumpet = default;
+            if (engine.IsV10) intakeTrumpet.Tune(730f, 2.1f, rate);
             exhaustValve = startFlare = 0f;
             firing %= engine.Order.Length;
+            angle /= firingGap;
+            firingGap = engine.GapBefore(firing);
+            angle *= firingGap;
             for (int i = 0; i < cylinders.Length; i++)
             {
                 cylinders[i] = default;
-                cylinders[i].FirstBank = six ? i < 3 : (i & 1) == 0;
+                cylinders[i].FirstBank = engine.IsV8 ? (i & 1) == 0 : i < engine.Order.Length / 2;
             }
             ignition = valveSeat = default;
             spoolA = spoolB = boost = discharge = lift = flutter = flutterVelocity = 0f;
@@ -135,10 +142,10 @@ namespace RB26DETT
             edge = engine.Edge;
             variation = engine.Variation;
             tailSamples = 0f;
-            block.Tune(six ? 740f : 510f, 2.3f, rate);
-            head.Tune(six ? 2140f : 1670f, 3.8f, rate);
-            valve.Tune(six ? 4100f : 3250f, 3.3f, rate);
-            chain.Tune(six ? 1550f : 1160f, 1.6f, rate);
+            block.Tune(engine.IsV10 ? 820f : six ? 740f : 510f, 2.3f, rate);
+            head.Tune(engine.IsV10 ? 2480f : six ? 2140f : 1670f, 3.8f, rate);
+            valve.Tune(engine.IsV10 ? 4650f : six ? 4100f : 3250f, 3.3f, rate);
+            chain.Tune(engine.IsV10 ? 1820f : six ? 1550f : 1160f, 1.6f, rate);
         }
 
         private float Noise()
@@ -205,6 +212,11 @@ namespace RB26DETT
             if (engine.Supercharged) rise += 1750f * boost;
             rise *= 1f - 0.53f * load;
             float fall = 1250f + 0.39f * rpm;
+            if (engine.IsV10)
+            {
+                rise = 7500f * (1f - 0.46f * load);
+                fall = 1850f + 0.54f * rpm;
+            }
             float delta = (target - rpm) * (hold ? 5.8f : 3.9f);
             if (mode == BenchMode.WhineTest)
             {
@@ -256,6 +268,11 @@ namespace RB26DETT
             float demand = pedal * (0.33f + 0.67f * load) + (1f - pedal) * sustain;
             effort = Smooth(effort, demand, dt / 0.015f);
             if (engine.TwinTurbo) AdvanceTurbos(running);
+            else if (engine.IsV10)
+            {
+                float opening = Ramp((speed - 0.30f) * 1.8f + 0.68f * effort - 0.18f);
+                exhaustValve = Smooth(exhaustValve, opening, dt / (opening > exhaustValve ? 0.075f : 0.21f));
+            }
             else if (engine.Supercharged)
             {
                 boost = supercharger.Advance(rpm, pedal, effort, dt, rate);
@@ -265,7 +282,7 @@ namespace RB26DETT
                 exhaustValve = Smooth(exhaustValve, opening, dt / (opening > exhaustValve ? 0.065f : 0.24f));
             }
             // One displacement every two revolutions, scaled by intake capacity.
-            airFlow = engine.Litres * rpm / 120f * (1f + boost) / (engine.IsV8 ? 280f : 170f);
+            airFlow = engine.Litres * rpm / 120f * (1f + boost) / (engine.IsV10 ? 360f : engine.IsV8 ? 280f : 170f);
             TunePipes();
             mixFade += (rotation - mixFade) * dt / 0.060f;
         }
@@ -311,14 +328,15 @@ namespace RB26DETT
             float fundamental = soundSpeed / (2f * length);
             if (tailSamples == 0f) tailSamples = rate / fundamental;
             tailStep = (rate / fundamental - tailSamples) / ControlPeriod;
-            float collectorLength = engine.Supercharged ? 1.26f : engine.IsV8 ? 1.58f : 0.98f;
+            float collectorLength = engine.IsV10 ? 0.81f : engine.Supercharged ? 1.26f : engine.IsV8 ? 1.58f : 0.98f;
             collectorSamples = rate * collectorLength / (soundSpeed + 98f);
             silencer.Tune(1.22f * fundamental, 1.75f, rate);
             body.Tune(2.27f * fundamental, 2f, rate);
-            collector.Tune((engine.IsV8 ? 338f : 477f) + 94f * effort, 1.65f, rate);
+            collector.Tune((engine.IsV10 ? 635f : engine.IsV8 ? 338f : 477f) + 94f * effort, 1.65f, rate);
             if (engine.IsV8) bankRumble.Tune((engine.Supercharged ? 1.17f : 1.45f) * fundamental, 1.35f, rate);
             plenum.Tune(plenumHz, 2.3f, rate);
-            runner.Tune(2.45f * plenumHz, 2.9f, rate);
+            float runnerRatio = engine.IsV10 ? 2.1f + 0.92f * Ramp((speed - 0.48f) * 4f) : 2.45f;
+            runner.Tune(runnerRatio * plenumHz, 2.9f, rate);
         }
 
         // Keep each cylinder's burn energy until its exhaust valve opens.
@@ -328,7 +346,9 @@ namespace RB26DETT
             int count = order.Length;
             int cylinder = order[firing];
             int exhaustCylinder = order[(firing + count - 1) % count];
-            int intakeCylinder = order[(firing + count / 2) % count];
+            // Four V10 gaps are always 288°: peak induction begins about
+            // 72° into the intake stroke regardless of the bank firing next.
+            int intakeCylinder = order[(firing + (engine.IsV10 ? 4 : count / 2)) % count];
             firing = (firing + 1) % count;
             float wobble = variation * (1.1f - 0.74f * speed);
             if (firing == 0 || speed < 0.18f) driftTarget = Noise() * (95f + 180f * speed) * variation;
@@ -338,23 +358,31 @@ namespace RB26DETT
             cylinders[cylinder].Charge = pressure;
             float interval = rate * engine.SecondsPerFiringAtOneRpm / Math.Max(300f, rpm);
             float jitter = interval * (0.009f + 0.007f * wobble * Noise()) - overshoot;
-            ignition.Fire(jitter, rate * (0.00215f - 0.00103f * speed - 0.00028f * effort), pressure);
+            float burnTime = 0.00215f - 0.00103f * speed - 0.00028f * effort;
+            if (engine.IsV10) burnTime *= 0.80f;
+            ignition.Fire(jitter, rate * burnTime, pressure);
             valveSeat.Fire(interval * 0.37f - overshoot, rate * 0.00051f,
                 rotation * (0.83f + 0.17f * Noise()));
 
             ref Cylinder outlet = ref cylinders[exhaustCylinder];
             float exhaust = outlet.Charge + 0.065f * rotation;
-            // Exhaust opens ~130° after ignition: 10° past the next firing
-            // for the inline six, 40° for the V8.
-            float travel = rate * (engine.Primaries[exhaustCylinder] + (outlet.FirstBank ? 0f : 0.17f))
+            // Exhaust opens ~130° after ignition. Subtract the actual gap
+            // just crossed so the V10 blowdowns preserve their uneven spacing.
+            float travel = rate * (engine.Primaries[exhaustCylinder] + (outlet.FirstBank || engine.IsV10 ? 0f : 0.17f))
                 / (510f + 68f * effort);
-            float arrival = interval * (130f * count / 720f - 1f) + travel + jitter;
+            float arrival = interval * (130f * count / 720f - firingGap) + travel + jitter;
+            firingGap = engine.GapBefore(firing);
             float bite = edge * (0.26f + 0.54f * effort + 0.20f * speed);
             float width = rate * (0.0061f - 0.00295f * speed) * (1f + 0.065f * wobble * Noise());
             if (engine.IsV8)
             {
                 width *= engine.Supercharged ? 1.27f - 0.28f * exhaustValve : 1.23f;
                 exhaust *= 1.13f;
+            }
+            else if (engine.IsV10)
+            {
+                width *= 0.87f - 0.19f * speed;
+                bite *= 0.78f + 0.54f * exhaustValve;
             }
             outlet.Blowdown.Fire(arrival, width, exhaust * (1f - 0.42f * bite));
             outlet.Front.Fire(arrival, width * 0.28f, exhaust * (0.16f + 1.05f * bite));
@@ -378,9 +406,9 @@ namespace RB26DETT
             controlClock = (controlClock + 1) % ControlPeriod;
             double step = rpm / ((double)engine.SecondsPerFiringAtOneRpm * rate);
             angle += step;
-            if (angle >= 1.0)
+            if (angle >= firingGap)
             {
-                angle -= 1.0;
+                angle -= firingGap;
                 Fire((float)(angle / step));
             }
 
@@ -400,10 +428,20 @@ namespace RB26DETT
             float turbulenceWave = turbulence.Tick(flow * gas + rotation * speed * (0.018f + effort * 0.047f) * wind, turbineCut);
             tailSamples += tailStep;
             float pipe, bankSide = 0f;
-            if (!engine.IsV8)
+            if (engine.TwinTurbo)
             {
                 float merge = turbineA.Tick(manifoldA, turbineCut) + 0.88f * turbineB.Tick(manifoldB, turbineCut);
                 pipe = tail.Tick(merge + turbulenceWave, tailSamples, reflection, pipeCut);
+            }
+            else if (engine.IsV10)
+            {
+                // Five equal-spaced pulses per bank per cycle. Preserve their
+                // 2.5-order growl to the sides and 5th-order howl in the sum.
+                float a = tail.Tick(manifoldA, tailSamples, reflection, pipeCut);
+                float b = rightTail.Tick(manifoldB, tailSamples * 1.025f, reflection, pipeCut);
+                float difference = a - b;
+                bankSide = separation * 0.48f * (difference - bankDC.Tick(difference, dcCut));
+                pipe = 0.72f * (a + b) + 0.75f * turbulenceWave;
             }
             else
             {
@@ -421,7 +459,16 @@ namespace RB26DETT
             float wave = pipe - exhaustDC.Tick(pipe, dcCut);
             float note = 0.71f * wave + 0.76f * silencer.Tick(wave) + 0.49f * body.Tick(wave)
                 + (0.19f + 0.34f * effort) * collector.Tick(wave);
-            if (engine.Supercharged)
+            if (engine.IsV10)
+            {
+                // The flaps expose the sharp collector fronts at high load.
+                // Both paths ring continuously through a throttle transition.
+                float quiet = muffled.Tick(note, mufflerCut);
+                float howl = exhaustThroat.Tick(manifoldA + manifoldB + turbulenceWave);
+                note = quiet * (1f - 0.44f * exhaustValve) + (note - quiet) * (0.36f + 0.64f * exhaustValve)
+                    + howl * (0.12f + 0.57f * exhaustValve);
+            }
+            else if (engine.Supercharged)
             {
                 float quiet = muffled.Tick(note, mufflerCut);
                 float direct = outlet.Tick(note, outletCut);
@@ -436,6 +483,13 @@ namespace RB26DETT
             float rush = air.Tick(wind, airCut) * (0.28f * suction + 0.24f * speed * pedal);
             float induction = (0.29f * vacuum + plenum.Tick(vacuum) + 0.64f * runner.Tick(vacuum)
                 + 0.52f * rush + 0.48f * breath.Tick(rush)) * (0.44f + 0.52f * airFlow);
+            if (engine.IsV10)
+            {
+                // The open stacks emphasize the combined induction pulses as
+                // the fifth order approaches the short-runner resonance.
+                float trumpet = intakeTrumpet.Tick(vacuum + 0.14f * rush);
+                induction += trumpet * (0.35f + 2.7f * speed * speed * effort);
+            }
 
             float burn = ignition.Tick();
             float impact = burn * (1f + (0.2f + 0.35f * effort) * metal);

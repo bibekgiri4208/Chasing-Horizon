@@ -98,17 +98,21 @@ namespace RB26DETT
             if (!Shifting)
             {
                 // Simplified torque curve, driveline loss and engine braking.
-                float torque = engine.TwinTurbo
-                    ? (196f + 46f * Ease((rpm - 1100f) / 2900f) - 36f * Ease((rpm - 5800f) / 2200f))
-                        * (1f + 0.88f * boost)
-                    : 395f + 145f * Ease((rpm - 850f) / 3450f) - 84f * Ease((rpm - 4700f) / 1900f);
+                float torque;
+                if (engine.IsV10)
+                    torque = 312f + 248f * Ease((rpm - 850f) / 5650f) - 68f * Ease((rpm - 6700f) / 2000f);
+                else if (engine.TwinTurbo)
+                    torque = (196f + 46f * Ease((rpm - 1100f) / 2900f) - 36f * Ease((rpm - 5800f) / 2200f))
+                        * (1f + 0.88f * boost);
+                else
+                    torque = 395f + 145f * Ease((rpm - 850f) / 3450f) - 84f * Ease((rpm - 4700f) / 1900f);
                 if (engine.Supercharged) torque *= 1f + 0.80f * boost;
                 float drive = Throttle * torque * Ease((rpm - engine.Idle + 250f) / 900f);
                 float drag = (1f - Throttle) * (24f + rpm * 0.007f) * Ease(speed / 3f);
                 force = (drive - drag) * Ratios[Gear] * FinalDrive * 0.88f / Radius;
             }
             float resistance = 140f + 0.22f * speed * speed;
-            float inertia = (engine.Supercharged ? 1600f : engine.IsV8 ? 1250f : 770f) + 440f * load;
+            float inertia = (engine.Supercharged ? 1600f : engine.TwinTurbo ? 770f : 1250f) + 440f * load;
             if (engine.Supercharged)
             {
                 // Reflect the crank, flywheel and blower inertia onto the roller.
