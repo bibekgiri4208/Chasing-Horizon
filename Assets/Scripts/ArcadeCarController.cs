@@ -157,7 +157,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     private bool BothPedals => accelerator > .18f && serviceBrake > .18f;
     private float steering;
     private float currentSteering;
-    private bool handbrake, movingHandbrake;
+    private bool handbrake;
     private float smoothThrottle;
     private float grip = 1f;
     private bool driftEngaged;
@@ -197,7 +197,6 @@ public sealed class ArcadeCarController : MonoBehaviour
     public bool IsBraking { get; private set; }
     public bool IsEngineUnloaded => powertrain != null && powertrain.IsUnloaded;
     public bool IsRevLimiterActive => powertrain != null && powertrain.IsRevLimiterActive;
-    public float FreeRevLimitRpm => drivetrain.freeRevLimit;
     public bool IsShifting => powertrain != null && powertrain.IsShifting;
     public float ShiftTorque => powertrain == null ? 1f : powertrain.ShiftTorque;
     public bool IsClutchSlipping => powertrain != null && powertrain.ClutchSlipping;
@@ -862,9 +861,6 @@ public sealed class ArcadeCarController : MonoBehaviour
         float forwardSpeed = Vector3.Dot(body.linearVelocity - surfaceVelocity, forward);
         ForwardSpeedKmh = forwardSpeed * 3.6f;
         float roadSpeed = Vector3.ProjectOnPlane(body.linearVelocity - surfaceVelocity, normal).magnitude;
-        // A slide can carry on sideways or all the way to a stop. Only a
-        // fresh handbrake press at rest should allow stationary free revs.
-        movingHandbrake = handbrake && (movingHandbrake || roadSpeed >= .5f);
         IsBurningOut = BothPedals && !handbrake && wheels[2].grounded && wheels[3].grounded
             && (wheels[0].grounded || wheels[1].grounded) && roadSpeed < (IsBurningOut ? 1.5f : .9f);
         IsBraking = BothPedals || throttle * forwardSpeed < -0.5f;
@@ -880,7 +876,6 @@ public sealed class ArcadeCarController : MonoBehaviour
             deltaTime = dt,
             forwardSpeedMps = forwardSpeed,
             drivenSlipMps = rearSlipSpeed,
-            drifting = driftEngaged || driftBlend > .15f,
             throttle = IsBurningOut ? accelerator : IsBraking || Mathf.Abs(throttle) < 0.01f ? 0f : smoothThrottle,
             wheelRadius = drivenWheelRadius,
             mass = body.mass,
@@ -888,8 +883,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             powerMultiplier = EnginePowerMultiplier,
             topSpeedKmh = topSpeed,
             reverseSpeedKmh = reverseSpeed,
-            driftBrake = movingHandbrake,
-            unloaded = !movingHandbrake && (GroundedFraction == 0f || handbrake),
+            unloaded = GroundedFraction == 0f || handbrake,
             burnout = IsBurningOut
         });
     }
@@ -1165,7 +1159,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         accelerator = serviceBrake = 0f;
         IsBurningOut = IsBraking = false;
         smoothThrottle = 0f;
-        handbrake = movingHandbrake = false;
+        handbrake = false;
         driftEngaged = false;
         driftBlend = 0f;
         driftEntryBuffer = driftReleaseGrace = rearSlipSpeed = RearScrub = 0f;
@@ -1215,7 +1209,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         throttle = steering = smoothThrottle = 0f;
         accelerator = serviceBrake = 0f;
         IsBurningOut = false;
-        handbrake = movingHandbrake = false;
+        handbrake = false;
         grip = 1f;
         driftEngaged = false;
         driftBlend = 0f;
