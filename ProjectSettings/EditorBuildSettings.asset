@@ -20,5 +20,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Sakura Pass.unity
     guid: 8987bb96fa0449e9ae2872f5f7b8023d
+  - enabled: 1
+    path: Assets/Scenes/DragRace.unity
+    guid: 5f62fc5d8c1947849af012d68de447d1
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

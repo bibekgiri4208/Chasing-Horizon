@@ -1,0 +1,249 @@
+using System;
+using UnityEngine;
+
+namespace ChasingHorizon.Drag
+{
+    public enum Stage { Grid, Countdown, Green, Foul, Finished }
+    public enum ShiftGrade { None, Early, Perfect, Late }
+
+    // Longitudinal AWD model. Distance is the nose's displacement from the beam.
+    // The crank, driven tyres and chassis have separate inertias; clutch slip
+    // and tyre slip transfer torque between them, even during a standing start.
+    [Serializable]
+    public sealed class DragDrive
+    {
+        public const int Finish = 1000;
+        private const float RadToRpm = 60f / (2f * Mathf.PI);
+
+        [Header("Skyline / longitudinal dynamics")]
+        [Min(500)] public float massKg = 1540;
+        [Range(100, 280)] public float topSpeedKmh = 250;
+        [Min(.1f)] public float tyreRadius = .326f;
+        [Range(.5f, 1.6f)] public float grip = 1.03f;
+        [Min(.1f)] public float dragArea = .68f;
+        [Range(8, 12)] public float braking = 10.5f;
+        [Header("RB26 / torque at full boost (Nm vs RPM)")]
+        public AnimationCurve torque = new AnimationCurve(new Keyframe(900, 235), new Keyframe(2800, 420),
+            new Keyframe(4800, 550), new Keyframe(6400, 520), new Keyframe(7500, 460), new Keyframe(8000, 390));
+        [Range(750, 1200)] public float idle = 900;
+        [Range(7000, 9000)] public float redline = 8000;
+        [Range(.1f, .5f)] public float crankInertia = .27f;
+        [Range(.1f, .7f)] public float spoolSeconds = .29f;
+        [Header("Manual transmission")]
+        public float[] ratios = { 3.827f, 2.36f, 1.685f, 1.312f, 1f, .793f };
+        [Range(2.5f, 5)] public float finalDrive = 3.545f;
+        [Range(.1f, .6f)] public float shiftSeconds = .25f;
+        [Range(.1f, .7f)] public float clutchSeconds = .27f;
+        [Range(600, 1300)] public float clutchNm = 910;
+        [Range(150, 800)] public float shiftWindow = 420;
+        [Header("Chassis / sprung mass")]
+        [Range(.8f, 3.5f)] public float suspensionHz = 2.15f;
+        [Range(.3f, 1)] public float suspensionDamping = .53f;
+        [Range(0, 2.5f)] public float pitchPerG = 1.7f;
+        [Range(0, .25f)] public float launchSquirm = .12f;
+        [Header("Starting tree")]
+        [Min(.3f)] public float stagingSeconds = 1.5f;
+        [Range(.3f, 1)] public float amberSeconds = .5f;
+
+        public Stage State { get; private set; }
+        public int Lamps => State == Stage.Countdown ?
+            Mathf.Clamp(1 + Mathf.FloorToInt((countdown - stagingSeconds) / amberSeconds), 0, 3) : 0;
+        public float Speed { get; private set; }
+        public float Kmh => Speed * 3.6f;
+        public float Acceleration { get; private set; }
+        public float Distance { get; private set; }
+        public float WheelAngle { get; private set; }
+        public float WheelSlip => treadSpeed - Speed;
+        public bool Spinning => WheelSlip > .72f + .07f * Speed;
+        public int Gear { get; private set; } = 1;
+        public bool Shifting => shiftLeft > 0;
+        public float ShiftProgress => 1f - shiftLeft / shiftSeconds;
+        public bool Limiting { get; private set; }
+        public float Rpm { get; private set; }
+        public float Throttle { get; private set; }
+        public float Load { get; private set; }
+        public float Boost { get; private set; }
+        public float Shaft { get; private set; }
+        public bool Braking { get; private set; }
+        public float Elapsed => (float)elapsed;
+        public float Reaction { get; private set; }
+        public float TrapKmh { get; private set; }
+        public ShiftGrade Grade { get; private set; }
+        public float ShiftTarget { get; private set; }
+        public bool CanUpshift => Gear < ratios.Length;
+        public float Pitch => attitude.x;
+        public float Roll => attitude.y;
+        public float LaneOffset => attitude.z;
+        public float Yaw => Mathf.Atan2(attitudeRate.z, Mathf.Max(14f, Speed)) * Mathf.Rad2Deg;
+
+        private double elapsed;
+        private Vector3 attitude, attitudeRate;
+        private float countdown, pedal, treadSpeed, clutch, shiftLeft, shiftStart, gradeLeft, limiterTime;
+        private bool down;
+        private float Gearing(int gear) => Mathf.Max(.1f, ratios[gear - 1]) * finalDrive / tyreRadius;
+
+        public void Reset()
+        {
+            State = Stage.Grid;
+            Gear = 1;
+            Grade = ShiftGrade.None;
+            Rpm = idle;
+            Reaction = -1;
+            elapsed = 0;
+            attitude = attitudeRate = Vector3.zero;
+            countdown = Distance = Speed = Acceleration = TrapKmh = WheelAngle = 0;
+            pedal = Throttle = Load = Boost = Shaft = treadSpeed = clutch = shiftLeft = gradeLeft = limiterTime = 0;
+            Limiting = Braking = false;
+            FindShiftPoint();
+        }
+
+        // Shift where the next gear first offers at least as much wheel torque.
+        private void FindShiftPoint()
+        {
+            ShiftTarget = redline - 120;
+            if (!CanUpshift) return;
+            float step = Gearing(Gear + 1) / Gearing(Gear);
+            for (float r = redline * .7f; r < ShiftTarget; r += 25)
+                if (torque.Evaluate(r * step) * step >= torque.Evaluate(r)) ShiftTarget = r;
+        }
+
+        private void Shift(int direction)
+        {
+            int next = Gear + direction;
+            if (Shifting || next < 1 || next > ratios.Length ||
+                Speed * Gearing(next) * RadToRpm > redline - 60) return;
+            down = direction < 0;
+            // Free revs or spinning tyres cannot turn a short shift into a perfect one.
+            if (down) Grade = ShiftGrade.None;
+            else if (Spinning || clutch < .95f || Rpm < ShiftTarget - shiftWindow) Grade = ShiftGrade.Early;
+            else if (Limiting || limiterTime > 0 || Rpm > ShiftTarget + 90) Grade = ShiftGrade.Late;
+            else Grade = ShiftGrade.Perfect;
+            gradeLeft = .78f;
+            shiftStart = Rpm;
+            shiftLeft = shiftSeconds;
+            clutch = 0;
+            Gear = next;
+            FindShiftPoint();
+        }
+
+        public void Advance(float seconds, bool gas, bool brake, int shift)
+        {
+            if (State == Stage.Grid && brake) State = Stage.Countdown;
+            if (State == Stage.Countdown && !brake) State = Stage.Foul;
+            if (State == Stage.Green && Reaction >= 0 && shift != 0) Shift(Math.Sign(shift));
+            // Bound tyre relaxation at low speed independently of render FPS.
+            int steps = Mathf.CeilToInt(seconds * 1000);
+            if (steps == 0) return;
+            float dt = seconds / steps;
+            for (int i = 0; i < steps; ++i) Step(dt, gas, brake);
+        }
+
+        private void Step(float dt, bool gas, bool brake)
+        {
+            if (State == Stage.Countdown)
+            {
+                countdown += dt;
+                float green = stagingSeconds + 3 * amberSeconds;
+                if (countdown >= green)
+                {
+                    State = Stage.Green;
+                    elapsed = countdown - green - dt;
+                }
+            }
+            bool racing = State == Stage.Green;
+            bool stopped = State == Stage.Finished || State == Stage.Foul;
+            if (racing && Reaction < 0 && !brake && gas) Reaction = Elapsed;
+            bool held = Reaction < 0;
+            Braking = brake || stopped;
+            pedal = Mathf.MoveTowards(pedal, gas && !stopped && (held || !brake) ? 1 : 0, dt * 10);
+            gradeLeft -= dt;
+            if (gradeLeft <= 0) Grade = ShiftGrade.None;
+
+            float ratio = Gearing(Gear);
+            float coupled = treadSpeed * ratio * RadToRpm;
+            Throttle = pedal;
+            if (Shifting)
+            {
+                float t = ShiftProgress;
+                float blip = down ? Mathf.Clamp01((coupled - shiftStart) / 1400) * Mathf.Sin(t * Mathf.PI) : 0;
+                Throttle = Mathf.Max(blip, pedal * Mathf.InverseLerp(.72f, 1, t));
+                Rpm = Mathf.SmoothStep(shiftStart, Mathf.Clamp(coupled, idle, redline), Mathf.InverseLerp(.06f, .94f, t));
+                shiftLeft = Mathf.Max(0, shiftLeft - dt);
+            }
+            if (Rpm >= redline) Limiting = true;
+            if (Rpm < redline - 125 || Shifting) Limiting = false;
+            if (Limiting && !held && !Spinning) limiterTime = .25f;
+            else limiterTime = Mathf.Max(0, limiterTime - dt);
+            float demand = Mathf.InverseLerp(1300, 4300, Rpm) * Throttle * (.33f + .67f * Load);
+            Shaft += (demand - Shaft) * dt / (demand > Shaft ? spoolSeconds : .55f);
+            Boost += (.86f * Shaft * Throttle - Boost) * dt / (Throttle < .5f ? .065f : .105f);
+            float available = torque.Evaluate(Rpm) * (1 + Boost) / 1.86f;
+            float drive = Limiting ? 0 : available * Throttle;
+            float drag = (22 + .007f * Rpm) * (Limiting ? 1 : 1 - Throttle);
+            float transmitted = 0;
+            if (!Shifting)
+            {
+                if (!held)
+                {
+                    clutch = Mathf.MoveTowards(clutch, 1, dt / (Speed < 5 ? clutchSeconds : .08f));
+                    float capacity = clutchNm * clutch * Mathf.InverseLerp(idle, idle + 700, Mathf.Max(coupled, Rpm));
+                    float sync = (Rpm - coupled) / RadToRpm * crankInertia / .018f;
+                    transmitted = Mathf.Clamp(drive - drag + sync, -capacity, capacity);
+                }
+                Rpm = Mathf.Max(idle, Rpm + (drive - drag - transmitted) * dt * RadToRpm / crankInertia);
+            }
+            Load = Mathf.Clamp01(transmitted / Mathf.Max(1, available));
+            if (held)
+            {
+                UpdateChassis(0, dt);
+                if (racing) elapsed += dt;
+                return;
+            }
+
+            // Peak grip near 7% slip, falling toward kinetic grip on a spun launch.
+            float slip = WheelSlip / (.72f + .07f * Speed);
+            float magnitude = Mathf.Abs(slip);
+            float friction = magnitude < 1 ? magnitude * (2 - magnitude) : .72f + .28f / magnitude;
+            float force = Mathf.Sign(slip) * friction * massKg * grip * 9.81f;
+            float resistance = massKg * .14f + .6125f * dragArea * Speed * Speed;
+            float previous = Speed;
+            Speed = Mathf.Clamp(Speed + dt * ((force - resistance) / massKg - (Braking ? braking : 0)), 0, topSpeedKmh / 3.6f);
+            treadSpeed = Mathf.Max(0, treadSpeed + dt * ((transmitted * ratio * .90f - force) / 52f - (Braking ? braking : 0)));
+            WheelAngle = (WheelAngle + dt * treadSpeed * Mathf.Rad2Deg / tyreRadius) % 360;
+            float acceleration = (Speed - previous) / dt;
+            Acceleration += (acceleration - Acceleration) * dt / .085f;
+            UpdateChassis(acceleration, dt);
+            float travel = (previous + Speed) * .5f * dt;
+            Distance += travel;
+            if (!racing) return;
+            if (Distance < Finish) elapsed += dt;
+            else
+            {
+                float fraction = Mathf.Clamp01(1 - (Distance - Finish) / travel);
+                elapsed += dt * fraction;
+                TrapKmh = Mathf.Lerp(previous, Speed, fraction) * 3.6f;
+                State = Stage.Finished;
+            }
+        }
+
+        private void UpdateChassis(float acceleration, float dt)
+        {
+            // Integrate the shell independently of the tyre contact patches.
+            // Unloading the clutch removes the pitch moment; the suspension
+            // carries its angular velocity through the cut and subsequent bite.
+            float g = Mathf.Clamp(acceleration / 9.81f, -1, 1);
+            float spin = Mathf.InverseLerp(1.5f, 10, WheelSlip);
+            float torqueRoll = Load * Throttle + .32f * (Throttle - Load) * (Rpm / redline);
+            float omega = 2 * Mathf.PI * suspensionHz;
+            var target = new Vector3(-pitchPerG * g, .45f * torqueRoll + .28f * spin,
+                launchSquirm * spin);
+            // A slower lateral response lets the lane assist catch the car
+            // gently when the driven wheels regain grip.
+            float lateral = 5f;
+            Vector3 response = omega * omega * (target - attitude) - 2 * suspensionDamping * omega * attitudeRate;
+            response.z = lateral * lateral * (target.z - attitude.z) - 1.35f * lateral * attitudeRate.z;
+            attitudeRate += response * dt;
+            attitude += attitudeRate * dt;
+        }
+    }
+}

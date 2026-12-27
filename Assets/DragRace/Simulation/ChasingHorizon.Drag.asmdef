@@ -1,0 +1,5 @@
+{
+    "name": "ChasingHorizon.Drag",
+    "rootNamespace": "ChasingHorizon.Drag",
+    "references": ["RB26DETT"]
+}

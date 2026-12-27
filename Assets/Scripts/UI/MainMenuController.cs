@@ -134,7 +134,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         MenuSettings.Apply();
         RestyleSettings();
         EnsureUpgradeUI();
-        AddSakuraPassChoice();
+        BuildCourseChoices();
         MenuTextLayout.ApplyMenu(this);
         volume.SetValueWithoutNotify(MenuSettings.Volume);
         fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
@@ -586,22 +586,27 @@ public sealed partial class MainMenuController : MonoBehaviour
     public void PlayTougeDownhill() => LoadTrack("Touge Downhill");
     public void PlayTrainingTrack() => LoadTrack("Track");
 
-    private void AddSakuraPassChoice()
+    private void BuildCourseChoices()
     {
         if (!alpineButton || !tougeButton || !trainingButton || !gameModeBack) return;
-        var sakura = Instantiate(tougeButton, tougeButton.transform.parent);
-        sakura.name = "Sakura Pass";
-        sakura.transform.SetSiblingIndex(trainingButton.transform.GetSiblingIndex());
-        sakura.GetComponentInChildren<TMP_Text>(true).text = "SAKURA PASS";
-        sakura.onClick = new Button.ButtonClickedEvent();
-        sakura.onClick.AddListener(() => LoadTrack("Sakura Pass"));
-        var rows = new[] { alpineButton, tougeButton, sakura, trainingButton, gameModeBack };
+        Button Course(string title, string scene)
+        {
+            var button = Instantiate(tougeButton, tougeButton.transform.parent);
+            button.name = title;
+            button.transform.SetSiblingIndex(trainingButton.transform.GetSiblingIndex());
+            button.GetComponentInChildren<TMP_Text>(true).text = title.ToUpperInvariant();
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(() => LoadTrack(scene));
+            return button;
+        }
+        var rows = new[] { alpineButton, tougeButton, Course("Sakura Pass", "Sakura Pass"),
+            Course("Drag Race", "DragRace"), trainingButton, gameModeBack };
         var first = ((RectTransform)alpineButton.transform).anchoredPosition;
         for (int i = 0; i < rows.Length; i++)
         {
             var rect = (RectTransform)rows[i].transform;
-            rect.sizeDelta = new Vector2(rect.sizeDelta.x, 70);
-            var position = new Vector2(rect.anchoredPosition.x, first.y - 84 * i - (i == 4 ? 8 : 0));
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, 58);
+            var position = new Vector2(rect.anchoredPosition.x, first.y + 10 - 70 * i - (i == rows.Length - 1 ? 8 : 0));
             if (rows[i].TryGetComponent<MenuButtonMotion>(out var motion)) motion.SetRestPosition(position);
             else rect.anchoredPosition = position;
             var nav = rows[i].navigation;
