@@ -8,7 +8,7 @@ public sealed partial class AlpineEndlessRoad
     [Header("Finite touge course")]
     public bool tougeDownhill;
     public double CourseLength => tougeDownhill && path != null ? path.Length : 0;
-    public double FinishDistance => System.Math.Max(0, CourseLength - (sakuraPass ? 105 : 34));
+    public double FinishDistance => System.Math.Max(0, CourseLength - 34);
 
     private float TougeGroundHeight(double x, double z)
     {
@@ -120,13 +120,6 @@ public sealed partial class AlpineEndlessRoad
                     {
                         rails.Box(p + Vector3.up * .32f, a.Right, a.forward,
                             new Vector3(.065f, .78f, .085f), new Color(.33f, .38f, .38f));
-                        if (sakuraPass)
-                        {
-                            rails.Box(p + Vector3.up * .755f, a.Right, a.forward,
-                                new Vector3(.096f, .11f, .08f), PaddockPaper);
-                            rails.Box(p + Vector3.up * .755f - a.forward * .046f, a.Right, a.forward,
-                                new Vector3(.074f, .075f, .018f), PaddockRed);
-                        }
                         for (int sx = -1; sx <= 1; sx += 2)
                             for (int sz = -1; sz <= 1; sz += 2)
                             {
@@ -137,7 +130,7 @@ public sealed partial class AlpineEndlessRoad
                 }
                 if ((int)(d / 2.5) % 40 == 39)
                 {
-                    if (!sakuraPass) StartupProgress = .20f + .06f * (float)(d / CourseLength);
+                    StartupProgress = .20f + .06f * (float)(d / CourseLength);
                     foreach (var step in Steps(rails.BakeSteps("Touge Safety Rail " + (int)d,
                         root, PropMaterial, false, true))) yield return step;
                     rails.Reuse(default);
@@ -145,7 +138,6 @@ public sealed partial class AlpineEndlessRoad
                         root, InkMaterial, false, false))) yield return step;
                     var inkBatch = root.Find("Touge Rail Ink " + (int)d);
                     SetFlag(inkBatch, "_SceneUnlit", 1);
-                    if (sakuraPass) CullSpringDetail(inkBatch);
                     railInk.Reuse(default);
                     foreach (var step in Steps(BakeTougeRailContactSteps(null, apron, root,
                         ((int)d).ToString(), background))) yield return step;

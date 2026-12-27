@@ -28,7 +28,7 @@ public sealed partial class AlpineEndlessRoad
         for (double start = 0; start < CourseLength; start += 64)
         {
             double end = System.Math.Min(start + 64, CourseLength);
-            if (!sakuraPass) StartupProgress = .78f + .12f * (float)(start / CourseLength);
+            StartupProgress = .78f + .12f * (float)(start / CourseLength);
             var root = new GameObject("Touge Grounded Verge " + (int)start).transform;
             root.SetParent(generated, false);
             Vector3 origin = SampleAtDistance(start).position;
@@ -145,7 +145,7 @@ public sealed partial class AlpineEndlessRoad
     private bool TryTougePlantGround(Vector3 p, float minimumUp, out RaycastHit ground)
     {
         ground = default;
-        if ((!sakuraPass && InTougePaddock(p, 1)) || InHillsideClearing(p, -.5f)) return false;
+        if (InTougePaddock(p, 1) || InHillsideClearing(p, -.5f)) return false;
         var water = LandscapeWater(p.x, p.z);
         if (water.shoreDistance < 12) return false;
         float field = TerrainMeshHeight(p.x, p.z);

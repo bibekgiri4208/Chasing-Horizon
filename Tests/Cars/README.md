@@ -34,4 +34,5 @@ The test editor and audio listener are explicitly muted; always pass `-noaudio`.
 For the complete ten-car roster, copy `UnityCarRosterValidation.cs` into the
 disposable project's `Assets/Editor` and run `UnityCarRosterValidation.Run`
 without `-quit`. It checks stable serialized IDs, saved-selection fallback,
-all four maps, engine-bay definitions, and garage order/wraparound in Play Mode.
+all three garage-enabled driving maps, engine-bay definitions, map options,
+and garage order/wraparound in Play Mode.

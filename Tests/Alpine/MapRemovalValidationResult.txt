@@ -1,0 +1,6 @@
+Unity 6000.7.0f1; isolated batch project; -nographics -noaudio.
+PASS: Runtime, editor and updated validation scripts compile.
+PASS: Alpine Endless and Touge Downhill route samples exactly match the pre-removal baseline.
+PASS: Remaining garage-enabled driving maps have ten valid cars and selection bindings.
+PASS: Main menu offers exactly four playable maps plus Back.
+PASS: Build settings contain only the main menu and four playable maps.

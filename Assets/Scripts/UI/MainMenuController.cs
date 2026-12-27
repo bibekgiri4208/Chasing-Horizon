@@ -598,8 +598,8 @@ public sealed partial class MainMenuController : MonoBehaviour
             button.onClick.AddListener(() => LoadTrack(scene));
             return button;
         }
-        var rows = new[] { alpineButton, tougeButton, Course("Sakura Pass", "Sakura Pass"),
-            Course("Drag Race", "DragRace"), trainingButton, gameModeBack };
+        var rows = new[] { alpineButton, tougeButton, Course("Drag Race", "DragRace"),
+            trainingButton, gameModeBack };
         var first = ((RectTransform)alpineButton.transform).anchoredPosition;
         for (int i = 0; i < rows.Length; i++)
         {

@@ -100,7 +100,7 @@ public sealed partial class AlpineEndlessRoad
         var filters = generated.GetComponentsInChildren<MeshFilter>(true);
         for (int index = 0; index < filters.Length; index++)
         {
-            if (!sakuraPass) StartupProgress = .90f + .09f * index / filters.Length;
+            StartupProgress = .90f + .09f * index / filters.Length;
             var filter = filters[index];
             if (!filter.TryGetComponent<MeshRenderer>(out var renderer)) continue;
             if (borrowedTreeMeshes.Contains(filter.sharedMesh)) continue;

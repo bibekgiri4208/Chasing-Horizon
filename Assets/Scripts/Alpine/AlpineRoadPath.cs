@@ -52,11 +52,10 @@ public sealed partial class AlpineRoadPath
     public bool IsFinite => downhill;
     public double Length => distance;
 
-    public AlpineRoadPath(int seed, bool downhill = false, bool sakuraPass = false)
+    public AlpineRoadPath(int seed, bool downhill = false)
     {
-        this.seed = seed; this.downhill = downhill || sakuraPass;
-        if (sakuraPass) AppendSakuraPass();
-        else if (downhill) AppendDownhill();
+        this.seed = seed; this.downhill = downhill;
+        if (downhill) AppendDownhill();
     }
 
     private void AppendDownhill()

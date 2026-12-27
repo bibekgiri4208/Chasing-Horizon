@@ -31,7 +31,7 @@ public sealed partial class AlpineEndlessRoad
         var deck = RentMesh();
         var bridgeSides = RentMesh(offset);
         var abutments = RentMesh(offset);
-        var night = tougeDownhill && !sakuraPass ? GetComponent<WeatherManager>() : null;
+        var night = tougeDownhill ? GetComponent<WeatherManager>() : null;
         Color asphalt = new Color(.46f, .465f, .48f);
         Color sand = new Color(.69f, .67f, .56f, 0f);
         Color ivory = new Color(.94f, .925f, .81f);
@@ -52,7 +52,7 @@ public sealed partial class AlpineEndlessRoad
                 }
                 // The apron owns the asphalt and paint from here. Continue
                 // both shoulders along its widening edges to meet the grass.
-                bool apron = tougeDownhill && !sakuraPass && i >= finishApproachIndex;
+                bool apron = tougeDownhill && i >= finishApproachIndex;
                 if (apron)
                 {
                     if (a.distance >= FinishDistance) break;
@@ -61,8 +61,8 @@ public sealed partial class AlpineEndlessRoad
                 }
                 Vector3 ap = a.position - origin, bp = b.position - origin;
                 Vector3 ar = a.Right, br = b.Right;
-                float half = apron ? FinishApproachWidth(a.distance) : LaneHalfWidth(a.distance);
-                float endHalf = apron ? FinishApproachWidth(b.distance) : LaneHalfWidth(b.distance);
+                float half = apron ? FinishApproachWidth(a.distance) : roadHalfWidth;
+                float endHalf = apron ? FinishApproachWidth(b.distance) : roadHalfWidth;
                 bool bridge = IsBridge(a, b);
                 // Keep the fixtures local to the streamed ribbon. Avoid the
                 // turnout entrance and the larger dedicated finish floods.
@@ -166,7 +166,7 @@ public sealed partial class AlpineEndlessRoad
                     }
                 }
                 float pineSpacing = tougeDownhill ? 31 : 13;
-                if (!sakuraPass && (!tougeDownhill || a.distance < FinishDistance - 22) && !bridge &&
+                if ((!tougeDownhill || a.distance < FinishDistance - 22) && !bridge &&
                     (int)(a.distance / pineSpacing) != (int)(b.distance / pineSpacing))
                 {
                     int slot = (int)(a.distance / pineSpacing);
@@ -205,7 +205,6 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background,
                 tireSurface: TireEffectSurface.Kind.Grass, batch: batch))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;
-            if (sakuraPass) CullSpringDetail(root.transform.Find("Ivory Lane Paint"));
             foreach (var step in Steps(signs.BakeSteps("Bend Chevrons and Reflectors", root.transform, PropMaterial))) yield return step;
             foreach (var step in Steps(pines.BakeSteps("Roadside Pine Silhouettes", root.transform, FoliageMaterial))) yield return step;
             foreach (var step in Steps(pineInk.BakeSteps("Pine Branch Ink", root.transform, InkMaterial, false, false))) yield return step;

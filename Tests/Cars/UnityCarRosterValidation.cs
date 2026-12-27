@@ -14,7 +14,7 @@ public static class UnityCarRosterValidation
     private static readonly GarageCar[] Types = (GarageCar[])Enum.GetValues(typeof(GarageCar));
     private static readonly string[] Fields = { "redCoupe", "tofu86", "bmwM3", "roadster",
         "lancerEvo", "skyline", "syclone", "peugeot", "porsche911", "dodgeViper" };
-    private static readonly string[] Maps = { "Track", "Alpine Endless", "Touge Downhill", "Sakura Pass" };
+    private static readonly string[] Maps = { "Track", "Alpine Endless", "Touge Downhill" };
     private static readonly List<string> Results = new();
     private static int frames;
     private static double began;
@@ -81,6 +81,17 @@ public static class UnityCarRosterValidation
             if (!EditorApplication.isPlaying || ++frames < 30) return;
             var menu = Object.FindAnyObjectByType<MainMenuController>();
             Require(menu, "Main menu exists.");
+            menu.Play();
+            var modeNames = menu.gameModePanel.GetComponentsInChildren<UnityEngine.UI.Button>().Select(b => b.name).ToArray();
+            var dragRace = menu.gameModePanel.GetComponentsInChildren<UnityEngine.UI.Button>().Single(b => b.name == "Drag Race");
+            Require(modeNames.Length == 5 && modeNames.Contains(menu.alpineButton.name) &&
+                modeNames.Contains(menu.tougeButton.name) && modeNames.Contains(menu.trainingButton.name) &&
+                modeNames.Contains(menu.gameModeBack.name), "Exactly four playable map choices and Back.");
+            Require(menu.tougeButton.navigation.selectOnDown == dragRace &&
+                dragRace.navigation.selectOnDown == menu.trainingButton, "Continuous course navigation.");
+            Require(UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings == 5,
+                "Only the menu and four playable maps remain in build settings.");
+            menu.Back();
             menu.OpenGarage();
             Require(menu.garageSlider.maxValue == 9 && menu.garageSlider.value == 8 &&
                 menu.displayCar == menu.porsche911Showcase, "Saved stable ID maps to contiguous garage index.");

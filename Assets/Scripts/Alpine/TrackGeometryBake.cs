@@ -165,7 +165,6 @@ public sealed partial class AlpineEndlessRoad
 
     public TrackGeometryBake CopyGeometryForBake()
     {
-        if (sakuraPass) throw new InvalidOperationException("Unsupported course.");
         Initialize(false);
         var data = generated.gameObject.AddComponent<TrackGeometryBake>();
         try

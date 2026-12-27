@@ -4,5 +4,5 @@ PASS: ten selectable cars; stable IDs, saved selection, fallback and engine-bay 
 PASS: Track: exactly ten cars, valid selection bindings and prefab references.
 PASS: Alpine Endless: exactly ten cars, valid selection bindings and prefab references.
 PASS: Touge Downhill: exactly ten cars, valid selection bindings and prefab references.
-PASS: Sakura Pass: exactly ten cars, valid selection bindings and prefab references.
+PASS: Exactly four playable map choices plus Back, continuous menu navigation, and five build scenes including the menu.
 PASS: Ten-car garage navigation, saved selection and both wrap directions.

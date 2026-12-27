@@ -195,13 +195,13 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         if (!surfaceMaterial || !asphaltMaterial || !paintMaterial) yield break;
         originX = originZ = progress = nextRoadDistance = 0;
         OriginShifts = 0;
-        path = new AlpineRoadPath(seed, downhill: tougeDownhill, sakuraPass: sakuraPass);
+        path = new AlpineRoadPath(seed, downhill: tougeDownhill);
         path.EnsureAhead(Mathf.Max(roadAhead+1600f,LandscapeRoadAhead));
         Reindex();
         // Include every road cut in the initial 3x3 tiles, even if a bend
         // doubles back. TickStreaming restores the full driving window.
         UpdateRoadCoverage(Vector3.zero, spawnOnly: background && !tougeDownhill);
-        var request = background && !sakuraPass ? Resources.LoadAsync<GameObject>(
+        var request = background ? Resources.LoadAsync<GameObject>(
             tougeDownhill ? TrackGeometryBake.Downhill : TrackGeometryBake.Endless) : null;
         if (request != null && tougeDownhill)
         {
@@ -220,13 +220,12 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             // layout. Give regeneration the remaining range without rewinding.
             fallbackStart = StartupProgress;
         }
-        generated = new GameObject(sakuraPass ? "Sakura Pass - Geometry" :
-            tougeDownhill ? "Touge Downhill - Geometry" : "Alpine - Streamed Geometry").transform;
+        generated = new GameObject(tougeDownhill ? "Touge Downhill - Geometry" :
+            "Alpine - Streamed Geometry").transform;
         generated.SetParent(transform, false);
         // Preview is reconstructed on scene load; never serialize transient meshes.
         generated.gameObject.hideFlags = HideFlags.DontSave;
-        if (sakuraPass) PrepareSpringSites();
-        else if (tougeDownhill) BeginTougeArt();
+        if (tougeDownhill) BeginTougeArt();
         StartupProgress = .05f;
         StartupStage = "Building road";
         yield return null;
@@ -243,13 +242,6 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             if (request.asset is GameObject prefab && prefab.TryGetComponent<TrackGeometryBake>(out var bake) && bake.Matches(this))
                 foreach (var step in Steps(LoadBakedSpawn(bake))) yield return step;
             else fallbackStart = Mathf.InverseLerp(.50f, 1, StartupProgress);
-        }
-        if (sakuraPass)
-        {
-            foreach (var step in Steps(BuildSakuraPass(background))) yield return step;
-            recoverySample = 0;
-            StartupProgress = 1;
-            yield break;
         }
         if (tougeDownhill)
         {
@@ -357,14 +349,13 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         // retain a pre-rebase position and must not retire road kilometres ahead.
         Vector3 p = driver.Body.position;
         int nearest = Nearest(p, out float lateral, out Vector3 point);
-        if (tougeDownhill && !sakuraPass && InTougePaddock(p, 2) && p.y > tougePaddockOrigin.y - 3)
+        if (tougeDownhill && InTougePaddock(p, 2) && p.y > tougePaddockOrigin.y - 3)
         {
             driver.SetRecoveryPose(tougePaddockOrigin + tougePaddockRotation * new Vector3(0, .13f, 8),
                 tougePaddockRotation);
             return;
         }
         progress = path.Samples[nearest].distance;
-        if (sakuraPass) UpdateSpringAir(point.y);
         recoverySample = Mathf.Max(0, nearest - 3);
         AlpineRoadPath.Sample recovery = path.Samples[recoverySample];
         driver.SetRecoveryPose(recovery.position, Quaternion.LookRotation(recovery.forward));
@@ -502,7 +493,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
 
     private void ReportRoadProgress(double distance)
     {
-        float share = tougeDownhill && !sakuraPass ? .15f : .45f;
+        float share = tougeDownhill ? .15f : .45f;
         StartupProgress = .05f + share * Mathf.Clamp01((float)(distance / requiredRoadEnd));
     }
 
@@ -578,7 +569,6 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         }
         else if (generated) AlpineMesh.Release(generated.gameObject, borrowedTreeMeshes, bakedSpawn);
         bakedSpawn = null;
-        ReleaseSpringMeshes();
         borrowedTreeMeshes.Clear();
         tougeCellFloors = null;
         if (tougeOccluders)

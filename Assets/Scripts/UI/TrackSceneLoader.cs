@@ -19,11 +19,10 @@ public sealed class TrackSceneLoader : MonoBehaviour
         // Unity reports only scene assets. Reserve the rest for the actual
         // course work; ordinary scene switches have no generation phase.
         // Scene activation accounts for roughly two fifths of a cold baked
-        // load. The longer, fully procedural spring course spends less here.
+        // load.
         float sceneWeight = scene switch
         {
             "Alpine Endless" or "Touge Downhill" => .40f,
-            "Sakura Pass" => .20f,
             _ => .95f
         };
         AsyncOperation operation = SceneManager.LoadSceneAsync(scene);
