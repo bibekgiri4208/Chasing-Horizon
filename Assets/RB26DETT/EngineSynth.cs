@@ -1,0 +1,421 @@
+using System;
+using System.Threading;
+
+namespace RB26DETT
+{
+    // Independent targets written by the test bench. No Unity objects, locks
+    // or shared mutable filter state on the mixer thread.
+    internal sealed class Controls
+    {
+        public readonly EngineProfile Six = EngineProfile.InlineSix();
+        public readonly EngineProfile Eight = EngineProfile.CrossPlaneV8();
+        public volatile EngineProfile Profile;
+
+        public Controls() => Profile = Six;
+
+        public volatile bool Running, Brake;
+        public volatile BenchMode Mode;
+        private int shiftRequest;
+
+        public void RequestShift(int direction)
+        {
+            if (!Running || (Mode != BenchMode.Auto && Mode != BenchMode.Manual)) return;
+            Mode = BenchMode.Manual;
+            Interlocked.Exchange(ref shiftRequest, direction);
+        }
+
+        public int TakeShift() => Volatile.Read(ref shiftRequest) == 0 ? 0 : Interlocked.Exchange(ref shiftRequest, 0);
+
+        public volatile float Throttle, ManualRpm = 900f, Load = 0.65f, Master = 0.75f;
+    }
+
+    internal sealed class EngineSynth
+    {
+        public volatile float CurrentRpm, BoostBar, Pedal;
+        public volatile float SpeedKmh;
+        public volatile int Gear;
+        public volatile bool Shifting, ShiftBlocked;
+
+        private readonly Controls input;
+        private EngineProfile engine;
+        private float profileFade = 1f, profileGain = 1f, separation;
+        private readonly BenchGearbox gearbox = new BenchGearbox();
+        private readonly float rate, dt, gainStep, dcCut, turbineCut, pipeCut, airCut, subCut;
+        private readonly Decimator left = new Decimator(), right = new Decimator();
+        private readonly Pipe front, rear, tail, rightTail;
+        private LowPass bankDC;
+        private Mode bankRumble;
+        private LowPass turbineA, turbineB, exhaustDC, intakeDC, blockDC, air, ventAir, turbulence;
+        private LowPass subLeft, subRight;
+        private Mode silencer, body, collector, plenum, runner, head, block, valve, chain;
+        private Mode compressorA, compressorB, bypass, vent, breath;
+        private Pulse ignition, valveSeat;
+        // A cross-plane crank can fire twice into the same bank in 90°.
+        // Independent ports let the earlier blowdown ring through the next one.
+        private readonly Cylinder[] cylinders = new Cylinder[8];
+        private struct Cylinder
+        {
+            public bool FirstBank;
+            public float Charge;
+            public Pulse Blowdown, Front, Suction;
+        }
+
+        private uint seed = 0x67bac125;
+        private int firing, controlClock;
+        private double angle;
+        private float rpm, speed, pedal, load, fuel, rotation, effort, speedDrift, driftTarget, airFlow;
+        private float spoolA, spoolB, boost, previousPedal, discharge, lift, flutter, flutterVelocity;
+        private float length, reflection, plenumHz, edge, variation;
+        private float exhaustGain, intakeGain, combustionGain, turboGain, mechanicalGain, master;
+        private float tailSamples, tailStep, collectorSamples, mixFade;
+        private const int ControlPeriod = 32;
+
+        public EngineSynth(int sampleRate, Controls controls)
+        {
+            input = controls;
+            rate = 2f * sampleRate;
+            dt = ControlPeriod / rate;
+            gainStep = LowPass.Coefficient(12f, rate);
+            dcCut = LowPass.Coefficient(28f, rate);
+            subCut = LowPass.Coefficient(12f, rate);
+            turbineCut = LowPass.Coefficient(3400f, rate);
+            pipeCut = LowPass.Coefficient(1350f, rate);
+            airCut = LowPass.Coefficient(7800f, rate);
+            front = new Pipe(rate, 0.004f);
+            rear = new Pipe(rate, 0.004f);
+            tail = new Pipe(rate, 0.025f);
+            rightTail = new Pipe(rate, 0.025f);
+            SetProfile(controls.Profile);
+            breath.Tune(2350f, 0.85f, rate);
+            bypass.Tune(5100f, 0.85f, rate);
+        }
+
+        private void SetProfile(EngineProfile profile)
+        {
+            engine = profile;
+            bool six = engine.TwinTurbo;
+            front.Clear();
+            rear.Clear();
+            tail.Clear();
+            rightTail.Clear();
+            bankDC = default;
+            bankRumble = default;
+            firing %= engine.Order.Length;
+            for (int i = 0; i < cylinders.Length; i++)
+            {
+                cylinders[i] = default;
+                cylinders[i].FirstBank = six ? i < 3 : (i & 1) == 0;
+            }
+            ignition = valveSeat = default;
+            spoolA = spoolB = boost = discharge = lift = flutter = flutterVelocity = 0f;
+            previousPedal = pedal;
+            length = engine.Length;
+            reflection = engine.Reflection;
+            plenumHz = engine.PlenumHz;
+            edge = engine.Edge;
+            variation = engine.Variation;
+            tailSamples = 0f;
+            block.Tune(six ? 740f : 510f, 2.3f, rate);
+            head.Tune(six ? 2140f : 1670f, 3.8f, rate);
+            valve.Tune(six ? 4100f : 3250f, 3.3f, rate);
+            chain.Tune(six ? 1550f : 1160f, 1.6f, rate);
+        }
+
+        private float Noise()
+        {
+            uint x = seed;
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            seed = x;
+            return (int)x * (1f / 2147483648f);
+        }
+
+        private static float Unit(float x) => Math.Max(0f, Math.Min(1f, x));
+
+        private static float Smooth(float value, float target, float step)
+        {
+            float result = value + (target - value) * step;
+            return result < 1e-12f ? 0f : result;
+        }
+
+        private static float Ramp(float x)
+        {
+            x = Unit(x);
+            return x * x * (3f - 2f * x);
+        }
+
+        // Time-based control, independent of Update, mixer buffer size and FPS.
+        private void AdvanceEngine()
+        {
+            // Switch geometry only at zero gain. The crank, driver controls
+            // and roller keep their state, including when comparing at fixed RPM.
+            EngineProfile requested = input.Profile;
+            if (requested != engine)
+            {
+                profileFade = rpm == 0f ? 0f : Math.Max(0f, profileFade - dt / 0.035f);
+                if (profileFade == 0f) SetProfile(requested);
+            }
+            else profileFade = Math.Min(1f, profileFade + dt / 0.055f);
+            profileGain = Ramp(profileFade);
+
+            bool running = input.Running;
+            BenchMode mode = running ? input.Mode : BenchMode.Neutral;
+            load = Smooth(load, input.Load, dt / 0.070f);
+            gearbox.Advance(engine, dt, mode, input.TakeShift(), running ? input.Throttle : 0f, input.Brake,
+                rpm, load, boost);
+            pedal = Smooth(pedal, gearbox.Throttle, dt / 0.022f);
+            speedDrift += (driftTarget - speedDrift) * (dt / 0.085f);
+            bool hold = mode == BenchMode.RpmHold;
+            float target = hold ? input.ManualRpm : engine.Idle + (engine.Redline - engine.Idle) * pedal + speedDrift;
+            float rise = (engine.TwinTurbo ? 4200f + 2350f * boost : 3650f) * (1f - 0.53f * load);
+            float fall = 1250f + 0.39f * rpm;
+            float delta = (target - rpm) * (hold ? 5.8f : 3.9f);
+            if (gearbox.Gear != 0)
+            {
+                float idle = speedDrift * (1f - Ramp((gearbox.TargetRpm - engine.Idle) / 350f));
+                delta = (gearbox.TargetRpm + idle - rpm) * 34f;
+                rise = rpm < 800f ? rise : 14000f;
+                fall = 19000f;
+            }
+            if (!running)
+                rpm = Math.Max(0f, rpm - dt * (1650f + rpm * 0.62f));
+            else
+                rpm = Math.Min(engine.Redline, rpm + dt * Math.Max(-fall, Math.Min(rise, delta)));
+
+            speed = rpm / engine.Redline;
+            rotation = Ramp(rpm / 460f);
+            float overrun = !hold ? Ramp((rpm - 1450f) / 950f) * (1f - Ramp(pedal * 12f)) : 0f;
+            float firingStrength = running ? Ramp((rpm - 230f) / 400f) * (1f - 0.68f * overrun) : 0f;
+            fuel = Smooth(fuel, firingStrength, dt / 0.045f);
+            // A fixed-speed dyno needs some sustaining torque even with the
+            // test pedal released. Ease that charge in/out on a mode change.
+            float sustain = hold ? 0.34f * speed * load : 0f;
+            float demand = pedal * (0.33f + 0.67f * load) + (1f - pedal) * sustain;
+            effort = Smooth(effort, demand, dt / 0.015f);
+            if (engine.TwinTurbo) AdvanceTurbos();
+            // One displacement every two revolutions, scaled by intake capacity.
+            airFlow = engine.Litres * rpm / 120f * (1f + boost) / (engine.TwinTurbo ? 170f : 280f);
+            TunePipes();
+            mixFade += (rotation - mixFade) * dt / 0.060f;
+        }
+
+        private void AdvanceTurbos()
+        {
+            float drive = Ramp((rpm - 1200f) / 3000f) * effort;
+            spoolA = Smooth(spoolA, drive, dt / (drive > spoolA ? 0.29f : 0.52f));
+            spoolB = Smooth(spoolB, drive, dt / (drive > spoolB ? 0.33f : 0.57f));
+            float shaft = 0.5f * (spoolA + spoolB);
+            float targetBoost = 0.86f * shaft * (0.45f + 0.55f * pedal) * pedal;
+
+            // A rapid pressure differential across the closing butterflies
+            // vents stored charge. Rotor speed decays more slowly than boost.
+            previousPedal = Smooth(previousPedal, pedal, dt / 0.105f);
+            float opening = Ramp((previousPedal - pedal - 0.055f) * 4f);
+            lift = Smooth(lift, opening, dt / (opening > lift ? 0.009f : 0.085f));
+            float jet = boost * lift * Ramp((boost - 0.025f) / 0.12f);
+            discharge = Smooth(discharge, jet, dt / (jet > discharge ? 0.008f : 0.115f));
+            boost = Smooth(boost, targetBoost, dt / (0.105f - 0.055f * lift));
+            // Damped valve diaphragm response, driven only by a release.
+            float omega = 92f + 105f * shaft;
+            flutterVelocity += dt * omega * ((lift - flutter) - 0.21f * flutterVelocity);
+            flutter += dt * omega * flutterVelocity;
+            if (Math.Abs(flutter) + Math.Abs(flutterVelocity) < 1e-12f) flutter = flutterVelocity = 0f;
+            compressorA.Tune(940f + 2120f * spoolA, 58f, rate);
+            compressorB.Tune(987f + 2150f * spoolB, 52f, rate);
+            vent.Tune(1020f + 2800f * discharge, 1.65f, rate);
+        }
+
+        private void TunePipes()
+        {
+            float follow = dt / 0.105f;
+            length += (engine.Length - length) * follow;
+            reflection = Smooth(reflection, engine.Reflection, follow);
+            plenumHz += (engine.PlenumHz - plenumHz) * follow;
+            edge = Smooth(edge, engine.Edge, follow);
+            variation = Smooth(variation, engine.Variation, follow);
+            separation = Smooth(separation, engine.Separation, follow);
+            float soundSpeed = 421f + 36f * speed + 38f * effort;
+            float fundamental = soundSpeed / (2f * length);
+            if (tailSamples == 0f) tailSamples = rate / fundamental;
+            tailStep = (rate / fundamental - tailSamples) / ControlPeriod;
+            collectorSamples = rate * (engine.TwinTurbo ? 0.98f : 1.58f) / (soundSpeed + 98f);
+            silencer.Tune(1.22f * fundamental, 1.75f, rate);
+            body.Tune(2.27f * fundamental, 2f, rate);
+            collector.Tune((engine.TwinTurbo ? 477f : 338f) + 94f * effort, 1.65f, rate);
+            if (!engine.TwinTurbo) bankRumble.Tune(1.45f * fundamental, 1.35f, rate);
+            plenum.Tune(plenumHz, 2.3f, rate);
+            runner.Tune(2.45f * plenumHz, 2.9f, rate);
+        }
+
+        // Keep each cylinder's burn energy until its exhaust valve opens.
+        private void Fire(float overshoot)
+        {
+            int[] order = engine.Order;
+            int count = order.Length;
+            int cylinder = order[firing];
+            int exhaustCylinder = order[(firing + count - 1) % count];
+            int intakeCylinder = order[(firing + count / 2) % count];
+            firing = (firing + 1) % count;
+            float wobble = variation * (1.1f - 0.74f * speed);
+            if (firing == 0 || speed < 0.18f) driftTarget = Noise() * (95f + 180f * speed) * variation;
+            float burn = engine.Balance[cylinder] * (1f + 0.24f * wobble * Noise());
+            float pressure = fuel * burn * (0.33f + 0.62f * effort + 0.30f * boost);
+            cylinders[cylinder].Charge = pressure;
+            float interval = rate * engine.SecondsPerFiringAtOneRpm / Math.Max(300f, rpm);
+            float jitter = interval * (0.009f + 0.007f * wobble * Noise()) - overshoot;
+            ignition.Fire(jitter, rate * (0.00215f - 0.00103f * speed - 0.00028f * effort), pressure);
+            valveSeat.Fire(interval * 0.37f - overshoot, rate * 0.00051f,
+                rotation * (0.83f + 0.17f * Noise()));
+
+            ref Cylinder outlet = ref cylinders[exhaustCylinder];
+            float exhaust = outlet.Charge + 0.065f * rotation;
+            // Exhaust opens ~130° after ignition: 10° past the next firing
+            // for the inline six, 40° for the V8.
+            float travel = rate * (engine.Primaries[exhaustCylinder] + (outlet.FirstBank ? 0f : 0.17f))
+                / (510f + 68f * effort);
+            float arrival = interval * (130f * count / 720f - 1f) + travel + jitter;
+            float bite = edge * (0.26f + 0.54f * effort + 0.20f * speed);
+            float width = rate * (0.0061f - 0.00295f * speed) * (1f + 0.065f * wobble * Noise());
+            if (!engine.TwinTurbo)
+            {
+                width *= 1.23f;
+                exhaust *= 1.13f;
+            }
+            outlet.Blowdown.Fire(arrival, width, exhaust * (1f - 0.42f * bite));
+            outlet.Front.Fire(arrival, width * 0.28f, exhaust * (0.16f + 1.05f * bite));
+            ref Cylinder inlet = ref cylinders[intakeCylinder];
+            float suction = rotation * (0.21f + 0.79f * pedal) * engine.Balance[intakeCylinder];
+            inlet.Suction.Fire(jitter, interval * 1.42f, suction * (1f + 0.085f * wobble * Noise()));
+        }
+
+        private static float Protect(float x, float knee, float headroom)
+        {
+            // Linear throughout the normal mix range, smooth knee on peaks.
+            float excess = Math.Abs(x) - knee;
+            if (excess <= 0f) return x;
+            float shaped = knee + excess / (1f + excess / headroom);
+            return x < 0f ? -shaped : shaped;
+        }
+
+        private void Tick(out float l, out float r)
+        {
+            if (controlClock == 0) AdvanceEngine();
+            controlClock = (controlClock + 1) % ControlPeriod;
+            double step = rpm / ((double)engine.SecondsPerFiringAtOneRpm * rate);
+            angle += step;
+            if (angle >= 1.0)
+            {
+                angle -= 1.0;
+                Fire((float)(angle / step));
+            }
+
+            float gas = Noise(), wind = Noise(), metal = Noise();
+            float p = 0f, q = 0f, suction = 0f;
+            for (int i = 0; i < engine.Order.Length; i++)
+            {
+                ref Cylinder port = ref cylinders[i];
+                float pulse = port.Blowdown.Tick() + port.Front.Tick();
+                if (port.FirstBank) p += pulse;
+                else q += pulse;
+                suction += port.Suction.Tick();
+            }
+            float manifoldA = front.Tick(p, collectorSamples, 0.33f, turbineCut);
+            float manifoldB = rear.Tick(q, collectorSamples * 1.095f, 0.36f, turbineCut);
+            float flow = (0.07f + 0.15f * speed + 0.12f * effort) * (p + q);
+            float turbulenceWave = turbulence.Tick(flow * gas + rotation * speed * (0.018f + effort * 0.047f) * wind, turbineCut);
+            tailSamples += tailStep;
+            float pipe, bankSide = 0f;
+            if (engine.TwinTurbo)
+            {
+                float merge = turbineA.Tick(manifoldA, turbineCut) + 0.88f * turbineB.Tick(manifoldB, turbineCut);
+                pipe = tail.Tick(merge + turbulenceWave, tailSamples, reflection, pipeCut);
+            }
+            else
+            {
+                // Odd/even headers have 90/180/270° gaps. A small crossover
+                // couples two unequal tailpipes without erasing their cadence.
+                float a = tail.Tick(0.88f * manifoldA + 0.12f * manifoldB, tailSamples, reflection, pipeCut);
+                float b = rightTail.Tick(0.88f * manifoldB + 0.12f * manifoldA, tailSamples * 1.065f, reflection, pipeCut);
+                float difference = a - b;
+                difference -= bankDC.Tick(difference, dcCut);
+                float rumble = bankRumble.Tick(difference);
+                pipe = (0.68f * a + 0.78f * b + 0.34f * rumble) * (1f + 0.32f * speed * effort) + turbulenceWave;
+                bankSide = separation * (0.44f * difference + 0.42f * rumble);
+            }
+            float wave = pipe - exhaustDC.Tick(pipe, dcCut);
+            float note = 0.71f * wave + 0.76f * silencer.Tick(wave) + 0.49f * body.Tick(wave)
+                + (0.19f + 0.34f * effort) * collector.Tick(wave);
+
+            float vacuum = suction - intakeDC.Tick(suction, dcCut);
+            float rush = air.Tick(wind, airCut) * (0.28f * suction + 0.24f * speed * pedal);
+            float induction = (0.29f * vacuum + plenum.Tick(vacuum) + 0.64f * runner.Tick(vacuum)
+                + 0.52f * rush + 0.48f * breath.Tick(rush)) * (0.44f + 0.52f * airFlow);
+
+            float burn = ignition.Tick();
+            float impact = burn * (1f + (0.2f + 0.35f * effort) * metal);
+            impact -= blockDC.Tick(impact, dcCut);
+            float casing = 0.37f * impact + block.Tick(impact) + 0.69f * head.Tick(impact);
+            float tap = valveSeat.Tick();
+            float gear = valve.Tick(tap * (1f + metal)) + chain.Tick(tap + metal * (0.047f + speed * 0.14f));
+
+            // Turbulence excites two narrow, independently tracking compressor
+            // modes instead of perfectly periodic whistling oscillators.
+            float boostSound = 0f, boostSide = 0f;
+            if (engine.TwinTurbo)
+            {
+                float whistleA = compressorA.Tick(gas) * spoolA;
+                float whistleB = compressorB.Tick(wind) * spoolB;
+                float hiss = ventAir.Tick(Noise(), airCut);
+                float dump = discharge * (1.15f + 0.55f * (flutter - lift));
+                float turbo = bypass.Tick(hiss) * (0.16f * boost + dump) + vent.Tick(hiss) * dump * 1.8f;
+                turboGain = Smooth(turboGain, engine.Turbo, gainStep);
+                boostSound = turboGain * (0.68f * turbo + 0.56f * (whistleA + whistleB));
+                boostSide = 0.08f * turboGain * (whistleA - whistleB);
+            }
+
+            exhaustGain = Smooth(exhaustGain, engine.Exhaust, gainStep);
+            intakeGain = Smooth(intakeGain, engine.Intake, gainStep);
+            combustionGain = Smooth(combustionGain, engine.Combustion, gainStep);
+            mechanicalGain = Smooth(mechanicalGain, engine.Mechanical, gainStep);
+            master = Smooth(master, input.Master, gainStep);
+            float exhaust = note * exhaustGain * 0.66f;
+            float intake = induction * intakeGain * 0.40f;
+            float mech = gear * mechanicalGain * 0.14f;
+            float center = exhaust + intake + casing * combustionGain * 0.26f + mech + boostSound;
+            float side = 0.15f * (intake - mech) + boostSide + bankSide * exhaustGain * 0.66f;
+            float gain = master * mixFade * profileGain * (1.12f - 0.24f * effort);
+            float x = Protect((center + side) * gain, 0.65f, 0.26f);
+            float y = Protect((center - side) * gain, 0.65f, 0.26f);
+            l = x - subLeft.Tick(x, subCut);
+            r = y - subRight.Tick(y, subCut);
+        }
+
+        public void Render(float[] data, int channels)
+        {
+            if (!input.Running && rpm == 0f && mixFade < 0.00001f)
+            {
+                Array.Clear(data, 0, data.Length);
+                return;
+            }
+            for (int i = 0; i < data.Length; i += channels)
+            {
+                Tick(out float l0, out float r0);
+                Tick(out float l1, out float r1);
+                // Guard against filter overshoot even with all trims at max.
+                float l = Protect(left.PushPair(l0, l1), 0.91f, 0.065f);
+                float r = Protect(right.PushPair(r0, r1), 0.91f, 0.065f);
+                data[i] = channels == 1 ? (l + r) * 0.5f : l;
+                if (channels > 1) data[i + 1] = r;
+                for (int ch = 2; ch < channels; ch++) data[i + ch] = 0f;
+            }
+            CurrentRpm = rpm;
+            BoostBar = boost;
+            Pedal = pedal;
+            Gear = gearbox.Gear;
+            SpeedKmh = gearbox.SpeedKmh;
+            Shifting = gearbox.Shifting;
+            ShiftBlocked = gearbox.Blocked;
+        }
+    }
+}

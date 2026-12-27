@@ -1,0 +1,6 @@
+{
+    "name": "RB26DETT",
+    "rootNamespace": "RB26DETT",
+    "references": ["UnityEngine.UI", "Unity.InputSystem"],
+    "autoReferenced": false
+}
