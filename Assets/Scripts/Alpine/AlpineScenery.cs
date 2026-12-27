@@ -324,8 +324,9 @@ public sealed partial class AlpineEndlessRoad
                 }
             }
             bool drivable = !sakuraPass || SpringTileHasCollision(root.transform.position);
+            using var batch = background && drivable ? new AlpineMesh.ColliderBatch() : null;
             foreach (var step in Steps(ground.BakeSteps("Faceted Meadow", root.transform, MeadowMaterial, drivable, false, background,
-                tireSurface: TireEffectSurface.Kind.Grass))) yield return step;
+                tireSurface: TireEffectSurface.Kind.Grass, batch: batch))) yield return step;
             SetFlag(root.transform.Find("Faceted Meadow"),"_DetailedGround",sakuraPass ? 0 : 1);
             SetFlag(root.transform.Find("Faceted Meadow"),"_ForestFloorData",UnifiedForestEnabled?1:0);
             foreach (var step in Steps(waterMesh.BakeSteps("Turquoise Alpine Water", root.transform, waterMaterial, false, false))) yield return step;
@@ -350,6 +351,8 @@ public sealed partial class AlpineEndlessRoad
             // while asynchronous road cooking is still leaving those cuts open.
             if(background)
                 while(roadWork!=null) yield return null;
+            if (batch != null)
+                foreach (var step in Steps(batch.AttachSteps())) yield return step;
             streamingOperation = "Terrain contact registration/activation";
             foreach (var step in Steps(RegisterSurfaceContactSteps(root))) yield return step;
             root.SetActive(true);

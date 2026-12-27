@@ -28,6 +28,7 @@ public sealed partial class AlpineEndlessRoad
         for (double start = 0; start < CourseLength; start += 64)
         {
             double end = System.Math.Min(start + 64, CourseLength);
+            if (!sakuraPass) StartupProgress = .78f + .12f * (float)(start / CourseLength);
             var root = new GameObject("Touge Grounded Verge " + (int)start).transform;
             root.SetParent(generated, false);
             Vector3 origin = SampleAtDistance(start).position;

@@ -16,14 +16,24 @@ public sealed class TrackSceneLoader : MonoBehaviour
     private IEnumerator Load(string scene, TrackLoadingScreen screen)
     {
         yield return null; // Present the overlay before touching scene assets.
+        // Unity reports only scene assets. Reserve the rest for the actual
+        // course work; ordinary scene switches have no generation phase.
+        // Scene activation accounts for roughly two fifths of a cold baked
+        // load. The longer, fully procedural spring course spends less here.
+        float sceneWeight = scene switch
+        {
+            "Alpine Endless" or "Touge Downhill" => .40f,
+            "Sakura Pass" => .20f,
+            _ => .95f
+        };
         AsyncOperation operation = SceneManager.LoadSceneAsync(scene);
         operation.allowSceneActivation = false;
         while (operation.progress < .9f)
         {
-            screen.SetProgress(.8f * operation.progress / .9f);
+            screen.SetProgress(sceneWeight * operation.progress / .9f);
             yield return null;
         }
-        screen.SetProgress(.8f);
+        screen.SetProgress(sceneWeight, "Opening scene");
         operation.allowSceneActivation = true;
         while (!operation.isDone) yield return null;
 
@@ -32,10 +42,10 @@ public sealed class TrackSceneLoader : MonoBehaviour
         {
             // Weighted completed work, not a timer or an animated estimate.
             // Reserve 100% for collision, spawn and input actually being ready.
-            screen.SetProgress(Mathf.Min(.99f, .8f + .19f * course.StartupProgress));
+            screen.SetProgress(Mathf.Lerp(sceneWeight, .99f, course.StartupProgress), course.StartupStage);
             yield return null;
         }
-        screen.SetProgress(1f);
+        screen.SetProgress(1f, "Ready");
         yield return null;
         Destroy(gameObject);
     }

@@ -106,7 +106,7 @@ public sealed partial class AlpineEndlessRoad
     private IEnumerator BuildHillsideSteps()
     {
         Transform district = null;
-        var night = Application.isPlaying ? GetComponent<WeatherManager>() : null;
+        var night = GetComponent<WeatherManager>();
         Mesh dome = null;
         foreach (var site in hillside)
         {

@@ -100,19 +100,24 @@ public sealed partial class AlpineEndlessRoad
                     yield return step;
                 StartupProgress = .50f + .24f * tiles.Count / count;
             }
+        StartupStage = "Building mountain panorama";
         foreach (var step in Steps(SpringSkyline())) yield return step;
         StartupProgress = .78f;
+        StartupStage = "Building hillside and groves";
         foreach (var step in Steps(BuildHillsideSteps())) yield return step;
         foreach (var step in Steps(SpringGroves())) yield return step;
         StartupProgress = .87f;
+        StartupStage = "Preparing roadside";
         foreach (var step in Steps(BuildTougeFurnitureSteps(background))) yield return step;
         foreach (var step in Steps(SpringRoadside(background))) yield return step;
         foreach (var step in Steps(BuildTougeVergeVegetationSteps())) yield return step;
         foreach (var step in Steps(SpringPetals())) yield return step;
         StartupProgress = .92f;
+        StartupStage = "Setting up festival";
         foreach (var step in Steps(SpringFestival(false))) yield return step;
         foreach (var step in Steps(SpringFestival(true))) yield return step;
         StartupProgress = .96f;
+        StartupStage = "Shading terrain";
         foreach (var step in Steps(FinishTougeArtSteps())) yield return step;
         ClearGradingCache();
         meshBuilders.Clear();

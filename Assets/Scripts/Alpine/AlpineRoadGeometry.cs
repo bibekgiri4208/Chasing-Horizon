@@ -31,7 +31,7 @@ public sealed partial class AlpineEndlessRoad
         var deck = RentMesh();
         var bridgeSides = RentMesh(offset);
         var abutments = RentMesh(offset);
-        var night = tougeDownhill && !sakuraPass && Application.isPlaying ? GetComponent<WeatherManager>() : null;
+        var night = tougeDownhill && !sakuraPass ? GetComponent<WeatherManager>() : null;
         Color asphalt = new Color(.46f, .465f, .48f);
         Color sand = new Color(.69f, .67f, .56f, 0f);
         Color ivory = new Color(.94f, .925f, .81f);
@@ -44,6 +44,12 @@ public sealed partial class AlpineEndlessRoad
                 int i=section/subdivisions;
                 float t=(section%subdivisions)/(float)subdivisions;
                 var a = path.SmoothSample(i,t); var b = path.SmoothSample(i,t+1f/subdivisions);
+                // Reserve the last part of each chunk for uploads and cooking.
+                if (startupWork != null && (section & 31) == 0)
+                {
+                    double begin = path.Samples[first].distance;
+                    ReportRoadProgress(begin + .8 * (a.distance - begin));
+                }
                 // The apron owns the asphalt and paint from here. Continue
                 // both shoulders along its widening edges to meet the grass.
                 bool apron = tougeDownhill && !sakuraPass && i >= finishApproachIndex;
@@ -183,10 +189,11 @@ public sealed partial class AlpineEndlessRoad
                 yield return null;
 
             }
+            using var batch = background ? new AlpineMesh.ColliderBatch() : null;
             foreach (var step in Steps(road.BakeSteps("Alpine Asphalt", root.transform, asphaltMaterial, true, true, background,
-                tireSurface: TireEffectSurface.Kind.Road))) yield return step;
+                tireSurface: TireEffectSurface.Kind.Road, batch: batch))) yield return step;
             if (tougeDownhill) SetFlag(root.transform.Find("Alpine Asphalt"), "_RoadHalfWidth", roadHalfWidth);
-            foreach (var step in Steps(deck.BakeSteps("Wooden Bridge Deck", root.transform, BridgeMaterial, true, true, background))) yield return step;
+            foreach (var step in Steps(deck.BakeSteps("Wooden Bridge Deck", root.transform, BridgeMaterial, true, true, background, batch: batch))) yield return step;
             foreach (var step in Steps(bridgeSides.BakeSteps("Timber Bridge Underside Supports", root.transform, BridgeMaterial))) yield return step;
             // The closed slab/sides supply the bridge silhouette. Do not expand
             // an additional open top-surface shell over the drivable planks.
@@ -194,9 +201,9 @@ public sealed partial class AlpineEndlessRoad
             SetFlag(root.transform.Find("Timber Bridge Underside Supports"), "_TimberDeck", 0);
             foreach (var step in Steps(abutments.BakeSteps("Bridge Abutment Infill", root.transform, MeadowMaterial, false, false))) yield return step;
             foreach (var step in Steps(shoulders.BakeSteps("Gravel Shoulders", root.transform, MeadowMaterial, true, false, background,
-                tireSurface: TireEffectSurface.Kind.Gravel))) yield return step;
+                tireSurface: TireEffectSurface.Kind.Gravel, batch: batch))) yield return step;
             foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background,
-                tireSurface: TireEffectSurface.Kind.Grass))) yield return step;
+                tireSurface: TireEffectSurface.Kind.Grass, batch: batch))) yield return step;
             foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;
             if (sakuraPass) CullSpringDetail(root.transform.Find("Ivory Lane Paint"));
             foreach (var step in Steps(signs.BakeSteps("Bend Chevrons and Reflectors", root.transform, PropMaterial))) yield return step;
@@ -207,6 +214,8 @@ public sealed partial class AlpineEndlessRoad
             SetStoneOutline(root.transform.Find("Outlined Verge Stones"));
             foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
                 SetFlag(renderer.transform,"_DetailedGround",tougeDownhill?0:1);
+            if (batch != null)
+                foreach (var step in Steps(batch.AttachSteps())) yield return step;
             streamingOperation = "Road contact registration/activation";
             foreach (var step in Steps(RegisterSurfaceContactSteps(root))) yield return step;
             root.SetActive(true);

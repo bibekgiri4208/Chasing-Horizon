@@ -166,6 +166,13 @@ public sealed partial class AlpineEndlessRoad
         if (!root) return;
         root.SetActive(false);
         UnregisterSurfaceContacts(root);
+        // Spawn assets are shared. Destroy the instance, never the prefab's
+        // meshes. Streamed replacements use the usual incremental release.
+        if (bakedSpawn && root.transform.parent == bakedSpawn.transform)
+        {
+            Destroy(root);
+            return;
+        }
         retiredGeometry.Enqueue(root);
     }
 

@@ -55,8 +55,12 @@ public sealed partial class AlpineEndlessRoad
         var triangles=contactIndexBuffers.Count>0?contactIndexBuffers.Pop():new List<int>(32768);
         try
         {
-        foreach (var collider in root.GetComponentsInChildren<MeshCollider>(true))
+        var colliders = root.GetComponentsInChildren<MeshCollider>(true);
+        for (int index = 0; index < colliders.Length; index++)
         {
+            var collider = colliders[index];
+            if (bakedTouge) StartupProgress = .82f + .16f * index / colliders.Length;
+            else if (bakedSpawn && root == bakedSpawn.gameObject) StartupProgress = .86f + .10f * index / colliders.Length;
             streamingOperation="Contact mesh readback";
             Mesh mesh = collider.sharedMesh;
             if (!mesh || !mesh.isReadable || collider.attachedRigidbody) continue;

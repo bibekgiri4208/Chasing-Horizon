@@ -74,7 +74,7 @@ public sealed partial class AlpineEndlessRoad
         finally { ReturnMesh(mesh); }
     }
 
-    private void BindTougeReflections(MeshRenderer renderer)
+    internal void BindTougeReflections(MeshRenderer renderer)
     {
         var block = new MaterialPropertyBlock();
         renderer.GetPropertyBlock(block);

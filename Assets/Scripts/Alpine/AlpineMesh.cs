@@ -60,6 +60,45 @@ public sealed class AlpineMesh
         public EntityId meshId;
         public void Execute() { Physics.BakeMesh(meshId, false, ColliderOptions); }
     }
+
+    // Each job owns a distinct, immutable mesh. Let asphalt, shoulders and
+    // verge cook together while the main thread uploads the remaining visuals.
+    public sealed class ColliderBatch : System.IDisposable
+    {
+        private readonly List<(Mesh mesh, GameObject target, TireEffectSurface.Kind surface)> pending = new(4);
+        private JobHandle fence;
+
+        internal void Schedule(Mesh mesh, GameObject target, TireEffectSurface.Kind surface)
+        {
+            var job = new CookMeshJob { meshId = mesh.GetEntityId() }.Schedule();
+            fence = JobHandle.CombineDependencies(fence, job);
+            pending.Add((mesh, target, surface));
+            JobHandle.ScheduleBatchedJobs();
+        }
+
+        public IEnumerator AttachSteps()
+        {
+            while (!fence.IsCompleted) yield return WaitingForCollider;
+            fence.Complete();
+            foreach (var item in pending)
+            {
+                AttachCollider(item.target, item.mesh, item.surface);
+                yield return null;
+            }
+        }
+
+        // Cancellation must finish all workers before the owner frees meshes.
+        public void Dispose() => fence.Complete();
+    }
+
+    private static void AttachCollider(GameObject target, Mesh mesh, TireEffectSurface.Kind surface)
+    {
+        StreamingOperation = "Collider attachment";
+        var collision = target.AddComponent<MeshCollider>();
+        collision.cookingOptions = ColliderOptions;
+        collision.sharedMesh = mesh;
+        target.AddComponent<TireEffectSurface>().surface = surface;
+    }
     public int VertexCount => vertices.Count;
     public int VertexCapacity => vertices.Capacity;
     // Sakura Parking reads signed face coordinates instead of world metres.
@@ -635,7 +674,8 @@ public sealed class AlpineMesh
     // inactive until all its surfaces and collision meshes are complete.
     public IEnumerator BakeSteps(string name, Transform parent, Material material, bool collider = false, bool shadows = true,
         bool backgroundCollider = false, bool visible = true, int maximumUploadVertices = 6144,
-        TireEffectSurface.Kind tireSurface = TireEffectSurface.Kind.None, bool discardCpuCopy = false)
+        TireEffectSurface.Kind tireSurface = TireEffectSurface.Kind.None, bool discardCpuCopy = false,
+        ColliderBatch batch = null)
     {
         if (vertices.Count == 0) yield break;
         if(maximumUploadVertices>0&&vertices.Count>maximumUploadVertices&&!collider&&visible)
@@ -680,6 +720,11 @@ public sealed class AlpineMesh
         if (collider)
         {
             StreamingOperation = "Collider bake scheduling"; StreamingMeshName = name;
+            if (batch != null)
+            {
+                batch.Schedule(mesh, go, tireSurface);
+                yield break;
+            }
             if (backgroundCollider)
             {
                 // Bake the SAME collision geometry/options on a worker. Keep the
@@ -693,11 +738,7 @@ public sealed class AlpineMesh
                 }
                 finally { cook.Complete(); } // Also safe on scene unload/rebuild.
             }
-            StreamingOperation = "Collider attachment"; StreamingMeshName = name;
-            var collision = go.AddComponent<MeshCollider>();
-            collision.cookingOptions = ColliderOptions;
-            collision.sharedMesh = mesh;
-            go.AddComponent<TireEffectSurface>().surface = tireSurface;
+            AttachCollider(go, mesh, tireSurface);
         }
         yield return null;
     }
@@ -755,11 +796,12 @@ public sealed class AlpineMesh
         }
     }
 
-    public static void Release(GameObject root, HashSet<Mesh> borrowedMeshes = null)
+    public static void Release(GameObject root, HashSet<Mesh> borrowedMeshes = null, TrackGeometryBake baked = null)
     {
         if (!root) return;
         foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
-            if (filter.sharedMesh && (borrowedMeshes == null || !borrowedMeshes.Contains(filter.sharedMesh))
+            if ((!baked || !filter.transform.IsChildOf(baked.transform)) &&
+                filter.sharedMesh && (borrowedMeshes == null || !borrowedMeshes.Contains(filter.sharedMesh))
                 && !SharedPostMesh(filter, filter.sharedMesh)) Destroy(filter.sharedMesh);
         Destroy(root);
     }

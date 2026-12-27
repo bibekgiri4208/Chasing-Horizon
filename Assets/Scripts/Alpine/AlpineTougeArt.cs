@@ -97,8 +97,11 @@ public sealed partial class AlpineEndlessRoad
         var relief = tougeMapleMaterial.GetTexture("_Relief");
         // Only track props use the extra toon bands. The parking-lot maples
         // already have their own painted shader and outline renderer.
-        foreach (var filter in generated.GetComponentsInChildren<MeshFilter>(true))
+        var filters = generated.GetComponentsInChildren<MeshFilter>(true);
+        for (int index = 0; index < filters.Length; index++)
         {
+            if (!sakuraPass) StartupProgress = .90f + .09f * index / filters.Length;
+            var filter = filters[index];
             if (!filter.TryGetComponent<MeshRenderer>(out var renderer)) continue;
             if (borrowedTreeMeshes.Contains(filter.sharedMesh)) continue;
             if (renderer.sharedMaterial == asphaltMaterial || renderer.sharedMaterial == paintMaterial)

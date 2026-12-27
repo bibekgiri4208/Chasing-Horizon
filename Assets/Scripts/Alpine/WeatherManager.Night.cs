@@ -56,13 +56,17 @@ public sealed partial class WeatherManager
 
     // One rigid transform per existing batch, not a Light or Update per bulb.
     internal enum LampKind { Road, Flood, Porch, Canopy, Poster }
-    private struct Site
+    [System.Serializable]
+    internal struct Site
     {
         public Transform root;
         public Vector3 position, aim;
         public LampKind kind;
     }
     private readonly List<Site> sites = new();
+    internal Site[] CaptureLamps() => sites.ToArray();
+    internal void ClearLamps() => sites.Clear();
+    internal void RestoreLamps(Site[] lamps) => sites.AddRange(lamps);
     internal void RegisterLamp(Transform root, LampKind kind, Vector3 position, Vector3 aim)
     {
         sites.Add(new Site { root = root, kind = kind, position = position, aim = aim.normalized });

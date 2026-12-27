@@ -69,7 +69,13 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     public int LiveSamples => path == null ? 0 : path.Samples.Count;
     public int OriginShifts { get; private set; }
     public bool StartupReady => started;
-    public float StartupProgress { get; private set; }
+    private float startupProgress, fallbackStart;
+    public float StartupProgress
+    {
+        get => startupProgress;
+        private set => startupProgress = Mathf.Lerp(fallbackStart, 1f, value);
+    }
+    public string StartupStage { get; private set; } = "Preparing route";
 
     // Keep procedural air stationary across floating-origin shifts, without
     // eventually losing noise precision on very long drives.
@@ -110,10 +116,8 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
                 long start = System.Diagnostics.Stopwatch.GetTimestamp();
                 // Loading can use more CPU than driving, while still yielding
                 // to render the real progress and service input every frame.
-                // The fixed spring course uploads the entire valley before the
-                // grid opens, including small batches that never stream again.
-                long deadline = start + System.Diagnostics.Stopwatch.Frequency / (sakuraPass ? 80 : 125);
-                AlpineMesh.StreamingUploadsRemaining = sakuraPass ? 12 : 4;
+                long deadline = start + System.Diagnostics.Stopwatch.Frequency / 80;
+                AlpineMesh.StreamingUploadsRemaining = 12;
                 try
                 {
                     do
@@ -121,7 +125,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
                         streamingSliceDeadline = System.Diagnostics.Stopwatch.GetTimestamp() +
                             System.Diagnostics.Stopwatch.Frequency / 2000;
                         pending = work.MoveNext();
-                        if (!pending || work.Current == AlpineMesh.WaitingForCollider ||
+                        if (!pending || work.Current is ResourceRequest || work.Current == AlpineMesh.WaitingForCollider ||
                             work.Current == AlpineMesh.WaitingForUpload) break;
                     } while (System.Diagnostics.Stopwatch.GetTimestamp() < deadline);
                 }
@@ -185,14 +189,37 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             roadHalfWidth = 2.4f;
             layoutRevision = 4;
         }
+        fallbackStart = 0;
         StartupProgress = 0;
+        StartupStage = "Preparing route";
         if (!surfaceMaterial || !asphaltMaterial || !paintMaterial) yield break;
         originX = originZ = progress = nextRoadDistance = 0;
         OriginShifts = 0;
         path = new AlpineRoadPath(seed, downhill: tougeDownhill, sakuraPass: sakuraPass);
         path.EnsureAhead(Mathf.Max(roadAhead+1600f,LandscapeRoadAhead));
         Reindex();
-        UpdateRoadCoverage(Vector3.zero);
+        // Include every road cut in the initial 3x3 tiles, even if a bend
+        // doubles back. TickStreaming restores the full driving window.
+        UpdateRoadCoverage(Vector3.zero, spawnOnly: background && !tougeDownhill);
+        var request = background && !sakuraPass ? Resources.LoadAsync<GameObject>(
+            tougeDownhill ? TrackGeometryBake.Downhill : TrackGeometryBake.Endless) : null;
+        if (request != null && tougeDownhill)
+        {
+            StartupStage = "Loading mountain pass";
+            while (!request.isDone)
+            {
+                StartupProgress = .60f * request.progress;
+                yield return request;
+            }
+            if (request.asset is GameObject prefab && prefab.TryGetComponent<TrackGeometryBake>(out var bake) && bake.Matches(this))
+            {
+                foreach (var step in Steps(LoadBakedTouge(bake))) yield return step;
+                yield break;
+            }
+            // A stale cache can finish loading before we discover a changed
+            // layout. Give regeneration the remaining range without rewinding.
+            fallbackStart = StartupProgress;
+        }
         generated = new GameObject(sakuraPass ? "Sakura Pass - Geometry" :
             tougeDownhill ? "Touge Downhill - Geometry" : "Alpine - Streamed Geometry").transform;
         generated.SetParent(transform, false);
@@ -201,8 +228,22 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         if (sakuraPass) PrepareSpringSites();
         else if (tougeDownhill) BeginTougeArt();
         StartupProgress = .05f;
+        StartupStage = "Building road";
         yield return null;
         foreach (var step in Steps(GenerateRoadSteps(background))) yield return step;
+        StartupStage = "Preparing terrain";
+        if (request != null && !tougeDownhill)
+        {
+            // The terrain read runs concurrently with live road generation.
+            while (!request.isDone)
+            {
+                StartupProgress = .50f + .24f * request.progress;
+                yield return request;
+            }
+            if (request.asset is GameObject prefab && prefab.TryGetComponent<TrackGeometryBake>(out var bake) && bake.Matches(this))
+                foreach (var step in Steps(LoadBakedSpawn(bake))) yield return step;
+            else fallbackStart = Mathf.InverseLerp(.50f, 1, StartupProgress);
+        }
         if (sakuraPass)
         {
             foreach (var step in Steps(BuildSakuraPass(background))) yield return step;
@@ -211,9 +252,11 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             yield break;
         }
         if (tougeDownhill)
-            foreach (var step in Steps(BuildTougeFurnitureSteps(background))) yield return step;
-        if (tougeDownhill)
         {
+            StartupStage = "Fitting guardrails";
+            foreach (var step in Steps(BuildTougeFurnitureSteps(background))) yield return step;
+            StartupProgress = .26f;
+            StartupStage = "Preparing terrain";
             // A finite track can prepare its entire narrow terrain corridor and
             // complete panorama before releasing the car. Lower switchbacks
             // must not disappear behind the endless map's moving LOD window.
@@ -223,22 +266,31 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
                     var key = new Vector2Int(x, z);
                     foreach (var step in Steps(BuildMeadowSteps(key, root => tiles.Add(key, root), background)))
                         yield return step;
-                    StartupProgress = .50f + .24f * tiles.Count / 28;
+                    StartupProgress = .26f + .22f * tiles.Count / 28;
                 }
+            StartupStage = "Building lake panorama";
             for (int band = -2; band < TougeBackdropBands - 2; band++)
             {
                 int key = band;
                 foreach (var step in Steps(BuildRidgeSteps(key, root => ridges.Add(key, root)))) yield return step;
-                StartupProgress = .74f + .25f * ridges.Count / TougeBackdropBands;
+                StartupProgress = .48f + .12f * ridges.Count / TougeBackdropBands;
             }
             BuildTougeHillBillboards();
+            StartupStage = "Preparing finish area";
             foreach (var step in Steps(BuildTougeFinishPaddockSteps(background))) yield return step;
+            StartupProgress = .64f;
+            StartupStage = "Building hillside";
             foreach (var step in Steps(BuildHillsideSteps())) yield return step;
+            StartupProgress = .70f;
+            StartupStage = "Placing forest";
             foreach (var step in Steps(BuildTougeVisibleForestSteps())) yield return step;
+            StartupProgress = .78f;
+            StartupStage = "Planting roadside";
             foreach (var step in Steps(BuildTougeVergeVegetationSteps())) yield return step;
+            StartupProgress = .90f;
         }
         else if (completePreview) UpdateScenery(Vector3.zero, int.MaxValue);
-        else
+        else if (!bakedSpawn)
         {
             // Keep a complete collision/visual neighbourhood at spawn, but do
             // not block scene activation on 81 tiles and 340 forest patches.
@@ -249,24 +301,29 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
                     var key = center + new Vector2Int(x, z);
                     foreach (var step in Steps(BuildMeadowSteps(key, root => tiles.Add(key, root), background)))
                         yield return step;
-                    StartupProgress = .5f + .25f * tiles.Count / 9f;
+                    StartupProgress = .50f + .20f * tiles.Count / 9f;
                 }
             // Visible valley ground and skyline are ready on the first frame.
             // Tree placement is independent and can follow under the budget.
+            StartupStage = "Building mountain panorama";
             for (int band = -1; band <= 1; band++)
             {
                 int key = band;
                 foreach (var step in Steps(BuildRidgeSteps(key, root => ridges.Add(key, root), false)))
                     yield return step;
-                StartupProgress = .75f + .2f * ridges.Count / 3f;
+                StartupProgress = .70f + .26f * ridges.Count / 3f;
             }
         }
         waterWindow = Vector2Int.zero;
         waterWindowRadius = completePreview ? sceneryRadius : 1;
         PublishWaterWindow();
         if (tougeDownhill)
+        {
+            StartupStage = "Shading terrain";
             foreach (var step in Steps(FinishTougeArtSteps())) yield return step;
-        WarmStreaming();
+        }
+        else WarmStreaming();
+        StartupStage = "Positioning car";
         recoverySample = 0;
         StartupProgress = 1f;
     }
@@ -438,24 +495,31 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             foreach (var step in Steps(BuildRoadChunkSteps(from, to,
                 root => roads.Add(RoadRecord(root, from, to)), background))) yield return step;
             nextRoadDistance = samples[last].distance;
-            StartupProgress = .05f + .45f * Mathf.Clamp01((float)(nextRoadDistance / requiredRoadEnd));
+            ReportRoadProgress(nextRoadDistance);
             first = last;
         }
     }
 
+    private void ReportRoadProgress(double distance)
+    {
+        float share = tougeDownhill && !sakuraPass ? .15f : .45f;
+        StartupProgress = .05f + share * Mathf.Clamp01((float)(distance / requiredRoadEnd));
+    }
+
     // Terrain removes the FULL known road ribbon, not just roadBehind metres.
     // Cover every cut in retained tiles before allowing its asphalt to retire.
-    private void UpdateRoadCoverage(Vector3 focus)
+    private void UpdateRoadCoverage(Vector3 focus, bool spawnOnly = false)
     {
         var center=SceneryCenter(focus);
-        float minX=(float)((center.x-sceneryRadius-1)*TileSize-originX);
-        float maxX=(float)((center.x+sceneryRadius+2)*TileSize-originX);
-        float minZ=(float)((center.y-sceneryRadius-1)*TileSize-originZ);
-        float maxZ=(float)((center.y+sceneryRadius+2)*TileSize-originZ);
+        int radius = spawnOnly ? 1 : sceneryRadius + 1;
+        float minX=(float)((center.x-radius)*TileSize-originX);
+        float maxX=(float)((center.x+radius+1)*TileSize-originX);
+        float minZ=(float)((center.y-radius)*TileSize-originZ);
+        float maxZ=(float)((center.y+radius+1)*TileSize-originZ);
         roadCoverageBounds=new Bounds(new Vector3((minX+maxX)*.5f,0,(minZ+maxZ)*.5f),
             new Vector3(maxX-minX,1,maxZ-minZ));
         requiredRoadStart=progress;
-        requiredRoadEnd=progress+roadAhead;
+        requiredRoadEnd=progress+(spawnOnly ? 440f : roadAhead);
         foreach(var sample in path.Samples)
         {
             var p=sample.position;
@@ -500,10 +564,20 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     private void Clear()
     {
         CancelStreaming();
+        if (tougeDownhill && TryGetComponent<WeatherManager>(out var weather)) weather.ClearLamps();
         surfaceContactNormals.Clear();
         System.Threading.Interlocked.Exchange(ref correctedSurfaceEdges, 0);
         ClearWoodsmoke();
-        if (generated) AlpineMesh.Release(generated.gameObject, borrowedTreeMeshes);
+        if (bakedTouge)
+        {
+            // Shared prefab meshes live across retries; only the animated
+            // spectator mesh belongs to this instance.
+            if (bakedArms) Destroy(bakedArms);
+            Destroy(bakedTouge.gameObject);
+            bakedTouge = null;
+        }
+        else if (generated) AlpineMesh.Release(generated.gameObject, borrowedTreeMeshes, bakedSpawn);
+        bakedSpawn = null;
         ReleaseSpringMeshes();
         borrowedTreeMeshes.Clear();
         tougeCellFloors = null;

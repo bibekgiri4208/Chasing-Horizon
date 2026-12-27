@@ -5,8 +5,10 @@ using UnityEngine.Rendering;
 // One bounded crowd mesh update, not an Animator/Update/physics actor per NPC.
 public sealed class TougeFinishCrowd : MonoBehaviour
 {
+    [System.Serializable]
     private struct Spectator { public Vector3 root; public Quaternion facing; public Color shirt, skin; public float phase; }
-    private readonly List<Spectator> people = new List<Spectator>();
+    [SerializeField, HideInInspector] private List<Spectator> people = new List<Spectator>();
+    [SerializeField, HideInInspector] private MeshFilter armFilter;
     private readonly AlpineMesh arms = new AlpineMesh();
     private Mesh animatedMesh;
     private AlpineEndlessRoad course;
@@ -96,11 +98,20 @@ public sealed class TougeFinishCrowd : MonoBehaviour
         go.transform.SetParent(transform,false);
         animatedMesh = new Mesh { name = "Batched articulated cheering arms" };
         animatedMesh.MarkDynamic();
-        go.AddComponent<MeshFilter>().sharedMesh = animatedMesh;
+        armFilter = go.AddComponent<MeshFilter>();
+        armFilter.sharedMesh = animatedMesh;
         var renderer = go.AddComponent<MeshRenderer>();
         renderer.sharedMaterial = material;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         SetPose(0);
+    }
+
+    internal Mesh RestoreAnimation(AlpineEndlessRoad owner)
+    {
+        course = owner;
+        animatedMesh = armFilter.mesh;
+        animatedMesh.MarkDynamic();
+        return animatedMesh;
     }
 
     public void SetPose(float time)

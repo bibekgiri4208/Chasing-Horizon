@@ -167,9 +167,8 @@ public sealed partial class AlpineEndlessRoad
                 var block = new MaterialPropertyBlock();
                 block.SetTexture("_BaseMap",site.poster);
                 block.SetFloat("_NightPoster",1);
-                if (Application.isPlaying)
-                    course.GetComponent<WeatherManager>()?.RegisterLamp(root, WeatherManager.LampKind.Poster,
-                        centre + Vector3.back * .35f, Vector3.down + Vector3.back * .4f);
+                course.GetComponent<WeatherManager>()?.RegisterLamp(root, WeatherManager.LampKind.Poster,
+                    centre + Vector3.back * .35f, Vector3.down + Vector3.back * .4f);
                 print.GetComponent<MeshRenderer>().SetPropertyBlock(block);
                 mesh.Reuse(default);
                 mesh.UsePanelUVs = true;

@@ -5,6 +5,7 @@ internal sealed class TrackLoadingScreen
 {
     private readonly RectTransform fill;
     private readonly Text percent;
+    private readonly Text stage;
     private readonly RectTransform root;
 
     public TrackLoadingScreen(Transform parent, Font font, Texture2D artwork)
@@ -27,9 +28,14 @@ internal sealed class TrackLoadingScreen
         const float margin = 48f;
         percent = ui.Label("Percentage", ui.Root, "", margin, -97, 130, 48, 41, Color.white);
         percent.rectTransform.anchorMin = percent.rectTransform.anchorMax = Vector2.zero;
-        var shadow = percent.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0, 0, 0, .9f);
-        shadow.effectDistance = new Vector2(3, -4);
+        stage = ui.Label("Loading stage", ui.Root, "", margin + 144, -97, 820, 48, 28, Color.white);
+        stage.rectTransform.anchorMin = stage.rectTransform.anchorMax = Vector2.zero;
+        foreach (var label in new[] { percent, stage })
+        {
+            var shadow = label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, .9f);
+            shadow.effectDistance = new Vector2(3, -4);
+        }
 
         var rail = SessionOverlay.Box("Progress rail", ui.Root, 0, 0, 0, 0, new Color32(15, 21, 31, 205)).rectTransform;
         rail.anchorMin = Vector2.zero;
@@ -50,11 +56,12 @@ internal sealed class TrackLoadingScreen
         root.gameObject.AddComponent<TrackSceneLoader>().Begin(scene, this);
     }
 
-    public void SetProgress(float value)
+    public void SetProgress(float value, string phase = "Loading scene")
     {
         value = Mathf.Clamp01(value);
         fill.anchorMax = new Vector2(value, 1f);
         fill.offsetMin = fill.offsetMax = Vector2.zero;
         percent.text = MenuSettings.Percent(value);
+        stage.text = phase;
     }
 }

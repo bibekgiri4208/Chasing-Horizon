@@ -50,7 +50,7 @@ public sealed partial class AlpineEndlessRoad
             camera.layerCullDistances = distances;
         }
         tougeForestViews.Clear();
-        if (SystemInfo.SupportsTextureFormat(TextureFormat.RFloat))
+        if (!Application.isPlaying || SystemInfo.SupportsTextureFormat(TextureFormat.RFloat))
             tougeCellFloors = new float[OcclusionWidth*OcclusionDepth];
         tougeBillboardRoots.Clear();
         tougeMeshTreeRoots.Clear();
@@ -74,11 +74,16 @@ public sealed partial class AlpineEndlessRoad
     public void ApplyTougeMapleShading(MeshRenderer renderer)
     {
         var block = new MaterialPropertyBlock();
+        SetMaplePalette(block);
+        renderer.SetPropertyBlock(block);
+    }
+
+    internal void SetMaplePalette(MaterialPropertyBlock block)
+    {
         block.SetFloat("_ValleyTree", 1);
         block.SetColor("_FoliageShadow", FoliageMaterial.GetColor("_FoliageShadow"));
         block.SetColor("_FoliageMid", FoliageMaterial.GetColor("_FoliageMid"));
         block.SetColor("_FoliageLight", FoliageMaterial.GetColor("_FoliageLight"));
-        renderer.SetPropertyBlock(block);
     }
 
     private void PlantTougeMaple(Transform parent, Vector3 root, float height)
@@ -173,7 +178,16 @@ public sealed partial class AlpineEndlessRoad
             }
             if ((z&15)==0) yield return null;
         }
+        BindTerrainMinima(minimum);
+    }
+
+    private void BindTerrainMinima(float[] minimum)
+    {
+#if UNITY_EDITOR
+        if (!Application.isPlaying) previewTerrainMinima = minimum;
+#endif
         tougeCellFloors = null;
+        if (!SystemInfo.SupportsTextureFormat(TextureFormat.RFloat)) return;
         tougeOccluders = new Texture2D(OcclusionWidth,OcclusionDepth,TextureFormat.RFloat,false,true) {
             name = "Touge solid terrain minima", hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point
         };
@@ -278,6 +292,7 @@ public sealed partial class AlpineEndlessRoad
         // driving. Hidden forest interiors never become retained instances.
         for (int viewIndex = 0; viewIndex < tougeForestViews.Count; viewIndex++)
         {
+            StartupProgress = .71f + .06f * viewIndex / tougeForestViews.Count;
             streamingOperation = "Baking road-visible forest front";
             var view = tougeForestViews[viewIndex];
             for (int pixel = 0; pixel < depths.Length; pixel++)

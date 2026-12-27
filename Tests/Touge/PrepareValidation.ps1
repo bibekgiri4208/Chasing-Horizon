@@ -15,6 +15,8 @@ $audio = [regex]::Replace($audio, '(?m)^  m_Volume: .*$', '  m_Volume: 0')
 Copy-Item "$root/Assets/Scripts" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/Scripts.meta" "$Destination/Assets/" -Force
 Copy-Item "$root/Assets/Editor/TougeDownhillBuilder.cs*" "$Destination/Assets/Editor/" -Force
+Copy-Item "$root/Assets/Editor/TrackBake*.cs*" "$Destination/Assets/Editor/" -Force
+Copy-Item "$root/Tests/Alpine/TrackLoadingValidation.cs" "$Destination/Assets/Editor/" -Force
 Copy-Item "$root/Assets/Editor/AlpinePineImpostorBaker.cs*" "$Destination/Assets/Editor/" -Force
 Copy-Item "$root/Assets/Editor/AlpineEndlessBuilder.cs*" "$Destination/Assets/Editor/" -Force
 Copy-Item "$root/Assets/Editor/AlpineGroundTextureBaker.cs*" "$Destination/Assets/Editor/" -Force
@@ -35,7 +37,10 @@ foreach ($scene in @('Main menu', 'Touge Downhill', 'Alpine Endless', 'Track')) 
 foreach ($file in Get-ChildItem "$root/Assets/Shaders" -Recurse -File | Where-Object { $_.Extension -ne '.meta' }) { $queue.Enqueue($file.FullName) }
 foreach ($file in Get-ChildItem "$root/Assets" -Recurse -File | Where-Object { $_.Extension -in @('.cginc','.hlsl','.compute') }) { $queue.Enqueue($file.FullName) }
 foreach ($file in Get-ChildItem "$root/Assets/Settings" -File | Where-Object { $_.Extension -ne '.meta' }) { $queue.Enqueue($file.FullName) }
-foreach ($file in Get-ChildItem "$root/Assets" -Recurse -File | Where-Object { $_.FullName -match '\\Resources\\' -and $_.Extension -ne '.meta' }) { $queue.Enqueue($file.FullName) }
+# The local bake is disposable; BakeAndRun regenerates it in the isolated project.
+foreach ($file in Get-ChildItem "$root/Assets" -Recurse -File | Where-Object {
+    $_.FullName -match '\\Resources\\' -and $_.FullName -notmatch '\\GeneratedTracks\\' -and $_.Extension -ne '.meta'
+}) { $queue.Enqueue($file.FullName) }
 $seen = [Collections.Generic.HashSet[string]]::new()
 while ($queue.Count -gt 0) {
     $file = $queue.Dequeue()

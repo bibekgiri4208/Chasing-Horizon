@@ -137,6 +137,7 @@ public sealed partial class AlpineEndlessRoad
                 }
                 if ((int)(d / 2.5) % 40 == 39)
                 {
+                    if (!sakuraPass) StartupProgress = .20f + .06f * (float)(d / CourseLength);
                     foreach (var step in Steps(rails.BakeSteps("Touge Safety Rail " + (int)d,
                         root, PropMaterial, false, true))) yield return step;
                     rails.Reuse(default);

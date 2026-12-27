@@ -13,13 +13,15 @@ public sealed class AlpineForestPatch : MonoBehaviour
     private static Mesh distantMesh;
     private static int users;
     private static readonly ProfilerMarker RenderMarker=new ProfilerMarker("Alpine.ForestCullAndSubmit");
-    private Matrix4x4[] localMatrices, worldMatrices;
+    [SerializeField, HideInInspector] private Matrix4x4[] localMatrices;
+    private Matrix4x4[] worldMatrices;
     private Matrix4x4[] visibleMatrices;
     private float[] lodThresholds;
     private readonly Dictionary<EntityId,sbyte[]> cameraVisibility=new Dictionary<EntityId,sbyte[]>();
     private Matrix4x4 previousTransform;
     private Matrix4x4 previousInstanceTransform;
-    private Bounds localBounds, worldBounds;
+    [SerializeField, HideInInspector] private Bounds localBounds;
+    private Bounds worldBounds;
     private Material material;
     private MaterialPropertyBlock distantProperties;
     private MaterialPropertyBlock canopyProperties;
@@ -38,9 +40,16 @@ public sealed class AlpineForestPatch : MonoBehaviour
         float maxDistance=1100)
     {
         localMatrices=trees.ToArray();
+        localBounds=bounds;
+        InitializeBatch(forestMaterial, window, canopy, maxDistance);
+    }
+
+    internal void RestoreTouge(Material forestMaterial) => InitializeBatch(forestMaterial, 0, null, 1200);
+
+    private void InitializeBatch(Material forestMaterial, int window, Mesh[] canopy, float maxDistance)
+    {
         worldMatrices=new Matrix4x4[localMatrices.Length];
         lodThresholds=new float[localMatrices.Length];
-        localBounds=bounds;
         material=forestMaterial;
         landscapeWindow=window;
         maximumDrawDistance=maxDistance;

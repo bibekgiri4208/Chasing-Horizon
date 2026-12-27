@@ -290,9 +290,8 @@ public sealed partial class AlpineEndlessRoad
 
     private void PaddockOffice(AlpineMesh mesh, AlpineMesh light, Transform root)
     {
-        if (Application.isPlaying)
-            GetComponent<WeatherManager>()?.RegisterLamp(root, WeatherManager.LampKind.Porch,
-                new Vector3(15,2.8f,17), Vector3.down + Vector3.back * .45f);
+        GetComponent<WeatherManager>()?.RegisterLamp(root, WeatherManager.LampKind.Porch,
+            new Vector3(15,2.8f,17), Vector3.down + Vector3.back * .45f);
         Color timber = new Color(.49f,.34f,.25f), glass = new Color(.37f,.50f,.60f);
         void Window(Vector3 position, Vector3 size)
         {

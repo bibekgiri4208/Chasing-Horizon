@@ -133,9 +133,8 @@ public sealed partial class AlpineEndlessRoad
     {
         Quaternion rotation=Quaternion.Euler(0,yaw,0)*Quaternion.Euler(-18,0,0);
         Vector3 right=rotation*Vector3.right, up=rotation*Vector3.up, forward=rotation*Vector3.forward;
-        if (Application.isPlaying)
-            root.GetComponentInParent<WeatherManager>(true)?.RegisterLamp(root, WeatherManager.LampKind.Flood,
-                p-forward*(.22f*scale), -forward + Vector3.down*.7f);
+        root.GetComponentInParent<WeatherManager>(true)?.RegisterLamp(root, WeatherManager.LampKind.Flood,
+            p-forward*(.22f*scale), -forward + Vector3.down*.7f);
         void Plate(AlpineMesh target, Vector3 local, Vector3 size, Color color)
         {
             Vector3 c=p+rotation*local*scale;
