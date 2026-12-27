@@ -21,9 +21,10 @@ namespace RB26DETT
         private readonly Controls controls;
         private readonly RectTransform root;
         private readonly Text rpm, boost, state, start, pedal, gear, speed, brake;
-        private readonly Text six, eight, description, timing, meterTitle;
+        private readonly Text six, eight, hemi, description, timing, meterTitle;
         private readonly Text[] scale = new Text[6];
-        private readonly Text[] modes = new Text[4];
+        private readonly Text[] modes = new Text[5];
+        private readonly Text help, releaseFx;
         private readonly Button shiftDown, shiftUp;
         private readonly Image[] tach, pressure;
         private readonly Slider throttle, manualRpm;
@@ -61,11 +62,12 @@ namespace RB26DETT
             }
             for (int i = 0; i < roadSpeeds.Length; i++) roadSpeeds[i] = i.ToString();
             Label(root, "ENGINE PROFILE", 36, 11, 300, 24, 15, Muted, true);
-            six = ButtonAt(root, "1   /   " + controls.Six.Name, 36, 39, 160, 42, Track, () => SelectProfile(controls.Six));
-            eight = ButtonAt(root, "2   /   " + controls.Eight.Name, 202, 39, 144, 42, Track, () => SelectProfile(controls.Eight));
-            description = Label(root, "", 374, 24, 407, 27, 17, White, true);
-            timing = Label(root, "", 374, 53, 407, 25, 15, Muted);
-            state = Label(root, "OFF", 786, 26, 212, 50, 16, Muted, true, TextAnchor.MiddleRight);
+            six = ButtonAt(root, "1  /  " + controls.Six.Name, 36, 39, 144, 42, Track, () => SelectProfile(controls.Six));
+            eight = ButtonAt(root, "2  /  " + controls.Eight.Name, 186, 39, 119, 42, Track, () => SelectProfile(controls.Eight));
+            hemi = ButtonAt(root, "3  /  " + controls.Hemi.Name, 311, 39, 124, 42, Track, () => SelectProfile(controls.Hemi));
+            description = Label(root, "", 455, 24, 356, 27, 15, White, true);
+            timing = Label(root, "", 455, 53, 356, 25, 15, Muted);
+            state = Label(root, "OFF", 816, 26, 182, 50, 15, Muted, true, TextAnchor.MiddleRight);
             start = ButtonAt(root, "START ENGINE", 1024, 26, 220, 50, Amber, ToggleEngine);
 
             Bar(root, 36, 98, 1208, 140, Panel);
@@ -84,6 +86,9 @@ namespace RB26DETT
             pressure = Meter(896, 322, 25, 5);
 
             RectTransform drive = Section("01", "ENGINE", 36, Amber);
+            releaseFx = ButtonAt(drive, "SHIFT + FLUTTER", 204, 8, 166, 36, Track, ToggleReleaseFx);
+            refresh += () => Highlight(releaseFx, controls.Six.ReleaseFx);
+            modes[(int)BenchMode.WhineTest] = ButtonAt(drive, "WHINE TEST  /  W", 204, 8, 166, 36, Track, ToggleWhineTest);
             throttle = Fader(drive, 0, "Throttle", () => controls.Throttle, null, Amber);
             pedal = ButtonAt(drive, "HOLD TO REV    /    SPACE", 22, 116, 348, 40, Amber, null);
             WhileHeld(pedal, active => held = active);
@@ -106,12 +111,8 @@ namespace RB26DETT
             Fader(mix, 0, "Exhaust", () => controls.Profile.Exhaust, x => controls.Profile.Exhaust = x, Mint);
             Fader(mix, 1, "Intake", () => controls.Profile.Intake, x => controls.Profile.Intake = x, Mint);
             Fader(mix, 2, "Combustion", () => controls.Profile.Combustion, x => controls.Profile.Combustion = x, Mint);
-            Fader(mix, 3, "Turbo", () => controls.Profile.TwinTurbo ? controls.Profile.Turbo : controls.Profile.Separation,
-                x =>
-                {
-                    if (controls.Profile.TwinTurbo) controls.Profile.Turbo = x;
-                    else controls.Profile.Separation = x;
-                }, Mint, alternative: "Bank separation");
+            Fader(mix, 3, controls.Profile.ChannelName, () => controls.Profile.ChannelLevel,
+                x => controls.Profile.ChannelLevel = x, Mint, dynamicTitle: () => controls.Profile.ChannelName);
             Fader(mix, 4, "Mechanical", () => controls.Profile.Mechanical, x => controls.Profile.Mechanical = x, Mint);
             Fader(mix, 5, "Master", () => controls.Master, x => controls.Master = x, White);
 
@@ -127,8 +128,7 @@ namespace RB26DETT
                 controls.Master = 0.75f;
                 refresh();
             });
-            Label(root, "SPACE   Throttle       Q / E   Shift       A   Auto       M   Manual       N   Free rev       Drag Manual RPM to hold speed.",
-                36, 661, 1000, 35, 17, Muted);
+            help = Label(root, "", 36, 661, 1000, 35, 17, Muted);
             brake = ButtonAt(root, "BRAKE   /   S", 1050, 659, 194, 40, Track, null);
             WhileHeld(brake, active => braking = active);
             SelectProfile(controls.Profile);
@@ -136,6 +136,10 @@ namespace RB26DETT
 
         public void SelectProfile(EngineProfile profile)
         {
+            if (!profile.Supercharged && controls.Mode == BenchMode.WhineTest)
+                controls.Mode = BenchMode.Auto;
+            modes[(int)BenchMode.WhineTest].transform.parent.gameObject.SetActive(profile.Supercharged);
+            releaseFx.transform.parent.gameObject.SetActive(profile.TwinTurbo);
             bool atIdle = manualRpm.value == manualRpm.minValue;
             switching = true;
             manualRpm.minValue = profile.Idle;
@@ -143,14 +147,14 @@ namespace RB26DETT
             if (atIdle) manualRpm.value = profile.Idle;
             switching = false;
             controls.Profile = profile;
-            bool turbo = profile.TwinTurbo;
-            Highlight(six, turbo);
-            Highlight(eight, !turbo);
+            Highlight(six, profile == controls.Six);
+            Highlight(eight, profile == controls.Eight);
+            Highlight(hemi, profile == controls.Hemi);
             description.text = profile.Description;
             timing.text = profile.Timing;
-            meterTitle.text = turbo ? "BOOST  /  BAR" : "THROTTLE  /  %";
+            meterTitle.text = profile.Boosted ? "BOOST  /  BAR" : "THROTTLE  /  %";
             for (int i = 0; i < scale.Length; i++)
-                scale[i].text = turbo ? pressures[i * 20] : percentages[i * 20];
+                scale[i].text = profile.Boosted ? pressures[i * 20] : percentages[i * 20];
             refresh();
         }
 
@@ -172,6 +176,18 @@ namespace RB26DETT
             start.transform.parent.GetComponent<Image>().color = controls.Running ? Red : Amber;
         }
 
+        private void ToggleReleaseFx()
+        {
+            controls.Six.ReleaseFx = !controls.Six.ReleaseFx;
+            Highlight(releaseFx, controls.Six.ReleaseFx);
+        }
+
+        public void ToggleWhineTest()
+        {
+            if (!controls.Profile.Supercharged) return;
+            controls.Mode = controls.Mode == BenchMode.WhineTest ? BenchMode.Auto : BenchMode.WhineTest;
+        }
+
         public void Update(EngineSynth synth, bool space, bool brakeKey)
         {
             if (!Application.isFocused) held = braking = false;
@@ -189,6 +205,9 @@ namespace RB26DETT
                 highlighted = (int)mode;
                 for (int i = 0; i < modes.Length; i++)
                     Highlight(modes[i], i == highlighted);
+                help.text = mode == BenchMode.WhineTest
+                    ? "Set throttle to 0%.   Hold SPACE for 0.4 s, release for 0.3 s and repeat.   W   Return to Auto"
+                    : "SPACE   Throttle       Q / E   Shift       A   Auto       M   Manual       N   Free rev       Drag Manual RPM to hold speed.";
             }
             bool canShift = drive && controls.Running && !shifting;
             shiftDown.interactable = canShift && selectedGear > 1;
@@ -196,10 +215,10 @@ namespace RB26DETT
             gear.text = gears[selectedGear];
             speed.text = roadSpeeds[Mathf.Clamp(Mathf.RoundToInt(synth != null ? synth.SpeedKmh : 0f), 0, 400)];
             float current = synth != null ? synth.CurrentRpm : 0f;
-            bool turbo = controls.Profile.TwinTurbo;
-            float meter = synth == null ? 0f : (turbo ? synth.BoostBar : synth.Pedal);
+            bool boosted = controls.Profile.Boosted;
+            float meter = synth == null ? 0f : (boosted ? synth.BoostBar : synth.Pedal);
             rpm.text = speeds[Mathf.Clamp(Mathf.RoundToInt(current * 0.1f), 0, 800)];
-            boost.text = (turbo ? pressures : percentages)[Mathf.Clamp(Mathf.RoundToInt(meter * 100), 0, 100)];
+            boost.text = (boosted ? pressures : percentages)[Mathf.Clamp(Mathf.RoundToInt(meter * 100), 0, 100)];
             state.text = controls.Running ? (current < 650f ? "STARTING" : "RUNNING")
                 : (current > 0f ? "STOPPING" : "OFF");
             state.color = controls.Running ? Mint : Muted;
@@ -242,7 +261,7 @@ namespace RB26DETT
         }
 
         private Slider Fader(RectTransform parent, int row, string title, Func<float> read, Action<float> change,
-            Color color, float min = 0, float max = 1, string format = "0%", string alternative = null)
+            Color color, float min = 0, float max = 1, string format = "0%", Func<string> dynamicTitle = null)
         {
             float initial = read();
             int y = 61 + 54 * row;
@@ -270,8 +289,7 @@ namespace RB26DETT
             {
                 slider.SetValueWithoutNotify(read());
                 value.text = slider.value.ToString(format);
-                if (alternative != null)
-                    label.text = area.name = controls.Profile.TwinTurbo ? title : alternative;
+                if (dynamicTitle != null) label.text = area.name = dynamicTitle();
             };
             return slider;
         }

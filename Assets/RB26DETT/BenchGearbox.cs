@@ -2,7 +2,7 @@ using System;
 
 namespace RB26DETT
 {
-    internal enum BenchMode { Auto, Manual, Neutral, RpmHold }
+    internal enum BenchMode { Auto, Manual, Neutral, RpmHold, WhineTest }
 
     // Audio-clock model of a loaded roller, local to this test bench.
     // Speed is the continuous state; a gear change never rescales it.
@@ -13,7 +13,7 @@ namespace RB26DETT
         private const float RpmPerMetreSecond = FinalDrive * 60f / (2f * (float)Math.PI * Radius);
         private double velocity;
         private EngineProfile engine;
-        private float shiftTime, duration, startRpm, autoDelay, blockedTime;
+        private float shiftTime, duration, startRpm, autoDelay, blockedTime, launchPedal, shiftPedal;
         private bool down;
 
         public int Gear { get; private set; }
@@ -35,8 +35,8 @@ namespace RB26DETT
         {
             float rpm = CoupledRpm(Gear);
             float scale = engine.Redline / 8000f;
-            float up = (3100f + 4500f * throttle) * scale;
-            if (Gear < 6 && rpm > up) return 1;
+            float up = (3100f + 4500f * shiftPedal) * scale;
+            if (Gear < 6 && throttle > 0.05f && rpm > up) return 1;
             // Hysteresis also prevents a kickdown straight after an upshift.
             if (Gear > 1 && rpm < (1850f + 2150f * throttle) * scale && CoupledRpm(Gear - 1) < up - 500f)
                 return -1;
@@ -71,10 +71,11 @@ namespace RB26DETT
                 shiftTime = autoDelay = blockedTime = 0f;
             }
             Throttle = throttle;
-            if (mode == BenchMode.Neutral || mode == BenchMode.RpmHold)
+            if (mode == BenchMode.Neutral || mode == BenchMode.RpmHold || mode == BenchMode.WhineTest)
             {
                 velocity = 0;
                 Gear = 0;
+                launchPedal = shiftPedal = 0f;
                 shiftTime = autoDelay = blockedTime = 0f;
                 return;
             }
@@ -83,6 +84,9 @@ namespace RB26DETT
             autoDelay = Math.Max(0f, autoDelay - dt);
             blockedTime = Math.Max(0f, blockedTime - dt);
             if (brake) Throttle = 0f;
+            // Don't collapse the upshift threshold on a momentary lift and
+            // immediately kick back down on the next throttle pulse.
+            shiftPedal = Math.Max(Throttle, shiftPedal - dt * 0.65f);
             if (!Shifting)
             {
                 if (mode == BenchMode.Auto) request = autoDelay > 0f ? 0 : AutomaticShift(Throttle);
@@ -98,16 +102,31 @@ namespace RB26DETT
                     ? (196f + 46f * Ease((rpm - 1100f) / 2900f) - 36f * Ease((rpm - 5800f) / 2200f))
                         * (1f + 0.88f * boost)
                     : 395f + 145f * Ease((rpm - 850f) / 3450f) - 84f * Ease((rpm - 4700f) / 1900f);
+                if (engine.Supercharged) torque *= 1f + 0.80f * boost;
                 float drive = Throttle * torque * Ease((rpm - engine.Idle + 250f) / 900f);
                 float drag = (1f - Throttle) * (24f + rpm * 0.007f) * Ease(speed / 3f);
                 force = (drive - drag) * Ratios[Gear] * FinalDrive * 0.88f / Radius;
             }
             float resistance = 140f + 0.22f * speed * speed;
-            float inertia = (engine.TwinTurbo ? 770f : 1250f) + 440f * load;
+            float inertia = (engine.Supercharged ? 1600f : engine.IsV8 ? 1250f : 770f) + 440f * load;
+            if (engine.Supercharged)
+            {
+                // Reflect the crank, flywheel and blower inertia onto the roller.
+                // This matters most in first, where the torque multiplication is highest.
+                float gearing = Ratios[Gear] * FinalDrive / Radius;
+                inertia += 0.36f * gearing * gearing;
+            }
             float acceleration = (force - resistance) / inertia - (brake ? 7.5f : 0f);
             float maxSpeed = engine.Redline / (RpmPerMetreSecond * Ratios[Gear]);
             velocity = Math.Max(0.0, Math.Min(maxSpeed, velocity + acceleration * dt));
-            float matched = Math.Max(engine.Idle, CoupledRpm(Gear));
+            float coupled = CoupledRpm(Gear);
+            launchPedal += (Throttle - launchPedal) * dt / 0.095f;
+            if (launchPedal < 1e-10f) launchPedal = 0f;
+            // Slip adds to the rising roller RPM rather than imposing a fixed
+            // launch RPM. Taper it over enough travel to keep the slope positive.
+            float freeRpm = engine.Idle + 640f * launchPedal;
+            float slip = freeRpm * (1f - Ease(coupled / (2.6f * freeRpm)));
+            float matched = coupled + slip;
 
             if (Shifting)
             {
@@ -121,11 +140,7 @@ namespace RB26DETT
                 Throttle = blip + Throttle * Ease((t - 0.72f) / 0.28f);
                 shiftTime = Math.Max(0f, shiftTime - dt);
             }
-            else
-            {
-                // Allow clutch slip while launching, then follow the roller.
-                TargetRpm = Math.Max(matched, engine.Idle + 1550f * Throttle);
-            }
+            else TargetRpm = matched;
         }
     }
 }

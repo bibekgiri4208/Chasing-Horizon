@@ -41,6 +41,8 @@ namespace RB26DETT
             {
                 if (keys.digit1Key.wasPressedThisFrame) panel.SelectProfile(controls.Six);
                 if (keys.digit2Key.wasPressedThisFrame) panel.SelectProfile(controls.Eight);
+                if (keys.digit3Key.wasPressedThisFrame) panel.SelectProfile(controls.Hemi);
+                if (keys.wKey.wasPressedThisFrame) panel.ToggleWhineTest();
                 if (keys.aKey.wasPressedThisFrame) controls.Mode = BenchMode.Auto;
                 if (keys.mKey.wasPressedThisFrame) controls.Mode = BenchMode.Manual;
                 if (keys.nKey.wasPressedThisFrame) controls.Mode = BenchMode.Neutral;
