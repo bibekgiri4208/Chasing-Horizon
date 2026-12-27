@@ -29,6 +29,7 @@ public static class DragValidation
     private static float menuOpened;
     private static bool failed;
     private static bool captured;
+    private static bool perfectCaptured;
     private static float previousFov, entryFov, zoom, shakeTravel, deepestSquat;
     private static float shiftAt = -1, recoveryZoom;
     private static bool shifting;
@@ -237,6 +238,29 @@ public static class DragValidation
                     float nose = kit.PaintRenderers.Max(r => r.bounds.max.z);
                     Debug.Log($"START DATA: nose={nose:F4} m");
                     Check(Mathf.Abs(nose) < .01f, "Widebody nose staged at the beam");
+                    var dial = race.GetComponentsInChildren<DragTachometer>().Single(t => t.name == "Analog tachometer");
+                    Check(race.dialShader && race.dialShader.isSupported &&
+                        dial.GetComponentsInChildren<DragTachometer>().All(t => t.material.shader == race.dialShader),
+                        "Dial, needle and hub use the analytic antialiasing shader");
+                    if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                    {
+                        CheckDialCoverage(dial, 128);
+                        CheckDialCoverage(dial, 512);
+                    }
+                    Check(dial.MaximumRpm == 8000 && dial.NeedleRpm == race.drive.Rpm && dial.PerfectVisible &&
+                        dial.PerfectLow == race.drive.PerfectShiftLow && dial.PerfectHigh == race.drive.PerfectShiftHigh,
+                        "Analog dial follows real RPM and the drivetrain shift window");
+                    Check(dial.GetComponentsInChildren<TMPro.TMP_Text>().Count(t => int.TryParse(t.name, out _)) == 9 &&
+                        Mathf.Abs(DragTachometer.Angle(.5f) - 90) < .001f,
+                        "Dial has an ordered 0-8 RPM scale ending at the 8000 RPM limiter");
+                    Check(dial.PerfectLow < dial.PerfectHigh && dial.PerfectHigh < race.drive.redline &&
+                        dial.PerfectLow < dial.WarningRpm && dial.WarningRpm < dial.MaximumRpm &&
+                        race.drive.redline == dial.MaximumRpm, "Green shift range precedes the red max-RPM range");
+                    var topGear = new DragDrive { ratios = new[] { 3.827f } };
+                    topGear.Reset();
+                    dial.Follow(topGear);
+                    Check(!dial.PerfectVisible && !dial.Ready, "Top gear hides the perfect shift band");
+                    dial.Follow(race.drive);
                     Next();
                     break;
                 case 3:
@@ -295,6 +319,18 @@ public static class DragValidation
                         break;
                     }
                     var cam = Camera.main;
+                    var liveDial = race.GetComponentsInChildren<DragTachometer>().Single(t => t.name == "Analog tachometer");
+                    CheckNeedle(race, liveDial);
+                    if (!perfectCaptured && race.drive.CanPerfectShift && race.drive.Rpm < liveDial.WarningRpm)
+                    {
+                        Check(liveDial.Ready && liveDial.PerfectVisible &&
+                            liveDial.NeedleRpm >= liveDial.PerfectLow && liveDial.NeedleRpm <= liveDial.PerfectHigh,
+                            "Perfect shift accent lights green only in the valid window");
+                        Capture(race, "PerfectShift");
+                        Capture(race, "Dial720", 1280, 720);
+                        Capture(race, "Dial1440", 2560, 1440);
+                        perfectCaptured = true;
+                    }
                     if (race.drive.Shifting && !shifting)
                     {
                         entryFov = previousFov;
@@ -349,6 +385,7 @@ public static class DragValidation
                         Check(zoom > 1 && shakeTravel > .005f && shakeTravel < .12f && deepestSquat < -.5f,
                             "Shift push, centred speed shake and body motion");
                         Check(race.drive.Gear >= 5 && race.drive.TrapKmh > 220, "Keyboard race completed");
+                        Check(perfectCaptured && !liveDial.PerfectVisible, "Green shift feedback captured and cleared at finish");
                         Input();
                         Next();
                     }
@@ -452,6 +489,60 @@ public static class DragValidation
 
     private static void NextPad() { padStage++; frames = 0; }
 
+    private static void CheckNeedle(DragRace race, DragTachometer dial)
+    {
+        float angle = dial.transform.Find("RPM needle").localEulerAngles.z;
+        if (dial.NeedleRpm != race.drive.Rpm || Mathf.Abs(Mathf.DeltaAngle(angle, dial.NeedleDegrees)) > .01f ||
+            dial.PerfectLow != race.drive.PerfectShiftLow || dial.PerfectHigh != race.drive.PerfectShiftHigh)
+            throw new InvalidOperationException("Analog needle and band must stay synchronized with each shift.");
+    }
+
+    private static void CheckDialCoverage(DragTachometer dial, int size)
+    {
+        var target = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32);
+        var old = RenderTexture.active;
+        RenderTexture.active = target;
+        GL.Clear(true, true, Color.clear);
+        Graphics.Blit(Texture2D.whiteTexture, target, dial.material);
+        var image = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        image.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+        image.Apply();
+        var pixels = image.GetPixels32();
+        int partial = 0, outside = 0, opaque = 0;
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float px = ((x + .5f) / size - .5f) * 240, py = ((y + .5f) / size - .5f) * 240;
+            float radius = Mathf.Sqrt(px * px + py * py);
+            byte alpha = pixels[x + y * size].a;
+            if (radius > 117 && alpha > 0 && alpha < 255) partial++;
+            if (radius > 128 && alpha > 2) outside++;
+            if (radius < 80 && alpha == 255) opaque++;
+        }
+        Debug.Log($"DIAL AA DATA: {size}px partial rim={partial}, stray pixels={outside}, opaque face={opaque}");
+        if (size == 512)
+        {
+            Color32 SampleBand(float rpm)
+            {
+                float angle = DragTachometer.Angle(rpm / dial.MaximumRpm) * Mathf.Deg2Rad;
+                int x = Mathf.Clamp(Mathf.FloorToInt((.5f + 105.5f * Mathf.Cos(angle) / 240) * size), 0, size - 1);
+                int y = Mathf.Clamp(Mathf.FloorToInt((.5f + 105.5f * Mathf.Sin(angle) / 240) * size), 0, size - 1);
+                return pixels[x + y * size];
+            }
+            var before = SampleBand(dial.PerfectLow - 200);
+            var green = SampleBand((dial.PerfectLow + Mathf.Min(dial.PerfectHigh, dial.WarningRpm)) * .5f);
+            var red = SampleBand((dial.WarningRpm + dial.MaximumRpm) * .5f);
+            Check(before.r < 70 && before.g < 70 && green.g > green.r + 50 &&
+                red.r > red.g + 50, "Rendered order is neutral, green shift band, then red max-RPM band");
+        }
+        File.WriteAllBytes($"DialCoverage{size}.png", image.EncodeToPNG());
+        RenderTexture.active = old;
+        RenderTexture.ReleaseTemporary(target);
+        Object.Destroy(image);
+        Check(partial > size / 2 && outside == 0 && opaque > size * size / 4,
+            $"Dial has subpixel rim coverage and no sweep-seam artifacts at {size}px");
+    }
+
     private static void CheckGamepad(DragRace race)
     {
         var drive = race.drive;
@@ -544,7 +635,7 @@ public static class DragValidation
     private static float GearSharpness(Color32[] frame)
     {
         float energy = 0;
-        foreach (var p in new RectInt(1200, 137, 68, 62).allPositionsWithin)
+        foreach (var p in new RectInt(1270, 133, 54, 51).allPositionsWithin)
         {
             int i = p.x + p.y * 1600;
             int dx = frame[i].g - frame[i + 1].g;
@@ -565,23 +656,23 @@ public static class DragValidation
         return sum / (region.width * region.height * 3);
     }
 
-    private static Color32[] Capture(DragRace race, string name)
+    private static Color32[] Capture(DragRace race, string name, int width = 1600, int height = 900)
     {
         if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return null;
         var cam = Camera.main;
         var canvas = race.GetComponentInChildren<Canvas>();
-        var target = new RenderTexture(1600, 900, 24);
+        var target = new RenderTexture(width, height, 24);
         var old = RenderTexture.active;
-        var texture = new Texture2D(1600, 900, TextureFormat.RGB24, false);
+        var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
         cam.targetTexture = target;
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = cam;
         canvas.planeDistance = .3f;
-        canvas.scaleFactor = 1600f / 1672;
+        canvas.scaleFactor = width / 1672f;
         Canvas.ForceUpdateCanvases();
         cam.Render();
         RenderTexture.active = target;
-        texture.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+        texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
         texture.Apply();
         File.WriteAllBytes(name + ".png", texture.EncodeToPNG());
         var pixels = texture.GetPixels32();

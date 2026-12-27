@@ -12,6 +12,7 @@ namespace ChasingHorizon.Drag
         public DragChaseCamera chase;
         public DragEngineAudio sound;
         public TMP_FontAsset font;
+        public Shader dialShader;
         public Renderer[] tree;
         private readonly Transform[] wheels = new Transform[4];
         private readonly Quaternion[] rest = new Quaternion[4];

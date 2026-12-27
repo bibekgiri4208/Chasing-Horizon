@@ -70,6 +70,11 @@ namespace ChasingHorizon.Drag
         public float TrapKmh { get; private set; }
         public ShiftGrade Grade { get; private set; }
         public float ShiftTarget { get; private set; }
+        public float PerfectShiftLow => ShiftTarget - shiftWindow;
+        public float PerfectShiftHigh => ShiftTarget + 90;
+        public bool CanPerfectShift => State == Stage.Green && Reaction >= 0 && CanUpshift &&
+            !Shifting && !Spinning && clutch >= .95f && !Limiting && limiterTime <= 0 &&
+            Rpm >= PerfectShiftLow && Rpm <= PerfectShiftHigh;
         public bool CanUpshift => Gear < ratios.Length;
         public float Pitch => attitude.x;
         public float Roll => attitude.y;
@@ -115,8 +120,8 @@ namespace ChasingHorizon.Drag
             down = direction < 0;
             // Free revs or spinning tyres cannot turn a short shift into a perfect one.
             if (down) Grade = ShiftGrade.None;
-            else if (Spinning || clutch < .95f || Rpm < ShiftTarget - shiftWindow) Grade = ShiftGrade.Early;
-            else if (Limiting || limiterTime > 0 || Rpm > ShiftTarget + 90) Grade = ShiftGrade.Late;
+            else if (Spinning || clutch < .95f || Rpm < PerfectShiftLow) Grade = ShiftGrade.Early;
+            else if (Limiting || limiterTime > 0 || Rpm > PerfectShiftHigh) Grade = ShiftGrade.Late;
             else Grade = ShiftGrade.Perfect;
             gradeLeft = .78f;
             shiftStart = Rpm;

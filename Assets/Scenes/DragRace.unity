@@ -900,6 +900,7 @@ MonoBehaviour:
   chase: {fileID: 1736171942}
   sound: {fileID: 101685334}
   font: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  dialShader: {fileID: 4800000, guid: 7bc832a6134f4080b87be290482dd7b2, type: 3}
   tree:
   - {fileID: 2058981370}
   - {fileID: 971880053}

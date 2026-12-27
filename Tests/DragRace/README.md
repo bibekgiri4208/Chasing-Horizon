@@ -15,8 +15,16 @@ Gamepad: **R2 / RT** gas, **L2 / LT** brake, **R1 / RB** upshift,
 Keyboard controls remain available alongside the controller.
 
 The green light starts the clock. The top-left card shows time and distance.
-The lower-right gauges show gear, speed, RPM and throttle; the gold band marks
-the shift window. Reaction is the delay to the first launch input
+The compact lower-right tachometer has an RPM needle, a 0–8 (x1000) scale,
+digital speed and a gear tab. Its green rim segment marks the current gear's
+perfect-shift RPM window; it brightens when traction, clutch engagement and RPM
+allow a perfect shift. It disappears in top gear and after the run. The red arc
+follows green and warns that RPM is maxing out (7880–8000 RPM), matching the
+original segmented indicator. Red takes visual priority in this final range;
+the drivetrain's shift grading and 8000 RPM limiter are unchanged.
+The rings, colored bands, ticks, hub and needle are
+texture-free signed-distance shapes with screen-pixel antialiasing, independent
+of camera MSAA. The lower bar shows throttle. Reaction is the delay to the first launch input
 (throttle on, brake off). The finish beam samples the nose at 1,000 m; the results
 stay fixed while the car brakes on the 400 m shutdown strip.
 
@@ -53,12 +61,19 @@ and run the matching Unity Editor with:
 The runner also pauses and mutes the listener for the test session. Omit `-quit`;
 the runner exits with 0 on success. Add `-nographics` to skip
 screenshots. With graphics enabled, `Launch.png`, `Pause.png`, `Options.png`,
-`NoBlur.png`, `BlurOnly.png`, `Approach.png` and `Result.png` are written at
-the project root. The three
+`PerfectShift.png`, `NoBlur.png`, `BlurOnly.png`, `Approach.png` and `Result.png` are written at
+the project root. `Dial720.png` and `Dial1440.png` capture the shift window at
+two additional native resolutions. The three
 approach frames isolate the shutter and speed lines at the same instant. The
 runner also tests kit fitment, automatic staging, W-only launch, a manual false
 start, restart, drivetrain timing, limiter, over-rev protection, shutdown, menu
 navigation and keyboard- and gamepad-driven passes. It checks proportional
 trigger input, single-press shoulder shifts, controller pause navigation, pause,
 resume and menu focus during staging, racing and results, both menu exits, and
-the original Training Track pause actions, controller and camera.
+the original Training Track pause actions, controller and camera. Analog dial
+checks cover needle synchronization, ordered scale labels, green-window
+eligibility and hiding the band in top gear or after finishing.
+Isolated 128 px and 512 px renders also check fractional edge coverage and
+transparent pixels beyond the dial, catching hard aliased rims and angle-wrap
+artifacts. These renders are saved as `DialCoverage128.png` and
+`DialCoverage512.png`.

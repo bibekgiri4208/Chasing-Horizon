@@ -9,12 +9,11 @@ namespace ChasingHorizon.Drag
 {
     internal sealed class DragHud
     {
-        private const float TachX = 29, TachWidth = 338, TachY = 126;
         private static readonly string[] Countdown = { "READY", "3", "2", "1" };
         private readonly TMP_FontAsset font;
-        private readonly TMP_Text speed, gear, rpm, throttle, clock, metres, cue, signal, result, stats;
-        private readonly RectTransform root, progress, pedal, timing, message, sheet, zone;
-        private readonly Image[] tach = new Image[40];
+        private readonly TMP_Text speed, gear, throttle, clock, metres, cue, signal, result, stats;
+        private readonly RectTransform root, progress, pedal, timing, message, sheet;
+        private readonly DragTachometer tach;
         private readonly Button again;
 
         public DragHud(DragRace race)
@@ -31,26 +30,39 @@ namespace ChasingHorizon.Drag
             progress = Bar(timing, "Distance", 24, 86, 122, 8, Theme.Accent);
             metres = TextAt(timing, "", 150, 72, 130, 35, 18, Theme.Paper, TextAlignmentOptions.Right);
 
-            var cluster = Rect("Instruments", root, -436, -216, 400, 180);
+            var cluster = Rect("Instruments", root, -382, -321, 346, 285);
             cluster.anchorMin = cluster.anchorMax = Vector2.right;
-            Surround(cluster, 21, 400, 159);
-            Card(cluster, "Speed face", 25, 1, 378, 83);
-            Card(cluster, "Gear tab", -2, -2, 105, 89, true);
-            gear = TextAt(cluster, "", -2, -6, 103, 90, 72, Color.white, TextAlignmentOptions.Center);
-            speed = TextAt(cluster, "", 105, -5, 164, 89, 79, Theme.Ink, TextAlignmentOptions.Right);
-            rpm = TextAt(cluster, "", 280, 12, 105, 27, 19, Theme.Accent);
-            TextAt(cluster, "KM/H", 279, 36, 102, 37, 27, Theme.Ink);
-            float spacing = TachWidth / tach.Length;
-            for (int i = 0; i < tach.Length; i++)
+            Card(cluster, "Gear tab", 23, 125, 128, 78, true);
+            gear = TextAt(cluster, "", 26, 120, 76, 82, 63, Color.white, TextAlignmentOptions.Center);
+            var dial = Rect("Analog tachometer", cluster, 100, 0, 244, 244);
+            tach = dial.gameObject.AddComponent<DragTachometer>();
+            tach.Initialize(race.dialShader);
+            float maximum = DragTachometer.MaximumFor(race.drive.redline);
+            int thousands = Mathf.RoundToInt(maximum / 1000);
+            for (int i = 0; i <= thousands; i++)
             {
-                tach[i] = Box("Rev", cluster, TachX + i * spacing + 4, TachY - 25, spacing - 2, 20, Theme.Control);
-                tach[i].rectTransform.localRotation = Quaternion.Euler(0, 0, -12);
+                float angle = DragTachometer.Angle((float)i / thousands) * Mathf.Deg2Rad;
+                float x = 122 + 83 * Mathf.Cos(angle), y = 122 - 83 * Mathf.Sin(angle);
+                TextAt(dial, i.ToString(), x - 15, y - 17, 30, 34, 24, Theme.Paper, TextAlignmentOptions.Center);
             }
-            zone = Box("Shift window", cluster, TachX, TachY, 0, 4, Theme.Focus).rectTransform;
-            TextAt(cluster, "THROTTLE", 25, 130, 110, 34, 18, Theme.Paper);
-            pedal = Bar(cluster, "Throttle", 130, 143, 167, 9, Theme.Accent);
-            throttle = TextAt(cluster, "", 300, 130, 59, 34, 20, Theme.Paper, TextAlignmentOptions.Right);
-            cue = TextAt(cluster, "", 0, -59, 394, 49, 34, Theme.Focus, TextAlignmentOptions.Right);
+            TextAt(dial, "RPM\nx1000", 78, 64, 88, 40, 15, Theme.Paper, TextAlignmentOptions.Center);
+            speed = TextAt(dial, "", 72, 149, 100, 48, 44, Theme.Paper, TextAlignmentOptions.Center);
+            TextAt(dial, "KM/H", 80, 192, 84, 28, 19, Theme.Paper, TextAlignmentOptions.Center);
+            tach.CreateNeedle();
+            DragTachometer.CreateHub(dial);
+            var strip = Rect("Throttle plate", cluster, 0, 238, 346, 47);
+            var plate = Rect("Throttle surround", strip, 0, 0, 346 / .55f, 47 / .55f);
+            plate.localScale = Vector3.one * .55f;
+            var recess = plate.gameObject.AddComponent<GaragePanelGraphic>();
+            recess.profile = GaragePanelGraphic.Profile.Recess;
+            recess.raycastTarget = false;
+            var rim = plate.gameObject.AddComponent<MenuComicOutline>();
+            rim.SetInsideColor(Theme.Accent);
+            rim.SetIntensity(1);
+            TextAt(strip, "THROTTLE", 16, 6, 105, 34, 17, Theme.Paper);
+            pedal = Bar(strip, "Throttle", 120, 20, 143, 9, Theme.Accent);
+            throttle = TextAt(strip, "", 270, 6, 55, 34, 18, Theme.Paper, TextAlignmentOptions.Right);
+            cue = TextAt(cluster, "", 0, -51, 340, 43, 30, Theme.Focus, TextAlignmentOptions.Right);
             cue.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -3);
 
             message = Rect("Start signal", root, -74, 37, 148, 60);
@@ -164,30 +176,17 @@ namespace ChasingHorizon.Drag
             }
             speed.SetText("{0:0}", Mathf.Round(car.Kmh));
             gear.SetText("{0:0}", car.Gear);
-            rpm.SetText("{0:0} RPM", Mathf.Round(car.Rpm));
             throttle.SetText("{0:0}%", Mathf.Round(car.Throttle * 100));
             pedal.localScale = new Vector3(car.Throttle, 1, 1);
-            float low = car.ShiftTarget - car.shiftWindow;
-            float high = car.ShiftTarget + 90;
-            float scale = car.redline * 1.055f;
-            zone.gameObject.SetActive(car.CanUpshift);
-            zone.anchoredPosition = new Vector2(TachX + TachWidth * low / scale, -TachY);
-            zone.sizeDelta = new Vector2(TachWidth * (high - low) / scale, 4);
-            for (int i = 0; i < tach.Length; i++)
-            {
-                float mark = (i + .5f) * scale / tach.Length;
-                bool lit = car.Rpm >= mark;
-                tach[i].color = mark >= car.redline - 120 ? (lit ? Theme.Accent : new Color32(128, 35, 52, 255)) :
-                    car.CanUpshift && mark >= low && mark <= high ? (lit ? Theme.Focus : new Color32(136, 104, 51, 255)) :
-                    lit ? Theme.Paper : Theme.Control;
-            }
-            cue.color = car.Grade == ShiftGrade.Late || car.Limiting ? Theme.Accent : Theme.Focus;
+            tach.Follow(car);
+            cue.color = car.Grade == ShiftGrade.Perfect || tach.Ready ? DragTachometer.PerfectGreen :
+                car.Grade == ShiftGrade.Late || car.Limiting || car.Rpm >= tach.WarningRpm ? Theme.Accent : Theme.Focus;
             cue.text = done || car.Reaction < 0 ? "" : car.Grade switch
             {
                 ShiftGrade.Early => "EARLY",
                 ShiftGrade.Perfect => "PERFECT",
                 ShiftGrade.Late => "LATE",
-                _ => car.Spinning ? "WHEELSPIN" : car.CanUpshift && car.Rpm >= low && car.Speed > 3 ? "SHIFT" : ""
+                _ => car.Spinning ? "WHEELSPIN" : car.CanPerfectShift ? "SHIFT" : ""
             };
         }
     }
