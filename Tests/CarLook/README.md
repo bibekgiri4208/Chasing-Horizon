@@ -17,7 +17,8 @@ existing matte lighting.
 - Glass uses a flat painted tint independent of triangle normals and baked
   reflection ramps. The coupe and Tofu's embedded glass atlas regions receive
   the same treatment without repainting their body panels.
-- Heavy near-black 4-display-pixel **outer silhouettes** are drawn from one
+- Near-black **outer silhouettes** (4 pixels at 1080p, scaled with viewport
+  height by `Assets/Shaders/ScreenStyle.hlsl`) are drawn from one
   combined car mask (body, glass, wheels and trim). Ink is drawn outside that
   mask only, not on body faces, submesh boundaries or window interiors.
   `CarOuterOutlineFeature` on both renderer assets controls width/color;
@@ -37,6 +38,12 @@ existing matte lighting.
   ordinary paint sharp while softening the bright lamp edges.
 
 ## Validation
+
+For resolution checks, copy `Tests/CarLook/ResolutionInkValidation.cs` into
+`Assets/Editor` of an isolated project with the PC renderer and project shaders.
+Run Unity with `-batchmode -force-d3d11 -executeMethod ResolutionInkValidation.Run -quit`.
+It compares car and scenery stroke coverage against 1080p at 720p, 1440p,
+2160p and 2560×1080, allowing 15% for sampling and antialiasing.
 
 Never run the batch test against the open working project. Prepare an isolated
 copy using `Tests/Alpine/PrepareValidation.ps1 -Destination <new-path>

@@ -4,8 +4,8 @@ Shader "Chasing Horizon/Menu Scenery Outline"
     {
         _InkColor ("Prop ink", Color) = (.012,.020,.025,.95)
         _HillInkColor ("Distant hill ink", Color) = (.08,.16,.20,.85)
-        _PropPixels ("Tree/house outline pixels", Range(.5,4)) = 2.2
-        _HillPixels ("Hill outline pixels", Range(.5,2.5)) = 1.2
+        _PropPixels ("Tree/house outline (1080p pixels)", Range(.5,4)) = 2.2
+        _HillPixels ("Hill outline (1080p pixels)", Range(.5,2.5)) = 1.2
         [HideInInspector] _TreeInkReach ("Course tree ink fade distance", Float) = 0
         [HideInInspector] _PropHull ("Hard surface silhouette", Float) = 0
         [HideInInspector] _VergeLamp ("Touge verge lamp", Float) = 0
@@ -27,6 +27,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "ScreenStyle.hlsl"
             #include "NightLighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _InkColor, _HillInkColor;
@@ -82,7 +83,7 @@ Shader "Chasing Horizon/Menu Scenery Outline"
                 float strength = _TreeInkReach > 0 ?
                     1-smoothstep(_TreeInkReach*.2,_TreeInkReach,distance(world,_WorldSpaceCameraPos)) : 1;
                 if (_TreeInkReach > 0 && _PropHull == 0) strength *= 1-smoothstep(.02,.6,input.joinMask.x);
-                width *= strength;
+                width *= strength * CHDisplayScale();
                 float eyeDepth = max(.01,-TransformWorldToView(world).z);
                 float metresPerPixel = 2*lerp(eyeDepth,1,unity_OrthoParams.w) /
                     max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));

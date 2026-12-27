@@ -6,7 +6,7 @@ Shader "Chasing Horizon/Horizon Flag"
         _ShadowStrength ("Cel fold shadow", Range(0,.5)) = .28
         _HighlightStrength ("Cel fold highlight", Range(0,.25)) = .10
         _OutlineColor ("Toon outline colour", Color) = (.11,.075,.13,1)
-        _OutlineWidth ("Toon outline width (pixels)", Range(0,3)) = 1.3
+        _OutlineWidth ("Toon outline width (1080p pixels)", Range(0,3)) = 1.3
         _OutlineStrength ("Toon outline strength", Range(0,1)) = 1
         [HideInInspector] _WeatherTime ("Weather preview time (-1 = live)", Float) = -1
     }
@@ -17,6 +17,7 @@ Shader "Chasing Horizon/Horizon Flag"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "ScreenStyle.hlsl"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float _WeatherTime;
@@ -94,7 +95,7 @@ Shader "Chasing Horizon/Horizon Flag"
                 // border follows the same animated sheet on both sides.
                 float2 pixelWidth = max(fwidth(uv),.00001);
                 float2 edgePixels = min(uv,1-uv)/pixelWidth;
-                float scale = _ScaledScreenParams.y/max(1,_ScreenParams.y);
+                float scale = CHRenderPixelsPerReferencePixel();
                 float edgeWidth = _OutlineWidth*scale;
                 float featherWidth = max(.05,.35*scale);
                 half edge = (1-smoothstep(max(0,edgeWidth-featherWidth),edgeWidth+featherWidth,

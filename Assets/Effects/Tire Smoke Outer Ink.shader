@@ -15,6 +15,7 @@ Shader "Hidden/Chasing Horizon/Tire Smoke Outer Ink"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "../Shaders/ScreenStyle.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
@@ -36,14 +37,17 @@ Shader "Hidden/Chasing Horizon/Tire Smoke Outer Ink"
                 // Keep the rim on the smoke side of geometry intersections.
                 float minimumDepth = rcp(1.0 + max(0, depth - .065));
                 float rim = 0;
+                // The two rings were tuned at 1080p with PC supersampling.
+                // Keep integer loads so smoke depth never blends into a wall.
+                float scale = CHReferenceTexelScale();
+                int innerRadius = max(1, (int)round(scale));
+                int2 outerRadius = max(1, (int2)round(float2(3,2)*scale));
                 [unroll] for (int i = 0; i < 8; ++i)
                 {
                     int2 offset = Neighbors[i];
-                    float2 inner = LOAD_TEXTURE2D_X(_BlitTexture, clamp(pixel + offset, 0, limit)).rg;
+                    float2 inner = LOAD_TEXTURE2D_X(_BlitTexture, clamp(pixel + offset*innerRadius, 0, limit)).rg;
                     rim = max(rim, inner.r * step(minimumDepth, inner.g));
-                    // A ~3 render-pixel stroke stays readable after the PC
-                    // renderer downsamples, with similar width on diagonals.
-                    int2 stroke = offset * (i < 4 ? 3 : 2);
+                    int2 stroke = offset * (i < 4 ? outerRadius.x : outerRadius.y);
                     float2 outer = LOAD_TEXTURE2D_X(_BlitTexture, clamp(pixel + stroke, 0, limit)).rg;
                     rim = max(rim, outer.r * step(minimumDepth, outer.g) * .90);
                 }

@@ -3,7 +3,7 @@ Shader "Chasing Horizon/Menu Leaves"
     Properties
     {
         _OutlineColor ("Toon outline", Color) = (.055, .10, .035, 1)
-        _OutlinePixels ("Outline width (pixels)", Range(.4, 2)) = 1.05
+        _OutlinePixels ("Outline width (reference texels)", Range(.4, 2)) = 1.05
     }
     SubShader
     {
@@ -20,6 +20,7 @@ Shader "Chasing Horizon/Menu Leaves"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "../Shaders/ScreenStyle.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _OutlineColor;
                 float _OutlinePixels;
@@ -74,8 +75,9 @@ Shader "Chasing Horizon/Menu Leaves"
                 rgb = lerp(rgb, lit, vein * .6h);
                 // Screen-space ink, not a multiply that darkens the whole leaf.
                 // Subpixel distant flecks get a lighter contour, not black dots.
-                half rim = 1 - smoothstep(_OutlinePixels - .4, _OutlinePixels + .4, -edge / aa);
-                half inkVisibility = saturate(.14 / aa);
+                float rimWidth = _OutlinePixels * CHReferenceTexelScale();
+                half rim = 1 - smoothstep(rimWidth - .4, rimWidth + .4, -edge / aa);
+                half inkVisibility = saturate(.14 / (aa * CHReferenceTexelScale()));
                 rgb = lerp(rgb, _OutlineColor.rgb, rim * inkVisibility);
                 rgb = MixFog(rgb, input.fog);
                 return half4(rgb * alpha, alpha);

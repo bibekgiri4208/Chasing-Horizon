@@ -5,9 +5,9 @@ parking lot's remaining trees, houses, hill/woodland layers and utility
 poles. Original meshes, materials, transforms,
 lighting, car outlines, mountain artwork and mist are unchanged.
 
-Tree outlines are about 2.2 display pixels; houses/poles are slightly
+Tree outlines are about 2.2 pixels at 1080p; houses/poles are slightly
 thinner. Hills use a thinner, cooler, distance-faded line. Width is
-perspective-correct and independent of URP render scale. Shared seam
+perspective-correct and scales with viewport height independently of URP render scale. Shared seam
 vertices are welded in the derived mesh to avoid split hulls at corners.
 
 The existing opaque depth hides ink behind foreground objects. The ink

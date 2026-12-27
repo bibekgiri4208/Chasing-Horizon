@@ -78,7 +78,7 @@ wheel rotation per degree of front steer. Keep the grips within reach at both
 locks. Copy `Trim` and `Racer` from an existing car. Enter first person to
 inspect the meshes under `Car body/Cockpit`. The `Grip` children of `Gear lever`
 and `Handbrake` mark where the glove closes on each moving control. The
-`Cockpit Trim` material controls **Toon outline** (display pixels), **Cel edge
+`Cockpit Trim` material controls **Toon outline** (pixels at 1080p), **Cel edge
 softness** and **Window highlights**. The cabin uses the body detail pass of
 `CarOuterOutlineFeature` on both quality tiers. It inks depth breaks and sharp
 folds, with heavier lines on the driver and no strokes on backlit markings.

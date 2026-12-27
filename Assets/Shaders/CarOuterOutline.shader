@@ -4,6 +4,8 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
     {
         Tags { "RenderPipeline"="UniversalPipeline" }
         HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "ScreenStyle.hlsl"
         // MenuParkingLighting publishes the chassis only for the Touge chase
         // camera. Keep full line weight within 7 m, then follow perspective.
         float4 _TougeChassis;
@@ -20,7 +22,6 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X_FLOAT(_CarOutlineSceneDepth);
             float _OuterOutlinePixels;
@@ -66,7 +67,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 float rawDepth=LOAD_TEXTURE2D_X(_CarOutlineSceneDepth,(int2)i.positionCS.xy).r;
                 float eyeDepth=LinearEyeDepth(rawDepth,_ZBufferParams);
                 float minimumDepth=rcp(1+max(0,eyeDepth-.02));
-                float2 radius=_OuterOutlinePixels/_ScreenParams.xy;
+                float2 radius=_OuterOutlinePixels*CHReferencePixelUV();
                 // The pixel outside the silhouette belongs to the background.
                 // Size the stroke from the car in the mask, never that background.
                 float nearest;
@@ -90,7 +91,6 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment BodyFrag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X(_CarBodyForms);
@@ -112,7 +112,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
 
             half CabinInk(float2 uv, float4 c)
             {
-                float2 pixel = -c.z/_ScreenParams.xy;
+                float2 pixel = -c.z*CHReferencePixelUV();
                 float2 x = float2(pixel.x,0), y = float2(0,pixel.y);
                 float2 d = pixel*.7071;
                 float3 n = FormNormal(c);
@@ -160,7 +160,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 float4 c=Form(uv);
                 [branch] if(c.z<0) return CabinInk(uv,c);
                 if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return 0;
-                float2 pixel=_BodyDetailPixels/_ScreenParams.xy;
+                float2 pixel=_BodyDetailPixels*CHReferencePixelUV();
                 float2 x=float2(pixel.x,0), y=float2(0,pixel.y);
                 float3 n=FormNormal(c);
                 float2 diagonal=pixel*.7071;
@@ -195,7 +195,6 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment FilterFrag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             half4 _OuterOutlineColor;
 
@@ -210,9 +209,9 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 float2 uv=i.texcoord;
                 half center=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r;
                 if(center<.5h/255) return 0;
-                // Integrate a 5x5 filter on the ink mask only. Paired
+                // Filter only the ink mask at the authored scale. Paired
                 // bilinear taps give the line a solid core and soft shoulders.
-                float2 d=1.4/_ScaledScreenParams.xy;
+                float2 d=1.4*CHReferenceTexelScale()/_ScaledScreenParams.xy;
                 half axes=Detail(uv+float2(d.x,0))+Detail(uv-float2(d.x,0))
                          +Detail(uv+float2(0,d.y))+Detail(uv-float2(0,d.y));
                 half diagonals=Detail(uv+d)+Detail(uv-d);

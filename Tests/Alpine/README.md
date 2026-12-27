@@ -200,8 +200,8 @@ controls and pause menu, with no racing HUD copied from the reference.
   fading beyond 35–85 m. Wheels are excluded to avoid dense spoke wireframes.
   They follow existing body/suspension transforms and require no per-frame CPU
   edge extraction. Existing silhouette ink and garage paint selection are kept.
-  Line thickness is measured in display pixels, including when URP supersamples
-  the scene; it is not weakened by the PC pipeline's internal render scale.
+  Line thickness is specified in pixels at 1080p and scales with viewport
+  height independently of the PC pipeline's internal render scale.
   The ink shader opts out of menu petal contacts with `MenuPetalContact=Ignore`.
   Its shader-expanded ribbons have zero-area CPU triangles and must never be
   cooked as MeshColliders; petals still collide with the real body and scenery.
@@ -211,7 +211,7 @@ controls and pause menu, with no racing HUD copied from the reference.
 - Re-bake after changing car geometry/materials using
   `Tools > Chasing Horizon > Bake Car Panel Ink`. This updates only the six car
   prefabs and generated assets under `Assets/Effects/Car Panel Ink`.
-  The line material exposes ink color and width in screen pixels.
+  The line material exposes ink color and width in 1080p reference pixels.
 
 The visual direction follows the supplied rally references, not an exact asset
 or renderer reproduction. No copied HUD, road barriers or vehicle physics changes

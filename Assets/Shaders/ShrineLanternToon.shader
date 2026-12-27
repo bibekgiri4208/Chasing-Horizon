@@ -4,8 +4,8 @@ Shader "Chasing Horizon/Shrine Lantern Toon"
     {
         _OutlineColor ("Outer ink", Color) = (.25, .10, .16, 1)
         _FrameColor ("Inner ribs and hoops", Color) = (.48, .20, .24, 1)
-        _OutlinePixels ("Contour width (pixels)", Range(.5, 2.5)) = 1.35
-        _FramePixels ("Inner line width (pixels)", Range(.3, 1.5)) = .7
+        _OutlinePixels ("Contour width (reference texels)", Range(.5, 2.5)) = 1.35
+        _FramePixels ("Inner line width (reference texels)", Range(.3, 1.5)) = .7
     }
     SubShader
     {
@@ -21,6 +21,7 @@ Shader "Chasing Horizon/Shrine Lantern Toon"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "ScreenStyle.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _OutlineColor;
@@ -50,7 +51,7 @@ Shader "Chasing Horizon/Shrine Lantern Toon"
                 output.fog = ComputeFogFactor(output.position.z);
                 float scale = length(TransformObjectToWorldDir(float3(0, 1, 0), false));
                 float eyeDepth = max(.01, -TransformWorldToView(world).z);
-                output.heightPixels = scale * abs(UNITY_MATRIX_P._m11) * _ScaledScreenParams.y /
+                output.heightPixels = scale * abs(UNITY_MATRIX_P._m11) * CHReferenceRenderHeight /
                     (2 * (unity_OrthoParams.w > .5 ? 1 : eyeDepth));
                 output.color = input.color.rgb;
                 return output;
@@ -58,6 +59,7 @@ Shader "Chasing Horizon/Shrine Lantern Toon"
 
             float Stroke(float distancePixels, float halfWidth)
             {
+                halfWidth *= CHReferenceTexelScale();
                 return 1 - smoothstep(max(0, halfWidth - .5), halfWidth + .5, distancePixels);
             }
 

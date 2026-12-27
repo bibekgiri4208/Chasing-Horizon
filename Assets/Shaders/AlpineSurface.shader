@@ -19,7 +19,7 @@ Shader "Chasing Horizon/Alpine Surface"
         _FoliageMid ("Pine olive midtone", Color) = (.43,.52,.29,1)
         _FoliageLight ("Pine golden sunlight", Color) = (.68,.68,.33,1)
         _OutlineColor ("Toon silhouette ink", Color) = (.045,.065,.045,1)
-        _OutlinePixels ("Toon outline (display pixels)", Range(0,3)) = 1.4
+        _OutlinePixels ("Toon outline (1080p pixels)", Range(0,3)) = 1.4
         _TimberDeck ("Timber deck plank detail", Range(0,1)) = 1
         [HideInInspector] _Backdrop ("Landscape backdrop", Float) = 0
         [HideInInspector] _DetailedGround ("Detailed landscape window", Float) = 0
@@ -558,6 +558,7 @@ Shader "Chasing Horizon/Alpine Surface"
             #pragma fragment PineOutlineFrag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "ScreenStyle.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half _Asphalt;
@@ -598,7 +599,7 @@ Shader "Chasing Horizon/Alpine Surface"
                 // Keep the back-face shell behind paint; do not trace every
                 // triangle within the canopy.
                 o.p=TransformWorldToHClip(ws-GetWorldSpaceNormalizeViewDir(ws)*.004);
-                o.p.xy+=dir*_OutlinePixels*2*fade/_ScreenParams.xy*o.p.w;
+                o.p.xy+=dir*_OutlinePixels*2*fade*CHReferencePixelUV()*o.p.w;
                 o.fog=ComputeFogFactor(o.p.z);
                 return o;
             }

@@ -9,7 +9,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
         _OutlineColor ("Outline ink", Color) = (.105,.079,.106,1)
         _OutlineWidth ("Outline width (world metres)", Range(0,.02)) = .007
         [Toggle] _CarToon ("Bright rally-car toon shading", Float) = 0
-        _OutlinePixels ("Car outline (display pixels)", Range(.5,3)) = 1.25
+        _OutlinePixels ("Car outline (1080p pixels)", Range(.5,3)) = 1.25
         [Toggle] _CarSilhouetteMask ("Include car wheels/trim in outer silhouette", Float) = 0
         _PaintBrightness ("Car pigment brightness", Range(.5,1.5)) = 1.22
         _PaintSaturation ("Car pigment saturation", Range(0,1.5)) = 1.12
@@ -275,6 +275,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #pragma vertex OutlineVert
             #pragma fragment OutlineFrag
             #pragma multi_compile_fog
+            #include "ScreenStyle.hlsl"
 
             struct InkVaryings { float4 pos : SV_POSITION; half fog : TEXCOORD0; };
             InkVaryings OutlineVert(float3 positionOS : POSITION, float3 normalOS : NORMAL)
@@ -286,12 +287,12 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 float3 away = -GetWorldSpaceNormalizeViewDir(positionWS);
                 if (_CarToon > .5h)
                 {
-                    // Display-pixel thickness survives different FBX scales,
+                    // Reference-pixel thickness survives different FBX scales,
                     // chase-camera distances and URP's internal render scale.
                     float3 normalVS=TransformWorldToViewDir(TransformObjectToWorldNormal(normalOS));
                     float2 outward=normalVS.xy/max(length(normalVS.xy),.001);
                     o.pos=TransformWorldToHClip(positionWS+away*.0015);
-                    o.pos.xy+=outward*(_OutlinePixels*2)/_ScreenParams.xy*o.pos.w;
+                    o.pos.xy+=outward*(_OutlinePixels*2)*CHReferencePixelUV()*o.pos.w;
                 }
                 else
                 {

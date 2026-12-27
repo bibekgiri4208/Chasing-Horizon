@@ -20,6 +20,7 @@ Shader "Chasing Horizon/Car Panel Ink"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "ScreenStyle.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 float _LineWidth;
@@ -62,7 +63,8 @@ Shader "Chasing Horizon/Car Panel Ink"
                 // Screen-space width, independent of FBX scale and camera distance.
                 // Fade very distant cars instead of leaving floating black pixels.
                 float fade=1-smoothstep(35,85,distance(ws,_WorldSpaceCameraPos));
-                p.xy+=across*i.edge.y*(_LineWidth+1)*fade/_ScreenParams.xy*p.w;
+                // The extra pixel is raster coverage, not part of the line.
+                p.xy+=across*i.edge.y*(_LineWidth*CHDisplayScale()+1)*fade/_ScreenParams.xy*p.w;
                 o.p=p; o.edge=float2(i.edge.y,fade); o.fog=ComputeFogFactor(p.z);
                 return o;
             }

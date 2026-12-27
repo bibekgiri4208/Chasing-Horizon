@@ -6,6 +6,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
         Cull Off ZWrite Off ZTest Always
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "ScreenStyle.hlsl"
         #define USE_FULL_PRECISION_BLIT_TEXTURE
         #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
@@ -372,7 +373,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             float depth=LinearEyeDepth(AirDepth(uv),_ZBufferParams);
             float amount=smoothstep(_FarBlur.x,_FarBlur.y,depth);
             if(amount<.001) return center;
-            float2 stepUV=axis/_ScreenParams.xy*(_FarBlur.z*amount*.5);
+            float2 stepUV=axis*CHReferencePixelUV()*(_FarBlur.z*amount*.5);
             half4 sum=center;
             float total=1;
             [unroll] for(int tap=-4;tap<=4;tap++)

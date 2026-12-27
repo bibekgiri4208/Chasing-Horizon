@@ -8,7 +8,8 @@ rejected legacy mesh-edge strokes or changing overall lighting.
 
 - A car-only shader pass records view-space normals, glass, factory and fitted
   panel regions and inverse view depth, depth-tested against the opaque scene.
-- A stroke needs support from multiple directions. A 5×5 filter smooths only
+- A stroke needs support from multiple directions. A filter (5×5 at the PC
+  1080p reference resolution) smooths only
   the stroke and inset shading mask. Small isolated facets drop out; flush
   kit seams remain visible even when the panels share a normal.
 - The shell uses the engine opening in car coordinates, extended where the
@@ -18,7 +19,7 @@ rejected legacy mesh-edge strokes or changing overall lighting.
 - Riveted fenders use their panel borders instead of tracing the small bends
   around each fastener. Planar slopes and paint changes do not generate ink.
 - Accents stay inside visible body coverage and fade with distance.
-  The four-pixel silhouette keeps a solid core with a softer outer edge.
+  The silhouette (four pixels at 1080p) keeps a solid core with a softer outer edge.
 - Fasteners and fender contact-shade materials opt out to avoid noisy tiny edges.
 - Factory/kit geometry, paint settings, physics and scene lighting are unchanged.
   Legacy `Panel Ink.mat` stays at zero width.
@@ -28,7 +29,7 @@ Both PC and Mobile renderer assets expose the controls on the existing
 
 | Control | Default |
 | --- | --- |
-| Body detail width pixels | 1.55 |
+| Body detail width in pixels at 1080p | 1.55 |
 | Body detail strength | 0.88 |
 | Body crease angle | 35 degrees |
 | Body detail shade strength | 0.20 |

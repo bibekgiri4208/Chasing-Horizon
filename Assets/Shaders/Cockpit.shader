@@ -3,7 +3,7 @@ Shader "Chasing Horizon/Cockpit"
     Properties
     {
         _BaseMap ("Racer palette", 2D) = "white" {}
-        _InkPixels ("Toon outline (display pixels)", Range(0, 5)) = 3.2
+        _InkPixels ("Toon outline (1080p pixels)", Range(0, 5)) = 3.2
         _CelFeather ("Cel edge softness", Range(.005, .12)) = .026
         _WindowLight ("Window highlights", Range(0, 2)) = 1
         [HideInInspector] _Sleeve ("Sleeve side and cuff", Vector) = (0,0,0,0)

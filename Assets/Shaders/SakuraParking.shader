@@ -34,6 +34,7 @@ Shader "Chasing Horizon/Sakura Parking"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "ScreenStyle.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "LandscapeWeather.hlsl"
             #include "MenuParkingLighting.hlsl"
@@ -111,20 +112,18 @@ Shader "Chasing Horizon/Sakura Parking"
             // coordinates are continuous across each quad, including bevels.
             half PanelInk(float2 panel)
             {
-                float2 width = max(fwidth(panel),.00001);
-                float2 pixels = (1-abs(panel))/width;
-                half ink = (1-smoothstep(.76,1.87,min(pixels.x,pixels.y))) *
-                           (1-smoothstep(.27,.85,max(width.x,width.y)));
+                float2 width = max(fwidth(panel)*CHReferenceTexelScale(),.00001);
+                float distanceToEdge = min((1-abs(panel.x))/width.x,(1-abs(panel.y))/width.y);
                 if (_PaddockInk > 0)
                 {
-                    // Keep the line weight in display pixels at the course's
-                    // render scale. Thin struts lose ink before they turn solid.
-                    float scale = _ScaledScreenParams.y/max(1,_ScreenParams.y);
-                    float stroke = _PaddockInk*scale;
+                    // Paddock strokes were authored in display pixels rather
+                    // than internal texels. Fade struts before they turn solid.
+                    float stroke = _PaddockInk*CHReferenceRenderScale;
                     float size = 2/(max(width.x,width.y)*stroke);
-                    ink = (1-smoothstep(.65,1.75,min(pixels.x,pixels.y)/stroke))*smoothstep(2,6,size);
+                    return (1-smoothstep(.65,1.75,distanceToEdge/stroke))*smoothstep(2,6,size);
                 }
-                return ink;
+                return (1-smoothstep(.76,1.87,distanceToEdge)) *
+                       (1-smoothstep(.27,.85,max(width.x,width.y)));
             }
 
             float LandscapeNoise(float2 p)
@@ -319,7 +318,7 @@ Shader "Chasing Horizon/Sakura Parking"
                     // Squared facing varies approximately linearly with pixel
                     // distance from the silhouette of a curved surface.
                     half edge = facing*facing;
-                    half width = min(.32h,fwidth(edge));
+                    half width = min(.32h,fwidth(edge)*CHReferenceTexelScale());
                     ink = 1-smoothstep(.012h+width*.64h,.036h+width*1.86h,edge);
                     if (leaves) ink *= .76h;
                     if (leaves && _ValleyTree > .5h)

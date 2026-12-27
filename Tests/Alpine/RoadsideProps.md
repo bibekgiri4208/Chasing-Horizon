@@ -3,8 +3,8 @@
 - White roadside reflectors are independent breakaway objects, retaining the
   original 18 m spacing. They share one 84-vertex mesh per course. The dark band
   is paint on continuous faces: no extra boxes, internal caps, triangle strokes
-  or vertical edge strips. Independent welded UV1 normals drive a 2.25 px black
-  exterior silhouette while face normals retain toon lighting.
+  or vertical edge strips. Independent welded UV1 normals drive a black
+  exterior silhouette (2.25 px at 1080p) while face normals retain toon lighting.
 - Posts start planted as kinematic triggers. A moving car releases only the
   struck post into a light, spinning rigidbody with gravity and ground collision.
   It yields to the hitting chassis rather than becoming a fixed barrier. Debris
