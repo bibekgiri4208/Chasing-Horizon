@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ChasingHorizon.Drag
 {
-    public enum Stage { Grid, Countdown, Green, Foul, Finished }
+    public enum Stage { Countdown, Green, Foul, Finished }
     public enum ShiftGrade { None, Early, Perfect, Late }
 
     // Longitudinal AWD model. Distance is the nose's displacement from the beam.
@@ -84,7 +84,7 @@ namespace ChasingHorizon.Drag
 
         public void Reset()
         {
-            State = Stage.Grid;
+            State = Stage.Countdown;
             Gear = 1;
             Grade = ShiftGrade.None;
             Rpm = idle;
@@ -127,9 +127,16 @@ namespace ChasingHorizon.Drag
         }
 
         public void Advance(float seconds, bool gas, bool brake, int shift)
+            => Advance(seconds, gas ? 1f : 0, brake ? 1f : 0, shift);
+
+        public void Advance(float seconds, float gas, float brake, int shift)
         {
-            if (State == Stage.Grid && brake) State = Stage.Countdown;
-            if (State == Stage.Countdown && !brake) State = Stage.Foul;
+            if (seconds <= 0) return;
+            gas = Mathf.Clamp01(gas);
+            brake = Mathf.Clamp01(brake);
+            // The tree holds the car automatically. Only a driver who takes
+            // over with the brake can jump the start by releasing under power.
+            if (State == Stage.Countdown && Braking && brake <= 0 && gas > 0) State = Stage.Foul;
             if (State == Stage.Green && Reaction >= 0 && shift != 0) Shift(Math.Sign(shift));
             // Bound tyre relaxation at low speed independently of render FPS.
             int steps = Mathf.CeilToInt(seconds * 1000);
@@ -138,7 +145,7 @@ namespace ChasingHorizon.Drag
             for (int i = 0; i < steps; ++i) Step(dt, gas, brake);
         }
 
-        private void Step(float dt, bool gas, bool brake)
+        private void Step(float dt, float gas, float brake)
         {
             if (State == Stage.Countdown)
             {
@@ -152,10 +159,11 @@ namespace ChasingHorizon.Drag
             }
             bool racing = State == Stage.Green;
             bool stopped = State == Stage.Finished || State == Stage.Foul;
-            if (racing && Reaction < 0 && !brake && gas) Reaction = Elapsed;
+            if (racing && Reaction < 0 && brake <= 0 && gas > 0) Reaction = Mathf.Max(0, Elapsed);
             bool held = Reaction < 0;
-            Braking = brake || stopped;
-            pedal = Mathf.MoveTowards(pedal, gas && !stopped && (held || !brake) ? 1 : 0, dt * 10);
+            float brakeForce = stopped ? 1 : brake;
+            Braking = brakeForce > 0;
+            pedal = Mathf.MoveTowards(pedal, !stopped && (held || brake <= 0) ? gas : 0, dt * 10);
             gradeLeft -= dt;
             if (gradeLeft <= 0) Grade = ShiftGrade.None;
 
@@ -207,8 +215,8 @@ namespace ChasingHorizon.Drag
             float force = Mathf.Sign(slip) * friction * massKg * grip * 9.81f;
             float resistance = massKg * .14f + .6125f * dragArea * Speed * Speed;
             float previous = Speed;
-            Speed = Mathf.Clamp(Speed + dt * ((force - resistance) / massKg - (Braking ? braking : 0)), 0, topSpeedKmh / 3.6f);
-            treadSpeed = Mathf.Max(0, treadSpeed + dt * ((transmitted * ratio * .90f - force) / 52f - (Braking ? braking : 0)));
+            Speed = Mathf.Clamp(Speed + dt * ((force - resistance) / massKg - brakeForce * braking), 0, topSpeedKmh / 3.6f);
+            treadSpeed = Mathf.Max(0, treadSpeed + dt * ((transmitted * ratio * .90f - force) / 52f - brakeForce * braking));
             WheelAngle = (WheelAngle + dt * treadSpeed * Mathf.Rad2Deg / tyreRadius) % 360;
             float acceleration = (Speed - previous) / dt;
             Acceleration += (acceleration - Acceleration) * dt / .085f;

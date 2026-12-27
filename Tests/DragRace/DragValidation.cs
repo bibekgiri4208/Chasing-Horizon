@@ -21,6 +21,10 @@ public static class DragValidation
     private static int stage, frames;
     private static Keyboard keyboard;
     private static KeyboardState keys;
+    private static Gamepad gamepad;
+    private static GamepadState pad;
+    private static int padStage;
+    private static float brakeSpeed, padShiftTime;
     private static double start;
     private static float menuOpened;
     private static bool failed;
@@ -28,6 +32,9 @@ public static class DragValidation
     private static float previousFov, entryFov, zoom, shakeTravel, deepestSquat;
     private static float shiftAt = -1, recoveryZoom;
     private static bool shifting;
+    private static float pausedTime, pausedDistance;
+    private static int pausedGear;
+    private static Vector3 pausedCamera;
 
     private static void Check(bool ok, string description)
     {
@@ -37,7 +44,9 @@ public static class DragValidation
 
     public static void Run()
     {
-        if (!Application.isBatchMode) throw new InvalidOperationException("Use a disposable batch project.");
+        if (!Application.isBatchMode || !Environment.GetCommandLineArgs().Contains("-noaudio") ||
+            !File.ReadAllText("ProjectSettings/AudioManager.asset").Contains("m_DisableAudio: 1"))
+            throw new InvalidOperationException("Use a disposable batch project with audio disabled and -noaudio.");
         MuteTestAudio();
         PlayerSettings.companyName = "DragValidation";
         Simulate();
@@ -87,6 +96,38 @@ public static class DragValidation
 
     private static void Simulate()
     {
+        var auto = new DragDrive();
+        auto.Reset();
+        auto.Advance(1.6f, false, false, 0);
+        Check(auto.State == Stage.Countdown && auto.Lamps == 1 && auto.Elapsed == 0, "Tree starts without input");
+        auto.Advance(1.3f, true, false, 0);
+        Check(auto.Lamps == 3 && auto.Distance == 0 && auto.Rpm > 6000, "Auto hold allows free revving");
+        auto.Advance(.3f, true, false, 0);
+        Check(auto.State == Stage.Green && auto.Reaction == 0 && auto.Distance > 0 &&
+            Mathf.Abs(auto.Elapsed - .2f) < .002f, "Held throttle launches on green");
+        auto.Reset();
+        auto.Advance(3.2f, false, false, 0);
+        Check(auto.Reaction < 0 && auto.Distance == 0 && auto.State == Stage.Green, "No creep on unattended green");
+        auto.Advance(.1f, true, false, 0);
+        Check(Mathf.Abs(auto.Reaction - .2f) < .002f, "Late throttle counts toward reaction");
+        auto.Reset();
+        auto.Advance(2, true, true, 0);
+        auto.Advance(.1f, true, false, 0);
+        Check(auto.State == Stage.Foul && auto.Distance == 0, "Early manual brake release under power fouls");
+        auto.Reset();
+        auto.Advance(.5f, .3f, 0f, 0);
+        Check(Mathf.Abs(auto.Throttle - .3f) < .001f, "Partial throttle is proportional");
+        auto.Advance(0, 1f, 1f, 1);
+        Check(auto.Gear == 1 && !auto.Braking && Mathf.Abs(auto.Throttle - .3f) < .001f,
+            "Zero-time input cannot change drivetrain state");
+        var halfBrake = Launch();
+        var fullBrake = Launch();
+        halfBrake.Advance(2, true, false, 0);
+        fullBrake.Advance(2, true, false, 0);
+        halfBrake.Advance(.25f, 0f, .5f, 0);
+        fullBrake.Advance(.25f, 0f, 1f, 0);
+        Check(halfBrake.Speed > fullBrake.Speed + .6f && halfBrake.Braking && fullBrake.Braking,
+            "Partial braking is proportional");
         var d = Launch();
         Check(Mathf.Abs(d.Reaction - .19f) < .003f, "Reaction measured from green");
         d.Advance(.38f, true, false, 0);
@@ -122,10 +163,14 @@ public static class DragValidation
         InputSystem.settings.editorInputBehaviorInPlayMode =
             InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         keyboard = InputSystem.AddDevice<Keyboard>();
+        gamepad = InputSystem.AddDevice<Gamepad>();
         InputSystem.onBeforeUpdate += () =>
         {
             if (Application.isPlaying && InputState.currentUpdateType == InputUpdateType.Dynamic)
+            {
                 InputSystem.QueueStateEvent(keyboard, keys);
+                InputSystem.QueueStateEvent(gamepad, pad);
+            }
         };
         start = EditorApplication.timeSinceStartup;
         EditorApplication.update += Tick;
@@ -144,13 +189,15 @@ public static class DragValidation
 
     private static void Input(params Key[] pressed) => keys = new KeyboardState(pressed);
     private static void Next() { stage++; frames = 0; }
+    private static Button ButtonNamed(DragRace race, string name) =>
+        race.GetComponentsInChildren<Button>().Single(button => button.name == name);
 
     private static void Tick()
     {
         try
         {
             MuteTestAudio();
-            if (EditorApplication.timeSinceStartup - start > 220) throw new TimeoutException("Stage " + stage);
+            if (EditorApplication.timeSinceStartup - start > 310) throw new TimeoutException("Stage " + stage + " pad " + padStage);
             if (!EditorApplication.isPlaying || EditorApplication.isCompiling || ++frames < 6) return;
             var menu = Object.FindAnyObjectByType<MainMenuController>();
             var race = Object.FindAnyObjectByType<DragRace>();
@@ -181,35 +228,72 @@ public static class DragValidation
                         x.GetComponent<MeshFilter>().sharedMesh && x.GetComponent<Renderer>().sharedMaterial), "Strip geometry loaded");
                     Check(Mathf.Abs(GameObject.Find("FINISH").transform.position.z - DragDrive.Finish) < 1 &&
                         GameObject.Find("Distance 900") && race.chase.motionBlur, "Finish, markers and shutter assigned");
-                    // With the audio backend disabled Unity does not retain listener state.
-                    Check(File.ReadAllText("ProjectSettings/AudioManager.asset").Contains("m_DisableAudio: 1") ||
-                        (AudioListener.pause && AudioListener.volume == 0f), "Test audio disabled or muted");
+                    Check(File.ReadAllText("ProjectSettings/AudioManager.asset").Contains("m_DisableAudio: 1"),
+                        "Test audio disabled");
                     Check(race.skyline.position.x - race.chase.transform.position.x > 1f, "Staged rear-quarter view");
-                    Check(!race.skyline.GetComponentsInChildren<LineRenderer>().Any(l => l.enabled), "No wing trails at rest");
-                    Input(Key.S, Key.W);
+                    var kit = race.skyline.GetComponent<SkylineBodyKitVisual>();
+                    Check(kit && kit.IsWidebody && kit.KitRoot.gameObject.activeInHierarchy &&
+                        kit.KitRoot.parent == race.skyline.Find("Car body"), "Widebody fitted to the sprung shell");
+                    float nose = kit.PaintRenderers.Max(r => r.bounds.max.z);
+                    Debug.Log($"START DATA: nose={nose:F4} m");
+                    Check(Mathf.Abs(nose) < .01f, "Widebody nose staged at the beam");
                     Next();
                     break;
                 case 3:
-                    if (race.drive.State != Stage.Countdown || race.drive.Lamps < 1) return;
-                    Check(race.drive.Distance == 0 && race.drive.Rpm > 5000, "Staged free rev");
-                    Capture(race, "Launch");
-                    Input(Key.W);
+                    if (race.drive.State != Stage.Green) return;
+                    Check(race.drive.Distance == 0 && race.drive.Reaction < 0, "Hands-free countdown to green");
+                    Input(Key.R);
                     Next();
                     break;
                 case 4:
-                    Check(race.drive.State == Stage.Foul, "Early release disqualifies");
-                    race.GetComponentsInChildren<Button>().Single(b => b.name == "RESTART RACE").onClick.Invoke();
-                    Check(race.drive.State == Stage.Grid && race.drive.Gear == 1, "Restart");
-                    Input(Key.S);
+                    Check(race.drive.State == Stage.Countdown && race.drive.Elapsed == 0 && race.drive.Gear == 1,
+                        "Restart resets the clock and automatically starts the tree");
+                    Input(Key.Escape);
                     Next();
                     break;
                 case 5:
-                    if (race.drive.Lamps == 3) Input(Key.W, Key.S);
-                    if (race.drive.State != Stage.Green) return;
-                    Input(Key.W);
+                    Check(race.IsPaused && Time.timeScale == 0 && race.drive.State == Stage.Countdown &&
+                        EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "RESUME").gameObject,
+                        "Escape pauses the countdown and focuses Resume");
+                    Input();
+                    ButtonNamed(race, "OPTIONS").onClick.Invoke();
                     Next();
                     break;
                 case 6:
+                    if (frames < 20) return;
+                    Check(race.IsPaused && race.GetComponentInChildren<Slider>() &&
+                        race.GetComponentsInChildren<Toggle>().Single().name == "Fullscreen",
+                        "Pause options match the fixed drag camera");
+                    Capture(race, "Options");
+                    Input(Key.Escape);
+                    Next();
+                    break;
+                case 7:
+                    Check(race.IsPaused && ButtonNamed(race, "RESTART RACE"), "Escape returns from options to pause");
+                    ButtonNamed(race, "RESTART RACE").onClick.Invoke();
+                    Check(!race.IsPaused && Time.timeScale == 1 && race.drive.State == Stage.Countdown &&
+                        race.drive.Lamps == 0 && race.drive.Elapsed == 0, "Pause restart restores the automatic start");
+                    Input(Key.W);
+                    Next();
+                    break;
+                case 8:
+                    if (race.drive.Lamps < 2) return;
+                    Check(race.drive.Distance == 0 && race.drive.Rpm > 5000, "Staged free rev without S");
+                    Check(!race.transform.Find("Drag telemetry/Controls") &&
+                        !race.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("HOLD W")),
+                        "Countdown has no control prompts");
+                    Capture(race, "Launch");
+                    Next();
+                    break;
+                case 9:
+                case 12:
+                    if (race.drive.State == Stage.Countdown) return;
+                    if (stage == 9 && race.drive.Distance > 130)
+                    {
+                        Input(Key.W, Key.Escape);
+                        Next();
+                        break;
+                    }
                     var cam = Camera.main;
                     if (race.drive.Shifting && !shifting)
                     {
@@ -227,19 +311,25 @@ public static class DragValidation
                         Mathf.Abs(cam.transform.position.x - race.skyline.position.x));
                     if (!captured && race.drive.Distance > DragDrive.Finish - 84)
                     {
-                        var trails = race.skyline.GetComponentsInChildren<LineRenderer>();
-                        Check(trails.Length == 2 && trails.All(l => l.enabled && l.sharedMaterial &&
-                            l.GetPosition(0).z - l.GetPosition(l.positionCount - 1).z > 1.5f &&
-                            l.GetPosition(0).y - l.GetPosition(l.positionCount - 1).y > .15f) &&
-                            Mathf.Abs(trails[0].GetPosition(0).x - trails[1].GetPosition(0).x) > 1.6f,
-                            "Two distinct spoiler trails at speed");
+                        Check(race.drive.Reaction == 0, "W alone launched on green");
+                        Check(!race.skyline.GetComponentInChildren<LineRenderer>(), "No spoiler trails at speed");
                         if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
                         {
+                            float opacity = race.chase.speedLineOpacity;
+                            race.chase.speedLineOpacity = 0;
                             float ms = race.chase.shutterMs;
                             race.chase.shutterMs = 0;
                             var sharp = Capture(race, "NoBlur");
                             race.chase.shutterMs = ms;
-                            var exposed = Capture(race, "Approach");
+                            var exposed = Capture(race, "BlurOnly");
+                            race.chase.speedLineOpacity = opacity;
+                            var lines = Capture(race, "Approach");
+                            float left = Difference(exposed, lines, new RectInt(0, 115, 410, 640));
+                            float right = Difference(exposed, lines, new RectInt(1190, 250, 410, 640));
+                            float centre = Difference(exposed, lines, new RectInt(550, 240, 500, 420));
+                            Debug.Log($"LINES DATA: left={left:F3}, right={right:F3}, centre={centre:F3}");
+                            Check(left > .01f && right > .01f && centre < .05f,
+                                "Speed lines reach both edges and leave the centre clear");
                             // Compare the road edges and tail of the car at the same instant.
                             float wall = Difference(sharp, exposed, new RectInt(1260, 255, 320, 225));
                             float tail = Difference(sharp, exposed, new RectInt(725, 285, 150, 70));
@@ -265,26 +355,82 @@ public static class DragValidation
                     else if (!race.drive.Shifting && !race.drive.Spinning && race.drive.Speed > 3 && race.drive.Rpm >= 7520) Input(Key.W, Key.E);
                     else Input(Key.W);
                     break;
-                case 7:
-                    if (frames < 24) return;
-                    Capture(race, "Result");
-                    race.GetComponentsInChildren<Button>().Single(b => b.name == "RETURN TO MENU").onClick.Invoke();
+                case 10:
+                    Check(race.IsPaused && Time.timeScale == 0 && race.drive.Speed > 20, "Escape pauses at speed");
+                    pausedTime = race.drive.Elapsed;
+                    pausedDistance = race.drive.Distance;
+                    pausedGear = race.drive.Gear;
+                    pausedCamera = race.chase.transform.position;
+                    Input(Key.E, Key.R);
                     Next();
                     break;
-                case 8:
+                case 11:
+                    if (frames < 25) return;
+                    Check(race.drive.Elapsed == pausedTime && race.drive.Distance == pausedDistance &&
+                        race.drive.Gear == pausedGear && race.chase.transform.position == pausedCamera,
+                        "Paused timer, car and camera stay frozen; shift and restart keys are ignored");
+                    Capture(race, "Pause");
+                    Input(Key.Escape, Key.W);
+                    Next();
+                    break;
+                case 13:
+                    if (frames < 24) return;
+                    Capture(race, "Result");
+                    Input(Key.Escape);
+                    Next();
+                    break;
+                case 14:
+                    Input();
+                    ButtonNamed(race, "RESUME").onClick.Invoke();
+                    Next();
+                    break;
+                case 15:
+                    Check(!race.IsPaused && race.drive.State == Stage.Finished &&
+                        EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "RESTART RACE").gameObject,
+                        "Resume restores time slip and menu focus");
+                    ButtonNamed(race, "RETURN TO MENU").onClick.Invoke();
+                    Next();
+                    break;
+                case 16:
                     if (!menu || frames < 25) return;
+                    menu.Play();
+                    menu.gameModePanel.transform.Find("Drag Race").GetComponent<Button>().onClick.Invoke();
+                    Next();
+                    break;
+                case 17:
+                    if (!race) return;
+                    CheckGamepad(race);
+                    break;
+                case 18:
+                    Input();
+                    Pad();
+                    ButtonNamed(race, "EXIT TO MAIN MENU").onClick.Invoke();
+                    Next();
+                    break;
+                case 19:
+                    if (!menu || frames < 25) return;
+                    Check(Time.timeScale == 1 && !race, "Explicit pause exit restores normal menu time");
                     menu.Play();
                     menu.trainingButton.onClick.Invoke();
                     Next();
                     break;
-                case 9:
+                case 20:
                     if (frames < 35 || !Object.FindAnyObjectByType<ArcadeCarController>()) return;
                     Check(!race && Object.FindAnyObjectByType<RacingChaseCamera>() && Object.FindAnyObjectByType<CarEngineAudio>() &&
                         !Object.FindAnyObjectByType<DragEngineAudio>(), "Training Track restores drift systems");
+                    Input(Key.Escape);
+                    Next();
+                    break;
+                case 21:
+                    var pause = Object.FindAnyObjectByType<TrackPauseMenu>();
+                    Check(Time.timeScale == 0 && pause.GetComponentsInChildren<Button>().Length == 3 &&
+                        pause.GetComponentsInChildren<Toggle>(true).Any(t => t.name == "Camera"),
+                        "Training Track retains its normal pause actions and camera option");
+                    pause.GetComponentsInChildren<Button>().Single(b => b.name == "RESUME").onClick.Invoke();
                     Input(Key.W);
                     Next();
                     break;
-                case 10:
+                case 22:
                     if (Object.FindAnyObjectByType<ArcadeCarController>().SpeedKmh < 20) return;
                     Check(Camera.main.GetComponent<RacingChaseCamera>().Target.SpeedKmh > 19, "Original camera follows accelerating drift car");
                     Check(!failed, "No play-mode errors");
@@ -301,10 +447,104 @@ public static class DragValidation
         }
     }
 
+    private static void Pad(float gas = 0, float brake = 0, params GamepadButton[] buttons)
+        => pad = new GamepadState(buttons) { rightTrigger = gas, leftTrigger = brake };
+
+    private static void NextPad() { padStage++; frames = 0; }
+
+    private static void CheckGamepad(DragRace race)
+    {
+        var drive = race.drive;
+        switch (padStage)
+        {
+            case 0:
+                Input();
+                Pad(.335f);
+                NextPad();
+                break;
+            case 1:
+                if (frames < 20) return;
+                Check(Mathf.Abs(drive.Throttle - .3f) < .01f, "R2 supplies proportional throttle");
+                Pad(1);
+                NextPad();
+                break;
+            case 2:
+                if (drive.Kmh < 25) return;
+                Check(drive.State == Stage.Green && drive.Reaction == 0, "R2 revs and launches on automatic green");
+                padShiftTime = drive.Elapsed;
+                Pad(1, 0, GamepadButton.RightShoulder);
+                NextPad();
+                break;
+            case 3:
+                if (drive.Shifting || drive.Elapsed - padShiftTime < .45f) return;
+                Check(drive.Gear == 2, "Holding R1 upshifts once");
+                Debug.Log($"GAMEPAD SHIFT DATA: speed={drive.Kmh:F1}, gear={drive.Gear}, shifting={drive.Shifting}");
+                Pad(1, 0, GamepadButton.LeftShoulder);
+                NextPad();
+                break;
+            case 4:
+                Check(drive.Gear == 1, "L1 safely downshifts");
+                brakeSpeed = drive.Speed;
+                Pad(0, .5f);
+                NextPad();
+                break;
+            case 5:
+                if (frames < 25) return;
+                Check(drive.Braking && drive.Speed < brakeSpeed, "L2 brakes the car");
+                Pad(0, 0, GamepadButton.Start);
+                NextPad();
+                break;
+            case 6:
+                Check(race.IsPaused && Time.timeScale == 0, "Gamepad Start pauses");
+                pausedTime = drive.Elapsed;
+                pausedGear = drive.Gear;
+                Pad(1, 1, GamepadButton.LeftShoulder, GamepadButton.RightShoulder);
+                NextPad();
+                break;
+            case 7:
+                if (frames < 20) return;
+                Check(drive.Elapsed == pausedTime && drive.Gear == pausedGear, "Controller pedals and shifts do not advance a paused race");
+                Pad(0, 0, GamepadButton.DpadDown);
+                NextPad();
+                break;
+            case 8:
+                Check(EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "RESTART RACE").gameObject,
+                    "D-pad navigates the pause menu");
+                Pad();
+                NextPad();
+                break;
+            case 9:
+                Pad(0, 0, GamepadButton.South);
+                NextPad();
+                break;
+            case 10:
+                Check(!race.IsPaused && drive.State == Stage.Countdown && drive.Gear == 1,
+                    "Cross or A restarts from the pause menu");
+                Pad(1);
+                NextPad();
+                break;
+            case 11:
+                if (drive.State == Stage.Finished)
+                {
+                    Check(drive.Gear >= 5 && drive.TrapKmh > 220, "Gamepad-only race completed");
+                    Pad(0, 0, GamepadButton.Start);
+                    NextPad();
+                }
+                else Pad(1, 0, !drive.Shifting && !drive.Spinning && drive.Speed > 3 &&
+                    drive.Rpm >= 7520 && drive.CanUpshift ? new[] { GamepadButton.RightShoulder } : Array.Empty<GamepadButton>());
+                break;
+            case 12:
+                Check(race.IsPaused, "Gamepad opens pause from the time slip");
+                Pad();
+                Next();
+                break;
+        }
+    }
+
     private static float GearSharpness(Color32[] frame)
     {
         float energy = 0;
-        foreach (var p in new RectInt(1190, 135, 70, 65).allPositionsWithin)
+        foreach (var p in new RectInt(1200, 137, 68, 62).allPositionsWithin)
         {
             int i = p.x + p.y * 1600;
             int dx = frame[i].g - frame[i + 1].g;

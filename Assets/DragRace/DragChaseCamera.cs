@@ -24,8 +24,12 @@ namespace ChasingHorizon.Drag
         [Range(.1f, .6f)] public float zoomInSeconds = .28f;
         [Range(.2f, 1)] public float zoomOutSeconds = .52f;
         [Range(0, 2)] public float shake = 1;
-        [Tooltip("Exposure time in milliseconds at full speed. Zero disables motion blur.")]
-        [Range(0, 20)] public float shutterMs = 14;
+        [Header("Peripheral speed effects")]
+        [Tooltip("Exposure in milliseconds. Zero disables motion blur independently of the lines.")]
+        [Range(0, 35)] public float shutterMs = 23;
+        [Range(0, 1)] public float speedLineOpacity = .68f;
+        [Min(0)] public float speedLineOnsetKmh = 85;
+        [Min(1)] public float speedLineFullKmh = 200;
         public Shader motionBlur;
         private Vector3 anchor, velocity;
         private float speedBlend, speedRate, load, shiftAge, push, startPush;
@@ -49,9 +53,13 @@ namespace ChasingHorizon.Drag
 
         private void BeforeCamera(ScriptableRenderContext context, Camera camera)
         {
-            if (camera != lens || motion == null || shutterMs <= 0 || race.drive.Kmh < 12) return;
-            float travel = race.drive.Speed * shutterMs * .001f;
-            motion.SetExposure(race.skyline.position, travel * Mathf.InverseLerp(12, 85, race.drive.Kmh));
+            if (camera != lens || motion == null) return;
+            var drive = race.drive;
+            float travel = drive.Speed * shutterMs * .001f * Mathf.InverseLerp(12, 85, drive.Kmh);
+            float air = Mathf.InverseLerp(speedLineOnsetKmh, Mathf.Max(speedLineOnsetKmh + 1, speedLineFullKmh), drive.Kmh);
+            float opacity = speedLineOpacity * Mathf.SmoothStep(0, 1, air);
+            if (travel <= 0 && opacity <= 0) return;
+            motion.SetExposure(race.skyline.position, travel, drive.Distance, opacity);
             lens.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(motion);
         }
 
@@ -69,7 +77,7 @@ namespace ChasingHorizon.Drag
         {
             var drive = race.drive;
             float dt = Time.deltaTime;
-            if (dt <= 0) return;
+            if (race.IsPaused || dt <= 0) return;
             speedBlend = Mathf.SmoothDamp(speedBlend, Mathf.Clamp01(drive.Kmh / drive.topSpeedKmh), ref speedRate, .32f);
             // Only a completed gear selection triggers the lens. Its recovery
             // continues past clutch engagement, independent of shift duration.
@@ -113,7 +121,8 @@ namespace ChasingHorizon.Drag
             float travel = drive.Distance;
             // Start off the rear quarter, sweep in behind the car as it
             // launches, and stay there even when it slows in the runoff.
-            float swing = stagingAngle * (1 - Mathf.SmoothStep(0, 1, Mathf.Sqrt(travel / 7.5f)));
+            float staged = 1 - Mathf.SmoothStep(0, 1, Mathf.Sqrt(travel / 7.5f));
+            float swing = stagingAngle * staged;
             float speed = speedBlend;
             lens.fieldOfView = Mathf.Lerp(gridFov, speedFov, speed) + load * 1.35f - shiftZoom * push;
 
@@ -128,8 +137,9 @@ namespace ChasingHorizon.Drag
             float vertical = Noise(clock * 17, 53) * vibration + Noise(travel * .18f, 31) * road;
             float sway = Noise(travel * .014f, 9) * speed * shake;
             float bob = Noise(travel * .021f, 42) * speed * shake;
+            // Give the widebody's diffuser clearance during the rear-quarter view.
             var offset = Quaternion.Euler(0, swing, 0) * new Vector3(0, height + .09f * speed,
-                -distance - speedPullback * speed);
+                -distance - speedPullback * speed - .18f * staged);
             offset += anchor + new Vector3(.067f * sway + .027f * lateral - drive.LaneOffset,
                 .035f * bob + .024f * vertical, 0);
             float tilt = pitch - 1.6f * speed + anchor.y * 7 + vertical * .11f;

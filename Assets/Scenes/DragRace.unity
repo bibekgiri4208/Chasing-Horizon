@@ -787,6 +787,7 @@ GameObject:
   - component: {fileID: 101685333}
   - component: {fileID: 101685335}
   - component: {fileID: 101685334}
+  - component: {fileID: 101685337}
   m_Layer: 0
   m_Name: Drag Race  /  1000 m
   m_TagString: Untagged
@@ -898,15 +899,7 @@ MonoBehaviour:
   skyline: {fileID: 1297420094}
   chase: {fileID: 1736171942}
   sound: {fileID: 101685334}
-  wingTrails:
-    shader: {fileID: 4800000, guid: 9d7d6ce0412040898731dc83b51db005, type: 3}
-    onsetKmh: 90
-    fullKmh: 150
-    opacity: 0.26
-    length: 1.94
-    width: 0.008
   font: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
-  loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
   tree:
   - {fileID: 2058981370}
   - {fileID: 971880053}
@@ -915,6 +908,22 @@ MonoBehaviour:
   - {fileID: 1042264324}
   - {fileID: 938726589}
   - {fileID: 508182390}
+--- !u!114 &101685337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 101685332}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
+  labelFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
+  hideCameraSetting: 1
+  weather: {fileID: 0}
 --- !u!114 &101685334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7449,7 +7458,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8652728568890638881, guid: 6e0fe3ba251be5d418d90864d6c8ea32, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -2.33966
+      value: -2.45895
       objectReference: {fileID: 0}
     - target: {fileID: 8652728568890638881, guid: 6e0fe3ba251be5d418d90864d6c8ea32, type: 3}
       propertyPath: m_LocalRotation.w
@@ -9161,7 +9170,10 @@ MonoBehaviour:
   zoomInSeconds: 0.28
   zoomOutSeconds: 0.52
   shake: 1
-  shutterMs: 14
+  shutterMs: 23
+  speedLineOpacity: 0.68
+  speedLineOnsetKmh: 85
+  speedLineFullKmh: 200
   motionBlur: {fileID: 4800000, guid: b93225952aba49efb7fbc4c3f5a8262c, type: 3}
 --- !u!114 &1736171943
 MonoBehaviour:

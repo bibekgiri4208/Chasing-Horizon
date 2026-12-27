@@ -4,15 +4,14 @@ using UnityEngine.InputSystem;
 
 namespace ChasingHorizon.Drag
 {
+    [RequireComponent(typeof(TrackPauseMenu))]
     public sealed class DragRace : MonoBehaviour
     {
         public DragDrive drive = new DragDrive();
         public Transform skyline;
         public DragChaseCamera chase;
         public DragEngineAudio sound;
-        public DragWingTrails wingTrails = new DragWingTrails();
         public TMP_FontAsset font;
-        public Texture2D loadingArtwork;
         public Renderer[] tree;
         private readonly Transform[] wheels = new Transform[4];
         private readonly Quaternion[] rest = new Quaternion[4];
@@ -24,17 +23,19 @@ namespace ChasingHorizon.Drag
         private Vector3 grid;
         private DragHud hud;
         private int lastLights;
-        private bool leaving;
+        private TrackPauseMenu pauseMenu;
+        public bool IsPaused => pauseMenu && pauseMenu.IsPaused;
 
         private void Start()
         {
             lamp = new MaterialPropertyBlock();
-            AudioListener.volume = MenuSettings.Volume;
+            pauseMenu = GetComponent<TrackPauseMenu>();
+            pauseMenu.RestartRace = Restart;
+            GarageBodyKit.Apply(skyline, GarageCar.Skyline, GarageBodyKit.Widebody);
             grid = skyline.position;
             body = skyline.Find("Car body");
             bodyRest = body.localPosition;
             bodyRotation = body.localRotation;
-            wingTrails.Create(body);
             int index = 0;
             foreach (string name in new[] { "FL", "FR", "RL", "RR" })
             {
@@ -47,8 +48,6 @@ namespace ChasingHorizon.Drag
             Restart();
         }
 
-        private void OnDestroy() => wingTrails.Dispose();
-
         public void Restart()
         {
             drive.Reset();
@@ -57,24 +56,27 @@ namespace ChasingHorizon.Drag
             chase.Snap();
         }
 
-        public void ReturnToMenu()
-        {
-            if (leaving) return;
-            leaving = true;
-            var screen = new TrackLoadingScreen(transform, font.sourceFontFile, loadingArtwork);
-            screen.LoadScene("Main menu");
-        }
+        public void ReturnToMenu() => pauseMenu.ExitToMenu();
 
         private void Update()
         {
-            if (TrackSceneLoader.IsLoading || leaving) return;
+            if (TrackSceneLoader.IsLoading) return;
+            hud.SetVisible(!IsPaused);
+            if (IsPaused || Time.deltaTime <= 0) return;
             var keys = Keyboard.current;
-            if (keys != null && keys.escapeKey.wasPressedThisFrame) { ReturnToMenu(); return; }
             if (keys != null && keys.rKey.wasPressedThisFrame) { Restart(); return; }
-            int shift = keys == null ? 0 : keys.eKey.wasPressedThisFrame ? 1 : keys.qKey.wasPressedThisFrame ? -1 : 0;
-            drive.Advance(Time.deltaTime, keys != null && keys.wKey.isPressed, keys != null && keys.sKey.isPressed, shift);
+            var pad = Gamepad.current;
+            float gas = Mathf.Max(keys?.wKey.isPressed == true ? 1 : 0, Pedal(pad?.rightTrigger.ReadValue() ?? 0));
+            float brake = Mathf.Max(keys?.sKey.isPressed == true ? 1 : 0, Pedal(pad?.leftTrigger.ReadValue() ?? 0));
+            bool up = keys?.eKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true;
+            bool down = keys?.qKey.wasPressedThisFrame == true || pad?.leftShoulder.wasPressedThisFrame == true;
+            // Opposing simultaneous presses cancel. A held shoulder never
+            // repeats through multiple gears or queues a shift after pause.
+            drive.Advance(Time.deltaTime, gas, brake, (up ? 1 : 0) - (down ? 1 : 0));
             Present();
         }
+
+        private static float Pedal(float value) => value > .05f ? Mathf.InverseLerp(.05f, 1, value) : 0;
 
         private void Present()
         {
@@ -87,7 +89,6 @@ namespace ChasingHorizon.Drag
             float drop = (.8f * Mathf.Abs(drive.Pitch) + .48f * Mathf.Abs(drive.Roll)) * Mathf.Deg2Rad;
             Vector3 lift = Vector3.up * Mathf.Max(0, drop - .014f);
             body.SetLocalPositionAndRotation(bodyRest + pivot - tilt * pivot + lift, tilt * bodyRotation);
-            wingTrails.Refresh(drive);
             Quaternion spin = Quaternion.AngleAxis(drive.WheelAngle, Vector3.right);
             for (int i = 0; i < wheels.Length; i++) wheels[i].localRotation = spin * rest[i];
             foreach (var light in brakes) light.enabled = drive.Braking;
@@ -97,7 +98,6 @@ namespace ChasingHorizon.Drag
             // Paired pre-stage, stage, three ambers, green and foul lenses.
             int lights = drive.State switch
             {
-                Stage.Grid => 1,
                 Stage.Countdown => (1 << (drive.Lamps + 2)) - 1,
                 Stage.Foul => 64,
                 _ => 32

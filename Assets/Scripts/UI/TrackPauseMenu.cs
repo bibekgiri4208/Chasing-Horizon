@@ -10,7 +10,10 @@ public sealed class TrackPauseMenu : MonoBehaviour
 {
     [SerializeField] private TMP_FontAsset labelFont;
     [SerializeField] private Texture2D loadingArtwork;
+    [SerializeField] private bool hideCameraSetting;
     public WeatherManager weather;
+    internal bool IsPaused => paused;
+    internal System.Action RestartRace { get; set; }
     private SessionOverlay ui;
     private RectTransform actions, options;
     private Button resume, back;
@@ -84,17 +87,19 @@ public sealed class TrackPauseMenu : MonoBehaviour
         if (ownedEvents) ownedEvents.gameObject.SetActive(false);
     }
 
-    private void ExitToMenu()
+    internal void ExitToMenu()
     {
         const string menu = "Main menu";
         if (leaving || !Application.CanStreamedLevelBeLoaded(menu)) return;
         leaving = true;
         PlayerPrefs.Save();
-        actions.GetComponent<CanvasGroup>().interactable = false;
+        // A race can also exit directly from its time slip, before the
+        // pause overlay has ever been opened.
+        if (actions) actions.GetComponent<CanvasGroup>().interactable = false;
         // Reuse the same artwork/progress screen as the menu's Track launch.
         var screen = new TrackLoadingScreen(transform,
             labelFont ? labelFont.sourceFontFile : null, loadingArtwork);
-        ui.Root.gameObject.SetActive(false);
+        if (ui != null) ui.Root.gameObject.SetActive(false);
         if (ownedEvents) ownedEvents.gameObject.SetActive(false);
         // Hand the menu a clean state; skip Restore so it can't reapply the
         // racing cursor lock on scene teardown.
@@ -116,8 +121,11 @@ public sealed class TrackPauseMenu : MonoBehaviour
             volumeValue.text = MenuSettings.Percent(volume.value);
             fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
             fullscreenValue.text = fullscreen.isOn ? "ON" : "OFF";
-            firstPerson.SetIsOnWithoutNotify(MenuSettings.FirstPerson);
-            cameraValue.text = CameraLabel(firstPerson.isOn);
+            if (firstPerson)
+            {
+                firstPerson.SetIsOnWithoutNotify(MenuSettings.FirstPerson);
+                cameraValue.text = CameraLabel(firstPerson.isOn);
+            }
             if (night)
             {
                 night.SetIsOnWithoutNotify(weather.NightMode);
@@ -151,24 +159,27 @@ public sealed class TrackPauseMenu : MonoBehaviour
         // centered as a modal instead of anchored to the garage's left edge.
         Header(actions, "PAUSED", MenuIconGraphic.Symbol.Pause);
         Shape(actions, "Pause surround", 547, 293, 578, 418, GaragePanelGraphic.Profile.Garage);
-        resume = PauseButton("RESUME", actions, 620.5f, 375, 431, 66, true, Resume,
+        bool canRestart = RestartRace != null;
+        resume = PauseButton("RESUME", actions, 620.5f, canRestart ? 337 : 375, 431, 66, true, Resume,
             MenuIconGraphic.Symbol.Play);
-        var settings = PauseButton("OPTIONS", actions, 620.5f, 469, 431, 66, false,
+        var restart = canRestart ? PauseButton("RESTART RACE", actions, 620.5f, 425, 431, 66, false,
+            () => { Resume(); RestartRace(); }, MenuIconGraphic.Symbol.Restart) : null;
+        var settings = PauseButton("OPTIONS", actions, 620.5f, canRestart ? 513 : 469, 431, 66, false,
             () => ShowOptions(true), MenuIconGraphic.Symbol.Settings);
-        var exit = PauseButton("EXIT TO MAIN MENU", actions, 620.5f, 563, 431, 66, false,
+        var exit = PauseButton("EXIT TO MAIN MENU", actions, 620.5f, canRestart ? 601 : 563, 431, 66, false,
             ExitToMenu, MenuIconGraphic.Symbol.Quit);
-        LinkVertical(resume, settings, exit);
+        LinkVertical(resume, restart, settings, exit);
 
         options = SessionOverlay.Rect("Pause Options", ui.Frame, 0, 0, 1672, 941);
         Header(options, "OPTIONS", MenuIconGraphic.Symbol.Settings);
         Shape(options, "Options surround", 475, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
-        Label(options, "Section", weather ? "AUDIO  /  CAMERA  /  DISPLAY  /  WEATHER" : "AUDIO  /  CAMERA  /  DISPLAY", 536, 322, 399, 38, 28,
+        string section = hideCameraSetting ? "AUDIO  /  DISPLAY" : "AUDIO  /  CAMERA  /  DISPLAY";
+        Label(options, "Section", weather ? section + "  /  WEATHER" : section, 536, 322, 399, 38, 28,
             new Color32(195, 200, 200, 255));
         Rule(options, 536, 392, 520);
         BuildOptions();
         back = PauseButton("BACK", options, 620.5f, 737, 431, 70, false, () => ShowOptions(false));
-        if (rain) LinkVertical(volume, firstPerson, fullscreen, rain, night, back);
-        else LinkVertical(volume, firstPerson, fullscreen, back);
+        LinkVertical(volume, firstPerson, fullscreen, rain, night, back);
     }
 
     private void Header(RectTransform page, string title, MenuIconGraphic.Symbol symbol)
@@ -262,8 +273,9 @@ public sealed class TrackPauseMenu : MonoBehaviour
         });
 
         EnsureMotion(volume);
-        firstPerson = ToggleRow("Camera", weather ? 502 : 520, MenuSettings.SetFirstPerson, out cameraValue, CameraLabel);
-        fullscreen = ToggleRow("Fullscreen", weather ? 555 : 584, MenuSettings.SetFullscreen, out fullscreenValue);
+        if (!hideCameraSetting)
+            firstPerson = ToggleRow("Camera", weather ? 502 : 520, MenuSettings.SetFirstPerson, out cameraValue, CameraLabel);
+        fullscreen = ToggleRow("Fullscreen", weather ? 555 : hideCameraSetting ? 546 : 584, MenuSettings.SetFullscreen, out fullscreenValue);
         if (weather)
         {
             rain = ToggleRow("Rainy Weather", 608, weather.SetRainy, out rainValue);
@@ -326,6 +338,7 @@ public sealed class TrackPauseMenu : MonoBehaviour
 
     private static void LinkVertical(params Selectable[] items)
     {
+        items = System.Array.FindAll(items, item => item != null);
         for (int i = 0; i < items.Length; i++)
         {
             var nav = new Navigation { mode = Navigation.Mode.Explicit };

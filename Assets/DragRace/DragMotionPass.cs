@@ -13,6 +13,7 @@ namespace ChasingHorizon.Drag
         // and strip shaders missing from URP's depth-normals prepass.
         private static readonly int SceneDepth = Shader.PropertyToID("_AlpineWaterSceneDepth");
         private static readonly int CarExposure = Shader.PropertyToID("_CarExposure");
+        private static readonly int SpeedLines = Shader.PropertyToID("_SpeedLines");
         private readonly Material material;
         private sealed class Data
         {
@@ -23,15 +24,15 @@ namespace ChasingHorizon.Drag
         public DragMotionPass(Shader shader)
         {
             material = CoreUtils.CreateEngineMaterial(shader);
-            // Run after the opaque atmosphere and ink, but before transparent
-            // wingtip vapour and any camera-space canvas.
+            // Composite over the opaque atmosphere and ink, before the HUD.
             renderPassEvent = RenderPassEvent.BeforeRenderingTransparents + 1;
             requiresIntermediateTexture = true;
         }
 
-        public void SetExposure(Vector3 centre, float metres)
+        public void SetExposure(Vector3 centre, float metres, float distance, float opacity)
         {
             material.SetVector(CarExposure, new Vector4(centre.x, centre.y, centre.z, metres));
+            material.SetVector(SpeedLines, new Vector4(distance, opacity, 0, 0));
         }
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)

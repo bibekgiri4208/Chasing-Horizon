@@ -14,44 +14,107 @@ Shader "Hidden/Chasing Horizon/Drag Shutter"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X_FLOAT(_AlpineWaterSceneDepth);
             float4 _CarExposure;
+            float2 _SpeedLines; // distance travelled, opacity
+
+            float3 RandomStroke(float seed)
+            {
+                float3 p = frac(seed * float3(.1031, .11369, .13787));
+                p += dot(p, p.yzx + 19.19);
+                return frac((p.xxy + p.yzz) * p.zyx);
+            }
+
+            // Each angular band contains a tapered stroke travelling out of
+            // frame. Its direction only changes once it has cleared the edge.
+            float SpeedLines(float2 ray)
+            {
+                float radius = abs(ray.x) * 2;
+                if (radius < .42 || _SpeedLines.y <= 0) return 0;
+                float band = ray.y / abs(ray.x) * 10;
+                float id = floor(band) + (ray.x > 0 ? 97 : 41);
+                float3 timing = RandomStroke(id);
+                float cycle = _SpeedLines.x * lerp(.024, .041, timing.x) + timing.y;
+                float3 style = RandomStroke(id * 7 + floor(cycle) * 13);
+                float age = frac(cycle);
+                float head = .42 + 1.42 * age * age;
+                float span = lerp(.25, .58, style.y) * (.48 + age);
+                float along = (head - radius) / span;
+                float taper = smoothstep(0, .18, along) * (1 - smoothstep(.23, 1, along));
+                float offset = frac(band) - lerp(.12, .73, style.x);
+                float pixelScale = abs(ray.x) * _ScreenSize.y * .1;
+                float width = lerp(.8, 1.65, style.z) * taper * radius * _ScreenSize.y / 900;
+                float stroke = saturate(width + .5 - abs(offset) * pixelScale);
+                if (timing.z > .7)
+                    stroke += .48 * saturate(width * .65 + .5 - abs(offset - .15) * pixelScale);
+                return stroke * taper * smoothstep(.42, .76, radius) * lerp(.52, 1, style.z) * _SpeedLines.y;
+            }
+
+            bool OnSkyline(float2 uv, float depth)
+            {
+                #if !UNITY_REVERSED_Z
+                    depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, depth);
+                #endif
+                float3 car = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP) - _CarExposure.xyz;
+                // The root is just above the painted strip. Rejecting the
+                // ground here keeps the finish checks moving under the car.
+                return abs(car.x) < 1.2 && abs(car.z) < 2.6 && car.y > 0 && car.y < 1.7;
+            }
+
+            half4 Expose(float2 uv, float2 ray, float travel, float eyeDepth, half4 centre)
+            {
+                // Physical parallax for the strip, plus a softer radial pull
+                // on distant silhouettes at the edges of the lens.
+                float edge = smoothstep(.2, .54, length(ray * float2(1, .8)));
+                float parallax = travel / (eyeDepth + travel);
+                float extent = parallax * lerp(.12, 1, edge) + .062 * travel * edge * edge;
+                float2 delta = ray * min(extent, .22);
+                float pixels = length(delta * _ScreenSize.xy);
+                if (pixels < 1) return centre;
+
+                // Stratify the long exposures to avoid a comb of duplicate
+                // fence posts. Stable screen-space jitter keeps edges smooth.
+                int taps = clamp((int)ceil(pixels * .65), 6, 32);
+                float jitter = InterleavedGradientNoise(uv * _ScreenSize.xy, 0);
+                half4 sum = centre;
+                float total = 1;
+                UNITY_LOOP
+                for (int i = 0; i < taps; ++i)
+                {
+                    float t = (i + jitter) / taps - .5;
+                    float2 tap = uv + delta * t;
+                    // Stop the moving asphalt from picking up the blue
+                    // bumper. Only rays near the car need a depth check.
+                    UNITY_BRANCH
+                    if (abs(ray.x) < .27)
+                    {
+                        float z = SAMPLE_TEXTURE2D_X_LOD(_AlpineWaterSceneDepth, sampler_PointClamp, tap, 0).r;
+                        if (OnSkyline(tap, z)) continue;
+                    }
+                    float weight = 1 - 4 * t * t;
+                    sum += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, tap, 0) * weight;
+                    total += weight;
+                }
+                return sum / total;
+            }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.texcoord;
                 half4 centre = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
                 float depth = SAMPLE_TEXTURE2D_X_LOD(_AlpineWaterSceneDepth, sampler_PointClamp, uv, 0).r;
-                #if !UNITY_REVERSED_Z
-                    depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, depth);
-                #endif
-                float3 world = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
-                float3 car = abs(world - _CarExposure.xyz);
-                // The camera travels with the car. Its body, wheels and wing
-                // have no forward motion relative to the lens.
-                if (car.x < 1.17 && car.z < 2.55 && car.y < 1.65) return centre;
+                float eyeDepth = LinearEyeDepth(depth, _ZBufferParams);
+                if (OnSkyline(uv, depth)) return centre;
 
-                // Project the actual distance travelled during the exposure.
-                // Near barriers streak past; distant hills and the finish stay legible.
-                float4 previous = TransformWorldToHClip(world + float3(0, 0, _CarExposure.w));
-                float2 delta = previous.xy / previous.w * .5 + .5;
+                // Project the strip direction, so strokes and scenery share
+                // the same vanishing point through pitch, shake and shifts.
+                float4 axis = mul(UNITY_MATRIX_VP, float4(0, 0, 1, 0));
+                float2 focus = axis.xy / axis.w * .5 + .5;
                 #if UNITY_UV_STARTS_AT_TOP
-                    delta.y = 1 - delta.y;
+                    focus.y = 1 - focus.y;
                 #endif
-                delta -= uv;
-                // Feather the high-contrast outline against the moving asphalt.
-                float side = smoothstep(.145, .31, abs(uv.x - .5));
-                float bottom = smoothstep(.33, .47, abs(uv.y - .5));
-                float lengthUV = length(delta);
-                if (lengthUV < .0006) return centre;
-                float2 stepUV = delta * min(1, .05 / lengthUV) * lerp(.15, 1, max(side, bottom)) / 16;
-                half4 sum = centre * 9;
-                UNITY_UNROLL
-                for (int i = 1; i <= 8; ++i)
-                {
-                    half4 a = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + i * stepUV);
-                    half4 b = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv - i * stepUV);
-                    sum += (a + b) * (9 - i);
-                }
-                return sum / 81;
+                float2 ray = uv - focus;
+                half4 scene = Expose(uv, ray, _CarExposure.w * axis.w, eyeDepth, centre);
+                scene.rgb = lerp(scene.rgb, half3(1, 1, 1), SpeedLines(ray));
+                return scene;
             }
             ENDHLSL
         }

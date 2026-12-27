@@ -8,7 +8,8 @@ public sealed class MenuIconGraphic : MaskableGraphic
     public enum Symbol {
         Play, Garage, Settings, Quit, Previous, Next, Wrench, Spray, Exhaust, Hood, Fender, Spoiler, Wheel, Pause, BodyKit,
         RimSix, RimDeep, RimMesh, RimForged, RimSplit, RimEight, RimDish, RimTurbine, Underglow,
-        RimRetro, RimCross, RimPetal, RimThreePiece, RimTriangle, RimStar, RimTwelve, RimDoubleThree
+        RimRetro, RimCross, RimPetal, RimThreePiece, RimTriangle, RimStar, RimTwelve, RimDoubleThree,
+        Restart
     }
     public Symbol symbol;
     private float meshScale;
@@ -155,6 +156,15 @@ public sealed class MenuIconGraphic : MaskableGraphic
             case Symbol.Pause:
                 Quad(vh, 27, 16, 17, 68);
                 Quad(vh, 56, 16, 17, 68);
+                break;
+            case Symbol.Restart:
+                Vector2 centre = new(52, 50);
+                for (int i = 0; i < 20; i++)
+                {
+                    Vector2 a = Direction(145 - i * 15), b = Direction(130 - i * 15);
+                    Polygon(vh, centre + a * 27, centre + a * 40, centre + b * 40, centre + b * 27);
+                }
+                Polygon(vh, new(5, 94), new(9, 51), new(51, 60));
                 break;
         }
     }
