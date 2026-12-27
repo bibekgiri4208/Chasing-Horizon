@@ -5,12 +5,15 @@
 // Never animate the UVs of the mountains or use per-frame random dithering.
 float LandscapeWeatherNoise(float2 p)
 {
-    float2 cell = floor(p), f = frac(p);
+    float2 cell = floor(p);
+    precise float2 f = p - cell;
     f = f * f * (3 - 2 * f);
-    float4 h = frac(sin(float4(dot(cell, float2(127.1, 311.7)),
-        dot(cell + float2(1, 0), float2(127.1, 311.7)),
-        dot(cell + float2(0, 1), float2(127.1, 311.7)),
-        dot(cell + 1, float2(127.1, 311.7)))) * 43758.5453);
+    // Both cells sharing an edge must hash its corners identically. A single
+    // rounding difference in the phase becomes a visible jump after the sine.
+    float2 lo = cell * float2(127.1, 311.7);
+    float2 hi = (cell + 1) * float2(127.1, 311.7);
+    precise float4 phase = float4(lo.x, hi.x, lo.x, hi.x) + float4(lo.yy, hi.yy);
+    float4 h = frac(sin(phase) * 43758.5453);
     return lerp(lerp(h.x, h.y, f.x), lerp(h.z, h.w, f.x), f.y);
 }
 
