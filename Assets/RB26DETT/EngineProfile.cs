@@ -15,6 +15,7 @@ namespace RB26DETT
         public bool Turbocharged => TwinTurbo || TwinScroll;
         public bool Supercharged => induction == Induction.TwinScrew;
         public bool Boosted => induction != Induction.Natural;
+        public bool IndividualThrottles => Order.Length == 4 && !Boosted;
         public bool IsV8 => Order.Length == 8;
         public bool IsV10 => Order.Length == 10;
         // In units of the mean firing interval. On the common-pin V10
@@ -22,16 +23,18 @@ namespace RB26DETT
         public float GapBefore(int index) => IsV10 ? ((index & 1) == 0 ? 0.75f : 1.25f) : 1f;
         public readonly int[] Order;
         public readonly float[] Primaries, Balance;
-        public volatile float Exhaust, Intake, Combustion, Charger, Separation, Mechanical;
+        public volatile float Exhaust, Intake, Combustion, Charger, Separation, Stacks, Mechanical;
         public volatile bool ReleaseFx;
         public volatile float Length, Reflection, PlenumHz, Edge, Variation;
-        public string ChannelName => Supercharged ? "Supercharger" : Turbocharged ? "Turbo" : "Bank separation";
+        public string ChannelName => IndividualThrottles ? "ITB stacks" :
+            Supercharged ? "Supercharger" : Turbocharged ? "Turbo" : "Bank separation";
         public float ChannelLevel
         {
-            get => Boosted ? Charger : Separation;
+            get => IndividualThrottles ? Stacks : Boosted ? Charger : Separation;
             set
             {
-                if (Boosted) Charger = value;
+                if (IndividualThrottles) Stacks = value;
+                else if (Boosted) Charger = value;
                 else Separation = value;
             }
         }
@@ -47,6 +50,12 @@ namespace RB26DETT
             new[] { 1, 3, 4, 2 },
             new[] { 0.34f, 0.24f, 0.27f, 0.37f },
             new[] { 1.025f, 0.98f, 1.01f, 0.985f });
+
+        public static EngineProfile Blacktop() => new EngineProfile(
+            "4A-GE", "1.6 L  /  20V BLACKTOP  /  QUAD ITBs", 850, 8200, 1.587f, Induction.Natural,
+            new[] { 1, 3, 4, 2 },
+            new[] { 0.49f, 0.47f, 0.45f, 0.50f },
+            new[] { 1.012f, 0.984f, 1.018f, 0.986f });
 
         public static EngineProfile CrossPlaneV8() => new EngineProfile(
             "6.2 L V8", "CROSS-PLANE V8  /  NATURALLY ASPIRATED", 750, 6600, 6.162f, Induction.Natural,
@@ -88,6 +97,20 @@ namespace RB26DETT
         public void Reset()
         {
             ReleaseFx = Turbocharged;
+            if (IndividualThrottles)
+            {
+                Exhaust = 0.81f;
+                Intake = 0.68f;
+                Combustion = 0.60f;
+                Stacks = 0.82f;
+                Mechanical = 0.48f;
+                Length = 2.53f;
+                Reflection = 0.28f;
+                PlenumHz = 385f;
+                Edge = 0.75f;
+                Variation = 0.48f;
+                return;
+            }
             if (TwinScroll)
             {
                 Exhaust = 0.87f;

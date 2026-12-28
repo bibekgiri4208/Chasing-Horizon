@@ -36,6 +36,9 @@ namespace RB26DETT
             float rpm = CoupledRpm(Gear);
             float scale = engine.Redline / 8000f;
             float up = (3100f + 4500f * shiftPedal) * scale;
+            // The 1.6 L runs out of tractive effort before the usual fifth-
+            // gear shift point. Land sixth near its midrange torque peak.
+            if (engine.IndividualThrottles && Gear == 5) up = Math.Min(up, 7100f);
             if (Gear < 6 && throttle > 0.05f && rpm > up) return 1;
             // Hysteresis also prevents a kickdown straight after an upshift.
             if (Gear > 1 && rpm < (1850f + 2150f * throttle) * scale && CoupledRpm(Gear - 1) < up - 500f)
@@ -101,6 +104,8 @@ namespace RB26DETT
                 float torque;
                 if (engine.IsV10)
                     torque = 312f + 248f * Ease((rpm - 850f) / 5650f) - 68f * Ease((rpm - 6700f) / 2000f);
+                else if (engine.IndividualThrottles)
+                    torque = 98f + 64f * Ease((rpm - 900f) / 4300f) - 21f * Ease((rpm - 5500f) / 2700f);
                 else if (engine.TwinScroll)
                     torque = (155f + 52f * Ease((rpm - 900f) / 2600f) - 42f * Ease((rpm - 5000f) / 2500f))
                         * (1f + 0.87f * boost);
@@ -115,7 +120,9 @@ namespace RB26DETT
                 force = (drive - drag) * Ratios[Gear] * FinalDrive * 0.88f / Radius;
             }
             float resistance = 140f + 0.22f * speed * speed;
-            float inertia = (engine.Supercharged ? 1600f : engine.Turbocharged ? 770f : 1250f) + 440f * load;
+            float rollerMass = engine.Supercharged ? 1600f : engine.Turbocharged ? 770f :
+                engine.IndividualThrottles ? 620f : 1250f;
+            float inertia = rollerMass + 440f * load;
             if (engine.Supercharged)
             {
                 // Reflect the crank, flywheel and blower inertia onto the roller.
