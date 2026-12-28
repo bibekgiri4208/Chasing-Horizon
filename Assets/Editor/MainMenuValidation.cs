@@ -468,33 +468,25 @@ public static class MainMenuValidation
 
             buttons[2].onClick.Invoke();
             Require(menu.settingsPanel.activeSelf && !menu.navigation.activeSelf, "Settings opens");
-            ValidateSettingsLayout(menu.settingsPanel.transform, "Settings surround");
-            Require(EventSystem.current.currentSelectedGameObject == menu.volume.gameObject,
-                "Settings opens with volume focused");
-            float focusedVolume = menu.volume.value;
-            menu.NavigateHorizontal(true);
-            Require(menu.volume.value > focusedVolume, "Horizontal input adjusts the focused volume slider");
-            menu.volume.value = focusedVolume;
+            ValidateSettingsLayout(menu.settingsPanel.transform);
+            Require(EventSystem.current.currentSelectedGameObject.name == "Graphics",
+                "Settings opens with Graphics focused");
             menu.MoveSelection(false);
-            Require(EventSystem.current.currentSelectedGameObject == menu.fullscreen.gameObject,
-                "Settings focus walks down to Fullscreen");
-            bool beforeFullscreen = menu.fullscreen.isOn;
-            menu.NavigateHorizontal(true);
-            Require(menu.fullscreen.isOn != beforeFullscreen, "Horizontal input toggles the focused Fullscreen control");
-            menu.fullscreen.isOn = beforeFullscreen;
             menu.MoveSelection(false);
-            Require(EventSystem.current.currentSelectedGameObject == menu.settingsBack.gameObject,
-                "Settings focus walks down to Back");
-            previousVolume = menu.volume.value;
-            menu.volume.value = 0.37f;
+            menu.NavigateHorizontal(true);
+            var volume = menu.settingsPanel.GetComponentInChildren<Slider>();
+            Require(volume && EventSystem.current.currentSelectedGameObject == volume.gameObject, "Audio focuses SFX");
+            previousVolume = volume.value;
+            volume.value = .32f;
+            menu.NavigateHorizontal(true);
             Require(Mathf.Abs(PlayerPrefs.GetFloat("Menu.MasterVolume") - 0.37f) < 0.001f,
-                "Master-volume slider updates the saved setting");
+                "SFX slider updates the saved setting");
             // The muted batch editor can test the setting, but has no live audio output.
             if (!Array.Exists(Environment.GetCommandLineArgs(),
                 arg => string.Equals(arg, "-noaudio", StringComparison.OrdinalIgnoreCase)))
-                Require(Mathf.Abs(AudioListener.volume - 0.37f) < 0.001f, "Master-volume slider controls audio");
-            Require(menu.volumeValue.text == "37%", "Volume value updates");
-            menu.volume.value = previousVolume;
+                Require(Mathf.Abs(AudioListener.volume - 0.37f) < 0.001f, "SFX slider controls audio");
+            Require(menu.settingsPanel.GetComponentsInChildren<TMP_Text>().Any(t => t.text == "37%"), "Volume value updates");
+            volume.value = previousVolume;
             menu.settingsBack.onClick.Invoke();
             Require(menu.navigation.activeSelf && !menu.settingsPanel.activeSelf, "Settings Back returns");
             ValidateTypography(menu);
@@ -534,33 +526,21 @@ public static class MainMenuValidation
             Path.Combine(directory, $"livery-{name}.png"), true);
     }
 
-    internal static void ValidateSettingsLayout(Transform panel, string surroundName)
+    private static void ValidateSettingsLayout(Transform panel)
     {
         Canvas.ForceUpdateCanvases();
-        var surround = panel.Find(surroundName).GetComponent<Graphic>();
-        var frame = surround.canvasRenderer.GetMesh();
-        var points = frame.vertices; var colors = frame.colors32; var triangles = frame.triangles;
-        foreach (string name in new[] { "Option well", "Divider" })
+        var content = panel.Find("1920 x 1080/Reference");
+        var surround = (RectTransform)content.Find("Submenu");
+        var rows = content.Find("Graphics page").GetComponentsInChildren<Button>();
+        Require(rows.Length == 11, "Four display and seven quality controls");
+        var corners = new Vector3[4];
+        foreach (var row in rows)
         {
-            var graphic = panel.Find(name).GetComponent<Graphic>();
-            var mesh = graphic.canvasRenderer.GetMesh();
-            Require(mesh && mesh.vertexCount > 0, name + " has visible geometry.");
-            foreach (Vector3 vertex in mesh.vertices)
-            {
-                Vector2 point = surround.transform.InverseTransformPoint(graphic.transform.TransformPoint(vertex));
-                bool inside = false;
-                for (int i = 0; i < triangles.Length && !inside; i += 3)
-                {
-                    // Only the charcoal interior layer, not its paper/red border.
-                    Color32 color = colors[triangles[i]];
-                    if (color.r < 20 || color.r > 40 || color.g > 50 || color.b > 60 || color.a != 255) continue;
-                    Vector2 a = points[triangles[i]], b = points[triangles[i + 1]], c = points[triangles[i + 2]];
-                    float ab = Cross(b - a, point - a), bc = Cross(c - b, point - b), ca = Cross(a - c, point - c);
-                    inside = (ab >= -.01f && bc >= -.01f && ca >= -.01f) ||
-                        (ab <= .01f && bc <= .01f && ca <= .01f);
-                }
-                Require(inside, name + " stays inside the angled settings surround at " + point);
-            }
+            ((RectTransform)row.transform).GetWorldCorners(corners);
+            foreach (var corner in corners)
+                Require(surround.rect.Contains(surround.InverseTransformPoint(corner)), row.name + " stays inside the submenu");
+            foreach (var label in row.GetComponentsInChildren<TMP_Text>())
+                Require(!label.isTextOverflowing, row.name + " text fits");
         }
     }
 
@@ -587,8 +567,6 @@ public static class MainMenuValidation
         Require(label.min.y - footer.max.y >= 14f, "Selected-kit label clears Apply.");
     }
 
-    private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
-
     private static bool SameColor(Color a, Color b) =>
         Mathf.Abs(a.r - b.r) < .002f && Mathf.Abs(a.g - b.g) < .002f && Mathf.Abs(a.b - b.b) < .002f;
 
@@ -602,9 +580,7 @@ public static class MainMenuValidation
         foreach (Selectable selectable in menu.GetComponentsInChildren<Selectable>(true))
             Require(selectable.navigation.mode == Navigation.Mode.Explicit,
                 selectable.name + " has explicit navigation links");
-        Require(HasFocusMotion(menu.garageSlider) && HasFocusMotion(menu.volume) &&
-            HasFocusMotion(menu.fullscreen) && HasFocusMotion(menu.settingsBack),
-            "Carousel and settings controls show focus");
+        Require(HasFocusMotion(menu.garageSlider), "Carousel shows focus");
         foreach (Button swatch in menu.liveryOptions)
             Require(HasFocusMotion(swatch), swatch.name + " shows focus");
     }
@@ -663,12 +639,16 @@ public static class MainMenuValidation
         Require(labels.Length > 0, "Menu text exists");
         foreach (var label in labels)
         {
-            Require(label.font == font && label.fontSharedMaterial == font.material,
+            bool isSettings = label.GetComponentInParent<SettingsScreen>(true);
+            Require(label.font == font && (isSettings ? label.fontSharedMaterial.mainTexture == font.material.mainTexture :
+                label.fontSharedMaterial == font.material),
                 "Shared Exo 2 ExtraBold Italic font and material: " + label.name);
             Require(label.fontStyle == FontStyles.Normal && label.fontWeight == FontWeight.Regular,
                 "No synthetic bold or italic on the already bold-italic font: " + label.name);
             var scale = label.rectTransform.localScale;
-            Require(Mathf.Abs(scale.x-scale.y) < .001f, "Undistorted text: " + label.name);
+            if (isSettings)
+                Require(scale.x >= .85f && scale.x <= 1f && scale.y == 1f, "Settings type condensation: " + label.name);
+            else Require(Mathf.Abs(scale.x-scale.y) < .001f, "Undistorted text: " + label.name);
         }
         foreach (var label in menu.GetComponentsInChildren<Text>(true))
             Require(label.font == font.sourceFontFile && label.fontStyle == FontStyle.Normal,

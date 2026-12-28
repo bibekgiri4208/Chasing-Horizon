@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="512" viewBox="0 0 512 128" fill="white" fill-rule="evenodd">
+  <!-- Eight 64-unit cells per row. Export at 4x, straight alpha. -->
+  <path d="M7 10H57Q62 10 62 15V44Q62 49 57 49H39V52H43Q45 52 45 55H19Q19 52 21 52H25V49H7Q2 49 2 44V15Q2 10 7 10ZM8 16V40H56V16Z"/>
+  <path transform="translate(64)" d="M7 16H17L20 11Q21 9 24 9H39Q42 9 43 11L46 16H57Q62 16 62 21V50Q62 55 57 55H7Q2 55 2 50V21Q2 16 7 16ZM32 22A13 13 0 1 0 32 48A13 13 0 1 0 32 22ZM32 26A9 9 0 1 0 32 44A9 9 0 1 0 32 26ZM50 22H54A1.6 1.6 0 0 1 54 25.2H50A1.6 1.6 0 0 1 50 22Z"/>
+  <g transform="translate(128)">
+    <path d="M6 22H14L27 10Q31 7 31 12V52Q31 57 27 54L14 42H6Q3 42 3 39V25Q3 22 6 22Z"/>
+    <path d="M38 26Q43 32 38 38 M45 19Q56 32 45 45 M52 12Q69 32 52 52" fill="none" stroke="white" stroke-linecap="round" stroke-width="4.8"/>
+  </g>
+  <path transform="translate(192)" d="M3 37C5 19 9 11 19 13C26 15 38 15 45 13C55 11 59 19 61 37L62 46C62 53 56 55 51 50L45 44Q42 41 39 41H25Q22 41 19 44L13 50C8 55 2 53 2 46ZM13 25Q11 25 11 27Q11 29 13 29H16V32Q16 34 18 34Q20 34 20 32V29H23Q25 29 25 27Q25 25 23 25H20V22Q20 20 18 20Q16 20 16 22V25ZM46 20a2.2 2.2 0 1 0 .1 0M46 30a2.2 2.2 0 1 0 .1 0M41 25a2.2 2.2 0 1 0 .1 0M51 25a2.2 2.2 0 1 0 .1 0"/>
+  <g transform="translate(256)">
+    <path d="M32 8A24 24 0 1 0 32 56A24 24 0 1 0 32 8ZM32 20A12 12 0 1 0 32 44A12 12 0 1 0 32 20Z"/>
+    <path id="tooth" d="M25 11L27 3Q27 2 29 2H35Q37 2 37 3L39 11Z"/>
+    <use href="#tooth" transform="rotate(45 32 32)"/><use href="#tooth" transform="rotate(90 32 32)"/>
+    <use href="#tooth" transform="rotate(135 32 32)"/><use href="#tooth" transform="rotate(180 32 32)"/>
+    <use href="#tooth" transform="rotate(225 32 32)"/><use href="#tooth" transform="rotate(270 32 32)"/>
+    <use href="#tooth" transform="rotate(315 32 32)"/>
+  </g>
+  <g fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round">
+    <path stroke-width="10" d="M343 12L361 32L341 52"/>
+    <path stroke-width="10" d="M411 12L391 32L409 52M391 32H435"/>
+    <path stroke-width="9" d="M470 12L490 32L470 52"/>
+  </g>
+  <g transform="translate(0 64)">
+    <path d="M15 8Q6 8 6 18V42Q6 48 14 51L47 60Q58 62 58 52V18Q58 8 49 8Z"/>
+    <path d="M73 16H108Q123 16 125 38Q126 47 117 47H74Q67 47 67 40V23Q67 16 73 16Z"/>
+    <circle cx="160" cy="32" r="30"/>
+    <path d="M224 2A30 30 0 1 0 224 62A30 30 0 1 0 224 2ZM224 5A27 27 0 1 0 224 59A27 27 0 1 0 224 5ZM224 9A23 23 0 1 0 224 55A23 23 0 1 0 224 9Z"/>
+    <g fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M275 18H301M275 32H301M275 46H301"/>
+      <path d="M341 39H330V13H363V19M344 26H375V51H344Z"/>
+      <path d="M396 32H436M420 16L436 32L420 48"/>
+    </g>
+  </g>
+</svg>

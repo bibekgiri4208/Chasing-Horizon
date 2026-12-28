@@ -85,10 +85,7 @@ public sealed partial class MainMenuController : MonoBehaviour
     [Range(0f, 0.3f)] public float showcaseHorizontalOffset = 0.11f;
     [SerializeField, Range(0f, 1f)] private float showcaseSway = 0f;
 
-    [Header("Settings")]
-    public Slider volume;
-    public Toggle fullscreen;
-    public TMP_Text volumeValue;
+    private SettingsScreen settings;
     private Quaternion originalCarRotation;
     private Vector3 showcaseRestPosition;
     private Quaternion showcaseRestRotation;
@@ -131,15 +128,9 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (garageNext) garageNext.interactable = garageCars.Count > 1;
         ShowCar(GarageChoice.Selected);
         MenuSettings.Apply();
-        RestyleSettings();
         EnsureUpgradeUI();
         BuildCourseChoices();
         MenuTextLayout.ApplyMenu(this);
-        volume.SetValueWithoutNotify(MenuSettings.Volume);
-        fullscreen.SetIsOnWithoutNotify(MenuSettings.Fullscreen);
-        RefreshVolumeLabel();
-        volume.onValueChanged.AddListener(SetVolume);
-        fullscreen.onValueChanged.AddListener(SetFullscreen);
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
         if (navigation)
@@ -150,7 +141,6 @@ public sealed partial class MainMenuController : MonoBehaviour
         MenuPanelMotion.Attach(garagePanel);
         MenuPanelMotion.Attach(customizePanel);
         MenuPanelMotion.Attach(upgradePanel);
-        MenuPanelMotion.Attach(settingsPanel);
         UseRedMenuHover(gameModePanel, true);
         UseRedMenuHover(garagePanel);
         UseRedMenuHover(upgradePanel);
@@ -159,7 +149,6 @@ public sealed partial class MainMenuController : MonoBehaviour
         MenuValueMotion.Attach(customizeHeading);
         MenuValueMotion.Attach(customizeOption);
         MenuValueMotion.Attach(upgradeDescription);
-        MenuValueMotion.Attach(volumeValue);
         // Hover Play as soon as the menu appears, including when it reloads
         // from a drive, so the first confirm press opens the game modes.
         Select(playButton);
@@ -168,7 +157,7 @@ public sealed partial class MainMenuController : MonoBehaviour
             riderReaction = RacerReactionBubble.Create(showcaseRider, menuCamera, status);
     }
 
-    private void LateUpdate() => riderReaction?.Refresh(!loading);
+    private void LateUpdate() => riderReaction?.Refresh(!loading && !settingsPanel.activeSelf);
 
     private static void UseRedMenuHover(GameObject panel, bool singleSelection = false)
     {
@@ -209,10 +198,19 @@ public sealed partial class MainMenuController : MonoBehaviour
         }
         var keyboard = Keyboard.current;
         var gamepad = Gamepad.current;
+        if (settingsPanel.activeSelf)
+        {
+            if (gamepad != null && (gamepad.buttonSouth.wasPressedThisFrame || gamepad.buttonEast.wasPressedThisFrame ||
+                gamepad.leftShoulder.wasPressedThisFrame || gamepad.rightShoulder.wasPressedThisFrame))
+                settings.SetPadHints(true);
+            else if (keyboard != null && keyboard.anyKey.wasPressedThisFrame)
+                settings.SetPadHints(false);
+        }
         bool back = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
                     (gamepad != null && gamepad.buttonEast.wasPressedThisFrame);
         if (back)
         {
+            if (settingsPanel.activeSelf && settings.BackToCategories(CurrentSelection())) return;
             if (upgradePanel && upgradePanel.activeSelf && ReturnToUpgradeCategories()) return;
             if (customizePanel && customizePanel.activeSelf && ReturnToCategories()) return;
             if (garagePanel.activeSelf || settingsPanel.activeSelf || customizePanel.activeSelf ||
@@ -221,6 +219,11 @@ public sealed partial class MainMenuController : MonoBehaviour
                 Back();
                 return;
             }
+        }
+        if (settingsPanel.activeSelf && gamepad != null)
+        {
+            if (gamepad.leftShoulder.wasPressedThisFrame) { CycleFocus(-1); return; }
+            if (gamepad.rightShoulder.wasPressedThisFrame) { CycleFocus(1); return; }
         }
         if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
         {
@@ -253,6 +256,7 @@ public sealed partial class MainMenuController : MonoBehaviour
     private Vector2 ReadNavigationAxis()
     {
         var keyboard = Keyboard.current;
+        if (settingsPanel.activeSelf) return settings.ReadAxis(keyboard, Gamepad.current);
         float x = 0f, y = 0f;
         if (keyboard != null)
         {
@@ -283,6 +287,11 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     public void NavigateHorizontal(bool right)
     {
+        if (settingsPanel.activeSelf)
+        {
+            settings.Navigate(CurrentSelection(), right ? 1 : -1, 0);
+            return;
+        }
         if (upgradePanel && upgradePanel.activeSelf)
         {
             StepEngine(right ? 1 : -1);
@@ -323,16 +332,15 @@ public sealed partial class MainMenuController : MonoBehaviour
             SelectTune(draftTune + (right ? 1 : -1));
             return;
         }
-        if (!settingsPanel.activeSelf) return;
-        Selectable current = CurrentSelection();
-        if (current == volume)
-            volume.value = Mathf.Clamp01(volume.value + (right ? .05f : -.05f));
-        else if (current == fullscreen)
-            fullscreen.isOn = !fullscreen.isOn;
     }
 
     public void MoveSelection(bool up)
     {
+        if (settingsPanel.activeSelf)
+        {
+            settings.Navigate(CurrentSelection(), 0, up ? -1 : 1);
+            return;
+        }
         Selectable current = CurrentSelection();
         if (!current)
         {
@@ -350,6 +358,7 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     public void CycleFocus(int direction)
     {
+        if (settingsPanel.activeSelf) { settings.CycleCategory(direction); return; }
         Selectable current = CurrentSelection();
         if (!current)
         {
@@ -511,7 +520,7 @@ public sealed partial class MainMenuController : MonoBehaviour
                 ? customizeCategories[0] : customizeBack;
         }
         if (garagePanel.activeSelf) return garageUse;
-        if (settingsPanel.activeSelf) return volume;
+        if (settingsPanel.activeSelf) return settings.Default;
         if (gameModePanel && gameModePanel.activeSelf) return alpineButton;
         return playButton;
     }
@@ -1586,93 +1595,6 @@ public sealed partial class MainMenuController : MonoBehaviour
         Back();
     }
 
-    // The settings screen is rebuilt at runtime so scenes authored before the
-    // garage restyle still pick up the same header, inked surround, cards, and
-    // Barlow TMP labels as Garage and Customize.
-    private void RestyleSettings()
-    {
-        if (!settingsPanel) return;
-        var panel = (RectTransform)settingsPanel.transform;
-        for (int i = panel.childCount - 1; i >= 0; i--)
-            Destroy(panel.GetChild(i).gameObject);
-        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(.5f, .5f);
-        panel.anchoredPosition = Vector2.zero;
-        panel.sizeDelta = new Vector2(1672, 941);
-        TMP_FontAsset labelFont = status ? status.font : null;
-
-        RectTransform accent = SettingsAt(panel, "Header red backing", 122, 211, 502, 87);
-        var accentCard = accent.gameObject.AddComponent<MenuCardGraphic>();
-        accentCard.primary = accentCard.toonOutline = true;
-        accentCard.raycastTarget = false;
-
-        RectTransform header = SettingsAt(panel, "SETTINGS header", 95, 182, 506, 96);
-        var headerCard = header.gameObject.AddComponent<MenuCardGraphic>();
-        headerCard.toonOutline = true;
-        headerCard.raycastTarget = false;
-        SettingsIcon(header, MenuIconGraphic.Symbol.Settings, 62, 18, 59, RallyMenuTheme.Ink);
-        SettingsLabel(header, "Heading", "SETTINGS", 147, -1, 346, 96, 65, RallyMenuTheme.Ink, labelFont);
-
-        SettingsShape(panel, "Settings surround", 50, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
-        SettingsLabel(panel, "Section", "AUDIO  /  DISPLAY", 111, 322, 600, 38, 28,
-            new Color32(195, 200, 200, 255), labelFont);
-        SettingsShape(panel, "Divider", 111, 392, 520, 2, GaragePanelGraphic.Profile.Rule,
-            RallyMenuTheme.Control);
-        SettingsShape(panel, "Divider accent", 111, 392, 66, 3, GaragePanelGraphic.Profile.Rule,
-            RallyMenuTheme.Accent);
-        // Clear the surround's sloping upper-right shoulder.
-        SettingsShape(panel, "Option well", 111, 414, 570, 250, GaragePanelGraphic.Profile.Recess);
-
-        SettingsLabel(panel, "Volume Label", "MASTER VOLUME", 153, 440, 360, 44, 32,
-            RallyMenuTheme.Paper, labelFont);
-        volumeValue = SettingsLabel(panel, "Volume Value", "80%", 535, 440, 126, 44, 32,
-            RallyMenuTheme.Paper, labelFont);
-        volumeValue.alignment = TextAlignmentOptions.Right;
-
-        RectTransform sliderRect = SettingsAt(panel, "Master Volume", 153, 492, 486, 30);
-        volume = sliderRect.gameObject.AddComponent<Slider>();
-        Image track = SettingsImage("Track", sliderRect, RallyMenuTheme.Control);
-        SettingsStretch(track.rectTransform, Vector2.zero, Vector2.zero);
-        RectTransform fillArea = SettingsAt(sliderRect, "Fill Area", 0, 0, 0, 0);
-        SettingsStretch(fillArea, Vector2.zero, Vector2.zero);
-        Image fill = SettingsImage("Fill", fillArea, RallyMenuTheme.Accent);
-        SettingsStretch(fill.rectTransform, Vector2.zero, Vector2.zero);
-        RectTransform handleArea = SettingsAt(sliderRect, "Handle Area", 0, 0, 0, 0);
-        SettingsStretch(handleArea, new Vector2(10, 0), new Vector2(-10, 0));
-        Image handle = SettingsImage("Handle", handleArea, RallyMenuTheme.Paper);
-        handle.rectTransform.anchorMin = Vector2.zero;
-        handle.rectTransform.anchorMax = new Vector2(0, 1);
-        handle.rectTransform.pivot = new Vector2(.5f, 1);
-        handle.rectTransform.sizeDelta = new Vector2(20, 0);
-        volume.fillRect = fill.rectTransform;
-        volume.handleRect = handle.rectTransform;
-        volume.targetGraphic = handle;
-        volume.direction = Slider.Direction.LeftToRight;
-        volume.value = MenuSettings.Volume;
-        volume.gameObject.AddComponent<MenuButtonMotion>();
-
-        RectTransform toggleRect = SettingsAt(panel, "Fullscreen", 153, 552, 486, 62);
-        fullscreen = toggleRect.gameObject.AddComponent<Toggle>();
-        SettingsLabel(toggleRect, "Label", "FULLSCREEN", 0, 0, 305, 62, 32,
-            RallyMenuTheme.Paper, labelFont);
-        Image box = SettingsImage("Box", toggleRect, RallyMenuTheme.Control);
-        box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(0, 1);
-        box.rectTransform.pivot = new Vector2(0, 1);
-        box.rectTransform.anchoredPosition = new Vector2(448, -12);
-        box.rectTransform.sizeDelta = new Vector2(38, 38);
-        Image check = SettingsImage("Enabled", box.transform, RallyMenuTheme.Accent);
-        SettingsStretch(check.rectTransform, new Vector2(7, 7), new Vector2(-7, -7));
-        fullscreen.targetGraphic = box;
-        fullscreen.graphic = check;
-        fullscreen.isOn = MenuSettings.Fullscreen;
-        fullscreen.gameObject.AddComponent<MenuButtonMotion>();
-
-        settingsBack = SettingsButton(panel, "Back", "BACK", 195.5f, 737, 431, 70, Back);
-
-        SettingsLink(volume, settingsBack, fullscreen);
-        SettingsLink(fullscreen, volume, settingsBack);
-        SettingsLink(settingsBack, fullscreen, volume);
-    }
-
     private static RectTransform SettingsAt(Transform parent, string name, float x, float y, float w, float h)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -1709,14 +1631,6 @@ public sealed partial class MainMenuController : MonoBehaviour
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.raycastTarget = false;
         return label;
-    }
-
-    private static Image SettingsImage(string name, Transform parent, Color tint)
-    {
-        RectTransform rect = SettingsAt(parent, name, 0, 0, 0, 0);
-        var image = rect.gameObject.AddComponent<Image>();
-        image.color = tint;
-        return image;
     }
 
     private static GaragePanelGraphic SettingsShape(RectTransform parent, string name, float x, float y,
@@ -1768,16 +1682,28 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     public void OpenSettings()
     {
+        if (settingsPanel.activeSelf || loading) return;
         Selectable remembered = RememberSelection(navigation);
         if (remembered) navigationReturn = remembered;
         navigation.SetActive(false);
+        if (!settings)
+        {
+            // Older menu scenes still contain the two-control panel.
+            Destroy(settingsPanel);
+            var canvas = navigation.GetComponentInParent<Canvas>(true).rootCanvas;
+            settings = Instantiate(Resources.Load<SettingsScreen>("SettingsScreen"), canvas.transform, false);
+            settingsPanel = settings.gameObject;
+            settings.Build(this);
+        }
+        settingsPanel.transform.SetAsLastSibling();
         settingsPanel.SetActive(true);
-        Select(volume);
+        settings.Open();
     }
 
     public void Back()
     {
         if (loading) return;
+        if (settingsPanel.activeSelf && settings.CancelPreview()) return;
         if (upgradePanel && upgradePanel.activeSelf)
         {
             CloseUpgrade();
@@ -1818,15 +1744,6 @@ public sealed partial class MainMenuController : MonoBehaviour
 #endif
     }
 
-    private void SetVolume(float value)
-    {
-        MenuSettings.SetVolume(value);
-        RefreshVolumeLabel();
-    }
-
-    private void RefreshVolumeLabel() => volumeValue.text = MenuSettings.Percent(volume.value);
-    private void SetFullscreen(bool value) => MenuSettings.SetFullscreen(value);
-
     private void Select(Selectable selectable)
     {
         if (!EventSystem.current || !selectable || !selectable.gameObject.activeInHierarchy || !selectable.interactable)
@@ -1836,9 +1753,4 @@ public sealed partial class MainMenuController : MonoBehaviour
         RevealWheelOption(selectable);
     }
 
-    private void OnDestroy()
-    {
-        if (volume != null) volume.onValueChanged.RemoveListener(SetVolume);
-        if (fullscreen != null) fullscreen.onValueChanged.RemoveListener(SetFullscreen);
-    }
 }

@@ -1,0 +1,293 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+internal static partial class MenuSettings
+{
+    internal enum Option { Mode, Resolution, Sync, Limit, Overall, Scale, Shadows, Textures, Effects, AA, Post }
+    private enum AA { Off, FXAA, SMAA, TAA, MSAA2, MSAA4, MSAA8, MSAA4SMAA }
+    private static readonly int[] Limits = { 30, 60, 75, 90, 120, 144, 165, 240, -1 };
+    private static readonly int[] Scales = { 50, 60, 70, 75, 80, 85, 90, 95, 100, 110, 120, 125, 130, 140, 150, 175, 200 };
+    private static readonly int[] PresetScales = { 70, 85, 100, 150 };
+    private static readonly string[] Levels = { "Low", "Medium", "High", "Ultra", "Custom" };
+    private static readonly string[] Methods = { "Off", "FXAA", "SMAA", "TAA", "MSAA 2x", "MSAA 4x", "MSAA 8x", "MSAA 4x + SMAA" };
+    private const string GraphicsKey = "Graphics.v2";
+    private const string PreviousGraphicsKey = "Graphics.v1";
+
+    [Serializable]
+    private sealed class Preferences
+    {
+        public int fps = -1;
+        public bool sync;
+        public int baseLevel = 3, shadows = 4, textures = 3, effects = 3;
+        public int renderPercent;
+        public AA aa = AA.MSAA4SMAA;
+        public bool post = true;
+
+        public bool IsPreviousDefault => fps == 144 && sync && baseLevel == 2 && shadows == 3 &&
+            textures == 2 && effects == 2 && aa == AA.TAA && post;
+    }
+
+    private static Preferences settings;
+    private static readonly List<AA> available = new();
+    private static UniversalRenderPipelineAsset pipeline;
+    private static RenderPipelineAsset original;
+    private static MenuRenderBudget menuBudget;
+    private static Camera view;
+    private static ScreenSpaceAmbientOcclusionVolumeOverride occlusion;
+    private static Bloom bloom;
+    private static readonly List<(Light light, LightShadows authored)> lights = new();
+
+    public static bool Sync => settings.sync;
+    public static bool Post => settings == null || settings.post;
+    public static int Effects => settings?.effects ?? 3;
+    public static float Emission => Effects switch { 0 => .32f, 1 => .58f, 2 => .85f, _ => 1f };
+    private static int Samples(AA aa) => aa switch { AA.MSAA2 => 2, AA.MSAA4 or AA.MSAA4SMAA => 4, AA.MSAA8 => 8, _ => 1 };
+    internal static int Cycle(int current, int delta, int count) => (current + count + delta) % count;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Launch()
+    {
+        original = QualitySettings.renderPipeline;
+        var source = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (!source) return;
+        pipeline = Object.Instantiate(source);
+        pipeline.name = source.name + " (player settings)";
+        pipeline.hideFlags = HideFlags.HideAndDontSave;
+        settings = new Preferences();
+        // The original Windows scenes combine camera SMAA and pipeline MSAA.
+        // Migrate only the old menu's exact default; retain customized profiles.
+        string key = PlayerPrefs.HasKey(GraphicsKey) ? GraphicsKey : PreviousGraphicsKey;
+        if (PlayerPrefs.HasKey(key))
+        {
+            try { JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(key), settings); }
+            catch (ArgumentException) { settings = new Preferences(); }
+            if (key == PreviousGraphicsKey && settings.IsPreviousDefault) settings = new Preferences();
+        }
+        if (!Array.Exists(Limits, limit => limit == settings.fps)) settings.fps = -1;
+        settings.baseLevel = Mathf.Clamp(settings.baseLevel, 0, 3);
+        // Profiles saved before the independent selector inherit their preset.
+        if (Array.IndexOf(Scales, settings.renderPercent) < 0)
+            settings.renderPercent = PresetScales[settings.baseLevel];
+        settings.shadows = Mathf.Clamp(settings.shadows, 0, 4);
+        settings.textures = Mathf.Clamp(settings.textures, 0, 3);
+        settings.effects = Mathf.Clamp(settings.effects, 0, 3);
+        ValidateAA();
+        Configure(pipeline);
+        QualitySettings.renderPipeline = pipeline;
+        Textures();
+        Timing();
+        Apply();
+        DisplayMode.Restore();
+        SceneManager.sceneLoaded += BindScene;
+        Application.quitting += Release;
+    }
+
+    private static void Release()
+    {
+        Application.quitting -= Release;
+        SceneManager.sceneLoaded -= BindScene;
+        if (menuBudget) menuBudget.Restore();
+        if (QualitySettings.renderPipeline == pipeline) QualitySettings.renderPipeline = original;
+        if (pipeline) Object.Destroy(pipeline);
+        lights.Clear();
+        settings = null;
+    }
+
+    private static void BindScene(Scene scene, LoadSceneMode mode)
+    {
+        var camera = Camera.main;
+        if (!camera || camera == view) return;
+        view = camera;
+        menuBudget = Object.FindAnyObjectByType<MenuRenderBudget>();
+        lights.Clear();
+        foreach (var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            if (light.shadows != LightShadows.None) lights.Add((light, light.shadows));
+
+        // A scene-local volume overrides only the optional passes. The source
+        // profile, renderer features and materials remain shared and untouched.
+        var go = new GameObject("Graphics quality");
+        go.transform.SetParent(camera.transform, false);
+        var volume = go.AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.priority = 10000;
+        occlusion = volume.profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
+        bloom = volume.profile.Add<Bloom>();
+        ValidateAA();
+        ApplyQuality();
+    }
+
+    private static void ValidateAA()
+    {
+        available.Clear();
+        available.Add(AA.Off);
+        if (pipeline.rendererDataList[0] is UniversalRendererData renderer)
+        {
+            if (Post && renderer.postProcessData)
+            {
+                available.Add(AA.FXAA);
+                if (SystemInfo.graphicsShaderLevel >= 35) available.Add(AA.SMAA);
+                if (SystemInfo.supportsMotionVectors && SystemInfo.graphicsShaderLevel >= 45 &&
+                    (!view || (!view.allowDynamicResolution && view.GetUniversalAdditionalCameraData().cameraStack.Count == 0)))
+                    available.Add(AA.TAA);
+            }
+            if (!renderer.usesDeferredLighting && SystemInfo.supportsMultisampledTextures != 0)
+            {
+                var desc = new RenderTextureDescriptor(128, 128, RenderTextureFormat.ARGBHalf, 24);
+                for (AA method = AA.MSAA2; method <= AA.MSAA8; method++)
+                {
+                    desc.msaaSamples = Samples(method);
+                    if (SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc) == desc.msaaSamples)
+                        available.Add(method);
+                }
+            }
+        }
+        if (available.Contains(AA.MSAA4) && available.Contains(AA.SMAA)) available.Add(AA.MSAA4SMAA);
+        if (!available.Contains(settings.aa))
+            settings.aa = settings.aa == AA.MSAA4SMAA ? PresetAA(3) : AA.Off;
+    }
+
+    private static AA PresetAA(int level)
+    {
+        var preferred = level switch { 1 => AA.FXAA, 2 => AA.TAA, 3 => AA.MSAA4SMAA, _ => AA.Off };
+        if (available.Contains(preferred)) return preferred;
+        if (level == 3 && available.Contains(AA.MSAA4)) return AA.MSAA4;
+        return available.Contains(AA.SMAA) ? AA.SMAA : AA.Off;
+    }
+
+    private static int Overall
+    {
+        get
+        {
+            int level = settings.baseLevel;
+            return settings.renderPercent == PresetScales[level] &&
+                settings.shadows == level + 1 && settings.textures == level && Effects == level &&
+                Post == (level > 0) && settings.aa == PresetAA(level) ? level : 4;
+        }
+    }
+
+    public static string Value(Option option) => option switch
+    {
+        Option.Limit => settings.fps < 0 ? "Unlimited" : settings.fps + " FPS",
+        Option.Overall => Levels[Overall],
+        Option.Scale => settings.renderPercent + "%",
+        Option.Shadows => settings.shadows == 0 ? "Off" : Levels[settings.shadows - 1],
+        Option.Textures => Levels[settings.textures],
+        Option.Effects => Levels[Effects],
+        Option.AA => Methods[(int)settings.aa],
+        _ => ""
+    };
+
+    public static void Step(Option option, int delta)
+    {
+        switch (option)
+        {
+            case Option.Sync: settings.sync = !Sync; break;
+            case Option.Limit: settings.fps = Limits[Cycle(Array.IndexOf(Limits, settings.fps), delta, Limits.Length)]; break;
+            case Option.Overall:
+                // Custom is a derived status, never a fifth, inert preset.
+                int level = Overall == 4 ? (delta > 0 ? 0 : 3) : Cycle(Overall, delta, 4);
+                settings.baseLevel = settings.textures = settings.effects = level;
+                settings.renderPercent = PresetScales[level];
+                settings.shadows = level + 1;
+                settings.post = level > 0;
+                ValidateAA();
+                settings.aa = PresetAA(level);
+                break;
+            case Option.Scale:
+                int scaleIndex = Array.IndexOf(Scales, settings.renderPercent);
+                settings.renderPercent = Scales[Cycle(scaleIndex, delta, Scales.Length)];
+                break;
+            case Option.Shadows: settings.shadows = Cycle(settings.shadows, delta, 5); break;
+            case Option.Textures: settings.textures = Cycle(settings.textures, delta, 4); break;
+            case Option.Effects: settings.effects = Cycle(Effects, delta, 4); break;
+            case Option.AA: settings.aa = available[Cycle(available.IndexOf(settings.aa), delta, available.Count)]; break;
+            case Option.Post:
+                settings.post = !Post;
+                ValidateAA();
+                break;
+            default: return;
+        }
+        if (option == Option.Limit || option == Option.Sync) Timing();
+        else
+        {
+            if (option == Option.Textures || option == Option.Overall) Textures();
+            ApplyQuality();
+        }
+        PlayerPrefs.SetString(GraphicsKey, JsonUtility.ToJson(settings));
+    }
+
+    private static void Timing()
+    {
+        QualitySettings.vSyncCount = Sync ? 1 : 0;
+        Application.targetFrameRate = Sync ? -1 : settings.fps;
+    }
+
+    private static void Textures()
+    {
+        int level = settings.textures;
+        QualitySettings.globalTextureMipmapLimit = Mathf.Max(0, 2 - level);
+        QualitySettings.anisotropicFiltering = level == 0 ? AnisotropicFiltering.Disable :
+            level == 3 ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable;
+        QualitySettings.streamingMipmapsMemoryBudget = 128 << level;
+        QualitySettings.streamingMipmapsActive = level < 3;
+    }
+
+    private static void Configure(UniversalRenderPipelineAsset asset)
+    {
+        int shadow = settings.shadows;
+        asset.renderScale = settings.renderPercent / 100f;
+        asset.msaaSampleCount = Samples(settings.aa);
+        asset.shadowDistance = shadow switch { 0 => 0, 1 => 24, 2 => 45, 3 => 75, _ => 100 };
+        asset.shadowCascadeCount = Mathf.Max(1, shadow);
+        asset.mainLightShadowmapResolution = 512 << Mathf.Max(0, shadow - 1);
+        asset.additionalLightsShadowmapResolution = shadow >= 4 ? 2048 : 1024;
+        asset.maxAdditionalLightsCount = Mathf.Min(4, 1 << Effects);
+    }
+
+    private static void ApplyQuality()
+    {
+        Configure(pipeline);
+        if (menuBudget && menuBudget.ActivePipeline)
+        {
+            Configure(menuBudget.ActivePipeline);
+            menuBudget.LimitShadows();
+        }
+        QualitySettings.lodBias = settings.baseLevel switch { 0 => .65f, 1 => 1f, 2 => 1.5f, _ => 2f };
+        if (!view) return;
+        view.allowMSAA = Samples(settings.aa) > 1;
+        var data = view.GetUniversalAdditionalCameraData();
+        data.renderPostProcessing = Post;
+        data.antialiasing = settings.aa switch
+        {
+            AA.FXAA => AntialiasingMode.FastApproximateAntialiasing,
+            AA.SMAA or AA.MSAA4SMAA => AntialiasingMode.SubpixelMorphologicalAntiAliasing,
+            AA.TAA => AntialiasingMode.TemporalAntiAliasing,
+            _ => AntialiasingMode.None
+        };
+        data.antialiasingQuality = AntialiasingQuality.High;
+        // URP 17.7 skips SSAO entirely when its volume is inactive.
+        occlusion.intensity = 0;
+        occlusion.active = !Post || Effects < 2;
+        bloom.active = Effects < 3;
+        bloom.highQualityFiltering.Override(Effects >= 2);
+        bloom.maxIterations.Override(Effects switch { 0 => 2, 1 => 3, 2 => 5, _ => 6 });
+        int shadow = settings.shadows;
+        data.renderShadows = shadow > 0;
+        foreach (var (light, authored) in lights)
+        {
+            if (!light) continue;
+            bool enabled = shadow > 0 && (light.type == LightType.Directional || shadow >= 3);
+            light.shadows = !enabled ? LightShadows.None : shadow == 1 ? LightShadows.Hard : authored;
+            if (light.shadows == LightShadows.Soft)
+                light.GetUniversalAdditionalLightData().softShadowQuality = shadow switch
+                {
+                    2 => SoftShadowQuality.Low, 3 => SoftShadowQuality.Medium, _ => SoftShadowQuality.UsePipelineSettings
+                };
+        }
+    }
+}

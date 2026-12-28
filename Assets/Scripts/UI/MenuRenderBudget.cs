@@ -37,11 +37,16 @@ public sealed class MenuRenderBudget : MonoBehaviour
         menuPipeline = Instantiate(source);
         menuPipeline.name = source.name + " (menu shadows)";
         menuPipeline.hideFlags = HideFlags.HideAndDontSave;
-        menuPipeline.shadowDistance = Mathf.Min(source.shadowDistance,Mathf.Max(1,shadowDistance));
-        menuPipeline.shadowCascadeCount = Mathf.Min(source.shadowCascadeCount,Mathf.Clamp(shadowCascades,1,2));
+        LimitShadows();
         // Keep the existing near-cascade split, shadow resolution, soft-shadow
         // filtering, render scale, AA, HDR and all renderer features unchanged.
         QualitySettings.renderPipeline = menuPipeline;
+    }
+
+    internal void LimitShadows()
+    {
+        menuPipeline.shadowDistance = Mathf.Min(menuPipeline.shadowDistance, Mathf.Max(1, shadowDistance));
+        menuPipeline.shadowCascadeCount = Mathf.Min(menuPipeline.shadowCascadeCount, Mathf.Clamp(shadowCascades, 1, 2));
     }
 
     private void OnDisable() => Restore();

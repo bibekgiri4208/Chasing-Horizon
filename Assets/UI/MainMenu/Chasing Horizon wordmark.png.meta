@@ -2,6 +2,7 @@ fileFormatVersion: 2
 guid: f70a8b231a0545c0b21a978ea8b995fb
 TextureImporter:
   serializedVersion: 13
+  ignoreMipmapLimit: 1
   mipmaps:
     enableMipMap: 1
     sRGBTexture: 0

@@ -73,7 +73,7 @@ public static class UnityMenuAnimationValidation
         menu = Object.FindAnyObjectByType<MainMenuController>();
         Require(menu && menu.navigation.activeSelf, "Main navigation is ready.");
         var panels = new[] { menu.navigation, menu.gameModePanel, menu.garagePanel, menu.customizePanel,
-            menu.upgradePanel, menu.settingsPanel };
+            menu.upgradePanel };
         foreach (var panel in panels) Require(panel && panel.GetComponent<MenuPanelMotion>(), "Panel animation: " + panel.name);
         var labels = menu.GetComponentsInChildren<TMP_Text>(true);
         var fonts = labels.Select(label => label.font).ToArray();
@@ -180,18 +180,19 @@ public static class UnityMenuAnimationValidation
         menu.CloseUpgrade();
         menu.Back();
         menu.OpenSettings();
-        CheckStarting(menu.settingsPanel);
+        var settings = menu.settingsPanel;
+        Require(settings.GetComponent<Image>().color.a == 1f, "Settings covers the scene immediately.");
+        menu.MoveSelection(false);
+        menu.MoveSelection(false);
+        menu.NavigateHorizontal(true);
         yield return .7f;
-        CheckSettled(menu.settingsPanel);
-        Require(menu.volumeValue.GetComponent<MenuValueMotion>(), "Settings value feedback is installed.");
-        menu.volume.value = .35f;
+        var volume = settings.GetComponentInChildren<Slider>();
+        Require(EventSystem.current.currentSelectedGameObject == volume.gameObject, "Audio focuses SFX.");
+        volume.value = .35f;
         yield return .3f;
-        Require(menu.volumeValue.text == "35%" && menu.volumeValue.canvasRenderer.GetAlpha() > .99f,
+        Require(settings.GetComponentsInChildren<TMP_Text>().Any(t => t.text == "35%" && t.canvasRenderer.GetAlpha() > .99f),
             "Changed values settle fully visible.");
-        Require(menu.volume.targetGraphic.GetComponent<MenuComicOutline>().Intensity > .99f,
-            "Settings focus treatment is unchanged.");
-        Results.Add("PASS: Customization-style red hover without white outlines in Play, Garage and Upgrade; Settings unchanged.");
-        Results.Add("PASS: Upgrades/engine unlock and Settings value animations.");
+        Results.Add("PASS: Red hover in Play, Garage and Upgrade; Settings SFX feedback.");
 
         // Interrupt each entrance before its first frame; no stale tween or
         // coroutine may later move a hidden panel or steal input focus.
@@ -207,7 +208,8 @@ public static class UnityMenuAnimationValidation
             menu.OpenSettings();
         }
         yield return .8f;
-        CheckSettled(menu.settingsPanel);
+        Require(settings == menu.settingsPanel && EventSystem.current.currentSelectedGameObject.name == "Graphics",
+            "Reopening Settings reuses the screen and restores Graphics focus.");
         menu.Back();
         yield return .8f;
         CheckSettled(menu.navigation);

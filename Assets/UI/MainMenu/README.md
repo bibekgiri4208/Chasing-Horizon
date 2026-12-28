@@ -9,7 +9,14 @@
 - **Customize** previews liveries on the current car. **Apply** saves that car's
   livery for both Garage and Track; **Back** discards the preview. Exhaust, Hood,
   Fenders, and Spoilers show the factory fit until alternate parts are available.
-- **Settings** provides master volume and desktop fullscreen controls.
+- **Settings** opens Graphics, Camera, Audio, Controls and Others. Confirm or
+  Right enters a page. Up/Down switches pages in the sidebar and moves between
+  rows in Graphics. Left/Right changes values. Tab / Shift+Tab or RB / LB
+  switches categories directly. Escape / B returns to the sidebar, then exits.
+  On Controls, Up/Down scrolls. Camera and Others are intentionally empty.
+  In the player a mode or resolution change needs confirmation within 15
+  seconds of the switch. Escape / B cancels it. The editor Game view owns
+  its window, so the editor shows a labelled preview stored separately.
 - **Quit** exits the player (or stops Play Mode in the editor).
 - Mouse/touch, keyboard navigation and gamepad navigation use the Input System.
 - Escape / gamepad B returns from Garage or Settings.
@@ -27,8 +34,33 @@ the cars' cel-lighting bands, distance-faded ink and the Countryside asphalt
 colour and normal maps. `ParkingMesh` stores surface types in vertex alpha and
 panel corners in UV0 for the lot shader. `Highlands` contains the painted
 ridge layers and valley; `Parking sky` uses the texture-free Alpine Sky shader.
-Cards and icons are vector UI meshes; text uses the bundled OFL-licensed Barlow
-Condensed Bold Italic font (see `Fonts/OFL.txt`).
+Settings uses the shared Exo 2 ExtraBold Italic SDF face, procedural cards and
+the transparent icon sheet exported from `ArtSource/SettingsIcons.svg` at
+2048 × 512. `Resources/SettingsScreen.prefab` is mounted on the existing
+overlay once. Its `SettingsScreen` component lays out the live controls.
+
+## Rendering preferences
+
+`MenuSettings.Graphics.cs` clones the current URP asset before scene load.
+`MenuRenderBudget` still caps only the showcase's shadows. The scene camera
+gets a local volume for bloom and SSAO quality; the authored volume profiles
+and the car and tire ink passes stay intact. The Windows presets are:
+
+| Preset | Render scale | Sun shadow map / cascades / metres | Mip limit | Emission | AA | Post |
+| --- | --- | --- | --- | --- | --- | --- |
+| Low | 70% | 512 / 1 / 24 | 2 | 32% | Off | Off |
+| Medium | 85% | 1024 / 2 / 45 | 1 | 58% | FXAA | On |
+| High | 100% | 2048 / 3 / 75 | 0 | 85% | TAA | On |
+| Ultra (original PC default) | 150% | 4096 / 4 / 100 | 0, forced anisotropy | 100% | MSAA 4x + High SMAA | On |
+
+**Render Scale** sets the 3D camera resolution from 50% to 200% on each
+axis, independently of the display mode and native-resolution overlay.
+100% renders one pixel per output pixel; 150% renders 2.25 times as many.
+Changing presets restores their scale. The PC default is uncapped with
+V-Sync off. The selector filters AA by device support. Post-based AA requires Post
+Processing. A dimmed Frame Limit is remembered for when V-Sync is off.
+Custom denotes a change from the last preset. The game currently routes
+effects through the listener, shared with the existing pause-menu slider.
 
 The scene's car is a visual-only prefab instance. The playable car prefab and Track
 scene are not modified by the menu builder.

@@ -127,6 +127,7 @@ public sealed partial class TireSmoke
     private void EmitDebris(ParticleSystem particles, ref float carry, float births, bool continuous,
         Vector3 from, Vector3 origin, ArcadeCarController.WheelContact contact, Vector3 right, bool blades, float dt)
     {
+        births *= MenuSettings.Emission;
         float previous = continuous ? carry : 1f;
         int count = Mathf.FloorToInt(previous + births);
         carry = previous + births - count;

@@ -147,7 +147,8 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         // tongues during the clip so the plume keeps moving and curling.
         if (!sustain) SpawnFlame(outlet, mouth, carry, jet, up, 0f, .056f, .145f, 1.25f, true);
         float strength = Mathf.Lerp(1f, 1.17f, rev);
-        for (int i = 0; i < (sustain ? 2 : 4); i++)
+        int tongues = Mathf.CeilToInt((sustain ? 2 : 4) * MenuSettings.Emission);
+        for (int i = 0; i < tongues; i++)
         {
             float fan = i == 0 ? Range(-.35f, .35f) : (i % 2 == 0 ? 1f : -1f) * Range(.8f, 1.75f);
             Vector3 push = jet * (Range(3.3f, 4.6f) - i * .40f) + fanAxis * fan
@@ -158,7 +159,8 @@ public sealed class ExhaustAfterfire : MonoBehaviour
                 stagger, Range(.125f, .158f), Range(.23f, .31f) * strength, Range(1.2f, 1.56f), false);
         }
         if (sustain) return;
-        for (int i = 0; i < 6; i++)
+        int sparkCount = Mathf.RoundToInt(6 * MenuSettings.Emission);
+        for (int i = 0; i < sparkCount; i++)
             sparks.Emit(new ParticleSystem.EmitParams {
                 position = mouth + jet * Range(.045f, .09f),
                 velocity = carry + jet * Range(1.6f, 3.8f) + fanAxis * Range(-.95f, .95f)
@@ -308,7 +310,7 @@ public sealed class ExhaustAfterfire : MonoBehaviour
             center += live[i].position * weight;
             heat += weight;
         }
-        spill.enabled = heat > .025f;
+        spill.enabled = MenuSettings.Effects > 0 && heat > .025f;
         if (!spill.enabled) return;
         spill.transform.position = center / heat + Vector3.up * .10f;
         spill.intensity = 1.8f * Mathf.Clamp01(heat / (outlets.Length * 5f));

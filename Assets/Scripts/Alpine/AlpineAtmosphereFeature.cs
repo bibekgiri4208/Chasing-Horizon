@@ -49,9 +49,9 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         var atmosphere = AlpineAtmosphere.ForCamera(data.cameraData.camera);
         if (!atmosphere) return;
         pass.settings = atmosphere;
-        pass.requiresIntermediateTexture = atmosphere.farBlurRadius > 0;
+        pass.requiresIntermediateTexture = atmosphere.farBlurRadius > 0 && MenuSettings.Post;
         renderer.EnqueuePass(pass);
-        if (atmosphere.localFogDensity > 0) renderer.EnqueuePass(localAir);
+        if (atmosphere.localFogDensity > 0 && MenuSettings.Effects > 0) renderer.EnqueuePass(localAir);
     }
 
     protected override void Dispose(bool disposing)
@@ -152,7 +152,8 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             air.SetVector("_AirShape", new Vector4(1f / repeat, s.patchiness, s.clearDistance, Mathf.Max(1, s.nearFadeDistance)));
             air.SetVector("_AirOffset", new Vector4(origin.x / repeat - (float)(time * s.wind.x / repeat % 1),
                 0, origin.z / repeat - (float)(time * s.wind.y / repeat % 1), 0));
-            air.SetInt("_RaySteps", Mathf.Clamp(s.raySteps, 12, 40));
+            int stepLimit = MenuSettings.Effects switch { 0 => 12, 1 => 16, 2 => 24, _ => 40 };
+            air.SetInt("_RaySteps", Mathf.Clamp(s.raySteps, 12, stepLimit));
             air.SetFloat("_SunShadows", s.sunShadows ? 1 : 0);
             air.SetFloat("_ValleySunShafts", s.valleySunShafts);
             air.SetFloat("_RidgeMist", s.ridgeMist);
@@ -186,11 +187,11 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
                 air.SetInt("_OpeningCount", count);
             }
 
-            int divisor = Mathf.Clamp(s.downsample, 2, 4);
+            int divisor = Mathf.Clamp(s.downsample, Mathf.Max(2, 4 - MenuSettings.Effects), 4);
             descriptor.width = Mathf.Max(1, (descriptor.width + divisor - 1) / divisor);
             descriptor.height = Mathf.Max(1, (descriptor.height + divisor - 1) / divisor);
             RenderAir(graph, resources, depth, descriptor, false);
-            if (s.farBlurRadius <= 0) return;
+            if (!requiresIntermediateTexture) return;
             descriptor=graph.GetTextureDesc(resources.activeColorTexture);
             descriptor.name="Distant atmosphere softening";
             descriptor.depthBufferBits=DepthBits.None;

@@ -488,61 +488,7 @@ public static class MainMenuBuilder
         RectTransform panel = Rect("Settings Panel", parent, Vector2.zero, new Vector2(1672, 941));
         c.settingsPanel = panel.gameObject;
 
-        // Match the garage/customize header and card language.
-        var accent = At("Header red backing", panel, new Vector2(122, 211), new Vector2(502, 87)).gameObject.AddComponent<MenuCardGraphic>();
-        accent.primary = accent.toonOutline = true;
-        accent.raycastTarget = false;
-        var header = At("SETTINGS header", panel, new Vector2(95, 182), new Vector2(506, 96)).gameObject.AddComponent<MenuCardGraphic>();
-        header.toonOutline = true;
-        header.raycastTarget = false;
-        GarageIcon((RectTransform)header.transform, MenuIconGraphic.Symbol.Settings, 62, 18, 59, Ink);
-        Label((RectTransform)header.transform, "Heading", "SETTINGS", new Vector2(147, -1), new Vector2(346, 96), 65, Ink);
-
-        Shape(panel, "Settings surround", 50, 288, 722, 562, GaragePanelGraphic.Profile.Customize);
-        Label(panel, "Section", "AUDIO  /  DISPLAY", new Vector2(111, 322), new Vector2(600, 38), 28, new Color32(195, 200, 200, 255));
-        Shape(panel, "Divider", 111, 392, 520, 2, GaragePanelGraphic.Profile.Rule, RallyMenuTheme.Control);
-        Shape(panel, "Divider accent", 111, 392, 66, 3, GaragePanelGraphic.Profile.Rule, RallyMenuTheme.Accent);
-        Shape(panel, "Option well", 111, 414, 570, 250, GaragePanelGraphic.Profile.Recess);
-
-        Label(panel, "Volume Label", "MASTER VOLUME", new Vector2(153, 440), new Vector2(360, 44), 32, Paper);
-        c.volumeValue = Label(panel, "Volume Value", "80%", new Vector2(535, 440), new Vector2(126, 44), 32, Paper);
-        c.volumeValue.alignment = TextAlignmentOptions.Right;
-        RectTransform sliderRect = At("Master Volume", panel, new Vector2(153, 492), new Vector2(486, 30));
-        c.volume = sliderRect.gameObject.AddComponent<Slider>();
-        Image track = Image("Track", sliderRect, RallyMenuTheme.Control);
-        Stretch(track.rectTransform, Vector2.zero, Vector2.zero);
-        RectTransform fillArea = Rect("Fill Area", sliderRect, Vector2.zero, Vector2.zero);
-        Stretch(fillArea, Vector2.zero, Vector2.zero);
-        Image fill = Image("Fill", fillArea, RallyMenuTheme.Accent);
-        Stretch(fill.rectTransform, Vector2.zero, Vector2.zero);
-        RectTransform handleArea = Rect("Handle Area", sliderRect, Vector2.zero, Vector2.zero);
-        Stretch(handleArea, new Vector2(10, 0), new Vector2(-10, 0));
-        Image handle = Image("Handle", handleArea, Paper);
-        handle.rectTransform.anchorMin = Vector2.zero;
-        handle.rectTransform.anchorMax = new Vector2(0, 1);
-        handle.rectTransform.pivot = new Vector2(.5f, 1);
-        handle.rectTransform.sizeDelta = new Vector2(20, 0);
-        c.volume.fillRect = fill.rectTransform;
-        c.volume.handleRect = handle.rectTransform;
-        c.volume.targetGraphic = handle;
-        c.volume.value = 0.8f;
-        c.volume.direction = Slider.Direction.LeftToRight;
-
-        RectTransform toggleRect = At("Fullscreen", panel, new Vector2(153, 552), new Vector2(486, 62));
-        c.fullscreen = toggleRect.gameObject.AddComponent<Toggle>();
-        Label(toggleRect, "Label", "FULLSCREEN", Vector2.zero, new Vector2(305, 62), 32, Paper);
-        Image box = Image("Box", toggleRect, RallyMenuTheme.Control);
-        box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(0, 1);
-        box.rectTransform.pivot = new Vector2(0, 1);
-        box.rectTransform.anchoredPosition = new Vector2(448, -12);
-        box.rectTransform.sizeDelta = new Vector2(38, 38);
-        Image check = Image("Enabled", box.transform, RallyMenuTheme.Accent);
-        Stretch(check.rectTransform, new Vector2(7, 7), new Vector2(-7, -7));
-        c.fullscreen.targetGraphic = box;
-        c.fullscreen.graphic = check;
-        c.fullscreen.isOn = true;
-
-        c.settingsBack = GarageButton(panel, "Back", "BACK", new Vector2(195.5f, 737), new Vector2(431, 70), false, c.Back, 39);
+        panel.gameObject.SetActive(false);
     }
 
     private static void Panel(RectTransform parent, Vector2 topLeft, Vector2 size)
@@ -690,14 +636,7 @@ public static class MainMenuBuilder
         Link(c.customizeApply, lastLivery, c.customizeBack);
         Link(c.customizeBack, c.customizeApply, c.customizeCategories[0]);
 
-        Link(c.volume, c.settingsBack, c.fullscreen);
-        Link(c.fullscreen, c.volume, c.settingsBack);
-        Link(c.settingsBack, c.fullscreen, c.volume);
-
         EnsureMotion(c.garageSlider);
-        EnsureMotion(c.volume);
-        EnsureMotion(c.fullscreen);
-        EnsureMotion(c.settingsBack);
         foreach (Button swatch in c.liveryOptions)
         {
             EnsureMotion(swatch);
@@ -784,7 +723,7 @@ public static class MainMenuBuilder
     private static void Validate(MainMenuController c)
     {
         if (c.displayCar == null || c.menuCamera == null || c.navigation == null || c.customizePanel == null ||
-            c.settingsPanel == null || c.garagePanel == null || c.volume == null || c.fullscreen == null ||
+            c.settingsPanel == null || c.garagePanel == null || !Resources.Load<SettingsScreen>("SettingsScreen") ||
             c.garageSlider == null || c.garagePrevious == null || c.garageNext == null ||
             c.gameModePanel == null || c.alpineButton == null || c.tougeButton == null || c.trainingButton == null ||
             c.gameModeBack == null || c.gameModeStatus == null)

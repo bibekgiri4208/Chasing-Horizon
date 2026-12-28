@@ -126,7 +126,9 @@ public sealed partial class WeatherManager
 
         // Bounded insertion sort. Sample local anchors after any origin shift.
         int count = 0, poles = 0;
-        int budget = Mathf.Clamp(maxSceneryLights, 0, nearby.Length);
+        // Forward+ doesn't use the per-object light cap. Keep the headlights
+        // above independent of the scenery budget.
+        int budget = Mathf.Clamp(maxSceneryLights, 0, Mathf.Min(nearby.Length, 2 + MenuSettings.Effects * 2));
         for (int i = 0; i < sites.Count; i++)
         {
             Site site = sites[i];
@@ -214,7 +216,9 @@ public sealed partial class WeatherManager
             lights[used] = lamp = go.AddComponent<Light>();
             lamp.type = LightType.Spot;
             lamp.shadows = LightShadows.None;
+#if UNITY_EDITOR
             lamp.lightmapBakeType = LightmapBakeType.Realtime;
+#endif
         }
         lamp.transform.SetPositionAndRotation(position, Quaternion.LookRotation(aim,
             Mathf.Abs(aim.y) > .99f ? Vector3.forward : Vector3.up));

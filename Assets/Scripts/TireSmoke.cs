@@ -319,6 +319,7 @@ public sealed partial class TireSmoke : MonoBehaviour
     {
         // Preserve sub-frame emission phase. Putting a single birth at the end of
         // whichever frame crossed the threshold makes the trail bunch and skip.
+        births *= MenuSettings.Emission;
         float previous = continuous ? carry : 1f;
         int count = Mathf.FloorToInt(previous + births);
         carry = previous + births - count;

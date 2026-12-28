@@ -162,7 +162,7 @@ public sealed partial class WeatherManager
         var main = rainCurtain.main;
         main.startLifetime = 18 / fallSpeed;
         var emission = rainCurtain.emission;
-        emission.rateOverTime = dropsPerSecond * rain;
+        emission.rateOverTime = dropsPerSecond * rain * MenuSettings.Emission;
         // Cover the travel between frames without flickering on a single hitch.
         exposure = Mathf.Lerp(exposure, Mathf.Clamp(dt * 1.1f, .019f, .038f), blend);
         rainRenderer.velocityScale = exposure;
@@ -174,7 +174,7 @@ public sealed partial class WeatherManager
     private void SplashGround(float dt, float rain, Vector3 eye, Vector3 ahead, ArcadeCarController car)
     {
         // Probe a few visible impacts instead of colliding thousands of drops.
-        splashBudget = Mathf.Min(3, splashBudget + dt * rain * splashesPerSecond);
+        splashBudget = Mathf.Min(3, splashBudget + dt * rain * splashesPerSecond * MenuSettings.Emission);
         while (splashBudget >= 1)
         {
             splashBudget--;
@@ -234,7 +234,7 @@ public sealed partial class WeatherManager
             float rearRate = slip > 0 ? driftMistPerRearWheel * Mathf.Lerp(.64f, 1, slip) * Mathf.Lerp(.55f, 1, speed) : 0;
             Vector3 origin = point - contact.velocity.normalized * .1f + contact.normal * .09f;
             SprayMist(i, dt, origin, outward, contact, rearRate, driftMistOpacity * Mathf.Lerp(.5f, 1, speed), slip);
-            sprayBudget[rear] = Mathf.Min(12, sprayBudget[rear] + dt * speed * wetness * sprayPerWheel);
+            sprayBudget[rear] = Mathf.Min(12, sprayBudget[rear] + dt * speed * wetness * sprayPerWheel * MenuSettings.Emission);
             // Distribute water along the swept contact patch. Emitting a
             // whole frame's budget in one spot makes bright, detached puffs.
             float step = Mathf.Min(dt, .08f) / Mathf.Max(1, Mathf.Floor(sprayBudget[rear]));
@@ -268,6 +268,7 @@ public sealed partial class WeatherManager
         bool continuous = misting[wheel] && dt < .1f && (origin - lastPatch[wheel]).sqrMagnitude < 16;
         if (!continuous) mistBudget[wheel] = 0;
         float span = Mathf.Min(dt, .08f);
+        rate *= MenuSettings.Emission;
         mistBudget[wheel] += span * rate;
         while (mistBudget[wheel] >= 1)
         {

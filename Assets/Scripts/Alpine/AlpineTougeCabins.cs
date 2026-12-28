@@ -327,7 +327,7 @@ public sealed partial class AlpineEndlessRoad
         var shape = puffs.shape;
         shape.enabled = false;
         var emission = puffs.emission;
-        emission.rateOverTime = 3.4f;
+        emission.rateOverTime = 3.4f * MenuSettings.Emission;
         var wind = puffs.velocityOverLifetime;
         wind.enabled = true;
         wind.space = ParticleSystemSimulationSpace.World;
