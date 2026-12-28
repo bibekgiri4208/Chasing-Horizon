@@ -120,11 +120,14 @@ namespace ChasingHorizon.Drag
                 new Keyframe(5500, 162), new Keyframe(8200, 141))
         };
 
-        public static DragDrive Roadster() => new DragDrive
+        public static DragDrive CrossPlaneV8(bool bmwM3) => new DragDrive
         {
             engine = Motor.CrossPlaneV8, idle = 750, redline = 6600,
-            massKg = 1210, tyreRadius = .354f, dragArea = .64f, crankInertia = .31f,
-            ratios = new[] { 2.97f, 2.1f, 1.46f, 1f, .8f, .63f }, finalDrive = 3.73f,
+            massKg = bmwM3 ? 1580 : 1210, tyreRadius = bmwM3 ? .3258f : .354f,
+            dragArea = bmwM3 ? .68f : .64f, crankInertia = .31f,
+            ratios = bmwM3 ? new[] { 4.055f, 2.396f, 1.582f, 1.192f, 1f, .872f }
+                : new[] { 2.97f, 2.1f, 1.46f, 1f, .8f, .63f },
+            finalDrive = bmwM3 ? 3.46f : 3.73f,
             torque = new AnimationCurve(new Keyframe(750, 395), new Keyframe(2500, 480),
                 new Keyframe(4300, 540), new Keyframe(5400, 520), new Keyframe(6600, 456))
         };

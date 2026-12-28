@@ -1530,6 +1530,87 @@ MonoBehaviour:
     launchSquirm: 0.12
     stagingSeconds: 1.5
     amberSeconds: 0.5
+  bmwM3Drive:
+    massKg: 1580
+    topSpeedKmh: 250
+    tyreRadius: 0.3258
+    grip: 1.03
+    dragArea: 0.68
+    braking: 10.5
+    engine: 3
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 750
+        value: 395
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 2500
+        value: 480
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 4300
+        value: 540
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5400
+        value: 520
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 6600
+        value: 456
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 750
+    redline: 6600
+    crankInertia: 0.31
+    spoolSeconds: 0.29
+    ratios:
+    - 4.055
+    - 2.396
+    - 1.582
+    - 1.192
+    - 1
+    - 0.872
+    finalDrive: 3.46
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 910
+    shiftWindow: 420
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
   skyline: {fileID: 1297420094}
   syclone: {fileID: 1297420096}
   redCoupe: {fileID: 376604855}
@@ -1539,6 +1620,7 @@ MonoBehaviour:
   dodgeViper: {fileID: 752056678}
   tofu86: {fileID: 830260175}
   porsche911: {fileID: 1457325280}
+  bmwM3: {fileID: 288195720}
   chase: {fileID: 1736171942}
   sound: {fileID: 101685334}
   font: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
@@ -2756,6 +2838,93 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &288195719
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6355064546309912554, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_Name
+      value: BMW M3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6355064546309912554, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.64
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.64
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.64
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.059875116
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.3476343
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 6556964012770400662, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    - {fileID: 188667330603835284, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    - {fileID: 3412815053025316202, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    - {fileID: 1397163687655223029, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    - {fileID: 3203622144784522199, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    - {fileID: 2308585634771452009, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    - {fileID: 2353505955390922884, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    - {fileID: 4738308096284209685, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    - {fileID: 7910543864591220312, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+--- !u!4 &288195720 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7014018916021844692, guid: 28b01ce56e89ae7408912e10d6671cca, type: 3}
+  m_PrefabInstance: {fileID: 288195719}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &295414396
 GameObject:
   m_ObjectHideFlags: 0
@@ -12915,3 +13084,4 @@ SceneRoots:
   - {fileID: 752056677}
   - {fileID: 830260174}
   - {fileID: 1457325279}
+  - {fileID: 288195719}

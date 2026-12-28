@@ -10,14 +10,15 @@ namespace ChasingHorizon.Drag
         public DragDrive drive = new DragDrive();
         [SerializeField] private DragDrive sycloneDrive = DragDrive.Syclone();
         [SerializeField] private DragDrive redCoupeDrive = DragDrive.RedCoupe();
-        [SerializeField] private DragDrive roadsterDrive = DragDrive.Roadster();
+        [SerializeField] private DragDrive roadsterDrive = DragDrive.CrossPlaneV8(bmwM3: false);
         [SerializeField] private DragDrive lancerEvoDrive = DragDrive.TurboFour(peugeot: false);
         [SerializeField] private DragDrive peugeotDrive = DragDrive.TurboFour(peugeot: true);
         [SerializeField] private DragDrive dodgeViperDrive = DragDrive.DodgeViper();
         [SerializeField] private DragDrive tofu86Drive = DragDrive.Tofu86();
         [SerializeField] private DragDrive porsche911Drive = DragDrive.Porsche911();
+        [SerializeField] private DragDrive bmwM3Drive = DragDrive.CrossPlaneV8(bmwM3: true);
         public Transform skyline, syclone;
-        [SerializeField] private Transform redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86, porsche911;
+        [SerializeField] private Transform redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86, porsche911, bmwM3;
         public Transform Vehicle { get; private set; }
         public GarageCar Car { get; private set; }
         public Vector3 Clearance { get; private set; }
@@ -53,13 +54,13 @@ namespace ChasingHorizon.Drag
 
         private void Awake()
         {
-            // Pick the powertrain before the audio source starts. Other garage
-            // cars fall back to the player's Skyline without changing the save.
+            // Pick the powertrain before the audio source starts.
             Car = GarageChoice.Selected;
             (Vehicle, drive) = Car switch
             {
                 GarageCar.RedCoupe => (redCoupe, redCoupeDrive),
                 GarageCar.Tofu86 => (tofu86, tofu86Drive),
+                GarageCar.BmwM3 => (bmwM3, bmwM3Drive),
                 GarageCar.Roadster => (roadster, roadsterDrive),
                 GarageCar.LancerEvo => (lancerEvo, lancerEvoDrive),
                 GarageCar.Peugeot => (peugeot, peugeotDrive),
@@ -69,7 +70,7 @@ namespace ChasingHorizon.Drag
                 _ => (skyline, drive)
             };
             if (Vehicle == skyline) Car = GarageCar.Skyline;
-            foreach (var car in new[] { skyline, syclone, redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86, porsche911 })
+            foreach (var car in new[] { skyline, syclone, redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86, porsche911, bmwM3 })
                 car.gameObject.SetActive(car == Vehicle);
             drive.powerMultiplier = GarageEngines.Power(GarageEngines.Get(Car));
             sound.SelectEngine(drive);

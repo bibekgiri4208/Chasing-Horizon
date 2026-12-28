@@ -15,9 +15,7 @@ engine upgrade. Restart keeps the same build.
 | Dodge Viper | 5.2 L V10 | 6 | 8,700 |
 | Tofu86 | 1.6 L 4A-GE Blacktop naturally aspirated inline-four | 5 | 8,200 |
 | Porsche 911 | 4.0 L GT3 naturally aspirated flat-six | 6 | 9,000 |
-
-With the BMW M3 equipped, Drag Race uses the saved Skyline without changing
-the equipped garage car.
+| BMW M3 | 6.2 L cross-plane V8 | 6 | 6,600 |
 
 The lights count down automatically on entry and
 restart. Hold **W** to rev and launch on green, or press **W** after green for a
@@ -94,11 +92,10 @@ approach frames isolate the shutter and speed lines at the same instant. The
 runner also tests kit fitment, automatic staging, W-only launch, a manual false
 start, restart, drivetrain timing, limiter, over-rev protection, shutdown, menu
 navigation, a keyboard Skyline pass and a gamepad Syclone pass. `SycloneGrid.png`,
-`SycloneRun.png` and `SkylineAero.png` show the saved Drag Spec truck and the
-fallback Skyline. The runner also loads each additional car from the menu, saves
+`SycloneRun.png`, `BmwM3Grid.png` and `SkylineAero.png` show the Drag Spec truck,
+Drag Spec M3 and Aero Style Skyline. The runner also loads each additional car from the menu, saves
 `<Car>Grid.png`, verifies the fitted kit, engine profile and dial, simulates a
-manual kilometre and checks restart. It verifies that the BMW M3 falls back
-to Skyline without overwriting the selection. It checks proportional
+manual kilometre and checks restart. It checks proportional
 trigger input, single-press shoulder shifts, controller pause navigation, pause,
 resume and menu focus during staging, racing and results, both menu exits, and
 the original Training Track pause actions, controller and camera. Analog dial

@@ -46,7 +46,8 @@ public static class DragValidation
         (GarageCar.DodgeViper, "5.2 L V10", 8700, GarageBodyKit.Widebody, 7),
         (GarageCar.Tofu86, "4A-GE", 8200, GarageBodyKit.Widebody, 1),
         (GarageCar.Porsche911, "911 GT3", 9000, GarageBodyKit.Widebody, 5),
-        (GarageCar.BmwM3, null, 0, 0, 0)
+        (GarageCar.BmwM3, "6.2 L V8", 6600, GarageBodyKit.DragSpec, 4),
+        (GarageCar.Skyline, "RB26DETT", 8000, GarageBodyKit.AeroStyle, 4)
     };
     private static int rosterIndex;
 
@@ -484,21 +485,15 @@ public static class DragValidation
                 case 19:
                     if (!menu || frames < 25) return;
                     if (rosterIndex == 0)
-                    {
                         Check(Time.timeScale == 1 && !race, "Explicit pause exit restores normal menu time");
-                        GarageBodyKit.Save(GarageCar.Skyline, GarageBodyKit.AeroStyle);
-                    }
                     var entry = Roster[rosterIndex];
                     GarageChoice.Equip(entry.car);
-                    if (entry.sound != null)
-                    {
-                        GarageBodyKit.Save(entry.car, entry.kit);
-                        GarageLivery.Save(entry.car, entry.paint);
-                        GarageWheels.Save(entry.car, 3);
-                        GarageTunes.Save(entry.car, GarageTunes.Drift);
-                        GarageUnderglow.Save(entry.car, 2);
-                        GarageEngines.Save(entry.car, entry.car == GarageCar.Peugeot ? GarageEngines.Turbo : GarageEngines.Default);
-                    }
+                    GarageBodyKit.Save(entry.car, entry.kit);
+                    GarageLivery.Save(entry.car, entry.paint);
+                    GarageWheels.Save(entry.car, 3);
+                    GarageTunes.Save(entry.car, GarageTunes.Drift);
+                    GarageUnderglow.Save(entry.car, 2);
+                    GarageEngines.Save(entry.car, entry.car == GarageCar.Peugeot ? GarageEngines.Turbo : GarageEngines.Default);
                     menu.Play();
                     menu.gameModePanel.transform.Find("Drag Race").GetComponent<Button>().onClick.Invoke();
                     Next();
@@ -621,15 +616,6 @@ public static class DragValidation
     private static void CheckRosterCar(DragRace race)
     {
         var (car, sound, limiter, _, paint) = Roster[rosterIndex];
-        if (sound == null)
-        {
-            Check(race.Car == GarageCar.Skyline && race.Vehicle == race.skyline &&
-                race.Vehicle.GetComponent<SkylineBodyKitVisual>().IsAeroStyle &&
-                GarageChoice.Selected == car && Profile(race) == "RB26DETT",
-                $"{car} stays equipped but falls back to the saved Skyline in Drag Race");
-            Capture(race, "SkylineAero");
-            return;
-        }
         CheckBuild(race, car, paint, 3, 2);
         var root = race.Vehicle;
         bool fitted = car switch
@@ -641,6 +627,8 @@ public static class DragValidation
             GarageCar.DodgeViper => root.GetComponent<DodgeViperBodyKitVisual>().IsWidebody,
             GarageCar.Tofu86 => root.GetComponent<Tofu86BodyKitVisual>().IsWidebody,
             GarageCar.Porsche911 => root.GetComponent<PorscheBodyKitVisual>().IsWidebody,
+            GarageCar.BmwM3 => root.GetComponent<BmwM3BodyKitVisual>().IsDragSpec,
+            GarageCar.Skyline => root.GetComponent<SkylineBodyKitVisual>().IsAeroStyle,
             _ => false
         };
         var drive = race.drive;
@@ -650,7 +638,10 @@ public static class DragValidation
             $"{car} uses the saved stance and power");
         Check(fitted && Profile(race) == sound && drive.redline == limiter && dial.MaximumRpm == limiter,
             $"{car} has the saved kit, {sound} and {limiter} RPM dial");
-        Capture(race, car + "Grid");
+        Capture(race, car == GarageCar.Skyline ? "SkylineAero" : car + "Grid");
+        if (car == GarageCar.BmwM3)
+            Check(drive.idle == 750 && drive.ratios.Length == 6 && drive.Rpm == drive.idle,
+                "BMW M3 V8 idle and six-speed manual");
         if (car == GarageCar.Porsche911)
             Check(drive.idle == 900 && drive.ratios.Length == 6 && drive.Rpm == drive.idle,
                 "911 GT3 flat-six idle and six-speed manual");
@@ -681,7 +672,7 @@ public static class DragValidation
             peakBoost = Mathf.Max(peakBoost, drive.Boost);
         }
         Debug.Log($"DRAG DATA: {car} {drive.Elapsed:F3}s {drive.TrapKmh:F1}km/h gear={drive.Gear} perfect={perfect} boost={peakBoost:F2}");
-        bool turbo = car == GarageCar.RedCoupe || car == GarageCar.LancerEvo || car == GarageCar.Peugeot;
+        bool turbo = car is GarageCar.RedCoupe or GarageCar.LancerEvo or GarageCar.Peugeot or GarageCar.Skyline;
         Check(drive.State == Stage.Finished && perfect >= 2 && drive.TrapKmh > 180 &&
             (turbo ? peakBoost > .5f : peakBoost == 0), $"{car} completes a manual kilometre with expected induction");
         race.Restart();
