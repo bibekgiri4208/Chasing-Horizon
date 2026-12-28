@@ -7,6 +7,12 @@ public sealed partial class SettingsScreen
     // directly. The generic Player map's Attack / Jump etc. aren't driving actions.
     private void BuildControls(Transform parent)
     {
+        if (pause)
+        {
+            var fit = At(parent, "Controls frame", 263, 64, 1672, 941);
+            fit.localScale = new Vector3(.747f, .84f, 1);
+            parent = fit;
+        }
         var viewport = Face(parent, "Bindings", 510, 205, 1090, 617, Panel, 8);
         viewport.gameObject.AddComponent<RectMask2D>();
         var content = At(viewport.transform, "Instructions", 0, 0, 1090, 0);

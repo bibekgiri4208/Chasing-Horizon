@@ -21,7 +21,10 @@ public sealed partial class SettingsScreen : MonoBehaviour
     private static readonly Color Line = new Color32(65, 68, 77, 255);
     private static readonly Color Muted = new Color32(190, 188, 181, 255);
     private static readonly string[] Categories = { "Graphics", "Camera", "Audio", "Controls", "Others" };
-    private readonly SettingsButton[] tabs = new SettingsButton[6];
+    private SettingsButton[] tabs;
+    private string[] categories;
+    private int SoundPage => pause ? 3 : 2;
+    private int ControlsPage => pause ? 4 : 3;
     private const int RowCount = (int)Option.Post + 1;
     private readonly SettingsButton[] rows = new SettingsButton[RowCount];
     private readonly Action[] refresh = new Action[RowCount];
@@ -132,20 +135,27 @@ public sealed partial class SettingsScreen : MonoBehaviour
         return button;
     }
 
-    public void Build(MainMenuController menu)
+    private void Initialize(string[] names, int actions)
     {
+        categories = names;
+        tabs = new SettingsButton[names.Length + actions];
         typeMaterial = new Material(font.material) { name = "Settings Exo 2" };
         typeMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, .07f);
         overlay = GetComponentInParent<Canvas>();
         // Reuse the overlay's Expand scaler. Map the 1920 x 1080 safe frame
         // to the menu's original 1672 x 941 artwork, with full-bleed backing.
-        var background = gameObject.AddComponent<Image>();
-        background.color = new Color32(11, 16, 25, 255);
         var design = At(transform, "1920 x 1080", 0, 0, 1920, 1080);
         design.anchorMin = design.anchorMax = design.pivot = Vector2.one * .5f;
         design.localScale = Vector3.one * (1672f / 1920);
         frame = At(design, "Reference", 0, 0, 1672, 940.5f);
         frame.localScale = Vector3.one * (1920f / 1672);
+    }
+
+    public void Build(MainMenuController menu)
+    {
+        Initialize(Categories, 1);
+        var background = gameObject.AddComponent<Image>();
+        background.color = new Color32(11, 16, 25, 255);
 
         Face(frame, "Title accent", 55, 54, 405, 71, Red, 16, .4f);
         Face(frame, "Title gap", 33, 25, 421, 88, Ink, 16, .4f);
@@ -172,13 +182,18 @@ public sealed partial class SettingsScreen : MonoBehaviour
         Face(frame, "Tab gap", 482, 132, 280, 67, Panel, 16, .4f);
         var tab = Face(frame, "Category", 487, 136, 269, 58, Paper, 13, .4f);
         heading = Text(tab.transform, "", 9, 27, 246, 45, Ink, true);
-        for (int i = 0; i < pages.Length; i++)
-            pages[i] = At(frame, Categories[i] + " page", 0, 0, 1672, 941).gameObject;
+        CreatePages();
         BuildGraphics(pages[0].transform);
         BuildAudio(pages[2].transform);
         BuildControls(pages[3].transform);
         hints = Text(frame, "", 476, 891, 1144, 22, Muted, true);
         BuildDialog();
+    }
+
+    private void CreatePages()
+    {
+        for (int i = 0; i < pages.Length; i++)
+            pages[i] = At(frame, categories[i] + " page", 0, 0, 1672, 941).gameObject;
     }
 
     private void CreateTab(int index)
@@ -212,13 +227,20 @@ public sealed partial class SettingsScreen : MonoBehaviour
         lastRow = 0;
         lastFocus = null;
         heldDirection = Vector2.zero;
-        usingPad = Gamepad.current != null && Gamepad.current.buttonSouth.isPressed;
+        usingPad = Gamepad.current != null && (Gamepad.current.buttonSouth.isPressed || Gamepad.current.startButton.isPressed);
         slider.SetValueWithoutNotify(MenuSettings.Volume);
         controls.StopMovement();
         controls.verticalNormalizedPosition = 1;
         percent.text = MenuSettings.Percent(slider.value);
         Show(0);
         Focus(tabs[0]);
+        if (pause)
+        {
+            // W/S and steering are also menu axes. An input already held
+            // while driving must be released or redirected before it repeats.
+            ReadAxis(Keyboard.current, Gamepad.current);
+            repeatAt = float.PositiveInfinity;
+        }
     }
 
     private void LateUpdate()
@@ -248,24 +270,35 @@ public sealed partial class SettingsScreen : MonoBehaviour
     private void Show(int index)
     {
         category = index;
-        heading.text = Categories[index];
+        heading.text = categories[index];
         for (int i = 0; i < pages.Length; i++)
         {
             pages[i].SetActive(i == index);
             tabs[i].highlight(tabs[i].Focused, false);
         }
-        if (index == 0) Refresh();
+        Refresh();
         UpdateHints();
     }
 
     private void Activate(int index)
     {
         Show(index);
-        Focus(index switch { 0 => rows[lastRow], 2 => slider, 3 => scrollFocus, _ => tabs[index] });
+        Focus(PageEntry(index));
+    }
+
+    private Selectable PageEntry(int index)
+    {
+        if (index == 0) return rows[lastRow];
+        if (index == SoundPage) return slider;
+        if (index == ControlsPage) return scrollFocus;
+        if (pause && index == 1 && cameraMode) return cameraMode;
+        if (pause && index == 2 && rain) return rain;
+        return tabs[index];
     }
 
     private void UpdateHints()
     {
+        if (pause) return;
         if (dialog.activeSelf) { hints.text = ""; return; }
         string pagesHint = usingPad ? "LB / RB   Categories" : "Tab / Shift+Tab   Categories";
         string back = usingPad ? "B" : "Esc";
@@ -273,12 +306,12 @@ public sealed partial class SettingsScreen : MonoBehaviour
         var selected = EventSystem.current?.currentSelectedGameObject;
         if (selected && selected.transform.IsChildOf(pages[category].transform))
         {
-            string action = category == 3 ? "Up / Down   Scroll" : "Left / Right   Adjust";
+            string action = category == ControlsPage ? "Up / Down   Scroll" : "Left / Right   Adjust";
             hints.text = $"{pagesHint}       {action}       {back}   Back to categories";
         }
         else
         {
-            string action = category is 0 or 2 or 3 ? $"       {enter}   Select" : "";
+            string action = PageEntry(category) != tabs[category] ? $"       {enter}   Select" : "";
             hints.text = $"{pagesHint}{action}       {back}   Back";
         }
     }
@@ -364,6 +397,13 @@ public sealed partial class SettingsScreen : MonoBehaviour
             return;
         }
         if (!current) { Focus(Default); return; }
+        if (current == cameraMode || current == rain || current == night)
+        {
+            if (x != 0) ((Button)current).onClick.Invoke();
+            else if (current == cameraMode) Focus(tabs[category]);
+            else Focus(current == rain ? night : rain);
+            return;
+        }
         if (current == slider)
         {
             if (x != 0) slider.value = Mathf.Round(slider.value * 100 + x * 5) / 100;
@@ -390,7 +430,7 @@ public sealed partial class SettingsScreen : MonoBehaviour
                 if (next < pages.Length) Show(next);
                 Focus(tabs[next]);
             }
-            else if (i < 5 && x > 0) Activate(i);
+            else if (i < pages.Length && x > 0) Activate(i);
             return;
         }
         i = Array.IndexOf(rows, current as SettingsButton);
@@ -432,41 +472,22 @@ public sealed partial class SettingsScreen : MonoBehaviour
     {
         int i = (int)option;
         bool compact = option >= Option.Overall;
-        var face = Face(parent, title, 517, y, 1070, h, Row, 12);
+        float rowWidth = pause ? 848 : 1070;
+        float rowX = pause ? PauseRowX(y) : 517;
+        var face = Face(parent, title, rowX, y, rowWidth, h, pause ? PauseRow : Row, 12, pause ? .15f : 0);
         var button = rows[i] = Button(face, () => Change(option, 1));
-        var label = Text(face.transform, title, compact ? 44 : 38, h / 2 - 1, 505, compact ? 27 : 29, Paper, false, .89f);
+        var label = Text(face.transform, title, pause ? 30 : compact ? 44 : 38, h / 2 - 1, pause ? 435 : 505,
+            pause ? compact ? 25 : 28 : compact ? 27 : 29, Paper, false, pause ? .95f : .89f);
         bool toggle = option == Option.Sync || option == Option.Post;
-        float w = toggle ? 268 : compact ? 422 : 440;
-        float x = 1070 - w - (toggle ? 14 : 0);
+        float w = pause ? toggle ? 212 : 350 : toggle ? 268 : compact ? 422 : 440;
+        float x = rowWidth - w - (pause || toggle ? 14 : 0);
         float height = Mathf.Min(44, h);
         var rail = Face(face.transform, "Selector", x, (h - height) / 2, w, height, Panel, height / 2, 0, 2.6f, Line);
-        button.highlight = (focus, pressed) =>
-        {
-            rail.edge = focus ? Red : Line;
-            rail.SetVerticesDirty();
-            face.color = pressed ? Line : focus ? new Color32(60, 39, 52, 255) : Row;
-            face.radius = focus && !toggle ? height / 2 : 12;
-            face.edge = Red;
-            face.stroke = focus ? 2 : 0;
-            face.SetVerticesDirty();
-        };
+        HighlightRow(button, face, rail, toggle);
         if (toggle)
         {
-            var fill = Face(rail.transform, "Active", 3, 3, w / 2 - 3, height - 6, Red, (height - 6) / 2);
-            var off = Text(rail.transform, "OFF", 0, height / 2 - 1, w / 2, 28, Muted, true);
-            var on = Text(rail.transform, "ON", w / 2, height / 2 - 1, w / 2, 28, Muted, true);
             bool Enabled() => option == Option.Sync ? MenuSettings.Sync : MenuSettings.Post;
-            button.clickAt = p =>
-            {
-                if (p >= x && (p > x + w / 2) != Enabled()) Change(option, 1);
-            };
-            refresh[i] = () =>
-            {
-                bool enabled = Enabled();
-                fill.rectTransform.anchoredPosition = new Vector2(enabled ? w / 2 : 3, -3);
-                off.color = enabled ? Muted : Color.white;
-                on.color = enabled ? Color.white : Muted;
-            };
+            refresh[i] = ToggleFace(button, rail, Enabled);
             return;
         }
         button.clickAt = p => { if (p >= x) Change(option, p < x + w / 2 ? -1 : 1); };
@@ -474,7 +495,7 @@ public sealed partial class SettingsScreen : MonoBehaviour
         var right = Icon(rail.transform, 7, w - 30, height / 2, 29, Paper);
         var value = Text(rail.transform, "", 48, height / 2 - 1, w - 96, 28, Paper, true);
         value.enableAutoSizing = true;
-        value.fontSizeMax = compact ? 26 : 28;
+        value.fontSizeMax = pause ? compact ? 23 : 26 : compact ? 26 : 28;
         value.fontSizeMin = 18;
         refresh[i] = () =>
         {
@@ -489,9 +510,47 @@ public sealed partial class SettingsScreen : MonoBehaviour
         };
     }
 
+    private void HighlightRow(SettingsButton button, SettingsShape face, SettingsShape rail, bool toggle)
+    {
+        button.highlight = (focus, pressed) =>
+        {
+            rail.edge = focus ? Red : Line;
+            rail.SetVerticesDirty();
+            face.color = pressed ? Line : focus ? new Color32(60, 39, 52, 255) : pause ? PauseRow : Row;
+            face.radius = focus && !toggle && !pause ? rail.rectTransform.rect.height / 2 : 12;
+            face.edge = Red;
+            face.stroke = focus ? 2 : 0;
+            face.SetVerticesDirty();
+        };
+    }
+
+    private Action ToggleFace(SettingsButton button, SettingsShape rail, Func<bool> enabled)
+    {
+        float x = rail.rectTransform.anchoredPosition.x;
+        float w = rail.rectTransform.sizeDelta.x, height = rail.rectTransform.sizeDelta.y;
+        float inset = pause ? 6 : 3;
+        var fill = Face(rail.transform, "Active", inset, 3, w / 2 - inset, height - 6, Red,
+            pause ? 13 : (height - 6) / 2, pause ? .18f : 0);
+        if (pause) fill.bottom = RedShade;
+        var off = Text(rail.transform, "OFF", 0, height / 2 - 1, w / 2, pause ? 23 : 28, Muted, true);
+        var on = Text(rail.transform, "ON", w / 2, height / 2 - 1, w / 2, pause ? 23 : 28, Muted, true);
+        button.clickAt = p =>
+        {
+            if (p >= x && p <= x + w && (p > x + w / 2) != enabled()) button.onClick.Invoke();
+        };
+        return () =>
+        {
+            bool active = enabled();
+            fill.rectTransform.anchoredPosition = new Vector2(active ? w / 2 : inset, -3);
+            off.color = active ? Muted : Color.white;
+            on.color = active ? Color.white : Muted;
+        };
+    }
+
     private void Refresh()
     {
         foreach (var update in refresh) update();
+        refreshDriving?.Invoke();
     }
 
     private void Change(Option option, int direction)
@@ -503,10 +562,11 @@ public sealed partial class SettingsScreen : MonoBehaviour
 
     private void BuildAudio(Transform parent)
     {
-        var face = Face(parent, "SFX Volume", 517, 254, 1070, 56, Row, 12);
+        var face = Face(parent, "SFX Volume", pause ? 646 : 517, pause ? 240 : 254, pause ? 846 : 1070, 56,
+            pause ? PauseRow : Row, 12, pause ? .15f : 0);
         Text(face.transform, "SFX Volume", 38, 27, 420, 29, Paper);
-        percent = Text(face.transform, "", 953, 27, 103, 28, Paper, true);
-        var area = At(face.transform, "Volume", 522, 6, 418, 44);
+        percent = Text(face.transform, "", pause ? 722 : 953, 27, 103, 28, Paper, true);
+        var area = At(face.transform, "Volume", pause ? 290 : 522, 6, 418, 44);
         area.gameObject.AddComponent<Image>().color = Color.clear;
         slider = area.gameObject.AddComponent<Slider>();
         slider.navigation = new Navigation { mode = Navigation.Mode.Explicit };

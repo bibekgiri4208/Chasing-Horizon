@@ -178,16 +178,15 @@ public static class TougeWeatherValidation
     {
         var pause = Object.FindAnyObjectByType<TrackPauseMenu>();
         pause.SendMessage("Pause");
-        pause.SendMessage("ShowOptions", true);
-        var toggle = pause.GetComponentsInChildren<Toggle>().Single(t => t.name == (night ? "Night Mode" : "Rainy Weather"));
-        Check(toggle.navigation.selectOnUp.name == (night ? "Rainy Weather" : "Fullscreen") &&
-            toggle.navigation.selectOnDown.name == (night ? "BACK" : "Night Mode"),
-            "Weather navigation");
-        Check(toggle.isOn != value && Time.timeScale == 0, "Option does not reflect the active weather");
-        toggle.isOn = value;
+        pause.GetComponentsInChildren<Button>().Single(t => t.name == "Weather").onClick.Invoke();
+        var toggle = pause.GetComponentsInChildren<Button>().Single(t => t.name == (night ? "Night" : "Rain"));
+        Check(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.name == "Rain", "Weather navigation");
+        Check((night ? pause.weather.NightMode : pause.weather.Rainy) != value && Time.timeScale == 0,
+            "Option does not reflect the active weather");
+        toggle.onClick.Invoke();
         Canvas.ForceUpdateCanvases();
-        var label = toggle.GetComponentsInChildren<TMP_Text>().Single(t => t.name.EndsWith("value"));
-        Check(label.text == (value ? "ON" : "OFF") && (night ? pause.weather.NightMode : pause.weather.Rainy) == value,
+        var label = toggle.GetComponentsInChildren<TMP_Text>().Single(t => t.text == (value ? "ON" : "OFF"));
+        Check(label.color == Color.white && (night ? pause.weather.NightMode : pause.weather.Rainy) == value,
             "Weather option failed");
         Check(!toggle.GetComponentsInChildren<TMP_Text>().Any(t => t.isTextTruncated), "Clipped weather label");
         pause.SendMessage("Resume");

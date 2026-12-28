@@ -5,8 +5,10 @@ project's editor version. Both runners change the copy's company name for test
 preferences. Keep graphics and audio enabled.
 
 1. Copy `UnitySettingsValidation.cs` to `Assets/Editor` in the copy. Launch the
-   editor with `-batchmode -projectPath <copy> -executeMethod UnitySettingsValidation.Run`.
-   Omit `-quit`: the runner exits after checking the transition to Track.
+   editor with `-batchmode -noaudio -projectPath <copy> -executeMethod UnitySettingsValidation.Run`.
+   Omit `-quit`: the runner checks Track, Touge and Drag pause screens, then
+   exits after returning to the main menu. It checks camera switching,
+   independent rain and night transitions, restart and input restoration.
    The PNGs in the copy's root use an orthographic preview camera to render
    the overlay at each target size. The **Resolution** row always reports
    the actual Game view size, not the capture target.

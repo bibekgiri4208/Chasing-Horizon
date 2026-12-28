@@ -319,24 +319,24 @@ public static class DragValidation
                 case 5:
                     Check(race.IsPaused && Time.timeScale == 0 && Cursor.lockState == CursorLockMode.None &&
                         race.drive.State == Stage.Countdown &&
-                        EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "RESUME").gameObject,
-                        "Escape pauses the countdown and focuses Resume");
+                        EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "Graphics").gameObject,
+                        "Escape pauses the countdown and focuses Graphics");
                     Input();
-                    ButtonNamed(race, "OPTIONS").onClick.Invoke();
+                    ButtonNamed(race, "Sound").onClick.Invoke();
                     Next();
                     break;
                 case 6:
                     if (frames < 20) return;
                     Check(race.IsPaused && race.GetComponentInChildren<Slider>() &&
-                        race.GetComponentsInChildren<Toggle>().Single().name == "Fullscreen",
+                        !race.GetComponentsInChildren<Button>(true).Any(b => b.name == "Camera View"),
                         "Pause options match the fixed drag camera");
                     Capture(race, "Options");
-                    Input(Key.Escape);
+                    Input(Key.Tab);
                     Next();
                     break;
                 case 7:
-                    Check(race.IsPaused && ButtonNamed(race, "RESTART RACE"), "Escape returns from options to pause");
-                    ButtonNamed(race, "RESTART RACE").onClick.Invoke();
+                    Check(race.IsPaused && ButtonNamed(race, "Restart"), "Tab returns from Sound to pause categories");
+                    ButtonNamed(race, "Restart").onClick.Invoke();
                     Check(!race.IsPaused && Time.timeScale == 1 && race.drive.State == Stage.Countdown &&
                         race.drive.Lamps == 0 && race.drive.Elapsed == 0, "Pause restart restores the automatic start");
                     Input(Key.W);
@@ -460,7 +460,7 @@ public static class DragValidation
                     break;
                 case 14:
                     Input();
-                    ButtonNamed(race, "RESUME").onClick.Invoke();
+                    ButtonNamed(race, "Resume").onClick.Invoke();
                     Next();
                     break;
                 case 15:
@@ -490,7 +490,7 @@ public static class DragValidation
                 case 18:
                     Input();
                     Pad();
-                    ButtonNamed(race, "EXIT TO MAIN MENU").onClick.Invoke();
+                    ButtonNamed(race, "Exit to Main Menu").onClick.Invoke();
                     Next();
                     break;
                 case 19:
@@ -531,10 +531,10 @@ public static class DragValidation
                     break;
                 case 23:
                     var pause = Object.FindAnyObjectByType<TrackPauseMenu>();
-                    Check(Time.timeScale == 0 && pause.GetComponentsInChildren<Button>().Length == 3 &&
-                        pause.GetComponentsInChildren<Toggle>(true).Any(t => t.name == "Camera"),
+                    Check(Time.timeScale == 0 && pause.GetComponentsInChildren<Button>().Any(b => b.name == "Graphics") &&
+                        pause.GetComponentsInChildren<Button>(true).Any(t => t.name == "Camera View"),
                         "Training Track retains its normal pause actions and camera option");
-                    pause.GetComponentsInChildren<Button>().Single(b => b.name == "RESUME").onClick.Invoke();
+                    pause.GetComponentsInChildren<Button>().Single(b => b.name == "Resume").onClick.Invoke();
                     Input(Key.W);
                     Next();
                     break;
@@ -817,7 +817,7 @@ public static class DragValidation
                 Check(race.IsPaused && Time.timeScale == 0, "Gamepad Start pauses");
                 pausedTime = drive.Elapsed;
                 pausedGear = drive.Gear;
-                Pad(1, 1, GamepadButton.LeftShoulder, GamepadButton.RightShoulder);
+                Pad(1, 1, GamepadButton.LeftShoulder);
                 NextPad();
                 break;
             case 7:
@@ -827,7 +827,7 @@ public static class DragValidation
                 NextPad();
                 break;
             case 8:
-                Check(EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "RESTART RACE").gameObject,
+                Check(EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "Restart").gameObject,
                     "D-pad navigates the pause menu");
                 Pad();
                 NextPad();

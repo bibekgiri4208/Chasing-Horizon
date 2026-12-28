@@ -8,12 +8,13 @@ internal sealed class SettingsShape : MaskableGraphic
 {
     public float radius, slope, stroke;
     public Color edge;
+    public Color bottom;
 
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
         Rect r = rectTransform.rect;
-        if (r.width <= 0 || r.height <= 0) return;
+        if (!canvas || r.width <= 0 || r.height <= 0) return;
         float half = Mathf.Min(radius, Mathf.Min(r.height, r.width) * .5f);
         float tilt = Mathf.Atan(slope);
         float dy = r.height * .5f - half;
@@ -22,9 +23,10 @@ internal sealed class SettingsShape : MaskableGraphic
         int segments = Mathf.Clamp(Mathf.CeilToInt(half * .7f), 4, 24);
         int stride = stroke > 0 ? 4 : 2;
         var outer = stroke > 0 ? edge : color;
+        Color Fill(float t) => bottom.a > 0 ? Color.Lerp(color, bottom, t) : color;
         var transparent = outer;
         transparent.a = 0;
-        mesh.AddVert(r.center, color, Vector2.zero);
+        mesh.AddVert(r.center, Fill(.5f), Vector2.zero);
         for (int corner = 0; corner < 4; corner++)
         {
             bool top = corner < 2;
@@ -37,12 +39,13 @@ internal sealed class SettingsShape : MaskableGraphic
                 float angle = Mathf.Lerp(start, end, (float)j / segments);
                 Vector2 normal = new(Mathf.Cos(angle), Mathf.Sin(angle));
                 Vector2 p = center + normal * half;
+                Color fill = Fill((r.yMax - p.y) / r.height);
                 if (stroke > 0)
                 {
-                    mesh.AddVert(p - normal * (stroke + aa), color, Vector2.zero);
+                    mesh.AddVert(p - normal * (stroke + aa), fill, Vector2.zero);
                     mesh.AddVert(p - normal * (stroke - aa), edge, Vector2.zero);
                 }
-                mesh.AddVert(p - normal * aa, outer, Vector2.zero);
+                mesh.AddVert(p - normal * aa, stroke > 0 ? outer : fill, Vector2.zero);
                 mesh.AddVert(p + normal * aa, transparent, Vector2.zero);
             }
         }

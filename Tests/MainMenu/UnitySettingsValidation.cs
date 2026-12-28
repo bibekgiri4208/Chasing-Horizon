@@ -37,6 +37,7 @@ public static class UnitySettingsValidation
         PlayerPrefs.DeleteKey("Display.EditorPreview.v1");
         PlayerPrefs.SetString("Graphics.v1", "{\"fps\":144,\"sync\":true,\"baseLevel\":2,\"shadows\":3,\"textures\":2,\"effects\":2,\"aa\":3,\"post\":true}");
         PlayerPrefs.DeleteKey("Menu.MasterVolume");
+        PlayerPrefs.DeleteKey("Driving.FirstPerson");
         PlayerPrefs.Save();
         SessionState.SetInt(Key, 1);
         EditorApplication.EnterPlaymode();
@@ -47,7 +48,7 @@ public static class UnitySettingsValidation
     {
         int stage = SessionState.GetInt(Key, 0);
         if (stage == 0) return;
-        timeout = EditorApplication.timeSinceStartup + 210;
+        timeout = EditorApplication.timeSinceStartup + 360;
         test = Check();
         InputSystem.settings = Object.Instantiate(InputSystem.settings);
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -280,11 +281,129 @@ public static class UnitySettingsValidation
         Require(Camera.main.GetComponent<RacingChaseCamera>() && Pipeline.shadowDistance == 24 &&
             Pipeline.renderScale == .75f && !Camera.main.GetUniversalAdditionalCameraData().renderPostProcessing,
             "Gameplay scene applies custom scale and Low shadow budget");
+        var session = Object.FindAnyObjectByType<TrackPauseMenu>();
+        Button Action(string name) => session.GetComponentsInChildren<Button>().Single(b => b.name == name);
+        bool Label(string text) => session.GetComponentsInChildren<TMP_Text>().Any(t => t.text == text);
+        keys = new KeyboardState(UnityEngine.InputSystem.Key.Escape);
+        yield return null;
+        keys = default;
+        yield return null;
+        Require(Time.timeScale == 0 && Selected.name == "Graphics" && Label("75%") && Label("Custom"),
+            "Track pauses on Graphics with the saved profile");
+        var pauseCanvas = session.GetComponentInChildren<Canvas>();
+        Require(Object.FindObjectsByType<EventSystem>().Length == 1, "Pause has one EventSystem");
+        for (int i = 0; i < 4; i++) Action("Overall Quality").onClick.Invoke();
+        Require(Label("Ultra") && Pipeline.renderScale == 1.5f && Pipeline.shadowDistance == 100, "Pause changes gameplay quality");
+        yield return null;
+        Capture("pause", 1920, 1080, pauseCanvas);
+        Capture("pause", 1280, 720, pauseCanvas);
+        Capture("pause", 3440, 1440, pauseCanvas);
+        buttons = new GamepadState().WithButton(GamepadButton.DpadDown);
+        yield return null;
+        buttons = default;
+        yield return null;
+        Require(Selected.name == "Camera" && Label("3rd Person"), "D-pad moves once to Camera");
+        buttons = new GamepadState().WithButton(GamepadButton.South);
+        yield return null;
+        buttons = default;
+        yield return null;
+        Require(Selected.name == "Camera View" && Label("3rd Person"), "A enters Camera without double submit");
+        keys = new KeyboardState(UnityEngine.InputSystem.Key.RightArrow);
+        yield return null;
+        keys = default;
+        yield return null;
+        Require(Label("1st Person") && Camera.main.GetComponent<RacingChaseCamera>().IsFirstPerson, "Camera switches to cockpit");
+        Capture("pause-camera", 1920, 1080, pauseCanvas);
+        Action("Camera View").onClick.Invoke();
+        Require(Label("3rd Person") && !Camera.main.GetComponent<RacingChaseCamera>().IsFirstPerson, "Camera returns to chase");
+        Action("Sound").onClick.Invoke();
+        session.GetComponentInChildren<Slider>().value = .46f;
+        Require(Label("46%") && Mathf.Approximately(PlayerPrefs.GetFloat("Menu.MasterVolume"), .46f), "Pause shares SFX volume");
+        Action("Controls").onClick.Invoke();
+        yield return null;
+        Capture("pause-controls", 1920, 1080, pauseCanvas);
+        buttons = new GamepadState().WithButton(GamepadButton.Start);
+        yield return null;
+        buttons = default;
+        yield return null;
+        Require(Time.timeScale == 1 && !pauseCanvas.gameObject.activeSelf, "Start resumes from inside a page");
+        keys = new KeyboardState(UnityEngine.InputSystem.Key.W, UnityEngine.InputSystem.Key.Escape);
+        yield return null;
+        keys = new KeyboardState(UnityEngine.InputSystem.Key.W);
+        heldUntil = Time.realtimeSinceStartup + .6f;
+        do { yield return null; } while (Time.realtimeSinceStartup < heldUntil);
+        Require(Selected.name == "Graphics", "Held throttle cannot scroll the pause menu");
+        keys = default;
+        yield return null;
+        Require(pauseCanvas == session.GetComponentInChildren<Canvas>(), "Pause reuses canvas");
+        Action("Restart").onClick.Invoke();
+        for (int i = 0; i < 3 || TrackSceneLoader.IsLoading; i++) yield return null;
+        Require(!session && Time.timeScale == 1 && SceneManager.GetActiveScene().name == "Track", "Restart reloads Track");
+        SceneManager.LoadScene("Touge Downhill");
+        yield return null;
+        yield return null;
+        while (!Object.FindAnyObjectByType<AlpineEndlessRoad>().StartupReady) yield return null;
+        session = Object.FindAnyObjectByType<TrackPauseMenu>();
+        PlayerPrefs.DeleteKey("Display.EditorPreview.v1");
+        Camera.main.aspect = 16f / 9;
+        session.SendMessage("Pause");
+        yield return null;
+        Capture("pause-touge", 1920, 1080, session.GetComponentInChildren<Canvas>());
+        Camera.main.ResetAspect();
+        Action("Weather").onClick.Invoke();
+        Action("Rain").onClick.Invoke();
+        Action("Night").onClick.Invoke();
+        Require(session.weather.Rainy && session.weather.NightMode && Time.timeScale == 0, "Rain and Night enabled independently");
+        yield return null;
+        Capture("pause-weather", 1920, 1080, session.GetComponentInChildren<Canvas>());
+        Action("Resume").onClick.Invoke();
+        for (int i = 0; i < 5; i++) yield return null;
+        Require(Shader.GetGlobalVector("_CHNight").x > 0 && Shader.GetGlobalVector("_CHWeather").x > 0,
+            "Weather manager applies rain and night after resume");
+        session.SendMessage("Pause");
+        Action("Weather").onClick.Invoke();
+        Action("Rain").onClick.Invoke();
+        Require(!session.weather.Rainy && session.weather.NightMode, "Rain can be disabled independently");
+        Action("Night").onClick.Invoke();
+        Action("Restart").onClick.Invoke();
+        Require(Time.timeScale == 1 && !session.weather.NightMode && !Object.FindAnyObjectByType<TougeDownhillRun>().Running,
+            "Touge Restart resumes at start");
+        SceneManager.LoadScene("Alpine Endless");
+        yield return null;
+        yield return null;
+        while (!Object.FindAnyObjectByType<AlpineEndlessRoad>().StartupReady) yield return null;
+        session = Object.FindAnyObjectByType<TrackPauseMenu>();
+        session.SendMessage("Pause");
+        Action("Camera").onClick.Invoke();
+        Require(Selected.name == "Camera View" && Label("3rd Person"), "Endless inherits camera preference");
+        Action("Weather").onClick.Invoke();
+        Require(Label("Rain and Night are available on Touge Downhill."), "Fixed-weather course explains availability");
+        keys = new KeyboardState(UnityEngine.InputSystem.Key.Escape);
+        yield return null;
+        keys = default;
+        yield return null;
+        Require(Time.timeScale == 1, "Escape resumes Endless");
+        SceneManager.LoadScene("DragRace");
+        yield return null;
+        yield return null;
+        session = Object.FindAnyObjectByType<TrackPauseMenu>();
+        session.SendMessage("Pause");
+        Action("Camera").onClick.Invoke();
+        Require(Label("This race uses a fixed camera.") && Object.FindObjectsByType<EventSystem>().Length == 1, "Drag reuses scene input and fixed camera");
+        Action("Restart").onClick.Invoke();
+        yield return null;
+        Require(Time.timeScale == 1 && EventSystem.current.sendNavigationEvents, "Drag restart restores event navigation");
+        session.SendMessage("Pause");
+        Action("Exit to Main Menu").onClick.Invoke();
+        for (int i = 0; i < 3 || TrackSceneLoader.IsLoading; i++) yield return null;
+        Require(Time.timeScale == 1 && Object.FindAnyObjectByType<MainMenuController>(), "Exit restores main menu");
     }
 
-    private static void Capture(string page, int width, int height)
+    private static void Capture(string page, int width, int height, Canvas pauseCanvas = null)
     {
-        var canvas = menu.settingsPanel.GetComponentInParent<Canvas>();
+        var canvas = pauseCanvas ? pauseCanvas : menu.settingsPanel.GetComponentInParent<Canvas>();
+        if (pauseCanvas)
+            foreach (var child in canvas.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 5;
         var scaler = canvas.GetComponent<CanvasScaler>();
         var go = new GameObject("Settings preview camera");
         var camera = go.AddComponent<Camera>();
@@ -312,6 +431,12 @@ public static class UnitySettingsValidation
             image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             image.Apply();
             File.WriteAllBytes($"{page}-{width}x{height}.png", image.EncodeToPNG());
+            if (pauseCanvas)
+            {
+                Require(canvas.GetComponentsInChildren<TMP_Text>().All(t => !t.isTextOverflowing),
+                    $"{page} labels fit at {width}x{height}");
+                return;
+            }
             int x = Mathf.RoundToInt(width * .5f - 766 * canvas.scaleFactor);
             int y = Mathf.RoundToInt(height * .5f + 392 * canvas.scaleFactor);
             Require(image.GetPixel(2, 2).b < .2f && image.GetPixel(x, y).r > .5f,

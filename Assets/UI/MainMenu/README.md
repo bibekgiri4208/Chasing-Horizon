@@ -20,9 +20,14 @@
 - **Quit** exits the player (or stops Play Mode in the editor).
 - Mouse/touch, keyboard navigation and gamepad navigation use the Input System.
 - Escape / gamepad B returns from Garage or Settings.
-- On Track, **Esc / Start** opens the pause menu. **Resume** continues driving,
-  **Options** shares the main menu's volume and fullscreen preferences, and
-  **Exit to Main Menu** leaves the current drive.
+- In a drive, **Esc / Start** opens Pause directly on Graphics. The pause
+  screen shares display, rendering, SFX, and controls with Settings. Camera
+  switches between chase and cockpit where supported. On Touge Downhill,
+  Weather controls Rain and Night independently; transitions continue when
+  driving resumes. Start / Esc resumes from any page. B backs out of a row,
+  then resumes. Point at the PAUSE tag and click Resume with the mouse.
+  Restart resets the run or reloads a free-drive course. Exit to Main Menu
+  uses the normal loading screen.
 
 The main layout uses a 1672 × 941 design frame. `Sakura Parking Lot` is an
 editable 3D set. The asphalt, stripes, wheel stops, walls, street furniture,

@@ -22,8 +22,9 @@ restart. Hold **W** to rev and launch on green, or press **W** after green for a
 later launch. **S** brakes. If you choose to hold the brake under throttle,
 releasing it before green is a false start. Use **E** to shift up and **Q** to
 shift down. **R** restarts. **Esc** or gamepad **Start** pauses and resumes.
-The pause menu also offers **Restart Race**, **Options** (volume and fullscreen)
-and **Exit to Main Menu**. From Options, **Esc** returns to the pause menu.
+Pause opens on **Graphics**, with **Sound**, **Controls**, **Restart** and
+**Exit to Main Menu** in the sidebar. Camera and Weather explain the
+fixed drag view and course-specific weather.
 
 Gamepad: **R2 / RT** gas, **L2 / LT** brake, **R1 / RB** upshift,
 **L1 / LB** downshift. Triggers are analog; shoulders shift once per press.
