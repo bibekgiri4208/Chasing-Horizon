@@ -1467,6 +1467,69 @@ MonoBehaviour:
     launchSquirm: 0.12
     stagingSeconds: 1.5
     amberSeconds: 0.5
+  porsche911Drive:
+    massKg: 1418
+    topSpeedKmh: 250
+    tyreRadius: 0.3437
+    grip: 1.03
+    dragArea: 0.69
+    braking: 10.5
+    engine: 6
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 900
+        value: 247
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 6100
+        value: 470
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 9000
+        value: 396
+        inSlope: -0.051034484
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 900
+    redline: 9000
+    crankInertia: 0.23
+    spoolSeconds: 0.29
+    ratios:
+    - 3.75
+    - 2.38
+    - 1.72
+    - 1.34
+    - 1.11
+    - 0.96
+    finalDrive: 3.97
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 910
+    shiftWindow: 420
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
   skyline: {fileID: 1297420094}
   syclone: {fileID: 1297420096}
   redCoupe: {fileID: 376604855}
@@ -1475,6 +1538,7 @@ MonoBehaviour:
   peugeot: {fileID: 1980552413}
   dodgeViper: {fileID: 752056678}
   tofu86: {fileID: 830260175}
+  porsche911: {fileID: 1457325280}
   chase: {fileID: 1736171942}
   sound: {fileID: 101685334}
   font: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
@@ -9259,6 +9323,93 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1449151753}
   m_Mesh: {fileID: 0}
+--- !u!1001 &1457325279
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.78
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.78
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.78
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.008000149
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.2398958
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6631406604759728891, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_Name
+      value: Porsche 911
+      objectReference: {fileID: 0}
+    - target: {fileID: 6631406604759728891, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 8795833286967563347, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    - {fileID: 1674225318840339454, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    - {fileID: 6527812488172559560, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    - {fileID: 6796384464237486932, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    - {fileID: 626051673862049690, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    - {fileID: 2129524665891552339, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    - {fileID: 3833682140911450371, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    - {fileID: 6994746253618345899, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    - {fileID: 7910543864591220319, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+--- !u!4 &1457325280 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3665204064772929370, guid: 80b76fccb47b1534588d7fd4a8584b0b, type: 3}
+  m_PrefabInstance: {fileID: 1457325279}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1480582938
 GameObject:
   m_ObjectHideFlags: 0
@@ -10254,7 +10405,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChasingHorizon.Drag.DragChaseCamera
   race: {fileID: 101685333}
   distance: 4.95
-  height: 1.81
+  height: 1.49
   pitch: 4.35
   stagingAngle: 16
   gridFov: 54
@@ -10267,7 +10418,7 @@ MonoBehaviour:
   shiftZoom: 1.55
   zoomInSeconds: 0.28
   zoomOutSeconds: 0.52
-  shake: 2
+  shake: 1
   shutterMs: 23
   speedLineOpacity: 0.68
   speedLineOnsetKmh: 85
@@ -12758,3 +12909,4 @@ SceneRoots:
   - {fileID: 1980552412}
   - {fileID: 752056677}
   - {fileID: 830260174}
+  - {fileID: 1457325279}

@@ -21,7 +21,7 @@ namespace RB26DETT
         private readonly Controls controls;
         private readonly RectTransform root;
         private readonly Text rpm, boost, state, start, pedal, gear, speed, brake;
-        private readonly Text six, eight, hemi, ten, four, blacktop, description, timing, meterTitle;
+        private readonly Text six, eight, hemi, ten, four, blacktop, gt3, description, timing, meterTitle;
         private readonly Text[] scale = new Text[6];
         private readonly Text[] modes = new Text[5];
         private readonly Text help, releaseFx;
@@ -63,15 +63,16 @@ namespace RB26DETT
             }
             for (int i = 0; i < roadSpeeds.Length; i++) roadSpeeds[i] = i.ToString();
             Label(root, "ENGINE PROFILE", 36, 11, 300, 24, 15, Muted, true);
-            six = ButtonAt(root, "1  " + controls.Six.Name, 36, 39, 120, 42, Track, () => SelectProfile(controls.Six));
-            eight = ButtonAt(root, "2  " + controls.Eight.Name, 162, 39, 102, 42, Track, () => SelectProfile(controls.Eight));
-            hemi = ButtonAt(root, "3  " + controls.Hemi.Name, 270, 39, 106, 42, Track, () => SelectProfile(controls.Hemi));
-            ten = ButtonAt(root, "4  " + controls.Ten.Name, 382, 39, 109, 42, Track, () => SelectProfile(controls.Ten));
-            four = ButtonAt(root, "5  " + controls.Four.Name, 497, 39, 91, 42, Track, () => SelectProfile(controls.Four));
-            blacktop = ButtonAt(root, "6  " + controls.Blacktop.Name, 594, 39, 90, 42, Track, () => SelectProfile(controls.Blacktop));
-            description = Label(root, "", 704, 24, 358, 27, 15, White, true);
-            timing = Label(root, "", 704, 53, 358, 25, 15, Muted);
-            state = Label(root, "OFF", 464, 11, 220, 24, 15, Muted, true, TextAnchor.MiddleRight);
+            six = ProfileButton(1, controls.Six, 36, 108);
+            eight = ProfileButton(2, controls.Eight, 150, 88);
+            hemi = ProfileButton(3, controls.Hemi, 244, 94);
+            ten = ProfileButton(4, controls.Ten, 344, 96);
+            four = ProfileButton(5, controls.Four, 446, 78);
+            blacktop = ProfileButton(6, controls.Blacktop, 530, 78);
+            gt3 = ProfileButton(7, controls.Gt3, 614, 92);
+            description = Label(root, "", 722, 24, 340, 27, 15, White, true);
+            timing = Label(root, "", 722, 53, 340, 25, 15, Muted);
+            state = Label(root, "OFF", 486, 11, 220, 24, 15, Muted, true, TextAnchor.MiddleRight);
             start = ButtonAt(root, "START ENGINE", 1074, 26, 170, 50, Amber, ToggleEngine);
 
             Bar(root, 36, 98, 1208, 140, Panel);
@@ -138,6 +139,13 @@ namespace RB26DETT
             SelectProfile(controls.Profile);
         }
 
+        private Text ProfileButton(int key, EngineProfile profile, int x, int width)
+        {
+            Text label = ButtonAt(root, key + "  " + profile.Name, x, 39, width, 42, Track, () => SelectProfile(profile));
+            label.fontSize = 14;
+            return label;
+        }
+
         public void SelectProfile(EngineProfile profile)
         {
             if (!profile.Supercharged && controls.Mode == BenchMode.WhineTest)
@@ -157,6 +165,7 @@ namespace RB26DETT
             Highlight(ten, profile == controls.Ten);
             Highlight(four, profile == controls.Four);
             Highlight(blacktop, profile == controls.Blacktop);
+            Highlight(gt3, profile == controls.Gt3);
             description.text = profile.Description;
             timing.text = profile.Timing;
             meterTitle.text = profile.Boosted ? "BOOST  /  BAR" : "THROTTLE  /  %";

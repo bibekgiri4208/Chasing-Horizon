@@ -146,6 +146,16 @@ namespace ChasingHorizon.Drag
                 new Keyframe(5300, 530), new Keyframe(6600, 560), new Keyframe(8700, 492))
         };
 
+        public static DragDrive Porsche911() => new DragDrive
+        {
+            engine = Motor.FlatSix, idle = 900, redline = 9000,
+            massKg = 1418, tyreRadius = .3437f, dragArea = .69f, crankInertia = .23f,
+            ratios = new[] { 3.75f, 2.38f, 1.72f, 1.34f, 1.11f, .96f }, finalDrive = 3.97f,
+            // Match the GT3 bench's quadratic torque falloff above 6100 RPM.
+            torque = new AnimationCurve(new Keyframe(900, 247), new Keyframe(6100, 470),
+                new Keyframe(9000, 396, -148f / 2900f, 0))
+        };
+
         public void Reset()
         {
             State = Stage.Countdown;

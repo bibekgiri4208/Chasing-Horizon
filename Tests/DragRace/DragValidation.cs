@@ -45,7 +45,7 @@ public static class DragValidation
         (GarageCar.Peugeot, "4G63T", 7500, GarageBodyKit.DragSpec, 5),
         (GarageCar.DodgeViper, "5.2 L V10", 8700, GarageBodyKit.Widebody, 7),
         (GarageCar.Tofu86, "4A-GE", 8200, GarageBodyKit.Widebody, 1),
-        (GarageCar.Porsche911, null, 0, 0, 0),
+        (GarageCar.Porsche911, "911 GT3", 9000, GarageBodyKit.Widebody, 5),
         (GarageCar.BmwM3, null, 0, 0, 0)
     };
     private static int rosterIndex;
@@ -632,6 +632,7 @@ public static class DragValidation
             GarageCar.Peugeot => root.GetComponent<PeugeotBodyKitVisual>().IsDragSpec,
             GarageCar.DodgeViper => root.GetComponent<DodgeViperBodyKitVisual>().IsWidebody,
             GarageCar.Tofu86 => root.GetComponent<Tofu86BodyKitVisual>().IsWidebody,
+            GarageCar.Porsche911 => root.GetComponent<PorscheBodyKitVisual>().IsWidebody,
             _ => false
         };
         var drive = race.drive;
@@ -642,6 +643,9 @@ public static class DragValidation
         Check(fitted && Profile(race) == sound && drive.redline == limiter && dial.MaximumRpm == limiter,
             $"{car} has the saved kit, {sound} and {limiter} RPM dial");
         Capture(race, car + "Grid");
+        if (car == GarageCar.Porsche911)
+            Check(drive.idle == 900 && drive.ratios.Length == 6 && drive.Rpm == drive.idle,
+                "911 GT3 flat-six idle and six-speed manual");
         if (car == GarageCar.Tofu86)
         {
             Check(drive.idle == 850 && drive.ratios.Length == 5, "Blacktop idle and five-speed manual");

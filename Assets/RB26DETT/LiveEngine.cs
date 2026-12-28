@@ -4,7 +4,7 @@ namespace RB26DETT
     // object on the audio thread, even if the scene unloads during a buffer.
     public sealed class LiveEngine
     {
-        public enum Model { TwinTurboSix, SuperchargedHemi, TurboFour, CrossPlaneV8, CommonPinV10, Blacktop }
+        public enum Model { TwinTurboSix, SuperchargedHemi, TurboFour, CrossPlaneV8, CommonPinV10, Blacktop, FlatSix }
 
         private readonly Controls controls = new Controls { Running = true };
         private readonly EngineSynth synth;
@@ -24,6 +24,7 @@ namespace RB26DETT
                 Model.CrossPlaneV8 => controls.Eight,
                 Model.CommonPinV10 => controls.Ten,
                 Model.Blacktop => controls.Blacktop,
+                Model.FlatSix => controls.Gt3,
                 _ => throw new System.ArgumentOutOfRangeException(nameof(model))
             };
             Rpm = controls.Profile.Idle;

@@ -15,7 +15,8 @@ namespace RB26DETT
         public bool Turbocharged => TwinTurbo || TwinScroll;
         public bool Supercharged => induction == Induction.TwinScrew;
         public bool Boosted => induction != Induction.Natural;
-        public bool IndividualThrottles => Order.Length == 4 && !Boosted;
+        public bool QuadThrottles => Order.Length == 4 && !Boosted;
+        public bool IsFlatSix => Order.Length == 6 && !Boosted;
         public bool IsV8 => Order.Length == 8;
         public bool IsV10 => Order.Length == 10;
         // In units of the mean firing interval. On the common-pin V10
@@ -26,14 +27,14 @@ namespace RB26DETT
         public volatile float Exhaust, Intake, Combustion, Charger, Separation, Stacks, Mechanical;
         public volatile bool ReleaseFx;
         public volatile float Length, Reflection, PlenumHz, Edge, Variation;
-        public string ChannelName => IndividualThrottles ? "ITB stacks" :
+        public string ChannelName => QuadThrottles ? "ITB stacks" :
             Supercharged ? "Supercharger" : Turbocharged ? "Turbo" : "Bank separation";
         public float ChannelLevel
         {
-            get => IndividualThrottles ? Stacks : Boosted ? Charger : Separation;
+            get => QuadThrottles ? Stacks : Boosted ? Charger : Separation;
             set
             {
-                if (IndividualThrottles) Stacks = value;
+                if (QuadThrottles) Stacks = value;
                 else if (Boosted) Charger = value;
                 else Separation = value;
             }
@@ -44,6 +45,13 @@ namespace RB26DETT
             new[] { 1, 5, 3, 6, 2, 4 },
             new[] { 0.39f, 0.30f, 0.35f, 0.34f, 0.29f, 0.42f },
             new[] { 1.01f, 0.98f, 1.025f, 1f, 0.99f, 0.97f });
+
+        // Cylinders 1-3 and 4-6 each feed their own three-into-one header.
+        public static EngineProfile FlatSix() => new EngineProfile(
+            "911 GT3", "4.0 L  /  FLAT SIX  /  NATURALLY ASPIRATED", 900, 9000, 3.996f, Induction.Natural,
+            new[] { 1, 6, 2, 4, 3, 5 },
+            new[] { 0.52f, 0.48f, 0.50f, 0.51f, 0.49f, 0.53f },
+            new[] { 1.018f, 0.987f, 1.006f, 0.981f, 1.015f, 0.993f });
 
         public static EngineProfile InlineFour() => new EngineProfile(
             "4G63T", "2.0 L  /  INLINE FOUR  /  TWIN-SCROLL TURBO", 800, 7500, 1.997f, Induction.TwinScroll,
@@ -97,7 +105,21 @@ namespace RB26DETT
         public void Reset()
         {
             ReleaseFx = Turbocharged;
-            if (IndividualThrottles)
+            if (IsFlatSix)
+            {
+                Exhaust = 0.83f;
+                Intake = 0.78f;
+                Combustion = 0.56f;
+                Separation = 0.62f;
+                Mechanical = 0.54f;
+                Length = 1.87f;
+                Reflection = 0.31f;
+                PlenumHz = 348f;
+                Edge = 0.79f;
+                Variation = 0.41f;
+                return;
+            }
+            if (QuadThrottles)
             {
                 Exhaust = 0.81f;
                 Intake = 0.68f;

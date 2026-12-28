@@ -15,8 +15,9 @@ namespace ChasingHorizon.Drag
         [SerializeField] private DragDrive peugeotDrive = DragDrive.TurboFour(peugeot: true);
         [SerializeField] private DragDrive dodgeViperDrive = DragDrive.DodgeViper();
         [SerializeField] private DragDrive tofu86Drive = DragDrive.Tofu86();
+        [SerializeField] private DragDrive porsche911Drive = DragDrive.Porsche911();
         public Transform skyline, syclone;
-        [SerializeField] private Transform redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86;
+        [SerializeField] private Transform redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86, porsche911;
         public Transform Vehicle { get; private set; }
         public GarageCar Car { get; private set; }
         public Vector3 Clearance { get; private set; }
@@ -63,11 +64,12 @@ namespace ChasingHorizon.Drag
                 GarageCar.LancerEvo => (lancerEvo, lancerEvoDrive),
                 GarageCar.Peugeot => (peugeot, peugeotDrive),
                 GarageCar.DodgeViper => (dodgeViper, dodgeViperDrive),
+                GarageCar.Porsche911 => (porsche911, porsche911Drive),
                 GarageCar.Syclone => (syclone, sycloneDrive),
                 _ => (skyline, drive)
             };
             if (Vehicle == skyline) Car = GarageCar.Skyline;
-            foreach (var car in new[] { skyline, syclone, redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86 })
+            foreach (var car in new[] { skyline, syclone, redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86, porsche911 })
                 car.gameObject.SetActive(car == Vehicle);
             drive.powerMultiplier = GarageEngines.Power(GarageEngines.Get(Car));
             sound.SelectEngine(drive);
