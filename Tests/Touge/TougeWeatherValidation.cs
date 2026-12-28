@@ -284,6 +284,35 @@ public static class TougeWeatherValidation
         Check(Shader.GetGlobalInt("_CHHeadlightCount") == 2, "Disabled car left lights behind");
     }
 
+    private static void CheckParkingShade(Camera camera)
+    {
+        var lot = GameObject.Find("Hillside Parking").transform;
+        var display = lot.GetComponentInChildren<TougeParkedCar>();
+        var eye = camera.transform.position;
+        var rotation = camera.transform.rotation;
+        try
+        {
+            Vector3 centre = display.transform.position;
+            camera.transform.position = centre + lot.forward * 4 + lot.right * 1.6f + Vector3.up;
+            camera.transform.LookAt(centre);
+            var shaded = Capture(camera, "ParkingShade");
+            // Only remove the contact contribution. Meshes, sun shadows and
+            // screen-space occlusion still render in both frames.
+            display.enabled = false;
+            var bare = Capture(camera, "ParkingNoShade");
+            int darker = 0;
+            for (int i = 0; i < bare.Length / 2; i++)
+                if (bare[i].g > shaded[i].g + 10) darker++;
+            Debug.Log($"Parking: {darker} pixels darkened by contact shade");
+            Check(darker > 500, $"Missing parked car contact shade ({darker} pixels)");
+        }
+        finally
+        {
+            display.enabled = true;
+            camera.transform.SetPositionAndRotation(eye, rotation);
+        }
+    }
+
     private static void Tick()
     {
         if (!EditorApplication.isPlaying) return;
@@ -302,6 +331,7 @@ public static class TougeWeatherValidation
             switch (stage)
             {
                 case 0:
+                    if (course.driver.GroundedFraction < 1) return;
                     Check(manager && !manager.Rainy && !manager.NightMode && night == 0 && state == Vector4.zero,
                         "Touge should start clear");
                     sunRotation = sun.transform.rotation;
@@ -313,6 +343,7 @@ public static class TougeWeatherValidation
                     manager.soakSeconds = 2;
                     manager.dryingSeconds = 4;
                     Capture(manager.drivingCamera, "Clear");
+                    CheckParkingShade(manager.drivingCamera);
                     manager.nightTransitionSeconds = 1.5f;
                     ToggleWeather(true, true);
                     stage = 10;

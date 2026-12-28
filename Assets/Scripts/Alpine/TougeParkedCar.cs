@@ -8,6 +8,8 @@ public sealed class TougeParkedCar : MonoBehaviour
     public int paint;
     public float groundOffset;
     public MeshRenderer[] kitPaintRenderers;
+    internal static readonly System.Collections.Generic.List<TougeParkedCar> Active = new();
+    internal Transform[] Wheels { get; private set; }
 
     // Keep the original painted body, lights and wheels in the middle distance.
     // The add-on kit alone can have over 30k triangles just in the four flares.
@@ -20,8 +22,12 @@ public sealed class TougeParkedCar : MonoBehaviour
         group.RecalculateBounds();
     }
 
+    private void OnDisable() => Active.Remove(this);
+
     private void OnEnable()
     {
+        Wheels = new[] { transform.Find("FL"), transform.Find("FR"), transform.Find("RL"), transform.Find("RR") };
+        Active.Add(this);
         GarageLivery.Apply(transform, car, paint);
         var body = transform.Find("Car body");
         var renderer = body ? (body.Find("Body") ?? body).GetComponent<MeshRenderer>() : null;

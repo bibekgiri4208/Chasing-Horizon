@@ -14,14 +14,13 @@ public sealed class MenuParkingLighting : MonoBehaviour
 
     private static readonly int LightId = Shader.PropertyToID("_MenuParkingLight");
     private static readonly int TintId = Shader.PropertyToID("_MenuParkingWarmTint");
-    private static readonly int ContactId = Shader.PropertyToID("_TougeChassis");
-    private static readonly int FootprintId = Shader.PropertyToID("_TougeFootprint");
     private RacingChaseCamera chase;
-    private BoxCollider chassis;
+    private TougeCarOcclusion contacts;
 
     private void OnEnable()
     {
         chase = GetComponent<RacingChaseCamera>();
+        if (chase) contacts = new TougeCarOcclusion();
         RenderPipelineManager.beginCameraRendering += BeginCamera;
         RenderPipelineManager.endCameraRendering += EndCamera;
     }
@@ -32,7 +31,7 @@ public sealed class MenuParkingLighting : MonoBehaviour
         RenderPipelineManager.endCameraRendering -= EndCamera;
         Shader.SetGlobalVector(LightId,Vector4.zero);
         Shader.SetGlobalColor(TintId,Color.black);
-        Shader.SetGlobalVector(ContactId,Vector4.zero);
+        if (contacts != null) Shader.SetGlobalInteger(TougeCarOcclusion.CountId, 0);
     }
 
     private bool AppliesTo(Camera camera) => camera == menuCamera ||
@@ -46,18 +45,7 @@ public sealed class MenuParkingLighting : MonoBehaviour
         commands.SetGlobalVector(LightId,
             new Vector4(1,Mathf.Clamp(sunlightBoost,1,1.5f),Mathf.Clamp(warmBounce,0,.2f),Mathf.Clamp01(reflections)));
         commands.SetGlobalColor(TintId,tint);
-        // Soft contact beneath the active car, aligned with its actual yaw
-        // during a slide. No decal mesh to clip through a banked corner.
-        if (chase && chase.Target)
-        {
-            var car = chase.Target.transform;
-            if (!chassis || chassis.transform != car) chassis = car.GetComponent<BoxCollider>();
-            var centre = car.TransformPoint(chassis.center);
-            var size = Vector3.Scale(chassis.size, car.lossyScale);
-            var forward = new Vector2(car.forward.x, car.forward.z).normalized;
-            commands.SetGlobalVector(ContactId, new Vector4(centre.x, centre.y - size.y*.5f, centre.z, 1));
-            commands.SetGlobalVector(FootprintId, new Vector4(forward.x, forward.y, size.x*.5f, size.z*.5f));
-        }
+        if (chase) contacts.Publish(commands, camera, chase);
         context.ExecuteCommandBuffer(commands);
         CommandBufferPool.Release(commands);
     }
@@ -67,7 +55,7 @@ public sealed class MenuParkingLighting : MonoBehaviour
         if (!AppliesTo(camera)) return;
         var commands = CommandBufferPool.Get("End menu parking sunlight");
         commands.SetGlobalVector(LightId,Vector4.zero);
-        commands.SetGlobalVector(ContactId,Vector4.zero);
+        if (contacts != null) commands.SetGlobalInteger(TougeCarOcclusion.CountId, 0);
         context.ExecuteCommandBuffer(commands);
         CommandBufferPool.Release(commands);
     }

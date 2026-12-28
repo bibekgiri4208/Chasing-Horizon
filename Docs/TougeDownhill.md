@@ -126,8 +126,10 @@ real-time lights.
 The course uses the Main menu's `Blossom Bend Afternoon` grade, warm sunlight,
 three-colour ambient lighting, soft shadows and camera-scoped reflections.
 `Pass Sky.mat` layers illuminated clouds over the ridges. Sun direction stays
-aligned with the forest atlas. The chase camera projects soft contact shade
-from the active car's chassis, following its yaw through slides.
+aligned with the forest atlas. Nearby driving and parked cars cast a soft
+underbody shadow on asphalt, paint and gravel. The tight tire shadows follow
+the rendered wheel positions and steering, including during a slide. A wheel
+that leaves the ground loses its contact shadow.
 The scene reuses Alpine's atmosphere renderer, pause flow, eleven garage cars,
 asphalt, meadow, rock, shrub and prop materials. The
 lake has its own depth-writing material, `Assets/Touge/Valley Lake.mat`.
@@ -356,7 +358,8 @@ tree-shadow bake data is released afterwards.
 Run `TougeWeatherValidation.Run` with graphics enabled in the isolated
 project from `Tests/Touge/PrepareValidation.ps1`. It exercises the pause
 toggles, compares lit and unlit road captures, swaps vehicles, checks
-rain and drying, and verifies restoration of daylight. Look in
+rain and drying, and verifies restoration of daylight. It also compares
+parked cars with and without contact shadows. Look in
 `Captures/Weather-*.png` for the driving and landmark views.
 
 `Tests/Touge/Benchmark.ps1` builds an isolated Windows player and records frame

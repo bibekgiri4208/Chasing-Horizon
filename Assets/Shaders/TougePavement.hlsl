@@ -1,15 +1,43 @@
 #ifndef CHASING_HORIZON_TOUGE_PAVEMENT_INCLUDED
 #define CHASING_HORIZON_TOUGE_PAVEMENT_INCLUDED
 
-float4 _TougeChassis, _TougeFootprint;
+// TougeCarOcclusion: bottom centre/fade, right and forward/half extents,
+// then four interpolated contact positions and rolling axes / tyre radius.
+int _TougeCarCount;
+float4 _TougeContacts[8 * 7];
 half ChassisShade(float3 ws)
 {
-    float3 d = ws - _TougeChassis.xyz;
-    float2 forward = _TougeFootprint.xy;
-    float2 local = float2(dot(d.xz, float2(forward.y,-forward.x)), dot(d.xz,forward));
-    float2 edge = max(abs(local) - _TougeFootprint.zw + .18, 0);
-    half height = 1-smoothstep(.27,.85,abs(d.y));
-    return _TougeChassis.w * height * (1-smoothstep(.02,.61,length(edge)));
+    half shade = 0;
+    [loop] for (int car = 0; car < _TougeCarCount; car++)
+    {
+        int start = car * 7;
+        float4 centre = _TougeContacts[start];
+        float3 d = ws - centre.xyz;
+        [branch] if (dot(d,d) > 16) continue;
+        float4 side = _TougeContacts[start+1], front = _TougeContacts[start+2];
+        float2 p = float2(dot(d,side.xyz), dot(d,front.xyz));
+        float gap = abs(dot(d,cross(front.xyz,side.xyz)));
+        // Signed distance to a rounded sill. The tight core opens into a
+        // wider, softer penumbra as more of the sky becomes visible.
+        float2 q = abs(p) - float2(side.w,front.w) + .24;
+        float edge = length(max(q,0)) + min(max(q.x,q.y),0) - .24;
+        half core = 1 - smoothstep(-.30,.29,edge);
+        half soft = 1 - smoothstep(-.19,.93,edge);
+        half body = (1 - (1 - .76h*core) * (1 - .60h*soft)) * (1 - smoothstep(.25,.8,gap));
+
+        half tires = 0;
+        [unroll] for (int i = 0; i < 4; i++)
+        {
+            float4 tread = _TougeContacts[start+3+i];
+            float2 delta = ws.xz - tread.xy;
+            float2 patch = float2(dot(delta,tread.zw), dot(delta,float2(tread.w,-tread.z)));
+            half contact = 1 - smoothstep(.23,1.28,length(patch * float2(.78,1.12)));
+            tires = max(tires, any(tread.zw) ? contact : 0);
+        }
+        tires *= 1 - smoothstep(.3,.65,gap);
+        shade = max(shade, centre.w * (1 - (1 - body) * (1 - .91h * tires)));
+    }
+    return shade;
 }
 
 // Wrap the lattice, not the interpolated result, at the floating-origin
@@ -129,7 +157,7 @@ half3 TougePavement(V i, half3 normal, Light sun, half shadow)
     half3 surface = WetPavement(pigment*lit + sky + sheen, i.ws, normal, GetNormalizedScreenSpaceUV(i.p));
     surface = MoonPalette(surface) + NightSpots(i.ws,n,GetNormalizedScreenSpaceUV(i.p),
         pigment, _CHWeather.z * _CHWetDetail.x);
-    return surface * ao.indirectAmbientOcclusion * (1-.78h*ChassisShade(i.ws));
+    return surface * ao.indirectAmbientOcclusion * (1-ChassisShade(i.ws));
 }
 
 #endif

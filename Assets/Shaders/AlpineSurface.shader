@@ -299,7 +299,7 @@ Shader "Chasing Horizon/Alpine Surface"
                             half3 gravel = lerp(half3(.63,.62,.65),half3(1,1,1),smoothstep(.02,.88,i.color.a));
                             half3 weather = lerp(half3(.48,.62,.82),half3(.98,.99,1),TougeSunlight(i.ws));
                             pigment *= lerp(half3(1,1,1),gravel*weather,mainland);
-                            pigment *= 1-.78h*ChassisShade(i.ws);
+                            pigment *= 1-ChassisShade(i.ws);
                         }
                     }
                     else
