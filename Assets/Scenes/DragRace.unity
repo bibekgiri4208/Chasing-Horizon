@@ -1396,6 +1396,77 @@ MonoBehaviour:
     launchSquirm: 0.12
     stagingSeconds: 1.5
     amberSeconds: 0.5
+  tofu86Drive:
+    massKg: 970
+    topSpeedKmh: 250
+    tyreRadius: 0.3145
+    grip: 1.03
+    dragArea: 0.62
+    braking: 10.5
+    engine: 5
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 850
+        value: 98
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5200
+        value: 162
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5500
+        value: 162
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 8200
+        value: 141
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 850
+    redline: 8200
+    crankInertia: 0.16
+    spoolSeconds: 0.29
+    ratios:
+    - 3.587
+    - 2.022
+    - 1.384
+    - 1
+    - 0.861
+    finalDrive: 4.3
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 620
+    shiftWindow: 420
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
   skyline: {fileID: 1297420094}
   syclone: {fileID: 1297420096}
   redCoupe: {fileID: 376604855}
@@ -1403,6 +1474,7 @@ MonoBehaviour:
   lancerEvo: {fileID: 333847110}
   peugeot: {fileID: 1980552413}
   dodgeViper: {fileID: 752056678}
+  tofu86: {fileID: 830260175}
   chase: {fileID: 1736171942}
   sound: {fileID: 101685334}
   font: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
@@ -6303,6 +6375,93 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 828488719}
   m_Mesh: {fileID: 0}
+--- !u!1001 &830260174
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.61
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.61
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.61
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.32766035
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.1925552
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6950527433163507209, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_Name
+      value: Tofu86
+      objectReference: {fileID: 0}
+    - target: {fileID: 6950527433163507209, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 7800000000000000008, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    - {fileID: 7800000000000000007, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    - {fileID: 7800000000000000006, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    - {fileID: 7800000000000000005, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    - {fileID: 7800000000000000004, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    - {fileID: 7800000000000000003, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    - {fileID: 7800000000000000002, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    - {fileID: 7800000000000000001, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    - {fileID: 7910543864591220311, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+--- !u!4 &830260175 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4925254455465802340, guid: 73806806da5c1044fb6a0f36c29dc1e3, type: 3}
+  m_PrefabInstance: {fileID: 830260174}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &875504096
 GameObject:
   m_ObjectHideFlags: 0
@@ -12598,3 +12757,4 @@ SceneRoots:
   - {fileID: 333847109}
   - {fileID: 1980552412}
   - {fileID: 752056677}
+  - {fileID: 830260174}

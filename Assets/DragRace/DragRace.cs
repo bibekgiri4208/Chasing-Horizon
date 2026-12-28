@@ -14,8 +14,9 @@ namespace ChasingHorizon.Drag
         [SerializeField] private DragDrive lancerEvoDrive = DragDrive.TurboFour(peugeot: false);
         [SerializeField] private DragDrive peugeotDrive = DragDrive.TurboFour(peugeot: true);
         [SerializeField] private DragDrive dodgeViperDrive = DragDrive.DodgeViper();
+        [SerializeField] private DragDrive tofu86Drive = DragDrive.Tofu86();
         public Transform skyline, syclone;
-        [SerializeField] private Transform redCoupe, roadster, lancerEvo, peugeot, dodgeViper;
+        [SerializeField] private Transform redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86;
         public Transform Vehicle { get; private set; }
         public GarageCar Car { get; private set; }
         public Vector3 Clearance { get; private set; }
@@ -37,7 +38,7 @@ namespace ChasingHorizon.Drag
         public Renderer[] tree;
         private readonly Transform[] wheels = new Transform[4];
         private readonly Quaternion[] rest = new Quaternion[4];
-        private readonly Quaternion[] camber = new Quaternion[4];
+        private readonly Vector3[] spinAxis = new Vector3[4];
         private MaterialPropertyBlock lamp;
         private Light[] brakes;
         private Transform body;
@@ -57,6 +58,7 @@ namespace ChasingHorizon.Drag
             (Vehicle, drive) = Car switch
             {
                 GarageCar.RedCoupe => (redCoupe, redCoupeDrive),
+                GarageCar.Tofu86 => (tofu86, tofu86Drive),
                 GarageCar.Roadster => (roadster, roadsterDrive),
                 GarageCar.LancerEvo => (lancerEvo, lancerEvoDrive),
                 GarageCar.Peugeot => (peugeot, peugeotDrive),
@@ -65,7 +67,7 @@ namespace ChasingHorizon.Drag
                 _ => (skyline, drive)
             };
             if (Vehicle == skyline) Car = GarageCar.Skyline;
-            foreach (var car in new[] { skyline, syclone, redCoupe, roadster, lancerEvo, peugeot, dodgeViper })
+            foreach (var car in new[] { skyline, syclone, redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86 })
                 car.gameObject.SetActive(car == Vehicle);
             drive.powerMultiplier = GarageEngines.Power(GarageEngines.Get(Car));
             sound.SelectEngine(drive);
@@ -78,8 +80,7 @@ namespace ChasingHorizon.Drag
             pauseMenu.RestartRace = Restart;
             GarageBodyKit.Apply(Vehicle, Car, GarageBodyKit.Get(Car));
             GarageWheels.Apply(Vehicle, GarageWheels.Get(Car));
-            int tune = GarageTunes.Get(Car);
-            GarageTunes.Apply(Vehicle, tune);
+            GarageTunes.Apply(Vehicle, GarageTunes.Get(Car));
             GarageLivery.Apply(Vehicle, Car, GarageLivery.Get(Car));
             body = Vehicle.Find("Car body");
             bodyRest = body.localPosition;
@@ -99,8 +100,11 @@ namespace ChasingHorizon.Drag
             foreach (string name in new[] { "FL", "FR", "RL", "RR" })
             {
                 wheels[index] = Vehicle.Find(name);
-                camber[index] = GarageTunes.WheelRotation(tune, index);
-                rest[index] = Quaternion.Inverse(camber[index]) * wheels[index].localRotation;
+                // Spin around the fitted local axle to preserve imported camber
+                // and the garage stance. Tofu86 wheels use Y instead of X.
+                rest[index] = wheels[index].localRotation;
+                var axis = Car == GarageCar.Tofu86 ? Vector3.up : Vector3.right;
+                spinAxis[index] = (rest[index] * axis).x < 0 ? -axis : axis;
                 index++;
             }
             brakes = Vehicle.GetComponentsInChildren<Light>(true);
@@ -149,8 +153,8 @@ namespace ChasingHorizon.Drag
             float drop = (.8f * Mathf.Abs(drive.Pitch) + .48f * Mathf.Abs(drive.Roll)) * Mathf.Deg2Rad;
             Vector3 lift = Vector3.up * Mathf.Max(0, drop - .014f);
             body.SetLocalPositionAndRotation(bodyRest + pivot - tilt * pivot + lift, tilt * bodyRotation);
-            Quaternion spin = Quaternion.AngleAxis(drive.WheelAngle, Vector3.right);
-            for (int i = 0; i < wheels.Length; i++) wheels[i].localRotation = camber[i] * spin * rest[i];
+            for (int i = 0; i < wheels.Length; i++)
+                wheels[i].localRotation = rest[i] * Quaternion.AngleAxis(drive.WheelAngle, spinAxis[i]);
             foreach (var light in brakes) light.enabled = drive.Braking;
             sound.Follow(drive);
             hud.Refresh(drive);

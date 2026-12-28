@@ -107,6 +107,16 @@ namespace ChasingHorizon.Drag
             ratios = new[] { 3.483f, 2.015f, 1.391f, 1f, .762f }, finalDrive = 4.083f
         };
 
+        public static DragDrive Tofu86() => new DragDrive
+        {
+            engine = Motor.Blacktop, idle = 850, redline = 8200,
+            massKg = 970, tyreRadius = .3145f, dragArea = .62f, crankInertia = .16f,
+            ratios = new[] { 3.587f, 2.022f, 1.384f, 1f, .861f }, finalDrive = 4.3f,
+            clutchNm = 620,
+            torque = new AnimationCurve(new Keyframe(850, 98), new Keyframe(5200, 162),
+                new Keyframe(5500, 162), new Keyframe(8200, 141))
+        };
+
         public static DragDrive Roadster() => new DragDrive
         {
             engine = Motor.CrossPlaneV8, idle = 750, redline = 6600,
@@ -237,7 +247,7 @@ namespace ChasingHorizon.Drag
             if (Limiting && !held && !Spinning) limiterTime = .25f;
             else limiterTime = Mathf.Max(0, limiterTime - dt);
             float available = torque.Evaluate(Rpm) * powerMultiplier;
-            if (engine != Motor.CrossPlaneV8 && engine != Motor.CommonPinV10)
+            if (engine is Motor.TwinTurboSix or Motor.TurboFour or Motor.SuperchargedHemi)
             {
                 bool four = engine == Motor.TurboFour;
                 float spool = four ? Mathf.InverseLerp(1050, 3400, Rpm) : Mathf.InverseLerp(1300, 4300, Rpm);

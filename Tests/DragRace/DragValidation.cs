@@ -44,6 +44,7 @@ public static class DragValidation
         (GarageCar.LancerEvo, "4G63T", 7500, GarageBodyKit.DragSpec, 1),
         (GarageCar.Peugeot, "4G63T", 7500, GarageBodyKit.DragSpec, 5),
         (GarageCar.DodgeViper, "5.2 L V10", 8700, GarageBodyKit.Widebody, 7),
+        (GarageCar.Tofu86, "4A-GE", 8200, GarageBodyKit.Widebody, 1),
         (GarageCar.Porsche911, null, 0, 0, 0),
         (GarageCar.BmwM3, null, 0, 0, 0)
     };
@@ -630,6 +631,7 @@ public static class DragValidation
             GarageCar.LancerEvo => root.GetComponent<LancerEvoBodyKitVisual>().IsDragSpec,
             GarageCar.Peugeot => root.GetComponent<PeugeotBodyKitVisual>().IsDragSpec,
             GarageCar.DodgeViper => root.GetComponent<DodgeViperBodyKitVisual>().IsWidebody,
+            GarageCar.Tofu86 => root.GetComponent<Tofu86BodyKitVisual>().IsWidebody,
             _ => false
         };
         var drive = race.drive;
@@ -640,6 +642,20 @@ public static class DragValidation
         Check(fitted && Profile(race) == sound && drive.redline == limiter && dial.MaximumRpm == limiter,
             $"{car} has the saved kit, {sound} and {limiter} RPM dial");
         Capture(race, car + "Grid");
+        if (car == GarageCar.Tofu86)
+        {
+            Check(drive.idle == 850 && drive.ratios.Length == 5, "Blacktop idle and five-speed manual");
+            var wheel = root.Find("FL");
+            var start = wheel.localRotation;
+            drive.Advance(3.6f, true, false, 0);
+            for (int i = 0; i < 60 && (drive.WheelAngle < 60 || drive.WheelAngle > 300); i++)
+                drive.Advance(1f / 60, true, false, 0);
+            race.SendMessage("Present");
+            Check(Quaternion.Angle(start, wheel.localRotation) > 50 &&
+                Vector3.Dot(start * Vector3.up, wheel.localRotation * Vector3.up) > .99999f,
+                "Tofu86 spins around the fitted axle without changing camber");
+            race.Restart();
+        }
         float peakBoost = 0;
         int perfect = 0;
         for (int frame = 0; frame < 60 * 45 && drive.State != Stage.Finished; ++frame)
@@ -677,7 +693,8 @@ public static class DragValidation
             vehicle.GetComponent<DriftWheelVisual>().Option == wheels && pool.Option == glow && pool.IsIlluminating,
             $"{car} uses saved paint, wheels and underglow");
         float nose = shell.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).Max(r => r.bounds.max.z);
-        Debug.Log($"BUILD DATA: {car} nose={nose:F4} bounds={race.Clearance:F3} wheel={vehicle.Find("FL").GetComponent<Renderer>().bounds.min.y:F4}");
+        var tyre = vehicle.Find(car == GarageCar.Tofu86 ? "FL/TireBase" : "FL").GetComponent<Renderer>();
+        Debug.Log($"BUILD DATA: {car} nose={nose:F4} bounds={race.Clearance:F3} wheel={tyre.bounds.min.y:F4}");
         Check(Mathf.Abs(nose) < .01f, $"{car} fitted body staged at the beam");
     }
 

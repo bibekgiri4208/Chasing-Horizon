@@ -13,6 +13,7 @@ engine upgrade. Restart keeps the same build.
 | Lancer Evo | 4G63T turbo inline-four | 5 | 7,500 |
 | Peugeot | 4G63T turbo inline-four | 5 | 7,500 |
 | Dodge Viper | 5.2 L V10 | 6 | 8,700 |
+| Tofu86 | 1.6 L 4A-GE Blacktop naturally aspirated inline-four | 5 | 8,200 |
 
 Other selections, including the Porsche 911 and BMW M3, use the saved
 Skyline in Drag Race without changing the equipped garage car.
