@@ -68,23 +68,10 @@ namespace ChasingHorizon.Drag
 
         private void Asphalt()
         {
-            var road = new Color(.34f, .345f, .36f);
+            // Alpha distinguishes bare asphalt from the raised enamel. Both
+            // surfaces share metre UVs so the grain and tyre paths line up.
+            var road = new Color(.34f, .345f, .36f, 0);
             for (int z = -40; z < End; z += 10) Flat(0, z, z + 10, 16, 0, road);
-            // Tapered, broken strips of rubber with darker grooves at the beams.
-            foreach (float x in new[] { -Lane, Lane })
-            for (int side = -1; side <= 1; side += 2)
-            for (int i = -18; i <= 18; i++)
-            {
-                float mid = x + side * .8f + i * .032f;
-                float length = Rand(12, 37) - Mathf.Abs(i) * .48f;
-                float value = Rand(.105f, .185f) + Mathf.Abs(i) * .008f;
-                var dark = new Color(value, value, value * 1.02f);
-                float start = Rand(-11, -5);
-                Flat(mid, start, length * .42f, .032f, .003f, dark);
-                float bend = Rand(-.09f, .09f);
-                mesh.SmoothTriangle(new(mid - .016f, .003f, length * .42f), new(mid + bend, .003f, length),
-                    new(mid + .016f, .003f, length * .42f), up, up, up, dark, road, dark);
-            }
         }
 
         private void Paint()

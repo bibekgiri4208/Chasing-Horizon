@@ -31,6 +31,11 @@ Gamepad: **R2 / RT** gas, **L2 / LT** brake, **R1 / RB** upshift,
 **Cross / A** selects. **Circle / B** goes back from pause options.
 Keyboard controls remain available alongside the controller.
 
+Move the **mouse** or tilt the **right stick** to orbit the car during staging
+and racing. The camera holds your angle when you stop, even through launch.
+Restarting restores the staging view. Pause and the time slip release the
+pointer for menu selection.
+
 The green light starts the clock. The top-left card shows time and distance.
 The compact lower-right tachometer has an RPM needle, a scale ending at
 the car's limiter,
@@ -60,7 +65,10 @@ rolling continue through shifts and fade as the car slows in the shutdown area.
 The Main Camera's **Drag Chase Camera** controls the boom, pitch, FOV, spring,
 damping, shift push, shake and shutter exposure. **Staging Angle** sets the
 rear-quarter view that sweeps behind the car over the first 7.5 m. Set the
-angle to zero to start centred. **Zoom In Seconds** and **Zoom Out Seconds**
+angle to zero to start centred. **Look Around** sets the stick speed and mouse
+sensitivity. **Shake** scales engine,
+wheelspin and shift feedback plus the road and wind motion that builds from
+45 to 235 km/h. **Zoom In Seconds** and **Zoom Out Seconds**
 control the shift cue independently of the clutch (0.28 s in, 0.52 s out).
 **Shutter Ms** sets the peripheral blur exposure. **Speed Line Opacity** controls
 the tapered strokes at the screen edges. **Speed Line Onset Kmh** and **Speed
@@ -68,7 +76,9 @@ Line Full Kmh** set their fade-in range (85–200 km/h). Shutter, opacity and sh
 can each be set to zero independently.
 
 `DragStripMesh` constructs the named scenery sections in Unity, including in
-Scene view. The race stages the fitted vehicle's nose at the starting beam.
+Scene view. The **Drag Tarmac** material applies continuous aggregate, surface
+wear and rubber to the strip and its paint. **Rubber Buildup** adjusts tyre
+marks in both lanes. The race stages the fitted vehicle's nose at the starting beam.
 The strip collider provides the projection surface for garage underglow.
 
 ## Unity smoke test
@@ -84,15 +94,17 @@ and run the matching Unity Editor with:
 Use a separate company/product name for test garage saves. The runner also
 pauses and mutes the listener for the test session. Omit `-quit`;
 the runner exits with 0 on success. Add `-nographics` to skip
-screenshots. With graphics enabled, `Launch.png`, `Pause.png`, `Options.png`,
+screenshots. With graphics enabled, `StickLook.png`, `MouseLook.png`,
+`Launch.png`, `Pause.png`, `Options.png`,
 `PerfectShift.png`, `NoBlur.png`, `BlurOnly.png`, `Approach.png` and `Result.png` are written at
 the project root. `Dial720.png` and `Dial1440.png` capture the shift window at
 two additional native resolutions. The three
 approach frames isolate the shutter and speed lines at the same instant. The
-runner also tests kit fitment, automatic staging, W-only launch, a manual false
+runner also tests stick and mouse orbit and angle retention, kit fitment, automatic staging, W-only launch, a manual false
 start, restart, drivetrain timing, limiter, over-rev protection, shutdown, menu
-navigation, a keyboard Skyline pass and a gamepad Syclone pass. `SycloneGrid.png`,
-`SycloneRun.png`, `BmwM3Grid.png` and `SkylineAero.png` show the Drag Spec truck,
+navigation, a keyboard Skyline pass and a gamepad Syclone pass. `RearLook.png`
+shows the view looking back at speed. `SycloneGrid.png`, `SycloneRun.png`,
+`BmwM3Grid.png` and `SkylineAero.png` show the Drag Spec truck,
 Drag Spec M3 and Aero Style Skyline. The runner also loads each additional car from the menu, saves
 `<Car>Grid.png`, verifies the fitted kit, engine profile and dial, simulates a
 manual kilometre and checks restart. It checks proportional

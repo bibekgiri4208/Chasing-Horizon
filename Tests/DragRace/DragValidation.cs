@@ -23,6 +23,11 @@ public static class DragValidation
     private static KeyboardState keys;
     private static Gamepad gamepad;
     private static GamepadState pad;
+    private static Mouse mouse;
+    private static Vector2 mouseDelta;
+    private static int lookStage;
+    private static float lookStart;
+    private static Quaternion gridView, heldView;
     private static int padStage;
     private static float brakeSpeed, padShiftTime;
     private static double start;
@@ -31,6 +36,7 @@ public static class DragValidation
     private static bool captured;
     private static bool perfectCaptured;
     private static bool truckCaptured;
+    private static bool rearCaptured;
     private static float previousFov, entryFov, zoom, shakeTravel, deepestSquat;
     private static float shiftAt = -1, recoveryZoom;
     private static bool shifting;
@@ -179,12 +185,15 @@ public static class DragValidation
             InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         keyboard = InputSystem.AddDevice<Keyboard>();
         gamepad = InputSystem.AddDevice<Gamepad>();
+        mouse = InputSystem.AddDevice<Mouse>();
         InputSystem.onBeforeUpdate += () =>
         {
             if (Application.isPlaying && InputState.currentUpdateType == InputUpdateType.Dynamic)
             {
                 InputSystem.QueueStateEvent(keyboard, keys);
                 InputSystem.QueueStateEvent(gamepad, pad);
+                InputSystem.QueueDeltaStateEvent(mouse.delta, mouseDelta);
+                mouseDelta = Vector2.zero;
             }
         };
         start = EditorApplication.timeSinceStartup;
@@ -296,18 +305,20 @@ public static class DragValidation
                     break;
                 case 3:
                     if (race.drive.State != Stage.Green) return;
-                    Check(race.drive.Distance == 0 && race.drive.Reaction < 0, "Hands-free countdown to green");
+                    if (!CheckLook(race)) return;
                     Input(Key.R);
                     Next();
                     break;
                 case 4:
                     Check(race.drive.State == Stage.Countdown && race.drive.Elapsed == 0 && race.drive.Gear == 1,
                         "Restart resets the clock and automatically starts the tree");
+                    Check(Quaternion.Angle(race.chase.transform.rotation, gridView) < 1, "Restart restores staging view");
                     Input(Key.Escape);
                     Next();
                     break;
                 case 5:
-                    Check(race.IsPaused && Time.timeScale == 0 && race.drive.State == Stage.Countdown &&
+                    Check(race.IsPaused && Time.timeScale == 0 && Cursor.lockState == CursorLockMode.None &&
+                        race.drive.State == Stage.Countdown &&
                         EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "RESUME").gameObject,
                         "Escape pauses the countdown and focuses Resume");
                     Input();
@@ -453,7 +464,7 @@ public static class DragValidation
                     Next();
                     break;
                 case 15:
-                    Check(!race.IsPaused && race.drive.State == Stage.Finished &&
+                    Check(!race.IsPaused && race.drive.State == Stage.Finished && Cursor.lockState == CursorLockMode.None &&
                         EventSystem.current.currentSelectedGameObject == ButtonNamed(race, "RESTART RACE").gameObject,
                         "Resume restores time slip and menu focus");
                     ButtonNamed(race, "RETURN TO MENU").onClick.Invoke();
@@ -701,6 +712,56 @@ public static class DragValidation
         Check(Mathf.Abs(nose) < .01f, $"{car} fitted body staged at the beam");
     }
 
+    private static bool CheckLook(DragRace race)
+    {
+        var camera = race.chase.transform;
+        float elapsed = Time.time - lookStart;
+        switch (lookStage)
+        {
+            case 0:
+                Check(race.drive.Distance == 0 && race.drive.Reaction < 0, "Hands-free countdown to green");
+                gridView = camera.rotation;
+                pad.rightStick = new Vector2(.9f, -.35f);
+                break;
+            case 1:
+                if (elapsed < .4f) return false;
+                Check(Quaternion.Angle(camera.rotation, gridView) > 45 && camera.position.y > 2,
+                    "Right stick orbits horizontally and vertically without a toggle");
+                Capture(race, "StickLook");
+                Pad();
+                break;
+            case 2:
+                if (elapsed < .25f) return false;
+                heldView = camera.rotation;
+                break;
+            case 3:
+                if (elapsed < 1) return false;
+                Check(Quaternion.Angle(camera.rotation, heldView) < 1 && Quaternion.Angle(camera.rotation, gridView) > 45,
+                    "Released stick holds the chosen angle");
+                mouseDelta = new Vector2(-920, 0);
+                break;
+            case 4:
+                if (elapsed < .3f) return false;
+                Check(camera.position.x > race.Vehicle.position.x + 2 && Quaternion.Angle(camera.rotation, heldView) > 100,
+                    "Mouse movement continues the orbit without a button");
+                heldView = camera.rotation;
+                Capture(race, "MouseLook");
+                break;
+            case 5:
+                if (elapsed < 1.3f) return false;
+                Check(Quaternion.Angle(camera.rotation, heldView) < 1, "Idle mouse holds the chosen angle");
+                Input(Key.W);
+                break;
+            case 6:
+                if (race.drive.Distance < 10) return false;
+                Check(Quaternion.Angle(camera.rotation, heldView) < 5, "Launch sweep respects manual view");
+                return true;
+        }
+        lookStage++;
+        lookStart = Time.time;
+        return false;
+    }
+
     private static void CheckGamepad(DragRace race)
     {
         var drive = race.drive;
@@ -784,8 +845,15 @@ public static class DragValidation
                 NextPad();
                 break;
             case 11:
+                if (!rearCaptured && drive.Distance > 500)
+                {
+                    Check(race.chase.transform.forward.z < -.95f, "Right stick reaches rear view at speed");
+                    Capture(race, "RearLook");
+                    rearCaptured = true;
+                }
                 if (!truckCaptured && drive.Distance > 700)
                 {
+                    Check(race.chase.transform.forward.z < -.95f, "Released stick holds rear view at speed");
                     Capture(race, "SycloneRun");
                     truckCaptured = true;
                 }
@@ -798,6 +866,7 @@ public static class DragValidation
                 }
                 else Pad(1, 0, !drive.Shifting && !drive.Spinning && drive.Speed > 3 &&
                     drive.Rpm >= drive.PerfectShiftLow && drive.CanUpshift ? new[] { GamepadButton.RightShoulder } : Array.Empty<GamepadButton>());
+                if (drive.Distance > 390 && !rearCaptured) pad.rightStick = Vector2.left;
                 break;
             case 12:
                 Check(race.IsPaused, "Gamepad opens pause from the time slip");

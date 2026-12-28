@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -18,6 +19,11 @@ namespace ChasingHorizon.Drag
         public float speedPullback = .02f, accelerationPullback = .36f;
         [Range(1, 4)] public float springHz = 2.35f;
         [Range(.4f, 1)] public float damping = .62f;
+        [Header("Look around")]
+        [Tooltip("Degrees per second at full right stick.")]
+        [Range(60, 360)] public float stickSpeed = 215;
+        [Tooltip("Degrees per pixel of mouse movement.")]
+        [Range(.01f, .6f)] public float mouseSensitivity = .18f;
         [Header("Shift and road feedback")]
         [Range(0, .4f)] public float shiftDip = .075f;
         [Range(0, 5)] public float shiftZoom = 1.55f;
@@ -32,6 +38,10 @@ namespace ChasingHorizon.Drag
         [Min(1)] public float speedLineFullKmh = 200;
         public Shader motionBlur;
         private Vector3 anchor, velocity;
+        private Vector2 look, lookTarget, lookRate;
+        private float swing;
+        private bool manualLook;
+        private bool mouseCaptured;
         private float speedBlend, speedRate, load, shiftAge, push, startPush;
         private int lastGear;
         private Camera lens;
@@ -46,6 +56,7 @@ namespace ChasingHorizon.Drag
 
         private void OnDisable()
         {
+            ReleaseMouse();
             RenderPipelineManager.beginCameraRendering -= BeforeCamera;
             motion?.Dispose();
             motion = null;
@@ -55,9 +66,13 @@ namespace ChasingHorizon.Drag
         {
             if (camera != lens || motion == null) return;
             var drive = race.drive;
-            float travel = drive.Speed * shutterMs * .001f * Mathf.InverseLerp(12, 85, drive.Kmh);
+            // The shutter projects a forward vanishing point. Fade it out
+            // before the point leaves the frame on side and rear views.
+            float forward = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.80f, .98f, transform.forward.z));
+            if (forward <= 0) return;
+            float travel = drive.Speed * shutterMs * .001f * Mathf.InverseLerp(12, 85, drive.Kmh) * forward;
             float air = Mathf.InverseLerp(speedLineOnsetKmh, Mathf.Max(speedLineOnsetKmh + 1, speedLineFullKmh), drive.Kmh);
-            float opacity = speedLineOpacity * Mathf.SmoothStep(0, 1, air);
+            float opacity = speedLineOpacity * Mathf.SmoothStep(0, 1, air) * forward;
             if (travel <= 0 && opacity <= 0) return;
             motion.SetExposure(race.TrackPosition, race.Clearance, travel, drive.Distance, opacity);
             lens.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(motion);
@@ -70,14 +85,67 @@ namespace ChasingHorizon.Drag
             lastGear = race.drive.Gear;
             shiftAge = zoomInSeconds + zoomOutSeconds;
             anchor = velocity = Vector3.zero;
+            look = lookTarget = lookRate = Vector2.zero;
+            manualLook = false;
             Frame();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) ReleaseMouse();
+        }
+
+        private void ReleaseMouse()
+        {
+            if (!mouseCaptured) return;
+            Cursor.lockState = CursorLockMode.None;
+            mouseCaptured = false;
+        }
+
+        private void UpdateLook(float dt)
+        {
+            bool driving = race.drive.State == Stage.Countdown || race.drive.State == Stage.Green;
+            // Batch replays feed virtual devices without a focused window.
+            bool canLook = driving && !TrackSceneLoader.IsLoading && (Application.isFocused || Application.isBatchMode);
+            var stick = canLook && Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+            Vector2 mouse = Vector2.zero;
+            if (canLook && Mouse.current != null)
+            {
+                // Lock hides the pointer. Ignore menu motion and cursor warps
+                // on the first frame of capture or after resuming.
+                if (Application.isBatchMode || (mouseCaptured && Cursor.lockState == CursorLockMode.Locked))
+                    mouse = Mouse.current.delta.ReadValue();
+                else
+                {
+                    Cursor.lockState = CursorLockMode.Locked;
+                    mouseCaptured = true;
+                }
+            }
+            else ReleaseMouse();
+
+            // The Input System already applies a radial stick deadzone. Mouse
+            // delta is a distance for this frame, while the stick sets a rate.
+            bool usingStick = stick.sqrMagnitude > .0025f;
+            if (usingStick || mouse.sqrMagnitude >= 1)
+            {
+                manualLook = true;
+                Vector2 delta = usingStick ? stick * (stickSpeed * dt) : mouse * mouseSensitivity;
+                lookTarget.x = Mathf.Clamp(lookTarget.x + delta.x, -180, 180);
+                lookTarget.y = Mathf.Clamp(lookTarget.y - delta.y * .55f, -11, 48);
+            }
+            look = Vector2.SmoothDamp(look, lookTarget, ref lookRate, .055f, Mathf.Infinity, dt);
         }
 
         private void LateUpdate()
         {
             var drive = race.drive;
             float dt = Time.deltaTime;
-            if (race.IsPaused || dt <= 0) return;
+            if (race.IsPaused || dt <= 0)
+            {
+                ReleaseMouse();
+                return;
+            }
+            UpdateLook(dt);
             speedBlend = Mathf.SmoothDamp(speedBlend, Mathf.Clamp01(drive.Kmh / drive.topSpeedKmh), ref speedRate, .32f);
             // Only a completed gear selection triggers the lens. Its recovery
             // continues past clutch engagement, independent of shift duration.
@@ -119,34 +187,61 @@ namespace ChasingHorizon.Drag
         {
             var drive = race.drive;
             float travel = drive.Distance;
-            // Start off the rear quarter, sweep in behind the car as it
-            // launches, and stay there even when it slows in the runoff.
+            // Stop the launch sweep as soon as the player takes control.
             float staged = 1 - Mathf.SmoothStep(0, 1, Mathf.Sqrt(travel / 7.5f));
-            float swing = stagingAngle * staged;
+            if (!manualLook) swing = stagingAngle * staged;
             float speed = speedBlend;
             lens.fieldOfView = Mathf.Lerp(gridFov, speedFov, speed) + load * 1.35f - shiftZoom * push;
 
-            // Most shake is translation, not rotation of the horizon. A
-            // loaded engine, wheelspin and the road each have a different pace.
+            // Road joints follow distance; faster wind buffeting follows time.
+            // Use actual road speed so every car feels the same at 200 km/h.
             float rumble = Mathf.InverseLerp(1, 10, drive.WheelSlip);
             float engine = drive.Throttle * Mathf.InverseLerp(3500, drive.redline, drive.Rpm);
             float vibration = shake * (.24f * engine + .85f * rumble + .32f * push);
-            float road = speed * speed * shake;
+            float road = shake * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(45, 235, drive.Kmh));
             float clock = Time.timeSinceLevelLoad;
-            float lateral = Noise(clock * 13, 17) * vibration + Noise(travel * .13f, 61) * road;
-            float vertical = Noise(clock * 17, 53) * vibration + Noise(travel * .18f, 31) * road;
-            float sway = Noise(travel * .014f, 9) * speed * shake;
-            float bob = Noise(travel * .021f, 42) * speed * shake;
+            float gust = road * (.75f + .5f * Noise(clock * 1.6f, 4.3f));
+            float lateral = Noise(clock * 13, 17) * vibration + Noise(clock * 9, 61.2f) * gust;
+            float vertical = Noise(clock * 17, 53) * vibration + Noise(travel * .16f, 31.7f) * road;
+            float sway = Noise(travel * .037f, 9.4f) * road;
+            float bob = Noise(travel * .064f, 42.2f) * road;
+            float heading = swing + look.x;
+            var offset = BoomOffset(heading, staged, out float elevation);
+            offset += Quaternion.Euler(0, heading, 0) * new Vector3(.065f * sway + .036f * lateral,
+                .042f * bob + .032f * vertical, .025f * gust * Noise(clock * 6, 13.2f));
+            offset.x += anchor.x - drive.LaneOffset;
+            float tilt = pitch + elevation - 1.6f * speed + anchor.y * 7 + vertical * .17f + bob * .13f;
+            float yaw = heading + swing * .19f - sway * .54f - lateral * .17f;
+            float bank = lateral * .21f + sway * .35f - drive.Yaw * .32f;
+            transform.SetPositionAndRotation(race.TrackPosition + offset, Quaternion.Euler(tilt, yaw, bank));
+        }
+
+        private Vector3 BoomOffset(float heading, float staged, out float elevation)
+        {
             float lift = Mathf.Max(0, race.Clearance.y - 1.45f);
             float extra = Mathf.Max(0, race.Clearance.z - 2.5f);
-            var offset = Quaternion.Euler(0, swing, 0) * new Vector3(0, height + lift + .09f * speed,
-                -distance - extra - lift - speedPullback * speed - .18f * staged);
-            offset += anchor + new Vector3(.067f * sway + .027f * lateral - drive.LaneOffset,
-                .035f * bob + .024f * vertical, 0);
-            float tilt = pitch - 1.6f * speed + anchor.y * 7 + vertical * .11f;
-            float yaw = swing * 1.19f - sway * .48f - lateral * .10f;
-            float bank = lateral * .16f + sway * .2f - drive.Yaw * .32f;
-            transform.SetPositionAndRotation(race.TrackPosition + offset, Quaternion.Euler(tilt, yaw, bank));
+            float pivot = race.Clearance.y * .55f;
+            float arm = distance + extra + lift + speedPullback * speedBlend + .18f * staged - anchor.z;
+            float rise = height + lift + .09f * speedBlend + anchor.y - pivot;
+
+            // The strip furniture is procedural, with no colliders to cast
+            // against. Lift low side views over the barriers.
+            float side = Mathf.Abs(Mathf.Sin(heading * Mathf.Deg2Rad));
+            float minimum = Mathf.SmoothStep(.45f, 1.3f, Mathf.InverseLerp(.45f, .7f, side));
+            elevation = Mathf.Max(look.y, Mathf.Atan2(minimum - pivot - rise, arm) * Mathf.Rad2Deg);
+            var offset = Quaternion.Euler(elevation, heading, 0) * new Vector3(0, rise, -arm);
+
+            // Only shorten the boom if it passes the starting lights at (0,4).
+            // A full side view on the grid still needs room for the whole car.
+            var origin = race.TrackPosition;
+            if (origin.x + offset.x < .9f)
+            {
+                float crossing = origin.z + offset.z * Mathf.Min(1, origin.x / -offset.x);
+                float clear = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1, 3.5f, Mathf.Abs(crossing - 4)));
+                offset *= Mathf.Lerp((origin.x - .9f) / -offset.x, 1, clear);
+            }
+            offset.y += pivot;
+            return offset;
         }
 
         private static float Noise(float phase, float seed) => 2f * Mathf.PerlinNoise(phase, seed) - 1f;
