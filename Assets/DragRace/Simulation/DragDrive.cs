@@ -56,8 +56,11 @@ namespace ChasingHorizon.Drag
         public float Acceleration { get; private set; }
         public float Distance { get; private set; }
         public float WheelAngle { get; private set; }
-        public float WheelSlip => treadSpeed - Speed;
-        public bool Spinning => WheelSlip > .72f + .07f * Speed;
+        public float TreadSpeed { get; private set; }
+        public float WheelSlip => TreadSpeed - Speed;
+        private float GripSlip => .72f + .07f * Speed;
+        public float SpinSpeed => Mathf.Max(0, WheelSlip - GripSlip);
+        public bool Spinning => SpinSpeed > 0;
         public int Gear { get; private set; } = 1;
         public bool Shifting => shiftLeft > 0;
         public float ShiftProgress => 1f - shiftLeft / shiftSeconds;
@@ -86,7 +89,7 @@ namespace ChasingHorizon.Drag
 
         private double elapsed;
         private Vector3 attitude, attitudeRate;
-        private float countdown, pedal, treadSpeed, clutch, shiftLeft, shiftStart, gradeLeft, limiterTime;
+        private float countdown, pedal, clutch, shiftLeft, shiftStart, gradeLeft, limiterTime;
         private bool down;
         private float Gearing(int gear) => Mathf.Max(.1f, ratios[gear - 1]) * finalDrive / tyreRadius;
 
@@ -166,7 +169,7 @@ namespace ChasingHorizon.Drag
             elapsed = 0;
             attitude = attitudeRate = Vector3.zero;
             countdown = Distance = Speed = Acceleration = TrapKmh = WheelAngle = 0;
-            pedal = Throttle = Load = Boost = Shaft = treadSpeed = clutch = shiftLeft = gradeLeft = limiterTime = 0;
+            pedal = Throttle = Load = Boost = Shaft = TreadSpeed = clutch = shiftLeft = gradeLeft = limiterTime = 0;
             Limiting = Braking = false;
             FindShiftPoint();
         }
@@ -242,7 +245,7 @@ namespace ChasingHorizon.Drag
             if (gradeLeft <= 0) Grade = ShiftGrade.None;
 
             float ratio = Gearing(Gear);
-            float coupled = treadSpeed * ratio * RadToRpm;
+            float coupled = TreadSpeed * ratio * RadToRpm;
             Throttle = pedal;
             if (Shifting)
             {
@@ -289,15 +292,15 @@ namespace ChasingHorizon.Drag
             }
 
             // Peak grip near 7% slip, falling toward kinetic grip on a spun launch.
-            float slip = WheelSlip / (.72f + .07f * Speed);
+            float slip = WheelSlip / GripSlip;
             float magnitude = Mathf.Abs(slip);
             float friction = magnitude < 1 ? magnitude * (2 - magnitude) : .72f + .28f / magnitude;
             float force = Mathf.Sign(slip) * friction * massKg * grip * 9.81f;
             float resistance = massKg * .14f + .6125f * dragArea * Speed * Speed;
             float previous = Speed;
             Speed = Mathf.Clamp(Speed + dt * ((force - resistance) / massKg - brakeForce * braking), 0, topSpeedKmh / 3.6f);
-            treadSpeed = Mathf.Max(0, treadSpeed + dt * ((transmitted * ratio * .90f - force) / 52f - brakeForce * braking));
-            WheelAngle = (WheelAngle + dt * treadSpeed * Mathf.Rad2Deg / tyreRadius) % 360;
+            TreadSpeed = Mathf.Max(0, TreadSpeed + dt * ((transmitted * ratio * .90f - force) / 52f - brakeForce * braking));
+            WheelAngle = (WheelAngle + dt * TreadSpeed * Mathf.Rad2Deg / tyreRadius) % 360;
             float acceleration = (Speed - previous) / dt;
             Acceleration += (acceleration - Acceleration) * dt / .085f;
             UpdateChassis(acceleration, dt);

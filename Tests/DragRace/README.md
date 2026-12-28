@@ -54,6 +54,11 @@ the torque curve, ratios, grip, clutch, limiter, speed cap, shift window and tre
 timing. Under **Chassis**, adjust suspension frequency, damping, pitch per g
 and launch squirm. **Drag Engine Audio** controls master volume, turbo release
 effects and the RB26 and HEMI mixes. The other engines use their audio bench mixes.
+Under **Tyres and Wind**, **Rolling** follows tread speed and tyre radius,
+**Wheelspin** adds scrub and squeal when the tyres lose grip, and **Wind**
+builds from 30 to 250 km/h. Each level can be turned down to zero. Wind and
+rolling continue through shifts and fade as the car slows in the shutdown area.
+
 The Main Camera's **Drag Chase Camera** controls the boom, pitch, FOV, spring,
 damping, shift push, shake and shutter exposure. **Staging Angle** sets the
 rear-quarter view that sweeps behind the car over the first 7.5 m. Set the

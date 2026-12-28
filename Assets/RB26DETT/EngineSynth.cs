@@ -740,13 +740,17 @@ namespace RB26DETT
                 Array.Clear(data, 0, data.Length);
                 return;
             }
+            var road = live?.Road;
             for (int i = 0; i < data.Length; i += channels)
             {
                 Tick(out float l0, out float r0);
                 Tick(out float l1, out float r1);
-                // Guard against filter overshoot even with all trims at max.
-                float l = Protect(left.PushPair(l0, l1), 0.91f, 0.065f);
-                float r = Protect(right.PushPair(r0, r1), 0.91f, 0.065f);
+                // Mix the road at device rate, inside the final peak guard.
+                float l = left.PushPair(l0, l1);
+                float r = right.PushPair(r0, r1);
+                if (road != null) road.Add(ref l, ref r, master);
+                l = Protect(l, 0.91f, 0.065f);
+                r = Protect(r, 0.91f, 0.065f);
                 data[i] = channels == 1 ? (l + r) * 0.5f : l;
                 if (channels > 1) data[i + 1] = r;
                 for (int ch = 2; ch < channels; ch++) data[i + ch] = 0f;

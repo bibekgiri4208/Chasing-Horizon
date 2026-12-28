@@ -250,6 +250,14 @@ public static class DragValidation
                         GameObject.Find("Distance 900") && race.chase.motionBlur, "Finish, markers and shutter assigned");
                     Check(File.ReadAllText("ProjectSettings/AudioManager.asset").Contains("m_DisableAudio: 1"),
                         "Test audio disabled");
+                    var sound = new SerializedObject(race.sound);
+                    foreach (var field in new[] { "tyreScrub", "tyreSqueal" })
+                    {
+                        var clip = sound.FindProperty(field).objectReferenceValue as AudioClip;
+                        var importer = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(clip)) as AudioImporter;
+                        Check(clip && importer && importer.defaultSampleSettings.loadType == AudioClipLoadType.DecompressOnLoad,
+                            $"{field} loop assigned and readable by the drag mixer");
+                    }
                     Check(race.skyline.position.x - race.chase.transform.position.x > 1f, "Staged rear-quarter view");
                     CheckBuild(race, GarageCar.Skyline, 4, 4, 2);
                     Check(Profile(race) == "RB26DETT" && race.drive.powerMultiplier == 1,

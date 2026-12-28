@@ -11,6 +11,9 @@ namespace ChasingHorizon.Drag
         public bool flutter = true;
         [Header("Supercharged HEMI V8 mix")]
         [Range(0, 1)] public float hemiExhaust = .86f, hemiIntake = .52f, supercharger = .82f;
+        [Header("Tyres and wind")]
+        [Range(0, 1)] public float rolling = .35f, wheelspin = .55f, wind = .5f;
+        [SerializeField] private AudioClip tyreScrub, tyreSqueal;
         private LiveEngine.Model model;
         private volatile LiveEngine engine;
         private static bool SilentBatch => Application.isBatchMode &&
@@ -30,7 +33,20 @@ namespace ChasingHorizon.Drag
             if (rate > 0) engine = CreateEngine(rate);
         }
 
-        private LiveEngine CreateEngine(int rate) => new LiveEngine(rate, model);
+        private LiveEngine CreateEngine(int rate)
+        {
+            var road = SilentBatch ? null : new RoadNoise(rate, ReadLoop(tyreScrub), ReadLoop(tyreSqueal));
+            return new LiveEngine(rate, model, road);
+        }
+
+        // Both garage tyre loops are mono PCM. Copy them once on the main
+        // thread before publishing the new renderer to the audio thread.
+        private static (float[] samples, int rate) ReadLoop(AudioClip clip)
+        {
+            if (!clip || clip.channels != 1 || clip.samples < 2) return default;
+            var samples = new float[clip.samples];
+            return clip.GetData(samples, 0) ? (samples, clip.frequency) : default;
+        }
 
         public void SelectEngine(DragDrive drive)
         {
@@ -50,6 +66,8 @@ namespace ChasingHorizon.Drag
             else
                 live.Mix(master, flutter); // Keep each bench profile's own balance.
             live.Drive(drive.Rpm, drive.Throttle, drive.Load, drive.Boost, drive.Shaft, drive.Shifting, drive.Limiting);
+            live.Road?.Follow(drive.Speed, drive.TreadSpeed, drive.tyreRadius, drive.SpinSpeed,
+                rolling, wheelspin, wind);
         }
 
         private void OnAudioFilterRead(float[] data, int channels)

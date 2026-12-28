@@ -1571,6 +1571,11 @@ MonoBehaviour:
   hemiExhaust: 0.86
   hemiIntake: 0.52
   supercharger: 0.82
+  rolling: 0.35
+  wheelspin: 0.55
+  wind: 0.5
+  tyreScrub: {fileID: 8300000, guid: 9d96ace43aa248b9964cb393d80a5c11, type: 3}
+  tyreSqueal: {fileID: 8300000, guid: e23d41819f35401baee24c62dbbe2aba, type: 3}
 --- !u!82 &101685335
 AudioSource:
   m_ObjectHideFlags: 0

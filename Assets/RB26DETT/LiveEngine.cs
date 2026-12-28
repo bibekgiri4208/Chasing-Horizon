@@ -13,9 +13,11 @@ namespace RB26DETT
 
         public string ProfileName => controls.Profile.Name;
         public float CurrentRpm => synth.CurrentRpm;
+        public RoadNoise Road { get; }
 
-        public LiveEngine(int sampleRate, Model model = Model.TwinTurboSix)
+        public LiveEngine(int sampleRate, Model model = Model.TwinTurboSix, RoadNoise road = null)
         {
+            Road = road;
             controls.Profile = model switch
             {
                 Model.TwinTurboSix => controls.Six,
