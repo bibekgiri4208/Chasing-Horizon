@@ -22200,6 +22200,8 @@ MonoBehaviour:
   clearDistance: 90
   nearFadeDistance: 120
   sunScattering: 0.32
+  valleySunShafts: 0
+  ridgeMist: 0
   localFogDensity: 0.0026
   shaftStrength: 1.23
   shaftColor: {r: 1, g: 0.84, b: 0.61, a: 1}
@@ -22209,10 +22211,10 @@ MonoBehaviour:
   - {x: 6.8, y: 9.25, z: 0.47, w: 1.4}
   - {x: 0, y: 7.5575, z: 0.036, w: 0.25}
   - {x: 23.9006, y: 5.55, z: 0.03, w: 0.84}
-  - {x: 23.5853, y: 6.89, z: 0.23, w: 0.75}
+  - {x: 11.3, y: 6.89, z: 0.23, w: 0.75}
   - {x: 24.4, y: 7.39, z: 0.15, w: 0.21}
   - {x: 22.6, y: 7.04, z: 0.43, w: 0.19}
-  - {x: 23.4551, y: 6.8428, z: 0.12, w: 0.46}
+  - {x: 23.4551, y: 247.93, z: 0.12, w: 0.46}
   lightweightMist: 1
   raySteps: 12
   downsample: 3
@@ -49626,9 +49628,6 @@ MonoBehaviour:
   showcaseFieldOfView: 55
   showcaseHorizontalOffset: 0.11
   showcaseSway: 0
-  volume: {fileID: 855371748}
-  fullscreen: {fileID: 1485127663}
-  volumeValue: {fileID: 1195021600}
 --- !u!4 &1916830991
 Transform:
   m_ObjectHideFlags: 0
