@@ -9,8 +9,11 @@ Shader "Chasing Horizon/Matte Facets Ink"
         _OutlineColor ("Outline ink", Color) = (.105,.079,.106,1)
         _OutlineWidth ("Outline width (world metres)", Range(0,.02)) = .007
         [Toggle] _CarToon ("Bright rally-car toon shading", Float) = 0
-        _OutlinePixels ("Car outline (1080p pixels)", Range(.5,3)) = 1.25
+        [HideInInspector] _OutlinePixels ("Legacy car outline", Float) = 1.25
         [Toggle] _CarSilhouetteMask ("Include car wheels/trim in outer silhouette", Float) = 0
+        [Enum(Automatic,0,Graphite,1,Rubber,2,Alloy,3,Satin,4)] _CarFinish ("Car surface finish", Float) = 0
+        _CarHighlight ("Car highlight strength", Range(0,2)) = 1
+        _TrimShade ("Dark atlas trim shading", Range(0,1)) = .54
         _PaintBrightness ("Car pigment brightness", Range(.5,1.5)) = 1.22
         _PaintSaturation ("Car pigment saturation", Range(0,1.5)) = 1.12
         _BodyShadingStrength ("Body form shading", Range(0,1)) = .85
@@ -50,7 +53,7 @@ Shader "Chasing Horizon/Matte Facets Ink"
             float4 _GlassAtlasRegion;
             float _GlassMinimumHeight;
             float _OutlinePixels;
-            half _CarSilhouetteMask;
+            half _CarSilhouetteMask, _CarFinish, _CarHighlight, _TrimShade;
             half _GaragePaintEnabled, _GaragePaintLowerPanels;
             half _TofuWidebodyInnerChassis;
             half4 _GaragePaintColor;
@@ -99,10 +102,8 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 o.fog=ComputeFogFactor(o.pos.z);
                 return o;
             }
-            half3 WetCoachwork(half3 color, half3 normal, float3 ws)
+            half3 WetSurface(half3 color, half3 normal, float3 ws)
             {
-                half water = _CHWeather.z;
-                [branch] if (water <= 0) return color;
                 half3 view = GetWorldSpaceNormalizeViewDir(ws);
                 half rim = 1 - saturate(dot(normal, view));
                 half exposure = smoothstep(-.48h, .42h, normal.y);
@@ -139,7 +140,79 @@ Shader "Chasing Horizon/Matte Facets Ink"
                     wet = wet * (1 - .24h * edge * strength)
                         + half3(.55h,.7h,.79h) * (glint + .24h * streak + .08h * edge) * strength;
                 }
-                return lerp(color, wet, water);
+                return wet;
+            }
+
+            half3 WetCoachwork(half3 color, half3 normal, float3 ws)
+            {
+                half water=_CHWeather.z;
+                [branch] if (water>0) color=lerp(color,WetSurface(color,normal,ws),water);
+                return color;
+            }
+
+            // A camera-independent key and two feathered steps keep adjacent
+            // planes together. Reserve crisp edges for actual panel boundaries.
+            half3 CarLighting(half3 paint, half3 n, Light sun, float3 ws, float2 screenUV, bool painted, bool trimSwatch)
+            {
+                half ndl=dot(n,sun.direction);
+                half feather=clamp(max(_BodyShadowSoftness,fwidth(ndl)),.06h,.4h);
+                half mid=smoothstep(-.14h-feather,-.14h+feather,ndl);
+                half lit=smoothstep(.51h-feather,.51h+feather,ndl);
+                half up=smoothstep(-.65h,.82h,n.y);
+                half3 key=min(sun.color,1.5h);
+                if (_MenuParkingLight.x>.5h) key=MenuParkingSunKey(sun.color);
+                half3 fill=lerp(half3(.29h,.34h,.45h),half3(.56h,.65h,.76h),up);
+                fill=lerp(half3(.58h,.65h,.78h),fill,_BodyShadingStrength);
+                // The back side is already in the lowest band. Do not draw a
+                // coarse shadow map's individual texels across that surface.
+                half shadow=lerp(.62h,sun.shadowAttenuation,smoothstep(-.16h,.18h,ndl));
+                half3 view=GetWorldSpaceNormalizeViewDir(ws);
+                half grazing=1-saturate(dot(n,view));
+                half sheen=grazing*grazing*smoothstep(-.18h,.55h,n.y);
+                half3 cool=half3(.66h,.82h,1);
+
+                half3 result=0;
+                [branch] if (!painted)
+                {
+                    // Pigment-relative highlights: even the darkest rubber keeps
+                    // its volume without picking up the sky probe or wet clearcoat.
+                    half alloy=_CarFinish==3 ? 1 : 0;
+                    half rubber=_CarFinish==2 ? 1 : 0;
+                    half satin=_CarFinish==4 ? 1 : 0;
+                    half3 diffuse=fill*(.91h-.15h*rubber) +
+                        key*(.13h*mid+.20h*lit)*lerp(.36h,1.h,shadow);
+                    half highlight=sheen*(.19h+.22h*satin+.15h*alloy);
+                    if (alloy>.5h)
+                    {
+                        half glint=saturate(dot(n,SafeNormalize(view+sun.direction)));
+                        highlight+=.42h*smoothstep(.88h,.98h,glint)*shadow;
+                        diffuse*=half3(.96h,1.04h,1.09h)*(1-.34h*grazing);
+                    }
+                    diffuse+=cool*highlight*_CarHighlight;
+                    result=paint*diffuse*lerp(.78h,1.h,shadow)*(1-.08h*rubber);
+                }
+                else
+                {
+                    half luma=dot(paint,half3(.2126h,.7152h,.0722h));
+                    paint=max(lerp(luma.xxx,paint,_PaintSaturation),0.h);
+                    if (_MenuParkingLight.x>.5h) fill+=MenuParkingBounce(n)*.55h;
+                    AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(screenUV);
+                    fill*=lerp(1.h,ao.indirectAmbientOcclusion,_BodyShadingStrength*.42h);
+                    half3 cel=fill+key*(.16h*mid+.40h*lit)*lerp(.48h,1.h,shadow)*ao.directAmbientOcclusion;
+                    result=paint*cel*_PaintBrightness*lerp(.82h,1.h,shadow);
+                    // Separate dark trim and bright lens swatches by pigment,
+                    // never by the selected Garage colour or the light level.
+                    half trim=trimSwatch ? 1-smoothstep(.045h,.15h,luma) : 0;
+                    result*=1-trim*_TrimShade*half3(1,.88h,.71h);
+                    half lens=trimSwatch ? smoothstep(.58h,.88h,max(paint.r,max(paint.g,paint.b))) : 0;
+                    result+=paint*lens*.2h*_CarHighlight;
+                    half coat=smoothstep(.012h,.11h,luma)*_CarHighlight*(1-trim);
+                    half3 accent=paint*cool*sheen*.54h;
+                    if (_MenuParkingLight.x>.5h)
+                        accent+=MenuParkingReflection(n,view,ws,screenUV,.57h,ao.indirectAmbientOcclusion,.32h);
+                    result+=accent*coat;
+                }
+                return result;
             }
 
             half4 Frag(Varyings i):SV_Target
@@ -153,13 +226,16 @@ Shader "Chasing Horizon/Matte Facets Ink"
                     // triangles. Ignore the atlas's baked reflection ramps;
                     // cameras with daylight accents add a restrained reflection.
                     half3 tint=_ToonGlass>.5h ? _BaseColor.rgb : _ToonGlassColor.rgb;
+                    half3 normal=SafeNormalize(i.normal);
+                    tint*=half3(.22h,.51h,.70h);
                     if (_MenuParkingLight.x > .5h)
-                        tint += MenuParkingReflection(SafeNormalize(i.normal),
-                            GetWorldSpaceNormalizeViewDir(i.ws),i.ws,GetNormalizedScreenSpaceUV(i.pos),.29h,1,1.15h);
-                    tint = WetCoachwork(tint, SafeNormalize(i.normal), i.ws);
+                        tint += MenuParkingReflection(normal,GetWorldSpaceNormalizeViewDir(i.ws),
+                            i.ws,GetNormalizedScreenSpaceUV(i.pos),.42h,1,.48h)*_CarHighlight;
+                    tint = WetCoachwork(tint,normal,i.ws);
                     return half4(MixFog(MoonPalette(tint),i.fog),1);
                 }
-                // Same palette and faceted lighting as the non-ink material.
+                // The geometric normal is only used by scenery and the
+                // proximity test for forward-facing headlight lenses.
                 float3 face = SafeNormalize(cross(ddy(i.ws),ddx(i.ws)));
                 if(dot(face,GetWorldSpaceViewDir(i.ws))<0) face=-face;
                 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
@@ -192,51 +268,26 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 half3 result=paint*diffuse;
                 // Opt-in only: the same shader also serves shrine timber, trees
                 // and track props, whose established matte treatment is retained.
-                if (_CarToon > .5h)
+                if (max(_CarToon,_CarSilhouetteMask) > .5h)
                 {
-                    half luminance=dot(paint,half3(.2126h,.7152h,.0722h));
-                    paint=max(lerp(luminance.xxx,paint,_PaintSaturation),0.0h);
-                    // Preserve the model's authored panel normals instead of
-                    // exposing its internal triangle tessellation as diamonds.
-                    // The menu and Touge cameras add a broad rough reflection.
                     half3 normal=SafeNormalize(i.normal);
-                    // Broad, soft changes in pigment explain the body planes.
-                    // No curvature edge detector, painted strokes or rim ink.
-                    half ndl=dot(normal,sun.direction);
-                    half feather=max(_BodyShadowSoftness,fwidth(ndl));
-                    half mid=smoothstep(-.12h-feather,-.12h+feather,ndl);
-                    half lit=smoothstep(.48h-feather,.48h+feather,ndl);
-                    half shadow=lerp(.68h,1.0h,sun.shadowAttenuation);
-                    half upward=smoothstep(-.55h,.75h,normal.y);
-                    half3 formFill=lerp(half3(.30h,.35h,.45h),half3(.60h,.67h,.78h),upward);
-                    half3 fill=lerp(half3(.58h,.65h,.78h),formFill,_BodyShadingStrength);
-                    half3 key=min(sun.color,half3(1.5h,1.5h,1.5h));
-                    if (_MenuParkingLight.x > .5h)
-                    {
-                        key=MenuParkingSunKey(sun.color);
-                        fill+=MenuParkingBounce(normal);
-                    }
-                    AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));
-                    // Contact shade settles into real recesses/overlaps. On
-                    // renderers without SSAO these factors are simply one.
-                    fill*=lerp(1.0h,ao.indirectAmbientOcclusion,_BodyShadingStrength*.75h);
-                    half3 cel=fill+key*(.18h*mid+.40h*lit)*shadow*ao.directAmbientOcclusion;
-                    // Cast shadows stay coloured and readable, not muddy black.
-                    cel*=lerp(.8h,1.0h,sun.shadowAttenuation);
-                    result=paint*cel*_PaintBrightness;
-                    if (_MenuParkingLight.x > .5h)
-                        result+=MenuParkingReflection(normal,GetWorldSpaceNormalizeViewDir(i.ws),
-                            i.ws,GetNormalizedScreenSpaceUV(i.pos),.5h,ao.indirectAmbientOcclusion,.75h);
+                    bool painted=_CarToon>.5h && _CarFinish==0;
+                    bool trimSwatch=_GaragePaintRegion.z>_GaragePaintRegion.x && !paintSwatch && !lowerTofu;
+                    result=CarLighting(paint,normal,sun,i.ws,GetNormalizedScreenSpaceUV(i.pos),painted,trimSwatch);
                     #if defined(_ADDITIONAL_LIGHTS)
-                        uint count=_CHNight.x < 1 ? GetAdditionalLightsCount() : 0;
-                        for (uint index=0u;index<count;index++)
+                        [branch] if (_CHNight.x < 1)
                         {
-                            Light lamp=GetAdditionalLight(index,i.ws);
-                            result+=paint*lamp.color*lamp.distanceAttenuation*lamp.shadowAttenuation*
-                                saturate(dot(normal,lamp.direction))*.5h*(1-_CHNight.x);
+                            InputData inputData=(InputData)0;
+                            inputData.positionWS=i.ws;
+                            inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.pos);
+                            LIGHT_LOOP_BEGIN((uint)GetAdditionalLightsCount())
+                                Light lamp=GetAdditionalLight(lightIndex,i.ws);
+                                half3 energy=lamp.color*lamp.distanceAttenuation*lamp.shadowAttenuation;
+                                result+=paint*min(energy,2.h)*saturate(dot(normal,lamp.direction))*.5h*(1-_CHNight.x);
+                            LIGHT_LOOP_END
                         }
                     #endif
-                    result = WetCoachwork(result, normal, i.ws);
+                    if (painted) result = WetCoachwork(result, normal, i.ws);
                 }
                 [branch] if (_CHNight.x > 0)
                 {
@@ -275,39 +326,30 @@ Shader "Chasing Horizon/Matte Facets Ink"
             #pragma vertex OutlineVert
             #pragma fragment OutlineFrag
             #pragma multi_compile_fog
-            #include "ScreenStyle.hlsl"
 
             struct InkVaryings { float4 pos : SV_POSITION; half fog : TEXCOORD0; };
             InkVaryings OutlineVert(float3 positionOS : POSITION, float3 normalOS : NORMAL)
             {
                 InkVaryings o;
+                // Only scenery uses an inverted hull. Cars already have a
+                // combined mask; do not rasterize and discard a second shell.
+                if (max(_CarToon,_CarSilhouetteMask)>.5h || _OutlineWidth<.00001)
+                {
+                    o.pos=float4(0,0,0,1);
+                    o.fog=0;
+                    return o;
+                }
                 float3 positionWS = TransformObjectToWorld(positionOS);
                 // Depth bias toward the far side, as on the rider, keeps ink
                 // from bleeding through the paint at hard trim and UV seams.
                 float3 away = -GetWorldSpaceNormalizeViewDir(positionWS);
-                if (_CarToon > .5h)
-                {
-                    // Reference-pixel thickness survives different FBX scales,
-                    // chase-camera distances and URP's internal render scale.
-                    float3 normalVS=TransformWorldToViewDir(TransformObjectToWorldNormal(normalOS));
-                    float2 outward=normalVS.xy/max(length(normalVS.xy),.001);
-                    o.pos=TransformWorldToHClip(positionWS+away*.0015);
-                    o.pos.xy+=outward*(_OutlinePixels*2)*CHReferencePixelUV()*o.pos.w;
-                }
-                else
-                {
-                    positionWS += (TransformObjectToWorldNormal(normalOS) + away * 1.25) * _OutlineWidth;
-                    o.pos = TransformWorldToHClip(positionWS);
-                }
+                positionWS += (TransformObjectToWorldNormal(normalOS) + away * 1.25) * _OutlineWidth;
+                o.pos = TransformWorldToHClip(positionWS);
                 o.fog = ComputeFogFactor(o.pos.z);
                 return o;
             }
             half4 OutlineFrag(InkVaryings i) : SV_Target
             {
-                // Car exteriors are outlined from one combined screen-space
-                // silhouette, not expanded individual panels/submeshes.
-                clip(.5h - max(_CarToon, _CarSilhouetteMask));
-                clip(_OutlineWidth - .00001);
                 return half4(MixFog(_OutlineColor.rgb, i.fog), 1);
             }
             ENDHLSL
@@ -376,7 +418,8 @@ Shader "Chasing Horizon/Matte Facets Ink"
             }
             half4 BodyFormFrag(BodyFormVaryings input):SV_Target
             {
-                clip(min(_CarToon,_BodyDetailMask)-.5h);
+                half trim=max(_CarToon,_CarSilhouetteMask)*step(.5h,_CarFinish);
+                clip(min(max(_CarToon,trim),_BodyDetailMask)-.5h);
                 // Exclude the embedded lid from both sides of the crease
                 // detector. Its painted surface still fills the silhouette.
                 float3 model=input.model;
@@ -390,7 +433,9 @@ Shader "Chasing Horizon/Matte Facets Ink"
                 float2 normal=PackNormalOctQuadEncode(normalize(input.normal))*.5+.5;
                 // Keep a flush shell/kit joint continuous even where its
                 // bevel is smaller than one pixel. Glass has its own border.
-                return half4(normal,glass?4:1+_FittedPanel,rcp(max(input.heightDepth.y,.01)));
+                half region=glass?4:1+_FittedPanel;
+                if (trim>.5h) region=4+_CarFinish;
+                return half4(normal,region,rcp(max(input.heightDepth.y,.01)));
             }
             ENDHLSL
         }

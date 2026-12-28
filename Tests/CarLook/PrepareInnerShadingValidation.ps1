@@ -4,9 +4,15 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
+if ([IO.Path]::GetFullPath($Destination).TrimEnd('\','/') -eq $root) { throw 'Use an isolated destination.' }
 New-Item -ItemType Directory -Path "$Destination/Assets/Editor", "$Destination/Packages", "$Destination/ProjectSettings" -Force | Out-Null
 Copy-Item "$root/Packages/*" "$Destination/Packages/" -Force
 Copy-Item "$root/ProjectSettings/*" "$Destination/ProjectSettings/" -Force
+# Disable the audio engine in the validation copy before Unity starts.
+$audioPath = (Resolve-Path "$Destination/ProjectSettings/AudioManager.asset").Path
+$audio = [IO.File]::ReadAllText($audioPath) -replace '(?m)^  m_DisableAudio: [^\r\n]+', '  m_DisableAudio: 1' -replace '(?m)^  m_Volume: [^\r\n]+', '  m_Volume: 0'
+if ($audio -notmatch '(?m)^  m_DisableAudio: 1\r?$' -or $audio -notmatch '(?m)^  m_Volume: 0\r?$') { throw 'Could not disable validation audio.' }
+[IO.File]::WriteAllText($audioPath, $audio)
 Copy-Item "$root/Assets/Scripts" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/TextMesh Pro" "$Destination/Assets/" -Recurse -Force
 Copy-Item "$root/Assets/Editor/CarPanelInkBuilder.cs*" "$Destination/Assets/Editor/" -Force

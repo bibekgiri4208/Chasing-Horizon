@@ -436,7 +436,7 @@ public static class RedCoupeDriftKingAuthoring
             var graphite = AssetDatabase.LoadAssetAtPath<Material>(graphitePath);
             if (!graphite)
             {
-                graphite = new Material(materials[1]) { name = "Intercooler Graphite" };
+                graphite = GarageAuthoring.PartMaterial(materials[1], "Intercooler Graphite", CarFinish.Graphite);
                 graphite.SetColor("_BaseColor", new Color32(74, 81, 86, 255));
                 AssetDatabase.CreateAsset(graphite, graphitePath);
             }

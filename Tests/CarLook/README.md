@@ -1,29 +1,30 @@
 # Rally car look
 
+See [Coachwork.md](Coachwork.md) for the current material controls, matched
+[Garage and gameplay renders](CoachworkComparison.png), and timing results.
+
 For interior toon definition on factory bodies and kits, see
 [BodyForms.md](BodyForms.md).
 
 For the fender/chassis interface and hardware finish, see
 [FenderFinish.md](../../Docs/FenderFinish.md).
 
-All eight body materials opt into the car-only mode in
+The factory bodies opt into the car-only mode in
 `Assets/Shaders/CarInk.shader`. Other materials using this shader retain their
 existing matte lighting.
 
-- Authored panel normals, soft diffuse shadow bands and orientation-based fill
-  define the car body without internal ink strokes. Desktop ambient occlusion
-  adds contact shade inside recesses and overlaps. Bright saturated paint is
-  retained, with no specular, clearcoat, reflection or rim-light highlights.
-- Glass uses a flat painted tint independent of triangle normals and baked
-  reflection ramps. The coupe and Tofu's embedded glass atlas regions receive
-  the same treatment without repainting their body panels.
+- Authored normals and soft diffuse bands define the body planes. Paint,
+  graphite, rubber, alloy and satin have different highlights. Desktop ambient
+  occlusion adds contact shade inside recesses and overlaps.
+- Glass uses a blue tint with restrained daylight reflections. The coupe and
+  Tofu's embedded glass atlas regions receive the same treatment.
 - Near-black **outer silhouettes** (4 pixels at 1080p, scaled with viewport
   height by `Assets/Shaders/ScreenStyle.hlsl`) are drawn from one
   combined car mask (body, glass, wheels and trim). Ink is drawn outside that
   mask only, not on body faces, submesh boundaries or window interiors.
   `CarOuterOutlineFeature` on both renderer assets controls width/color;
-  a width of 0 disables the effect. Inner ink is disabled (shared line width 0);
-  see [InnerShading.md](InnerShading.md).
+  a width of 0 disables the exterior. Filtered interior accents have their
+  own width. The legacy mesh-edge strokes stay disabled (shared line width 0).
   See `OuterOutlinePreview.png` and `OuterOutlineTofuPreview.png`.
 - Original paint atlases, glass, trim, lamps and saved garage colors are retained.
 - Syclone and Peugeot use regraded green/blue paint atlases, separate toon glass,
@@ -39,9 +40,13 @@ existing matte lighting.
 
 ## Validation
 
+Use a disposable copy with an isolated company name for saved preferences.
+Before starting Unity, set `m_DisableAudio: 1` and `m_Volume: 0` in that
+copy's `ProjectSettings/AudioManager.asset`. Keep `-noaudio` enabled too.
+
 For resolution checks, copy `Tests/CarLook/ResolutionInkValidation.cs` into
 `Assets/Editor` of an isolated project with the PC renderer and project shaders.
-Run Unity with `-batchmode -force-d3d11 -executeMethod ResolutionInkValidation.Run -quit`.
+Run Unity with `-batchmode -noaudio -force-d3d11 -executeMethod ResolutionInkValidation.Run -quit`.
 It compares car and scenery stroke coverage against 1080p at 720p, 1440p,
 2160p and 2560×1080, allowing 15% for sampling and antialiasing.
 

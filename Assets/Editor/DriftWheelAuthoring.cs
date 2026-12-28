@@ -314,6 +314,7 @@ public static class DriftWheelAuthoring
         material.shader = Shader.Find("Chasing Horizon/Matte Facets Ink");
         material.SetColor("_BaseColor", tint);
         material.SetFloat("_CarSilhouetteMask", 1);
+        material.SetFloat("_CarFinish", (float)CarFinish.Alloy);
         material.SetFloat("_CarToon", 0);
         EditorUtility.SetDirty(material);
         return material;

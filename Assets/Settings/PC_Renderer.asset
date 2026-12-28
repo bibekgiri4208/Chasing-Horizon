@@ -140,7 +140,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CarOuterOutlineFeature
   m_Active: 1
   outlineShader: {fileID: 4800000, guid: 29bea465a02642d18cd80124af650112, type: 3}
-  depthCopyShader: {fileID: 4800000, guid: d6dae50ee9e1bfa4db75f19f99355220, type: 3}
   widthPixels: 4
   inkColor: {r: 0.004, g: 0.006, b: 0.009, a: 1}
   bodyDetailWidthPixels: 1.55

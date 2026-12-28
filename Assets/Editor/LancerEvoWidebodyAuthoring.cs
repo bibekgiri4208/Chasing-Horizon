@@ -542,7 +542,7 @@ public static class LancerEvoWidebodyAuthoring
             MakeVisualOnly(car);
             const string art = "Assets/UI/MainMenu/Countryside/Faceted/";
             var trim = AssetDatabase.LoadAssetAtPath<Material>(art+"Charcoal rubber.mat");
-            var yellow = new Material(trim) { name = "Evo splitter yellow accent" };
+            var yellow = GarageAuthoring.PartMaterial(trim, "Evo splitter yellow accent");
             yellow.SetColor("_BaseColor", new Color(1, .78f, .015f, 1));
             yellow.SetFloat("_OutlineWidth", .001f);
             AssetDatabase.CreateAsset(yellow, Output+"/Evo splitter yellow accent.mat");

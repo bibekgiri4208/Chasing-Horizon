@@ -482,7 +482,7 @@ public static class BmwM3DragSpecAuthoring
             var rubber = AssetDatabase.LoadAssetAtPath<Material>(art+"Charcoal rubber.mat");
             Material Solid(string name,Color color)
             {
-                var mat = new Material(rubber) { name = name };
+                var mat = GarageAuthoring.PartMaterial(rubber, name);
                 mat.SetColor("_BaseColor",color);
                 AssetDatabase.CreateAsset(mat,Output+"/"+name+".mat");
                 return mat;

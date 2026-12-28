@@ -16,14 +16,13 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
         ENDHLSL
         Pass
         {
-            Cull Off ZWrite Off ZTest Always
+            Cull Off ZWrite On ZTest LEqual
             Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
-            TEXTURE2D_X_FLOAT(_CarOutlineSceneDepth);
             float _OuterOutlinePixels;
             half4 _OuterOutlineColor;
             static const float2 Directions[12] = {
@@ -31,7 +30,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 float2(-.5,.866), float2(-.866,.5), float2(-1,0), float2(-.866,-.5),
                 float2(-.5,-.866), float2(0,-1), float2(.5,-.866), float2(.866,-.5)
             };
-            half OutlineCoverage(float2 center, float2 radius, float minimumDepth, out float nearest)
+            half OutlineCoverage(float2 center, float2 radius, out float nearest)
             {
                 half core=0, edge=0, support=0;
                 nearest=0;
@@ -43,7 +42,8 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                         float2 neighbor=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,uv).rg;
                         // Depth is coverage-weighted at MSAA/bilinear fringes.
                         float inverseDepth=neighbor.g/max(neighbor.r,.0001);
-                        half hit=neighbor.r*step(minimumDepth,inverseDepth);
+                        // The raised hood blocks ink but has zero inverse depth.
+                        half hit=neighbor.g>0 ? neighbor.r : 0;
                         if(ring==1) core=max(core,hit);
                         else
                         {
@@ -55,31 +55,41 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 }
                 // Keep a solid centre, average the outer arc. One stray hit
                 // along a shallow diagonal shouldn't produce a hard black step.
-                return max(core,lerp(edge,saturate(support*.32h),.75h));
+                return max(core,lerp(edge,smoothstep(0,3.1h,support),.78h));
             }
-            half4 Frag(Varyings i):SV_Target
+            half4 Frag(Varyings i, out float depth:SV_Depth):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half center=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,i.texcoord).r;
                 // This is the essential distinction from panel/hull outlines:
                 // NEVER paint ink over any part of the car's combined fill.
-                if(center>=.999h) return 0;
-                float rawDepth=LOAD_TEXTURE2D_X(_CarOutlineSceneDepth,(int2)i.positionCS.xy).r;
-                float eyeDepth=LinearEyeDepth(rawDepth,_ZBufferParams);
-                float minimumDepth=rcp(1+max(0,eyeDepth-.02));
+                if(center>=.999h) discard;
                 float2 radius=_OuterOutlinePixels*CHReferencePixelUV();
                 // The pixel outside the silhouette belongs to the background.
                 // Size the stroke from the car in the mask, never that background.
                 float nearest;
-                half coverage=OutlineCoverage(i.texcoord,radius,minimumDepth,nearest);
+                half coverage=OutlineCoverage(i.texcoord,radius,nearest);
                 float scale=InkScale(nearest);
                 [branch] if(coverage>0 && scale<1)
                 {
-                    float unused;
-                    coverage=OutlineCoverage(i.texcoord,radius*scale,minimumDepth,unused);
+                    coverage=OutlineCoverage(i.texcoord,radius*scale,nearest);
                     coverage*=saturate(_OuterOutlinePixels*scale);
                 }
-                return half4(_OuterOutlineColor.rgb,coverage*(1-center)*_OuterOutlineColor.a);
+                half alpha=coverage*(1-center)*_OuterOutlineColor.a;
+                clip(alpha-1.h/255);
+                // The mask stores 1/(1+eyeDepth). Place only surviving ink
+                // just behind its parent surface. Foreground geometry still
+                // rejects it, including partially covered MSAA samples.
+                float eye=rcp(nearest)-1+.02;
+                if(unity_OrthoParams.w>0)
+                {
+                    depth=(eye-_ProjectionParams.y)/(_ProjectionParams.z-_ProjectionParams.y);
+                    #if UNITY_REVERSED_Z
+                    depth=1-depth;
+                    #endif
+                }
+                else depth=(rcp(eye)-_ZBufferParams.w)/_ZBufferParams.z;
+                return half4(_OuterOutlineColor.rgb,alpha);
             }
             ENDHLSL
         }
@@ -130,14 +140,16 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 half border=smoothstep(.25,.85,abs(a.z-b.z));
                 // Riveted arches have a scalloped mounting collar. Follow the
                 // panel boundary, not every normal change around each socket.
-                if(c.z==3) return border;
+                // Boundary-only regions (rubber/metal/graphite) keep circular
+                // rims and arch lips defined without tracing spokes or facets.
+                if(abs(c.z-3)<.25 || c.z>4.5) return border;
                 // Give priority to the planes on either side. Keep deep
                 // bevels (plate surrounds, vents) between parallel planes.
                 float3 na=FormNormal(a), nb=FormNormal(b);
-                float change=max(1-dot(na,nb),.72*(1-min(dot(n,na),dot(n,nb))));
-                half fold=smoothstep(_BodyCreaseThreshold*.55,_BodyCreaseThreshold*1.65,change);
+                float change=max(1-dot(na,nb),.88*(1-min(dot(n,na),dot(n,nb))));
+                half fold=smoothstep(_BodyCreaseThreshold*.8,_BodyCreaseThreshold*1.65,change);
                 float depth=abs(a.a+b.a-2*c.a)/max(c.a,.001);
-                half gap=smoothstep(.004,.012,depth);
+                half gap=smoothstep(.004,.013,depth);
                 return max(border,max(fold,gap));
             }
 
@@ -160,19 +172,22 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 float4 c=Form(uv);
                 [branch] if(c.z<0) return CabinInk(uv,c);
                 if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return 0;
-                float2 pixel=_BodyDetailPixels*CHReferencePixelUV();
+                float2 pixel=max(_BodyDetailPixels*CHReferencePixelUV(),1/_ScaledScreenParams.xy);
                 float2 x=float2(pixel.x,0), y=float2(0,pixel.y);
                 float3 n=FormNormal(c);
-                float2 diagonal=pixel*.7071;
+                // Sample the inner shoulder too: at high render scales the
+                // full-radius taps can straddle a narrow bevel completely.
+                float2 diagonal=max(pixel*.58,1/_ScaledScreenParams.xy);
                 half axes=Stroke(c,n,Form(uv-x),Form(uv+x))+Stroke(c,n,Form(uv-y),Form(uv+y));
                 half diagonals=Stroke(c,n,Form(uv-diagonal),Form(uv+diagonal));
                 diagonal.y=-diagonal.y;
                 diagonals+=Stroke(c,n,Form(uv-diagonal),Form(uv+diagonal));
                 // A long stroke crosses several axes. A stray sample on
                 // just one axis contributes no ink.
-                half ink=smoothstep(1,2.55,axes+diagonals)*_BodyDetailStrength;
+                half ink=smoothstep(1,2.5,axes+diagonals)*_BodyDetailStrength;
+                if(c.z>4.5) ink*=.74h;
                 half shade=0;
-                if(c.z<2.5 && _BodyDetailShadeStrength>0)
+                if((c.z<2.5 || c.z>4.5) && _BodyDetailShadeStrength>0)
                 {
                     half across=Recess(c,Form(uv-3*x),Form(uv+3*x));
                     half along=Recess(c,Form(uv-3*y),Form(uv+3*y));
@@ -211,14 +226,15 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 if(center<.5h/255) return 0;
                 // Filter only the ink mask at the authored scale. Paired
                 // bilinear taps give the line a solid core and soft shoulders.
-                float2 d=1.4*CHReferenceTexelScale()/_ScaledScreenParams.xy;
-                half axes=Detail(uv+float2(d.x,0))+Detail(uv-float2(d.x,0))
-                         +Detail(uv+float2(0,d.y))+Detail(uv-float2(0,d.y));
-                half diagonals=Detail(uv+d)+Detail(uv-d);
-                d.y=-d.y;
-                diagonals+=Detail(uv+d)+Detail(uv-d);
-                half field=saturate(((center+axes+diagonals)*(255.h/9)-1)/254);
-                half strength=lerp(field,smoothstep(.08h,.76h,field),.40h);
+                float2 d=1.08*CHReferencePixelUV();
+                half a=Detail(uv+float2(d.x,0)), b=Detail(uv-float2(d.x,0));
+                half c=Detail(uv+float2(0,d.y)), e=Detail(uv-float2(0,d.y));
+                // A narrow bevel can resolve to its parent plane on alternate
+                // rows. Bridge a weak texel only with ink on opposing sides.
+                half support=max(min(a,b),min(c,e));
+                half filtered=(center*2+a+b+c+e)/6;
+                half field=saturate((max(filtered,support*.92h)*255-1)/254);
+                half strength=lerp(field,smoothstep(.07h,.80h,field),.55h);
                 return half4(_OuterOutlineColor.rgb,strength*_OuterOutlineColor.a);
             }
             ENDHLSL

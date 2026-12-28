@@ -469,7 +469,7 @@ public static class SycloneWidebodyAuthoring
             VisualOnly(car);
             const string art = "Assets/UI/MainMenu/Countryside/Faceted/";
             var trim = AssetDatabase.LoadAssetAtPath<Material>(art+"Charcoal rubber.mat");
-            var graphite = new Material(trim) { name = "Syclone graphite aero" };
+            var graphite = GarageAuthoring.PartMaterial(trim, "Syclone graphite aero", CarFinish.Graphite);
             graphite.SetColor("_BaseColor", new Color(.27f, .255f, .29f, 1));
             graphite.SetFloat("_OutlineWidth", .0025f);
             AssetDatabase.CreateAsset(graphite, Output+"/Syclone graphite aero.mat");

@@ -382,11 +382,11 @@ public static class SycloneDragSpecAuthoring
             SycloneWidebodyAuthoring.VisualOnly(car);
             const string art = "Assets/UI/MainMenu/Countryside/Faceted/";
             var rubber = AssetDatabase.LoadAssetAtPath<Material>(art + "Charcoal rubber.mat");
-            var graphite = new Material(rubber) { name = "Syclone Drag Graphite" };
+            var graphite = GarageAuthoring.PartMaterial(rubber, "Syclone Drag Graphite", CarFinish.Graphite);
             graphite.SetColor("_BaseColor", new Color(.235f, .225f, .25f, 1));
             graphite.SetFloat("_OutlineWidth", .0015f);
             AssetDatabase.CreateAsset(graphite, Output + "/" + graphite.name + ".mat");
-            var red = new Material(rubber) { name = "Syclone Drag Reflector" };
+            var red = GarageAuthoring.PartMaterial(rubber, "Syclone Drag Reflector");
             red.SetColor("_BaseColor", new Color(.9f, .018f, .012f, 1));
             AssetDatabase.CreateAsset(red, Output + "/" + red.name + ".mat");
             var materials = new[] { body.GetComponent<Renderer>().sharedMaterials[0], rubber,

@@ -333,13 +333,13 @@ public static class SkylineAeroStyleAuthoring
             foreach (var c in car.GetComponentsInChildren<Rigidbody>(true)) Object.DestroyImmediate(c);
             const string art = "Assets/UI/MainMenu/Countryside/Faceted/";
             var trim = AssetDatabase.LoadAssetAtPath<Material>(art+"Charcoal rubber.mat");
-            Material ColorMaterial(string name,Color color)
+            Material ColorMaterial(string name,Color color,CarFinish finish = CarFinish.Automatic)
             {
-                var mat = new Material(trim) { name = name };
+                var mat = GarageAuthoring.PartMaterial(trim, name, finish);
                 mat.SetColor("_BaseColor",color); mat.SetFloat("_OutlineWidth",.001f);
                 AssetDatabase.CreateAsset(mat,Output+"/"+name+".mat"); return mat;
             }
-            var graphite = ColorMaterial("Aero Graphite",new Color(.17f,.15f,.205f,1));
+            var graphite = ColorMaterial("Aero Graphite",new Color(.17f,.15f,.205f,1),CarFinish.Graphite);
             var reflector = ColorMaterial("Aero Red Reflector",new Color(.95f,.008f,.018f,1));
             var materials = new[] { body.GetComponent<Renderer>().sharedMaterials[0],trim,
                 AssetDatabase.LoadAssetAtPath<Material>(art+"Cast alloy.mat"),graphite,reflector };

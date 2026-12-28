@@ -562,15 +562,15 @@ public static class PeugeotDragSpecAuthoring
             PeugeotWidebodyAuthoring.VisualOnly(car);
             const string art = "Assets/UI/MainMenu/Countryside/Faceted/";
             var rubber = AssetDatabase.LoadAssetAtPath<Material>(art + "Charcoal rubber.mat");
-            Material ColorMaterial(string name, Color color)
+            Material ColorMaterial(string name, Color color, CarFinish finish = CarFinish.Automatic)
             {
-                var mat = new Material(rubber) { name = name };
+                var mat = GarageAuthoring.PartMaterial(rubber, name, finish);
                 mat.SetColor("_BaseColor", color);
                 mat.SetFloat("_OutlineWidth", .0015f);
                 AssetDatabase.CreateAsset(mat, Output + "/" + name + ".mat");
                 return mat;
             }
-            var graphite = ColorMaterial("Peugeot Drag Graphite", new Color(.235f, .225f, .25f, 1));
+            var graphite = ColorMaterial("Peugeot Drag Graphite", new Color(.235f, .225f, .25f, 1), CarFinish.Graphite);
             var red = ColorMaterial("Peugeot Drag Reflector", new Color(.9f, .018f, .012f, 1));
             var lamp = ColorMaterial("Peugeot Drag Fog Lens", new Color(.91f, .94f, .95f, 1));
             var materials = new[] { body.GetComponent<Renderer>().sharedMaterials[0], rubber,

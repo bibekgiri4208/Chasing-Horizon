@@ -3,14 +3,12 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.Rendering.Universal.Internal;
 
 // Exterior: outline the visible UNION, not expanded individual panels.
 // Interior: accent visible surface folds, depth breaks and glass borders.
 public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
 {
     [SerializeField] private Shader outlineShader;
-    [SerializeField] private Shader depthCopyShader;
     [SerializeField, Range(0, 8)] private float widthPixels = 4f;
     [SerializeField] private Color inkColor = new Color(.004f, .006f, .009f, 1);
     [Header("Interior body form accents")]
@@ -23,10 +21,9 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
 
     public override void Create()
     {
-        pass?.Dispose();
         CoreUtils.Destroy(material);
         material = outlineShader ? CoreUtils.CreateEngineMaterial(outlineShader) : null;
-        pass = material && depthCopyShader ? new OutlinePass(material, depthCopyShader) : null;
+        pass = material ? new OutlinePass(material) : null;
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
@@ -47,7 +44,6 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
 
     protected override void Dispose(bool disposing)
     {
-        pass?.Dispose();
         CoreUtils.Destroy(material);
     }
 
@@ -55,10 +51,8 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
     {
         private static readonly ShaderTagId MaskTag = new ShaderTagId("CarOuterSilhouette");
         private static readonly ShaderTagId BodyFormTag = new ShaderTagId("CarBodyForms");
-        private static readonly int SceneDepthId = Shader.PropertyToID("_CarOutlineSceneDepth");
         private static readonly int BodyFormsId = Shader.PropertyToID("_CarBodyForms");
         private readonly Material ink;
-        private readonly CopyDepthPass depthCopy;
         private sealed class MaskData { public RendererListHandle renderers; }
         private sealed class DetectionData
         {
@@ -68,20 +62,16 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
         internal bool bodyDetails, outerOutline;
         private sealed class CompositeData
         {
-            public TextureHandle mask, depth, details;
+            public TextureHandle mask, details;
             public Material material;
             public bool bodyDetails, outerOutline;
         }
 
-        public OutlinePass(Material material, Shader depthShader)
+        public OutlinePass(Material material)
         {
             ink = material;
             renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
-            ConfigureInput(ScriptableRenderPassInput.Depth);
-            depthCopy = new CopyDepthPass(renderPassEvent, depthShader, customPassName: "Car outline opaque depth");
         }
-
-        public void Dispose() => depthCopy.Dispose();
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
@@ -94,19 +84,7 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
             var renderers = graph.CreateRendererList(
                 new RendererListParams(frame.Get<UniversalRenderingData>().cullResults, drawing, filtering));
 
-            // Resolve the COMPLETE opaque depth, including stylized scenery
-            // missing from an SSAO normals prepass. Ink must not cross a wall.
-            var descriptor = graph.GetTextureDesc(resources.activeDepthTexture);
-            descriptor.name = "Car outline scene depth";
-            descriptor.format = GraphicsFormat.R32_SFloat;
-            descriptor.msaaSamples = MSAASamples.None;
-            descriptor.bindTextureMS = false;
-            descriptor.clearBuffer = false;
-            descriptor.filterMode = FilterMode.Point;
-            var depth = graph.CreateTexture(descriptor);
-            depthCopy.Render(graph, frame, depth, resources.activeDepthTexture, false, "Car outline depth resolve");
-
-            descriptor = graph.GetTextureDesc(resources.activeColorTexture);
+            var descriptor = graph.GetTextureDesc(resources.activeColorTexture);
             descriptor.name = "Combined visible car silhouette";
             descriptor.format = GraphicsFormat.R16G16_SFloat;
             descriptor.msaaSamples = graph.GetTextureDesc(resources.activeDepthTexture).msaaSamples;
@@ -169,19 +147,18 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
             using (var builder = graph.AddRasterRenderPass<CompositeData>("Car body and exterior ink", out var data))
             {
                 data.mask = mask;
-                data.depth = depth;
                 data.material = ink;
                 data.details = details;
                 data.bodyDetails = bodyDetails;
                 data.outerOutline = outerOutline;
                 builder.UseTexture(mask);
-                builder.UseTexture(depth);
                 if (bodyDetails) builder.UseTexture(details);
                 builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
+                // Test the exterior stroke against the actual opaque samples.
+                // Its depth also keeps later road markings behind the car.
+                if (outerOutline) builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.ReadWrite);
                 builder.SetRenderFunc(static (CompositeData d, RasterGraphContext ctx) =>
                 {
-                    RTHandle sceneDepth = d.depth;
-                    d.material.SetTexture(SceneDepthId, sceneDepth.rt);
                     if (d.bodyDetails)
                         Blitter.BlitTexture(ctx.cmd, d.details, new Vector4(1, 1, 0, 0), d.material, 2);
                     if (d.outerOutline)

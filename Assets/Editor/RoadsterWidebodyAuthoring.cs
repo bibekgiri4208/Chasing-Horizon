@@ -182,7 +182,7 @@ public static class RoadsterWidebodyAuthoring
 
     private static Material Solid(Material template, string name, Color color)
     {
-        var material = new Material(template) { name = name };
+        var material = GarageAuthoring.PartMaterial(template, name);
         material.SetColor("_BaseColor", color);
         material.SetFloat("_OutlineWidth", .002f);
         AssetDatabase.CreateAsset(material, KitFolder+"/Materials/"+name+".mat");

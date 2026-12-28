@@ -505,9 +505,9 @@ public static class LancerEvoDragSpecAuthoring
         return m;
     }
 
-    private static Material Finish(Material template, string name, Color color)
+    private static Material Finish(Material template, string name, Color color, CarFinish finish = CarFinish.Automatic)
     {
-        var material = new Material(template) { name = name };
+        var material = GarageAuthoring.PartMaterial(template, name, finish);
         material.SetTexture("_BaseMap",null);
         material.SetColor("_BaseColor",color);
         material.SetFloat("_OutlineWidth",.0015f);
@@ -570,11 +570,11 @@ public static class LancerEvoDragSpecAuthoring
             var alloy = car.transform.Find("FR/RIM_RR").GetComponent<Renderer>().sharedMaterial;
             var materials = new[] { paint,
                 Finish(rubber,"Drag Black",new Color32(14,16,21,255)),
-                Finish(rubber,"Machined Silver",new Color32(144,152,158,255)),
-                Finish(rubber,"Carbon Graphite",new Color32(59,65,74,255)),
+                Finish(rubber,"Machined Silver",new Color32(144,152,158,255),CarFinish.Alloy),
+                Finish(rubber,"Carbon Graphite",new Color32(59,65,74,255),CarFinish.Satin),
                 Finish(rubber,"Ice White",new Color32(252,249,246,255)) };
             var hoodMaterials = (Material[])materials.Clone();
-            hoodMaterials[Graphite] = Finish(paint,"Satin Black",new Color32(32,35,42,255));
+            hoodMaterials[Graphite] = Finish(paint,"Satin Black",new Color32(32,35,42,255),CarFinish.Satin);
             hoodMaterials[Graphite].SetFloat("_VertexTint",1);
             EditorUtility.SetDirty(hoodMaterials[Graphite]);
             hoodMaterials[Alloy] = materials[Graphite];

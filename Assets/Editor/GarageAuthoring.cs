@@ -7,8 +7,20 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
+// Matches the material dropdown in CarInk.shader.
+internal enum CarFinish { Automatic = 0, Graphite = 1, Rubber = 2, Alloy = 3, Satin = 4 }
+
 public static class GarageAuthoring
 {
+    // Kit builders copy the tire material for its shader and silhouette flags.
+    // A marker, reflector or splitter must not inherit its rubber response.
+    internal static Material PartMaterial(Material template, string name, CarFinish finish = CarFinish.Automatic)
+    {
+        var material = new Material(template) { name = name };
+        material.SetFloat("_CarFinish", (float)finish);
+        return material;
+    }
+
     const string Menu = "Assets/Scenes/Main menu.unity";
     const string Track = "Assets/Scenes/Track.unity";
     const string Tofu = "Assets/Prefab/Cars/Tofu86.prefab";

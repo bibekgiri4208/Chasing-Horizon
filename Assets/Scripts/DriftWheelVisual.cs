@@ -188,8 +188,37 @@ public sealed class DriftWheelVisual : MonoBehaviour
         mesh.subMeshCount = submeshes.Length;
         for (int sub = 0; sub < submeshes.Length; sub++) mesh.SetTriangles(submeshes[sub], sub);
         mesh.RecalculateNormals();
+        SmoothRimWalls(mesh, vertices, submeshes);
         mesh.RecalculateBounds();
         return mesh;
+    }
+
+    // Templates use separate triangle corners. Smooth only constant-radius
+    // walls about the axle, leaving bevels, spoke edges and lug wells sharp.
+    private static void SmoothRimWalls(Mesh mesh, List<Vector3> vertices, List<int>[] submeshes)
+    {
+        var normals = mesh.normals;
+        foreach (var indices in submeshes)
+        {
+            for (int i = 0; i < indices.Count; i += 3)
+            {
+                int a = indices[i], b = indices[i + 1], c = indices[i + 2];
+                Vector3 n = normals[a];
+                if (Mathf.Abs(n.z) > .001f) continue;
+                Vector2 ra = vertices[a], rb = vertices[b], rc = vertices[c];
+                float radius = ra.magnitude;
+                if (radius < .001f || Mathf.Abs(rb.magnitude - radius) > .0001f || Mathf.Abs(rc.magnitude - radius) > .0001f)
+                    continue;
+                Vector2 axis = n;
+                float radial = Vector2.Dot(axis, ra) / radius;
+                if (Mathf.Abs(radial) < .94f) continue;
+                float sign = Mathf.Sign(radial);
+                normals[a] = ra * (sign / radius);
+                normals[b] = rb.normalized * sign;
+                normals[c] = rc.normalized * sign;
+            }
+        }
+        mesh.SetNormals(normals);
     }
 
     private void OnDestroy()

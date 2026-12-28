@@ -34,6 +34,7 @@ Material:
     - _BodyDetailMask: 1
     - _BodyShadingStrength: 0.85
     - _BodyShadowSoftness: 0.18
+    - _CarFinish: 4
     - _CarSilhouetteMask: 0
     - _CarToon: 1
     - _Cull: 2

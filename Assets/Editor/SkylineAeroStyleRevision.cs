@@ -296,13 +296,13 @@ public static class SkylineAeroStyleRevision
     {
         string output = SkylineAeroStyleAuthoring.Output;
         var rubber = AssetDatabase.LoadAssetAtPath<Material>("Assets/UI/MainMenu/Countryside/Faceted/Charcoal rubber.mat");
-        Material Material(string name,Color color)
+        Material Material(string name,Color color,CarFinish finish = CarFinish.Automatic)
         {
             string path = output+"/"+name+".mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!mat)
             {
-                mat = new Material(rubber) { name = name };
+                mat = GarageAuthoring.PartMaterial(rubber, name, finish);
                 AssetDatabase.CreateAsset(mat,path);
             }
             mat.SetColor("_BaseColor",color);
@@ -311,7 +311,7 @@ public static class SkylineAeroStyleRevision
         }
         var interior = Material("Aero Recessed Duct Interior",new Color(.027f,.032f,.043f,1));
         var amber = Material("Aero Amber Marker",new Color(1f,.64f,.008f,1));
-        var graphite = Material("Aero Diffuser Graphite",new Color(.21f,.205f,.24f,1));
+        var graphite = Material("Aero Diffuser Graphite",new Color(.21f,.205f,.24f,1),CarFinish.Graphite);
         foreach (string name in new[] { "Aero Front Bumper - Deep Intakes and Amber Markers",
             "Recessed Side Ducts and Bumper Gills","Aero Rear Bumper - Raised Diffuser Surround","V2 Rear Diffuser and Red Reflector" })
         {

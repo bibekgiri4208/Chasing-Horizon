@@ -197,6 +197,7 @@ public static class CarBodyFormsValidation
         var before=WithoutDetails(camera,renderer);
         var after=Frame(camera);
         Require(Difference(before,after)==0,"Flat paint plane gets no invented strokes or shading patches.");
+        ValidateInkDepth(camera,renderer);
 
         // A bumper may meet the shell at exactly the same angle and depth.
         // Sweep along the joint so a dashed or noisy result cannot pass on
@@ -255,6 +256,42 @@ public static class CarBodyFormsValidation
         Object.DestroyImmediate(wall);Object.DestroyImmediate(cube);
         Object.DestroyImmediate(paint);Object.DestroyImmediate(wallMaterial);
         if(ao)ao.SetActive(hadAO);
+    }
+
+    // Track markings are drawn after the car. A background marking must
+    // not erase its exterior ink, and a foreground object must still hide it.
+    private static void ValidateInkDepth(Camera camera,UniversalRendererData renderer)
+    {
+        var feature=renderer.rendererFeatures.OfType<CarOuterOutlineFeature>().Single();
+        var slab=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var material=new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        material.SetColor("_BaseColor",Color.white);
+        material.renderQueue=(int)RenderQueue.Transparent-50;
+        material.SetFloat("_ZWrite",0);
+        slab.GetComponent<Renderer>().sharedMaterial=material;
+        slab.transform.localScale=new Vector3(6,4,.05f);
+        try
+        {
+            int InkAt(float z)
+            {
+                slab.transform.position=new Vector3(0,0,z);
+                feature.SetActive(false);
+                var plain=Frame(camera);
+                feature.SetActive(true);
+                return Difference(plain,Frame(camera));
+            }
+            Require(InkAt(1)>800,"Exterior ink survives late road paint behind the car.");
+            Require(InkAt(-1)==0,"Late foreground still covers exterior ink.");
+            material.renderQueue=(int)RenderQueue.Geometry;
+            material.SetFloat("_ZWrite",1);
+            Require(InkAt(-1)==0,"Opaque foreground blocks exterior ink.");
+        }
+        finally
+        {
+            feature.SetActive(true);
+            Object.DestroyImmediate(slab);
+            Object.DestroyImmediate(material);
+        }
     }
 
     private static int Difference(Color32[] a,Color32[] b)

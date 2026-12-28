@@ -31,7 +31,7 @@ half3 NightSpots(float3 ws, half3 n, float2 screenUV, half3 pigment, half wet)
         inputData.positionWS = ws;
         inputData.normalizedScreenSpaceUV = screenUV;
         half3 view = GetWorldSpaceNormalizeViewDir(ws);
-        LIGHT_LOOP_BEGIN(GetAdditionalLightsCount())
+        LIGHT_LOOP_BEGIN((uint)GetAdditionalLightsCount())
             Light bulb = GetAdditionalLight(lightIndex, ws);
             half3 irradiance = bulb.color * bulb.distanceAttenuation * bulb.shadowAttenuation;
             half incidence = saturate(dot(n,bulb.direction));
