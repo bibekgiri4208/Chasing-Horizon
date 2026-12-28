@@ -37,6 +37,17 @@ public static class DragValidation
     private static float pausedTime, pausedDistance;
     private static int pausedGear;
     private static Vector3 pausedCamera;
+    private static readonly (GarageCar car, string sound, int limiter, int kit, int paint)[] Roster =
+    {
+        (GarageCar.RedCoupe, "RB26DETT", 8000, GarageBodyKit.DriftKing, 3),
+        (GarageCar.Roadster, "6.2 L V8", 6600, GarageBodyKit.Widebody, 4),
+        (GarageCar.LancerEvo, "4G63T", 7500, GarageBodyKit.DragSpec, 1),
+        (GarageCar.Peugeot, "4G63T", 7500, GarageBodyKit.DragSpec, 5),
+        (GarageCar.DodgeViper, "5.2 L V10", 8700, GarageBodyKit.Widebody, 7),
+        (GarageCar.Porsche911, null, 0, 0, 0),
+        (GarageCar.BmwM3, null, 0, 0, 0)
+    };
+    private static int rosterIndex;
 
     private static void Check(bool ok, string description)
     {
@@ -219,7 +230,6 @@ public static class DragValidation
                     menuOpened = Time.unscaledTime;
                     menu.MoveSelection(false);
                     menu.CycleFocus(1);
-                    menu.MoveSelection(false);
                     Check(EventSystem.current.currentSelectedGameObject.name == "Drag Race", "Menu navigation");
                     Next();
                     break;
@@ -241,7 +251,7 @@ public static class DragValidation
                         "Test audio disabled");
                     Check(race.skyline.position.x - race.chase.transform.position.x > 1f, "Staged rear-quarter view");
                     CheckBuild(race, GarageCar.Skyline, 4, 4, 2);
-                    Check(!race.sound.IsSuperchargedHemi && race.drive.powerMultiplier == 1,
+                    Check(Profile(race) == "RB26DETT" && race.drive.powerMultiplier == 1,
                         "Skyline retains its RB26 and standard engine power");
                     var kit = race.skyline.GetComponent<SkylineBodyKitVisual>();
                     Check(kit && kit.IsWidebody && kit.KitRoot.gameObject.activeInHierarchy &&
@@ -464,22 +474,32 @@ public static class DragValidation
                     break;
                 case 19:
                     if (!menu || frames < 25) return;
-                    Check(Time.timeScale == 1 && !race, "Explicit pause exit restores normal menu time");
-                    GarageBodyKit.Save(GarageCar.Skyline, GarageBodyKit.AeroStyle);
-                    GarageChoice.Equip(GarageCar.RedCoupe);
+                    if (rosterIndex == 0)
+                    {
+                        Check(Time.timeScale == 1 && !race, "Explicit pause exit restores normal menu time");
+                        GarageBodyKit.Save(GarageCar.Skyline, GarageBodyKit.AeroStyle);
+                    }
+                    var entry = Roster[rosterIndex];
+                    GarageChoice.Equip(entry.car);
+                    if (entry.sound != null)
+                    {
+                        GarageBodyKit.Save(entry.car, entry.kit);
+                        GarageLivery.Save(entry.car, entry.paint);
+                        GarageWheels.Save(entry.car, 3);
+                        GarageTunes.Save(entry.car, GarageTunes.Drift);
+                        GarageUnderglow.Save(entry.car, 2);
+                        GarageEngines.Save(entry.car, entry.car == GarageCar.Peugeot ? GarageEngines.Turbo : GarageEngines.Default);
+                    }
                     menu.Play();
                     menu.gameModePanel.transform.Find("Drag Race").GetComponent<Button>().onClick.Invoke();
                     Next();
                     break;
                 case 20:
                     if (!race || frames < 20) return;
-                    Check(race.Vehicle == race.skyline && !race.syclone.gameObject.activeSelf &&
-                        race.Vehicle.GetComponent<SkylineBodyKitVisual>().IsAeroStyle &&
-                        GarageChoice.Selected == GarageCar.RedCoupe && !race.sound.IsSuperchargedHemi,
-                        "Unsupported selection uses saved Skyline Aero Style without changing the equipped car");
-                    Capture(race, "SkylineAero");
+                    CheckRosterCar(race);
                     race.ReturnToMenu();
-                    Next();
+                    stage = ++rosterIndex < Roster.Length ? 19 : 21;
+                    frames = 0;
                     break;
                 case 21:
                     if (!menu || frames < 25) return;
@@ -579,16 +599,78 @@ public static class DragValidation
             $"Dial has subpixel rim coverage and no sweep-seam artifacts at {size}px");
     }
 
+    // The synth assembly isn't auto-referenced by Assembly-CSharp-Editor.
+    // Construct the selected profile in memory without opening an audio device.
+    private static string Profile(DragRace race)
+    {
+        var factory = typeof(DragEngineAudio).GetMethod("CreateEngine",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var synth = factory.Invoke(race.sound, new object[] { 48000 });
+        return (string)synth.GetType().GetProperty("ProfileName").GetValue(synth);
+    }
+
+    private static void CheckRosterCar(DragRace race)
+    {
+        var (car, sound, limiter, _, paint) = Roster[rosterIndex];
+        if (sound == null)
+        {
+            Check(race.Car == GarageCar.Skyline && race.Vehicle == race.skyline &&
+                race.Vehicle.GetComponent<SkylineBodyKitVisual>().IsAeroStyle &&
+                GarageChoice.Selected == car && Profile(race) == "RB26DETT",
+                $"{car} stays equipped but falls back to the saved Skyline in Drag Race");
+            Capture(race, "SkylineAero");
+            return;
+        }
+        CheckBuild(race, car, paint, 3, 2);
+        var root = race.Vehicle;
+        bool fitted = car switch
+        {
+            GarageCar.RedCoupe => root.GetComponent<RedCoupeBodyKitVisual>().IsDriftKing,
+            GarageCar.Roadster => root.GetComponent<RoadsterBodyKitVisual>().IsWidebody,
+            GarageCar.LancerEvo => root.GetComponent<LancerEvoBodyKitVisual>().IsDragSpec,
+            GarageCar.Peugeot => root.GetComponent<PeugeotBodyKitVisual>().IsDragSpec,
+            GarageCar.DodgeViper => root.GetComponent<DodgeViperBodyKitVisual>().IsWidebody,
+            _ => false
+        };
+        var drive = race.drive;
+        var dial = race.GetComponentInChildren<DragTachometer>();
+        float power = car == GarageCar.Peugeot ? GarageEngines.TurboPower : 1;
+        Check(root.GetComponent<CarTuneVisual>().Option == GarageTunes.Drift && drive.powerMultiplier == power,
+            $"{car} uses the saved stance and power");
+        Check(fitted && Profile(race) == sound && drive.redline == limiter && dial.MaximumRpm == limiter,
+            $"{car} has the saved kit, {sound} and {limiter} RPM dial");
+        Capture(race, car + "Grid");
+        float peakBoost = 0;
+        int perfect = 0;
+        for (int frame = 0; frame < 60 * 45 && drive.State != Stage.Finished; ++frame)
+        {
+            // A wheelspinning launch can reach the limiter before grip returns.
+            // Shift even if the first change will be graded late.
+            int shift = drive.Speed > 3 && !drive.Spinning && !drive.Shifting &&
+                drive.CanUpshift && drive.Rpm >= drive.PerfectShiftLow ? 1 : 0;
+            drive.Advance(1f / 60, true, false, shift);
+            if (shift == 1 && drive.Grade == ShiftGrade.Perfect) perfect++;
+            peakBoost = Mathf.Max(peakBoost, drive.Boost);
+        }
+        Debug.Log($"DRAG DATA: {car} {drive.Elapsed:F3}s {drive.TrapKmh:F1}km/h gear={drive.Gear} perfect={perfect} boost={peakBoost:F2}");
+        bool turbo = car == GarageCar.RedCoupe || car == GarageCar.LancerEvo || car == GarageCar.Peugeot;
+        Check(drive.State == Stage.Finished && perfect >= 2 && drive.TrapKmh > 180 &&
+            (turbo ? peakBoost > .5f : peakBoost == 0), $"{car} completes a manual kilometre with expected induction");
+        race.Restart();
+        Check(race.Vehicle == root && drive.State == Stage.Countdown && drive.Rpm == drive.idle && drive.powerMultiplier == power,
+            $"{car} restarts on the same build");
+    }
+
     private static void CheckBuild(DragRace race, GarageCar car, int paint, int wheels, int glow)
     {
         var vehicle = race.Vehicle;
         Check(race.Car == car && GarageChoice.Selected == car && vehicle.gameObject.activeInHierarchy &&
-            race.skyline.gameObject.activeSelf != race.syclone.gameObject.activeSelf &&
+            race.gameObject.scene.GetRootGameObjects().Count(go => go.activeSelf && go.transform.Find("Car body")) == 1 &&
             !vehicle.GetComponent<ArcadeCarController>() && !vehicle.GetComponent<CarEngineAudio>(),
             $"{car} is the only active drag vehicle");
         var shell = vehicle.Find("Car body");
         var block = new MaterialPropertyBlock();
-        shell.Find("Body").GetComponent<Renderer>().GetPropertyBlock(block, 0);
+        (shell.Find("Body") ?? shell).GetComponent<Renderer>().GetPropertyBlock(block, 0);
         var pool = vehicle.GetComponent<CarUnderglow>();
         Check(block.GetFloat(GarageLivery.Enabled) == 1 &&
             block.GetColor(GarageLivery.PaintColor) == GarageLivery.ColorFor(car, paint) &&
@@ -617,7 +699,7 @@ public static class DragValidation
                     race.Vehicle.GetComponent<CarTuneVisual>().Option == GarageTunes.Drift &&
                     drive.powerMultiplier == GarageEngines.TurboPower, "Syclone Drag Spec, stance and engine upgrade applied");
                 var dial = race.GetComponentInChildren<DragTachometer>();
-                Check(race.sound.IsSuperchargedHemi && drive.idle == 725 && drive.redline == 6200 &&
+                Check(Profile(race) == "HEMI V8" && drive.idle == 725 && drive.redline == 6200 &&
                     dial.MaximumRpm == drive.redline && drive.ratios.Length == 4, "HEMI V8, tachometer and transmission selected");
                 Capture(race, "SycloneGrid");
                 Check(Mathf.Abs(drive.Throttle - .3f) < .01f, "R2 supplies proportional throttle");
@@ -676,7 +758,7 @@ public static class DragValidation
             case 10:
                 Check(!race.IsPaused && drive.State == Stage.Countdown && drive.Gear == 1,
                     "Cross or A restarts from the pause menu");
-                Check(race.Vehicle == race.syclone && race.sound.IsSuperchargedHemi &&
+                Check(race.Vehicle == race.syclone && Profile(race) == "HEMI V8" &&
                     drive.powerMultiplier == GarageEngines.TurboPower, "Restart retains Syclone and applies upgrade once");
                 Pad(1);
                 NextPad();

@@ -55,7 +55,7 @@ Shader "Hidden/Chasing Horizon/Drag Shutter"
                     depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, depth);
                 #endif
                 float3 car = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP) - _CarExposure.xyz;
-                // The root is just above the painted strip. Rejecting the
+                // The mask starts just above the painted strip. Rejecting the
                 // ground here keeps the finish checks moving under the car.
                 return car.y > 0 && all(abs(car) < _CarBounds);
             }

@@ -9,10 +9,27 @@ namespace ChasingHorizon.Drag
     {
         public DragDrive drive = new DragDrive();
         [SerializeField] private DragDrive sycloneDrive = DragDrive.Syclone();
+        [SerializeField] private DragDrive redCoupeDrive = DragDrive.RedCoupe();
+        [SerializeField] private DragDrive roadsterDrive = DragDrive.Roadster();
+        [SerializeField] private DragDrive lancerEvoDrive = DragDrive.TurboFour(peugeot: false);
+        [SerializeField] private DragDrive peugeotDrive = DragDrive.TurboFour(peugeot: true);
+        [SerializeField] private DragDrive dodgeViperDrive = DragDrive.DodgeViper();
         public Transform skyline, syclone;
+        [SerializeField] private Transform redCoupe, roadster, lancerEvo, peugeot, dodgeViper;
         public Transform Vehicle { get; private set; }
         public GarageCar Car { get; private set; }
         public Vector3 Clearance { get; private set; }
+        // Some prefabs pivot at axle height. Reference the chase boom and
+        // motion mask to the strip just above the finish paint instead.
+        public Vector3 TrackPosition
+        {
+            get
+            {
+                var position = Vehicle.position;
+                position.y = .018f;
+                return position;
+            }
+        }
         public DragChaseCamera chase;
         public DragEngineAudio sound;
         public TMP_FontAsset font;
@@ -36,14 +53,22 @@ namespace ChasingHorizon.Drag
         {
             // Pick the powertrain before the audio source starts. Other garage
             // cars fall back to the player's Skyline without changing the save.
-            bool truck = GarageChoice.Selected == GarageCar.Syclone;
-            Car = truck ? GarageCar.Syclone : GarageCar.Skyline;
-            Vehicle = truck ? syclone : skyline;
-            skyline.gameObject.SetActive(!truck);
-            syclone.gameObject.SetActive(truck);
-            if (truck) drive = sycloneDrive;
+            Car = GarageChoice.Selected;
+            (Vehicle, drive) = Car switch
+            {
+                GarageCar.RedCoupe => (redCoupe, redCoupeDrive),
+                GarageCar.Roadster => (roadster, roadsterDrive),
+                GarageCar.LancerEvo => (lancerEvo, lancerEvoDrive),
+                GarageCar.Peugeot => (peugeot, peugeotDrive),
+                GarageCar.DodgeViper => (dodgeViper, dodgeViperDrive),
+                GarageCar.Syclone => (syclone, sycloneDrive),
+                _ => (skyline, drive)
+            };
+            if (Vehicle == skyline) Car = GarageCar.Skyline;
+            foreach (var car in new[] { skyline, syclone, redCoupe, roadster, lancerEvo, peugeot, dodgeViper })
+                car.gameObject.SetActive(car == Vehicle);
             drive.powerMultiplier = GarageEngines.Power(GarageEngines.Get(Car));
-            sound.SelectHemi(truck);
+            sound.SelectEngine(drive);
         }
 
         private void Start()
@@ -65,7 +90,8 @@ namespace ChasingHorizon.Drag
             var bounds = new Bounds(grid, Vector3.zero);
             foreach (var part in body.GetComponentsInChildren<MeshRenderer>())
                 if (part.enabled) bounds.Encapsulate(part.bounds);
-            Clearance = Vector3.Max(bounds.max - grid, grid - bounds.min);
+            var origin = TrackPosition;
+            Clearance = Vector3.Max(bounds.max - origin, origin - bounds.min);
             grid.z -= bounds.max.z;
             Vehicle.position = grid;
             GarageUnderglow.Apply(Vehicle, GarageUnderglow.Get(Car));

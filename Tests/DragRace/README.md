@@ -1,12 +1,22 @@
 # Drag Race
 
-Equip **Skyline** or **Syclone** in the garage, then choose **Play → Drag Race**.
+Equip a car in the garage, then choose **Play → Drag Race**.
 The race loads that car's saved body kit, paint, wheels, stance, underglow and
-engine upgrade. With another car equipped, Drag Race uses the saved Skyline
-without changing the garage selection. Restart keeps the same build.
+engine upgrade. Restart keeps the same build.
 
-The Skyline uses the twin-turbo RB26 and six manual gears. The Syclone uses the
-supercharged HEMI V8 profile with a belt-driven blower and four manual gears.
+| Car | Engine profile | Manual gears | Limiter (RPM) |
+| --- | --- | ---: | ---: |
+| Skyline | RB26DETT twin-turbo inline-six | 6 | 8,000 |
+| Syclone | Supercharged HEMI V8 | 4 | 6,200 |
+| Red Coupe | RB26DETT twin-turbo inline-six | 5 | 8,000 |
+| Roadster | 6.2 L cross-plane V8 | 6 | 6,600 |
+| Lancer Evo | 4G63T turbo inline-four | 5 | 7,500 |
+| Peugeot | 4G63T turbo inline-four | 5 | 7,500 |
+| Dodge Viper | 5.2 L V10 | 6 | 8,700 |
+
+Other selections, including the Porsche 911 and BMW M3, use the saved
+Skyline in Drag Race without changing the equipped garage car.
+
 The lights count down automatically on entry and
 restart. Hold **W** to rev and launch on green, or press **W** after green for a
 later launch. **S** brakes. If you choose to hold the brake under throttle,
@@ -23,7 +33,7 @@ Keyboard controls remain available alongside the controller.
 
 The green light starts the clock. The top-left card shows time and distance.
 The compact lower-right tachometer has an RPM needle, a scale ending at
-the car's limiter (8,000 RPM for Skyline, 6,200 for Syclone),
+the car's limiter,
 digital speed and a gear tab. Its green rim segment marks the current gear's
 perfect-shift RPM window; it brightens when traction, clutch engagement and RPM
 allow a perfect shift. It disappears in top gear and after the run. The red arc
@@ -37,10 +47,11 @@ stay fixed while the car brakes on the 400 m shutdown strip.
 ## Tuning
 
 Open `Assets/Scenes/DragRace.unity`. Expand **Drive** (Skyline) or
-**Syclone Drive** on the Drag Race root for
+the corresponding **[Car] Drive** on the Drag Race root for
 the torque curve, ratios, grip, clutch, limiter, speed cap, shift window and tree
 timing. Under **Chassis**, adjust suspension frequency, damping, pitch per g
-and launch squirm. Both engine mixes are on **Drag Engine Audio** on the same root.
+and launch squirm. **Drag Engine Audio** controls master volume, turbo release
+effects and the RB26 and HEMI mixes. The other engines use their audio bench mixes.
 The Main Camera's **Drag Chase Camera** controls the boom, pitch, FOV, spring,
 damping, shift push, shake and shutter exposure. **Staging Angle** sets the
 rear-quarter view that sweeps behind the car over the first 7.5 m. Set the
@@ -77,7 +88,10 @@ runner also tests kit fitment, automatic staging, W-only launch, a manual false
 start, restart, drivetrain timing, limiter, over-rev protection, shutdown, menu
 navigation, a keyboard Skyline pass and a gamepad Syclone pass. `SycloneGrid.png`,
 `SycloneRun.png` and `SkylineAero.png` show the saved Drag Spec truck and the
-fallback Skyline. It checks proportional
+fallback Skyline. The runner also loads each additional car from the menu, saves
+`<Car>Grid.png`, verifies the fitted kit, engine profile and dial, simulates a
+manual kilometre and checks restart. It verifies both Porsche 911 and BMW M3
+fall back to Skyline without overwriting the selection. It checks proportional
 trigger input, single-press shoulder shifts, controller pause navigation, pause,
 resume and menu focus during staging, racing and results, both menu exits, and
 the original Training Track pause actions, controller and camera. Analog dial

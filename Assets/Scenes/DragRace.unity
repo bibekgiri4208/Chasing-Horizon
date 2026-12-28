@@ -814,6 +814,7 @@ MonoBehaviour:
     grip: 1.03
     dragArea: 0.68
     braking: 10.5
+    engine: 0
     torque:
       serializedVersion: 2
       m_Curve:
@@ -896,8 +897,512 @@ MonoBehaviour:
     launchSquirm: 0.12
     stagingSeconds: 1.5
     amberSeconds: 0.5
+  sycloneDrive:
+    massKg: 1665
+    topSpeedKmh: 250
+    tyreRadius: 0.335
+    grip: 1.03
+    dragArea: 0.87
+    braking: 10.5
+    engine: 1
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 725
+        value: 300
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 2000
+        value: 580
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 3500
+        value: 830
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 4500
+        value: 881
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5300
+        value: 790
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 6200
+        value: 660
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 725
+    redline: 6200
+    crankInertia: 0.35
+    spoolSeconds: 0.12
+    ratios:
+    - 3.06
+    - 1.63
+    - 1
+    - 0.7
+    finalDrive: 3.42
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 1100
+    shiftWindow: 320
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
+  redCoupeDrive:
+    massKg: 1460
+    topSpeedKmh: 250
+    tyreRadius: 0.328
+    grip: 1.03
+    dragArea: 0.66
+    braking: 10.5
+    engine: 0
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 900
+        value: 235
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 2800
+        value: 420
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 4800
+        value: 550
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 6400
+        value: 520
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 7500
+        value: 460
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 8000
+        value: 390
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 900
+    redline: 8000
+    crankInertia: 0.27
+    spoolSeconds: 0.29
+    ratios:
+    - 3.483
+    - 2.015
+    - 1.391
+    - 1
+    - 0.762
+    finalDrive: 4.083
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 910
+    shiftWindow: 420
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
+  roadsterDrive:
+    massKg: 1210
+    topSpeedKmh: 250
+    tyreRadius: 0.354
+    grip: 1.03
+    dragArea: 0.64
+    braking: 10.5
+    engine: 3
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 750
+        value: 395
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 2500
+        value: 480
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 4300
+        value: 540
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5400
+        value: 520
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 6600
+        value: 456
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 750
+    redline: 6600
+    crankInertia: 0.31
+    spoolSeconds: 0.29
+    ratios:
+    - 2.97
+    - 2.1
+    - 1.46
+    - 1
+    - 0.8
+    - 0.63
+    finalDrive: 3.73
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 910
+    shiftWindow: 420
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
+  lancerEvoDrive:
+    massKg: 1400
+    topSpeedKmh: 250
+    tyreRadius: 0.33
+    grip: 1.03
+    dragArea: 0.72
+    braking: 10.5
+    engine: 2
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 800
+        value: 290
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 2400
+        value: 345
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 3500
+        value: 387
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5000
+        value: 387
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 7500
+        value: 308
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 800
+    redline: 7500
+    crankInertia: 0.22
+    spoolSeconds: 0.19
+    ratios:
+    - 2.928
+    - 1.95
+    - 1.407
+    - 1.031
+    - 0.761
+    finalDrive: 4.529
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 910
+    shiftWindow: 420
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
+  peugeotDrive:
+    massKg: 1140
+    topSpeedKmh: 250
+    tyreRadius: 0.308
+    grip: 1.03
+    dragArea: 0.65
+    braking: 10.5
+    engine: 2
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 800
+        value: 290
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 2400
+        value: 345
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 3500
+        value: 387
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5000
+        value: 387
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 7500
+        value: 308
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 800
+    redline: 7500
+    crankInertia: 0.22
+    spoolSeconds: 0.19
+    ratios:
+    - 2.928
+    - 1.95
+    - 1.407
+    - 1.031
+    - 0.761
+    finalDrive: 4.1
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 910
+    shiftWindow: 420
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
+  dodgeViperDrive:
+    massKg: 1510
+    topSpeedKmh: 250
+    tyreRadius: 0.349
+    grip: 1.03
+    dragArea: 0.7
+    braking: 10.5
+    engine: 4
+    torque:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 850
+        value: 312
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 3200
+        value: 412
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5300
+        value: 530
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 6600
+        value: 560
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 8700
+        value: 492
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    idle: 850
+    redline: 8700
+    crankInertia: 0.3
+    spoolSeconds: 0.29
+    ratios:
+    - 3.31
+    - 2.28
+    - 1.72
+    - 1.34
+    - 1.08
+    - 0.88
+    finalDrive: 3.91
+    shiftSeconds: 0.25
+    clutchSeconds: 0.27
+    clutchNm: 910
+    shiftWindow: 420
+    suspensionHz: 2.15
+    suspensionDamping: 0.53
+    pitchPerG: 1.7
+    launchSquirm: 0.12
+    stagingSeconds: 1.5
+    amberSeconds: 0.5
   skyline: {fileID: 1297420094}
   syclone: {fileID: 1297420096}
+  redCoupe: {fileID: 376604855}
+  roadster: {fileID: 568182202}
+  lancerEvo: {fileID: 333847110}
+  peugeot: {fileID: 1980552413}
+  dodgeViper: {fileID: 752056678}
   chase: {fileID: 1736171942}
   sound: {fileID: 101685334}
   font: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
@@ -943,6 +1448,9 @@ MonoBehaviour:
   intake: 0.72
   turbo: 0.65
   flutter: 1
+  hemiExhaust: 0.86
+  hemiIntake: 0.52
+  supercharger: 0.82
 --- !u!82 &101685335
 AudioSource:
   m_ObjectHideFlags: 0
@@ -2395,6 +2903,93 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &333847109
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.66
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.66
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.66
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.08540775
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.3352258
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4145559496624372597, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_Name
+      value: Lancer_Evo
+      objectReference: {fileID: 0}
+    - target: {fileID: 4145559496624372597, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 1853707878479649561, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    - {fileID: 6906546473346201832, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    - {fileID: 953799927421960750, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    - {fileID: 2877665367706630454, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    - {fileID: 6517819496565207552, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    - {fileID: 24678468081848540, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    - {fileID: 7549490096152709704, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    - {fileID: 8684084768702514887, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    - {fileID: 7910543864591220314, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+--- !u!4 &333847110 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1568731055117718294, guid: db5744cb6d2448141bb3023a5398ccab, type: 3}
+  m_PrefabInstance: {fileID: 333847109}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &350103691
 GameObject:
   m_ObjectHideFlags: 0
@@ -2866,6 +3461,93 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &376604854
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.3505914
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.1666925
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_Name
+      value: Red Coupe
+      objectReference: {fileID: 0}
+    - target: {fileID: 7813438013765902689, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 7800000000000000008, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    - {fileID: 7800000000000000007, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    - {fileID: 7800000000000000006, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    - {fileID: 7800000000000000005, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    - {fileID: 7800000000000000004, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    - {fileID: 7800000000000000003, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    - {fileID: 7800000000000000002, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    - {fileID: 7800000000000000001, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    - {fileID: 7910543864591220310, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+--- !u!4 &376604855 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 699163155041732363, guid: 3ba5fb3fb27b5e241945a2cd58580cf4, type: 3}
+  m_PrefabInstance: {fileID: 376604854}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &378606901
 GameObject:
   m_ObjectHideFlags: 0
@@ -4050,6 +4732,93 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &568182201
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 684476923805828203, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_Name
+      value: Roadster
+      objectReference: {fileID: 0}
+    - target: {fileID: 684476923805828203, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.07221006
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.1819754
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 777193138561268836, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    - {fileID: 5626885257844645402, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    - {fileID: 7607083749532341834, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    - {fileID: 2451870333187805246, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    - {fileID: 2730033126515083186, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    - {fileID: 2096047834718618984, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    - {fileID: 7451169856120394246, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    - {fileID: 1640171817439238292, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    - {fileID: 7910543864591220313, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+--- !u!4 &568182202 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1493122568340289502, guid: 3720ad2cd3b75a545aac53086009b070, type: 3}
+  m_PrefabInstance: {fileID: 568182201}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &595148881
 GameObject:
   m_ObjectHideFlags: 0
@@ -5159,6 +5928,93 @@ Transform:
   - {fileID: 960671908}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &752056677
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.008000149
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.1941338
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4824712827861509993, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_Name
+      value: Dodge Viper
+      objectReference: {fileID: 0}
+    - target: {fileID: 4824712827861509993, guid: c3b205953276d9741a3d493865acac86, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 742567762369186493, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    - {fileID: 3269205167820743933, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    - {fileID: 2246181157335428037, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    - {fileID: 5262613950093238521, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    - {fileID: 1299311049452391865, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    - {fileID: 889135080119693345, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    - {fileID: 6752586443986484160, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    - {fileID: 1374009340211250387, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    - {fileID: 7910543864591220320, guid: c3b205953276d9741a3d493865acac86, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c3b205953276d9741a3d493865acac86, type: 3}
+--- !u!4 &752056678 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4570706126849949918, guid: c3b205953276d9741a3d493865acac86, type: 3}
+  m_PrefabInstance: {fileID: 752056677}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &762929916
 GameObject:
   m_ObjectHideFlags: 0
@@ -11104,6 +11960,93 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1980509094}
   m_Mesh: {fileID: 0}
+--- !u!1001 &1980552412
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 908910327605856504, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_Name
+      value: Peugeot
+      objectReference: {fileID: 0}
+    - target: {fileID: 908910327605856504, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.017230645
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.973329
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 6273418912598482049, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    - {fileID: 2747630482115392998, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    - {fileID: 7403117559403714604, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    - {fileID: 655618919189384235, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    - {fileID: 2703914652521058047, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    - {fileID: 3857985329216778735, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    - {fileID: 6278960567025729045, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    - {fileID: 1071555166918705978, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    - {fileID: 7910543864591220317, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+--- !u!4 &1980552413 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1271979520938422618, guid: 438698fb86336f742bfc0cfa564f002c, type: 3}
+  m_PrefabInstance: {fileID: 1980552412}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2011400268
 GameObject:
   m_ObjectHideFlags: 0
@@ -11650,3 +12593,8 @@ SceneRoots:
   - {fileID: 1806961623}
   - {fileID: 1972535537}
   - {fileID: 704218099}
+  - {fileID: 376604854}
+  - {fileID: 568182201}
+  - {fileID: 333847109}
+  - {fileID: 1980552412}
+  - {fileID: 752056677}

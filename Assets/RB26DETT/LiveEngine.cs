@@ -4,6 +4,8 @@ namespace RB26DETT
     // object on the audio thread, even if the scene unloads during a buffer.
     public sealed class LiveEngine
     {
+        public enum Model { TwinTurboSix, SuperchargedHemi, TurboFour, CrossPlaneV8, CommonPinV10 }
+
         private readonly Controls controls = new Controls { Running = true };
         private readonly EngineSynth synth;
         internal volatile float Rpm = 900, Boost, Shaft;
@@ -12,9 +14,17 @@ namespace RB26DETT
         public string ProfileName => controls.Profile.Name;
         public float CurrentRpm => synth.CurrentRpm;
 
-        public LiveEngine(int sampleRate, bool superchargedHemi = false)
+        public LiveEngine(int sampleRate, Model model = Model.TwinTurboSix)
         {
-            controls.Profile = superchargedHemi ? controls.Hemi : controls.Six;
+            controls.Profile = model switch
+            {
+                Model.TwinTurboSix => controls.Six,
+                Model.SuperchargedHemi => controls.Hemi,
+                Model.TurboFour => controls.Four,
+                Model.CrossPlaneV8 => controls.Eight,
+                Model.CommonPinV10 => controls.Ten,
+                _ => throw new System.ArgumentOutOfRangeException(nameof(model))
+            };
             Rpm = controls.Profile.Idle;
             synth = new EngineSynth(sampleRate, controls, this);
         }
@@ -31,14 +41,19 @@ namespace RB26DETT
             Shaft = shaft;
         }
 
-        public void Mix(float volume, float exhaust, float intake, float turbo, bool flutter)
+        public void Mix(float volume, bool flutter)
         {
             controls.Master = volume;
+            controls.Profile.ReleaseFx = controls.Profile.Turbocharged && flutter;
+        }
+
+        public void Mix(float volume, float exhaust, float intake, float turbo, bool flutter)
+        {
+            Mix(volume, flutter);
             var profile = controls.Profile;
             profile.Exhaust = exhaust;
             profile.Intake = intake;
             profile.Charger = turbo;
-            profile.ReleaseFx = profile.TwinTurbo && flutter;
         }
 
         public void Render(float[] data, int channels) => synth.Render(data, channels);

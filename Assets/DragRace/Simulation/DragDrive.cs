@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Motor = RB26DETT.LiveEngine.Model;
 
 namespace ChasingHorizon.Drag
 {
@@ -22,7 +23,8 @@ namespace ChasingHorizon.Drag
         [Range(.5f, 1.6f)] public float grip = 1.03f;
         [Min(.1f)] public float dragArea = .68f;
         [Range(8, 12)] public float braking = 10.5f;
-        [Header("Engine / torque at full boost (Nm vs RPM)")]
+        [Header("Engine / full-load torque (Nm vs RPM)")]
+        [SerializeField] internal Motor engine;
         public AnimationCurve torque = new AnimationCurve(new Keyframe(900, 235), new Keyframe(2800, 420),
             new Keyframe(4800, 550), new Keyframe(6400, 520), new Keyframe(7500, 460), new Keyframe(8000, 390));
         [Range(600, 1200)] public float idle = 900;
@@ -90,12 +92,48 @@ namespace ChasingHorizon.Drag
 
         public static DragDrive Syclone() => new DragDrive
         {
+            engine = Motor.SuperchargedHemi,
             massKg = 1665, tyreRadius = .335f, dragArea = .87f,
             idle = 725, redline = 6200, crankInertia = .35f, spoolSeconds = .12f,
             ratios = new[] { 3.06f, 1.63f, 1f, .70f }, finalDrive = 3.42f,
             clutchNm = 1100, shiftWindow = 320,
             torque = new AnimationCurve(new Keyframe(725, 300), new Keyframe(2000, 580),
                 new Keyframe(3500, 830), new Keyframe(4500, 881), new Keyframe(5300, 790), new Keyframe(6200, 660))
+        };
+
+        public static DragDrive RedCoupe() => new DragDrive
+        {
+            massKg = 1460, tyreRadius = .328f, dragArea = .66f,
+            ratios = new[] { 3.483f, 2.015f, 1.391f, 1f, .762f }, finalDrive = 4.083f
+        };
+
+        public static DragDrive Roadster() => new DragDrive
+        {
+            engine = Motor.CrossPlaneV8, idle = 750, redline = 6600,
+            massKg = 1210, tyreRadius = .354f, dragArea = .64f, crankInertia = .31f,
+            ratios = new[] { 2.97f, 2.1f, 1.46f, 1f, .8f, .63f }, finalDrive = 3.73f,
+            torque = new AnimationCurve(new Keyframe(750, 395), new Keyframe(2500, 480),
+                new Keyframe(4300, 540), new Keyframe(5400, 520), new Keyframe(6600, 456))
+        };
+
+        public static DragDrive TurboFour(bool peugeot) => new DragDrive
+        {
+            engine = Motor.TurboFour, idle = 800, redline = 7500,
+            massKg = peugeot ? 1140 : 1400, tyreRadius = peugeot ? .308f : .33f,
+            dragArea = peugeot ? .65f : .72f, crankInertia = .22f, spoolSeconds = .19f,
+            ratios = new[] { 2.928f, 1.95f, 1.407f, 1.031f, .761f },
+            finalDrive = peugeot ? 4.1f : 4.529f,
+            torque = new AnimationCurve(new Keyframe(800, 290), new Keyframe(2400, 345),
+                new Keyframe(3500, 387), new Keyframe(5000, 387), new Keyframe(7500, 308))
+        };
+
+        public static DragDrive DodgeViper() => new DragDrive
+        {
+            engine = Motor.CommonPinV10, idle = 850, redline = 8700,
+            massKg = 1510, tyreRadius = .349f, dragArea = .7f, crankInertia = .30f,
+            ratios = new[] { 3.31f, 2.28f, 1.72f, 1.34f, 1.08f, .88f }, finalDrive = 3.91f,
+            torque = new AnimationCurve(new Keyframe(850, 312), new Keyframe(3200, 412),
+                new Keyframe(5300, 530), new Keyframe(6600, 560), new Keyframe(8700, 492))
         };
 
         public void Reset()
@@ -198,10 +236,16 @@ namespace ChasingHorizon.Drag
             if (Rpm < redline - 125 || Shifting) Limiting = false;
             if (Limiting && !held && !Spinning) limiterTime = .25f;
             else limiterTime = Mathf.Max(0, limiterTime - dt);
-            float demand = Mathf.InverseLerp(1300, 4300, Rpm) * Throttle * (.33f + .67f * Load);
-            Shaft += (demand - Shaft) * dt / (demand > Shaft ? spoolSeconds : .55f);
-            Boost += (.86f * Shaft * Throttle - Boost) * dt / (Throttle < .5f ? .065f : .105f);
-            float available = torque.Evaluate(Rpm) * powerMultiplier * (1 + Boost) / 1.86f;
+            float available = torque.Evaluate(Rpm) * powerMultiplier;
+            if (engine != Motor.CrossPlaneV8 && engine != Motor.CommonPinV10)
+            {
+                bool four = engine == Motor.TurboFour;
+                float spool = four ? Mathf.InverseLerp(1050, 3400, Rpm) : Mathf.InverseLerp(1300, 4300, Rpm);
+                float demand = spool * Throttle * (.33f + .67f * Load);
+                Shaft += (demand - Shaft) * dt / (demand > Shaft ? spoolSeconds : four ? .39f : .55f);
+                Boost += (.86f * Shaft * Throttle - Boost) * dt / (Throttle < .5f ? .065f : .105f);
+                available *= (1 + Boost) / 1.86f;
+            }
             float drive = Limiting ? 0 : available * Throttle;
             float drag = (22 + .007f * Rpm) * (Limiting ? 1 : 1 - Throttle);
             float transmitted = 0;

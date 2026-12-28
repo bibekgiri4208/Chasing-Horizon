@@ -1,4 +1,5 @@
 using UnityEngine;
+using RB26DETT;
 
 namespace ChasingHorizon.Drag
 {
@@ -10,8 +11,8 @@ namespace ChasingHorizon.Drag
         public bool flutter = true;
         [Header("Supercharged HEMI V8 mix")]
         [Range(0, 1)] public float hemiExhaust = .86f, hemiIntake = .52f, supercharger = .82f;
-        public bool IsSuperchargedHemi { get; private set; }
-        private volatile RB26DETT.LiveEngine engine;
+        private LiveEngine.Model model;
+        private volatile LiveEngine engine;
         private static bool SilentBatch => Application.isBatchMode &&
             System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noaudio") >= 0;
 
@@ -26,13 +27,15 @@ namespace ChasingHorizon.Drag
         private void Configure(bool changed)
         {
             int rate = AudioSettings.outputSampleRate;
-            if (rate > 0) engine = new RB26DETT.LiveEngine(rate, IsSuperchargedHemi);
+            if (rate > 0) engine = CreateEngine(rate);
         }
 
-        public void SelectHemi(bool selected)
+        private LiveEngine CreateEngine(int rate) => new LiveEngine(rate, model);
+
+        public void SelectEngine(DragDrive drive)
         {
-            if (IsSuperchargedHemi == selected) return;
-            IsSuperchargedHemi = selected;
+            if (model == drive.engine) return;
+            model = drive.engine;
             if (engine != null) Configure(false);
         }
 
@@ -40,9 +43,12 @@ namespace ChasingHorizon.Drag
         {
             var live = engine;
             if (live == null) return;
-            live.Mix(master, IsSuperchargedHemi ? hemiExhaust : exhaust,
-                IsSuperchargedHemi ? hemiIntake : intake, IsSuperchargedHemi ? supercharger : turbo,
-                !IsSuperchargedHemi && flutter);
+            if (model == LiveEngine.Model.TwinTurboSix)
+                live.Mix(master, exhaust, intake, turbo, flutter);
+            else if (model == LiveEngine.Model.SuperchargedHemi)
+                live.Mix(master, hemiExhaust, hemiIntake, supercharger, false);
+            else
+                live.Mix(master, flutter); // Keep each bench profile's own balance.
             live.Drive(drive.Rpm, drive.Throttle, drive.Load, drive.Boost, drive.Shaft, drive.Shifting, drive.Limiting);
         }
 

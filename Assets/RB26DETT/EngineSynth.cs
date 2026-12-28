@@ -300,8 +300,10 @@ namespace RB26DETT
             {
                 // One low-inertia rotor fed by both scrolls. The wastegate
                 // diverts hot gas around the wheel as pressure builds.
-                float drive = Ramp((rpm - 1050f) / 2350f) * effort;
-                spoolA = Smooth(spoolA, drive, dt / (drive > spoolA ? 0.19f : 0.39f));
+                // The live drivetrain already models rotor inertia; interpolate
+                // its shaft speed rather than spooling a second turbo here.
+                float drive = live != null ? live.Shaft : Ramp((rpm - 1050f) / 2350f) * effort;
+                spoolA = Smooth(spoolA, drive, dt / (live != null ? .018f : drive > spoolA ? .19f : .39f));
                 shaft = spoolA;
                 float limit = 1f - 0.12f * Ramp((rpm - 5650f) / 1850f);
                 targetBoost = shaft * limit * pedal;

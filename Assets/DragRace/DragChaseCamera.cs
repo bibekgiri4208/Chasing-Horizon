@@ -59,7 +59,7 @@ namespace ChasingHorizon.Drag
             float air = Mathf.InverseLerp(speedLineOnsetKmh, Mathf.Max(speedLineOnsetKmh + 1, speedLineFullKmh), drive.Kmh);
             float opacity = speedLineOpacity * Mathf.SmoothStep(0, 1, air);
             if (travel <= 0 && opacity <= 0) return;
-            motion.SetExposure(race.Vehicle.position, race.Clearance, travel, drive.Distance, opacity);
+            motion.SetExposure(race.TrackPosition, race.Clearance, travel, drive.Distance, opacity);
             lens.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(motion);
         }
 
@@ -146,7 +146,7 @@ namespace ChasingHorizon.Drag
             float tilt = pitch - 1.6f * speed + anchor.y * 7 + vertical * .11f;
             float yaw = swing * 1.19f - sway * .48f - lateral * .10f;
             float bank = lateral * .16f + sway * .2f - drive.Yaw * .32f;
-            transform.SetPositionAndRotation(race.Vehicle.position + offset, Quaternion.Euler(tilt, yaw, bank));
+            transform.SetPositionAndRotation(race.TrackPosition + offset, Quaternion.Euler(tilt, yaw, bank));
         }
 
         private static float Noise(float phase, float seed) => 2f * Mathf.PerlinNoise(phase, seed) - 1f;
