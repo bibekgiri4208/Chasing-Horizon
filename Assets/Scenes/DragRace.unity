@@ -1487,22 +1487,6 @@ MonoBehaviour:
   - {fileID: 1042264324}
   - {fileID: 938726589}
   - {fileID: 508182390}
---- !u!114 &101685337
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 101685332}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
-  labelFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
-  loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
-  hideCameraSetting: 1
-  weather: {fileID: 0}
 --- !u!114 &101685334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1635,6 +1619,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &101685337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 101685332}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7244930db42e493783e9002325b933c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
+  labelFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
+  hideCameraSetting: 1
+  weather: {fileID: 0}
 --- !u!1 &166531066
 GameObject:
   m_ObjectHideFlags: 0
@@ -5916,27 +5916,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!65 &704218100
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 704218098}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 16, y: 0.1, z: 1440}
-  m_Center: {x: 0, y: -0.05, z: 680}
 --- !u!4 &704218099
 Transform:
   m_ObjectHideFlags: 0
@@ -6000,6 +5979,27 @@ Transform:
   - {fileID: 960671908}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &704218100
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704218098}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 16, y: 0.1, z: 1440}
+  m_Center: {x: 0, y: -0.05, z: 680}
 --- !u!1001 &752056677
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10254,7 +10254,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChasingHorizon.Drag.DragChaseCamera
   race: {fileID: 101685333}
   distance: 4.95
-  height: 1.49
+  height: 1.81
   pitch: 4.35
   stagingAngle: 16
   gridFov: 54
@@ -10267,7 +10267,7 @@ MonoBehaviour:
   shiftZoom: 1.55
   zoomInSeconds: 0.28
   zoomOutSeconds: 0.52
-  shake: 1
+  shake: 2
   shutterMs: 23
   speedLineOpacity: 0.68
   speedLineOnsetKmh: 85
