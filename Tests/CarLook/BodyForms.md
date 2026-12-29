@@ -11,6 +11,10 @@ rejected legacy mesh-edge strokes or changing overall lighting.
 - A stroke needs support from multiple directions. A five-tap cross filter
   smooths only the stroke and inset shading mask. Small isolated facets drop out; flush
   kit seams remain visible even when the panels share a normal.
+- With TAA, driving cameras reproject the previous stroke mask using the car's
+  motion vectors. A second channel stores a depth key to reject newly exposed
+  surfaces. Camera cuts, world shifts and resolution changes start fresh.
+  The parked menu car averages coverage separately while its pose is fixed.
 - The shell uses the engine opening in car coordinates, extended where the
   hood stamping continues toward the grille. Both lids on the 911 are masked.
   Dedicated hood meshes opt out across all slots. Raised lids also block
@@ -35,7 +39,7 @@ Both PC and Mobile renderer assets expose the controls on the existing
 | Body crease angle | 35 degrees |
 | Body detail shade strength | 0.20 |
 
-Set body detail width to zero to skip the interior normal/depth pass, single-channel
+Set body detail width to zero to skip the interior normal/depth pass,
 stroke mask and filtered composite. Mobile
 renderer correctness is tested in the Windows editor, not device performance.
 It is screen-space, so very small/subpixel features can vary with viewing angle.

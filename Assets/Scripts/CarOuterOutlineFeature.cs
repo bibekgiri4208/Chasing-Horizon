@@ -47,16 +47,48 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
         CoreUtils.Destroy(material);
     }
 
+    // Keep only line coverage and a depth key. URP owns and rotates this
+    // pair for each camera, including across changes of renderer and scene.
+    internal sealed class CreaseHistory : CameraHistoryItem
+    {
+        private int lastFrame = -1;
+        internal void Invalidate() => lastFrame = -1;
+
+        public override void Reset()
+        {
+            ReleaseHistoryFrameRT(MakeId(0));
+            Invalidate();
+        }
+
+        internal RTHandle Begin(int width, int height, out RTHandle previous)
+        {
+            int id = MakeId(0);
+            RTHandle current = GetCurrentFrameRT(id);
+            if (current == null || current.rt.width != width || current.rt.height != height)
+            {
+                Reset();
+                var desc = new RenderTextureDescriptor(width, height, GraphicsFormat.R8G8_UNorm, 0);
+                AllocHistoryFrameRT(id, 2, ref desc, "Moving car crease coverage");
+                current = GetCurrentFrameRT(id);
+            }
+            previous = lastFrame >= 0 && lastFrame == Time.frameCount - 1 ? GetPreviousFrameRT(id) : null;
+            lastFrame = Time.frameCount;
+            return current;
+        }
+    }
+
     private sealed class OutlinePass : ScriptableRenderPass
     {
         private static readonly ShaderTagId MaskTag = new ShaderTagId("CarOuterSilhouette");
         private static readonly ShaderTagId BodyFormTag = new ShaderTagId("CarBodyForms");
         private static readonly int BodyFormsId = Shader.PropertyToID("_CarBodyForms");
+        private static readonly int PreviousId = Shader.PropertyToID("_PreviousCreases");
+        private static readonly int MotionId = Shader.PropertyToID("_CreaseMotion");
         private readonly Material ink;
         private sealed class MaskData { public RendererListHandle renderers; }
         private sealed class DetectionData
         {
-            public TextureHandle mask, forms;
+            public TextureHandle mask, forms, previous, motion;
             public Material material;
             public Rect region;
             public float weight;
@@ -127,8 +159,7 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                     builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.Read);
                     builder.SetRenderFunc(static (MaskData d, RasterGraphContext ctx) => ctx.cmd.DrawRendererList(d.renderers));
                 }
-                // Filter the line coverage, not the scene colour. One byte per
-                // pixel keeps fine lettering, lenses and fasteners sharp.
+                // Filter the line coverage, not the scene colour.
                 descriptor.name = "Car crease and contact coverage";
                 descriptor.format = GraphicsFormat.R8_UNorm;
                 descriptor.msaaSamples = MSAASamples.None;
@@ -139,17 +170,36 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                 var history = temporalMenu && region.width > 0
                     ? menu.AccumulateCreases(camera.camera, descriptor.width, descriptor.height, out weight)
                     : null;
+                RTHandle previous = null;
+                if (!menuInk && Application.isPlaying && camera.cameraType == CameraType.Game &&
+                    camera.antialiasing == AntialiasingMode.TemporalAntiAliasing && camera.postProcessEnabled &&
+                    camera.historyManager?.GetHistoryForRead<TaaHistory>()?.GetAccumulationTexture() != null &&
+                    resources.motionVectorColor.IsValid() && !camera.camera.targetTexture && !camera.camera.stereoEnabled &&
+                    SystemInfo.IsFormatSupported(GraphicsFormat.R8G8_UNorm, GraphicsFormatUsage.Blend))
+                {
+                    camera.historyManager.RequestAccess<CreaseHistory>();
+                    var moving = camera.historyManager.GetHistoryForWrite<CreaseHistory>();
+                    history = moving.Begin(descriptor.width, descriptor.height, out previous);
+                }
                 details = history == null ? graph.CreateTexture(descriptor) :
                     graph.ImportTexture(history, new ImportResourceParams { clearOnFirstUse = weight == 1f, clearColor = Color.clear });
                 using (var builder = graph.AddRasterRenderPass<DetectionData>("Car crease detection", out var data))
                 {
                     data.weight = weight;
+                    data.previous = default;
                     data.mask = mask;
                     data.forms = forms;
                     data.region = region;
                     data.material = ink;
                     builder.UseTexture(mask);
                     builder.UseTexture(forms);
+                    if (previous != null)
+                    {
+                        data.previous = graph.ImportTexture(previous);
+                        data.motion = resources.motionVectorColor;
+                        builder.UseTexture(data.previous);
+                        builder.UseTexture(data.motion);
+                    }
                     builder.SetRenderAttachment(details, 0, weight < 1f ? AccessFlags.ReadWrite :
                         region.width > 0 ? AccessFlags.Write : AccessFlags.WriteAll);
                     builder.SetRenderFunc(static (DetectionData d, RasterGraphContext ctx) =>
@@ -157,6 +207,10 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                         RTHandle bodyForms = d.forms;
                         d.material.SetTexture(BodyFormsId, bodyForms.rt);
                         d.material.SetFloat("_CreaseWeight", d.weight);
+                        bool reproject = d.previous.IsValid();
+                        d.material.SetFloat("_ReprojectCreases", reproject ? 1f : 0f);
+                        d.material.SetTexture(PreviousId, reproject ? ((RTHandle)d.previous).rt : null);
+                        d.material.SetTexture(MotionId, reproject ? ((RTHandle)d.motion).rt : null);
                         if (d.region.width > 0) ctx.cmd.EnableScissorRect(d.region);
                         Blitter.BlitTexture(ctx.cmd, d.mask, new Vector4(1, 1, 0, 0), d.material, 1);
                         if (d.region.width > 0) ctx.cmd.DisableScissorRect();

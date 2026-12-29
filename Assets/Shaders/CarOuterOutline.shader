@@ -105,8 +105,10 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X(_CarBodyForms);
+            TEXTURE2D_X(_PreviousCreases);
+            TEXTURE2D_X(_CreaseMotion);
             float _BodyDetailPixels, _BodyDetailStrength, _BodyCreaseThreshold, _BodyDetailShadeStrength;
-            float _CreaseWeight;
+            float _CreaseWeight, _ReprojectCreases;
 
             float4 Form(float2 uv) { return SAMPLE_TEXTURE2D_X(_CarBodyForms,sampler_PointClamp,uv); }
             float3 FormNormal(float4 value) { return UnpackNormalOctQuadEncode(value.xy*2-1); }
@@ -193,12 +195,59 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 return sum+Stroke(c,n,Form(uv-d),Form(uv+d));
             }
 
+            half2 History(float2 uv)
+            {
+                return SAMPLE_TEXTURE2D_X(_PreviousCreases,sampler_LinearClamp,uv).rg;
+            }
+
+            // Five-tap Catmull-Rom. Repeated bilinear resampling otherwise
+            // diffuses a thin crease when it moves a fraction of a pixel.
+            half2 PreviousCoverage(float2 uv)
+            {
+                float2 size=_ScaledScreenParams.xy;
+                float2 p=floor(uv*size-.5)+.5;
+                float2 f=uv*size-p;
+                float2 wing=.5*f*(1-f);
+                float2 mid=(f+wing*(3*f-1))/(1+wing);
+                float2 center=(p+mid)/size;
+                float2 lo=(p-1)/size, hi=(p+2)/size;
+                half2 value=History(center);
+                half2 sides=lerp(half2(History(float2(lo.x,center.y)).r,History(float2(center.x,lo.y)).r),
+                                 half2(History(float2(hi.x,center.y)).r,History(float2(center.x,hi.y)).r),f);
+                float2 w=wing/(1+wing);
+                value.r=clamp((value.r-dot(w,sides))/(1-w.x-w.y),1.0/255,1);
+                return value;
+            }
+
+            half StableCoverage(float2 uv, half coverage, float depthKey)
+            {
+                // URP motion excludes projection jitter. This lets successive
+                // subpixel samples of the same seam fill in its coverage.
+                float2 motion=SAMPLE_TEXTURE2D_X(_CreaseMotion,sampler_PointClamp,uv).xy;
+                float2 prev=uv-motion;
+                half2 old=PreviousCoverage(prev);
+                float speed=length(motion*_ScaledScreenParams.xy);
+                float keep=lerp(.89,.68,smoothstep(.01,.36,speed))*(1-smoothstep(2,9,speed));
+                // Reject newly exposed panels, occluders and the screen edge.
+                keep*=1-smoothstep(.006,.026,abs(old.g-depthKey));
+                if(any(abs(prev-.5)>.5) || old.g==0) return coverage;
+                return lerp(coverage,old.r,keep);
+            }
+
+            half4 StoreCoverage(float2 uv, half coverage, float inverseDepth, float weight)
+            {
+                // Concentrate the 8-bit depth key around the typical viewing distance.
+                float depthKey=inverseDepth/(1+inverseDepth);
+                [branch] if(_ReprojectCreases>0) coverage=StableCoverage(uv,coverage,depthKey);
+                return half4(coverage,depthKey,0,weight);
+            }
+
             half4 BodyFrag(Varyings i):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 uv=i.texcoord;
                 float4 c=Form(uv);
-                [branch] if(c.z<0) return half4(CabinInk(uv,c),0,0,1);
+                [branch] if(c.z<0) return StoreCoverage(uv,CabinInk(uv,c),.65*c.a,1);
                 // Background and occluders must erase any old line immediately.
                 if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return half4(0,0,0,1);
                 float2 texel=1/_ScaledScreenParams.xy;
@@ -233,9 +282,8 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 half fade=(1-smoothstep(22,55,rcp(max(c.a,.001))))*InkScale(c.a/(1+c.a));
                 // Reserve code zero for non-body pixels, including occluders,
                 // so filtering cannot move a stroke across a silhouette.
-                // The blend unit integrates coverage directly in the R8 target.
                 half coverage=(1+254*max(ink,shade)*fade)/255;
-                return half4(coverage,0,0,_CreaseWeight);
+                return StoreCoverage(uv,coverage,4*c.a,_CreaseWeight);
             }
             ENDHLSL
         }

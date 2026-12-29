@@ -109,8 +109,11 @@ internal static partial class MenuSettings
     internal static void ResetCameraHistory(Camera camera)
     {
         if (camera && camera.TryGetComponent<UniversalAdditionalCameraData>(out var data) &&
-            data.antialiasing == AntialiasingMode.TemporalAntiAliasing && !data.resetHistory)
-            data.resetHistory = true;
+            data.antialiasing == AntialiasingMode.TemporalAntiAliasing)
+        {
+            data.history?.GetHistoryForRead<CarOuterOutlineFeature.CreaseHistory>()?.Invalidate();
+            if (!data.resetHistory) data.resetHistory = true;
+        }
     }
 
     private static void Release()
@@ -317,7 +320,7 @@ internal static partial class MenuSettings
             // RCAS reads whole texels. When enlarging the image it would
             // replace the final bilinear resolve with stair-stepped edges.
             taa.contrastAdaptiveSharpening = settings.renderPercent < 100 ? 0f : .35f;
-            if (!data.resetHistory) data.resetHistory = true;
+            ResetCameraHistory(view);
         }
         // URP 17.7 skips SSAO entirely when its volume is inactive.
         occlusion.intensity = 0;
