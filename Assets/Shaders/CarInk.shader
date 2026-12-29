@@ -441,5 +441,6 @@ Shader "Chasing Horizon/Matte Facets Ink"
         }
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
         UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        UsePass "Universal Render Pipeline/Lit/MotionVectors"
     }
 }

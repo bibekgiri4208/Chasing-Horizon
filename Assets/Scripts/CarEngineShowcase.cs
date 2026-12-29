@@ -19,6 +19,7 @@ public sealed class CarEngineShowcase : MonoBehaviour
     private float openness;
 
     public bool IsOpen => opening;
+    internal bool IsOpening => opening && openness < 1f;
     public Vector3 FocusPoint => transform.TransformPoint(definition
         ? new Vector3(definition.opening.center.x, definition.engineHeight, definition.opening.center.z) : Vector3.zero);
     public Vector3 ViewDirection => transform.TransformDirection(
@@ -140,7 +141,7 @@ public sealed class CarEngineShowcase : MonoBehaviour
     {
         // A car can be reactivated after OnDisable restored its stock meshes,
         // before the player opens the engine category again.
-        if (!definition) return;
+        if (!definition || (opening && openness >= 1f)) return;
         openness = Mathf.MoveTowards(openness, opening ? 1 : 0, Time.unscaledDeltaTime / .45f);
         float angle = Mathf.SmoothStep(0, 1, openness) * definition.openAngle;
         foreach (var panel in panels)

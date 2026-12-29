@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using TMPro;
 
@@ -108,6 +109,42 @@ public sealed partial class MainMenuController : MonoBehaviour
     private Transform settlingBody, settlingLenses;
     private Vector3 bodyRest, lensRest;
     private float settleStart;
+    private readonly List<MeshRenderer> showcaseRenderers = new();
+    private Transform boundsCar;
+    private Bounds showcaseBounds;
+
+    // Shared by leaf clearance and the ink pass. Root rotation and camera moves
+    // only change projection, so keep this in the car's own coordinates.
+    internal bool TryGetShowcaseBounds(out Bounds bounds)
+    {
+        bounds = showcaseBounds;
+        if (!displayCar || !displayCar.gameObject.activeInHierarchy) return false;
+        if (boundsCar == displayCar && Application.isPlaying) return true;
+
+        displayCar.GetComponentsInChildren(false, showcaseRenderers);
+        Matrix4x4 worldToCar = displayCar.worldToLocalMatrix;
+        bool found = false;
+        foreach (var renderer in showcaseRenderers)
+        {
+            if (!renderer.enabled || renderer.name == "Underglow light pool") continue;
+            Bounds local = renderer.localBounds;
+            Matrix4x4 toCar = worldToCar * renderer.transform.localToWorldMatrix;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                Vector3 point = toCar.MultiplyPoint3x4(BoundsCorner(local, corner));
+                if (!found) { bounds = new Bounds(point, Vector3.zero); found = true; }
+                else bounds.Encapsulate(point);
+            }
+        }
+        showcaseBounds = bounds;
+        boundsCar = found && !(engineShowcase && engineShowcase.IsOpening) ? displayCar : null;
+        return found;
+    }
+
+    internal static Vector3 BoundsCorner(Bounds bounds, int corner) => new Vector3(
+        (corner & 1) == 0 ? bounds.min.x : bounds.max.x,
+        (corner & 2) == 0 ? bounds.min.y : bounds.max.y,
+        (corner & 4) == 0 ? bounds.min.z : bounds.max.z);
 
     private void Start()
     {
@@ -535,9 +572,23 @@ public sealed partial class MainMenuController : MonoBehaviour
         return false;
     }
 
+    internal int ShowcaseRevision { get; private set; }
+    internal bool ShowcaseMoving => settlingBody || (engineShowcase && engineShowcase.IsOpening);
+
+    // Cuts have no valid previous surface to reproject. URP increments a
+    // counter on each request, so coalesce changes made in the same frame.
+    private void ResetShowcaseHistory()
+    {
+        ShowcaseRevision++;
+        if (menuCamera && menuCamera.TryGetComponent<UniversalAdditionalCameraData>(out var data) &&
+            data.antialiasing == AntialiasingMode.TemporalAntiAliasing && !data.resetHistory)
+            data.resetHistory = true;
+    }
+
     public void FrameShowcase()
     {
         if (menuCamera == null) return;
+        ResetShowcaseHistory();
         const float designAspect = 1672f / 941f;
         if (engineCategoryOpen && engineShowcase && engineShowcase.IsOpen)
         {
@@ -568,7 +619,7 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     private void SwayShowcase()
     {
-        if (!menuCamera) return;
+        if (!menuCamera || showcaseSway == 0f) return;
         float phase = Time.unscaledTime * .58f;
         float sideways = Mathf.Sin(phase);
         float lift = Mathf.Sin(phase * .73f);
@@ -689,6 +740,8 @@ public sealed partial class MainMenuController : MonoBehaviour
         int index = Mathf.Max(0, garageCars.IndexOf(car));
         preview = garageCars[index];
         displayCar = ShowcaseFor(preview);
+        ResetShowcaseHistory();
+        boundsCar = null;
         foreach (var option in garageCars)
         {
             var showcase = ShowcaseFor(option);
@@ -1115,7 +1168,8 @@ public sealed partial class MainMenuController : MonoBehaviour
         var rect = selected.transform as RectTransform;
         if (!rect || !rect.IsChildOf(categoryScroll.content)) return;
 
-        Canvas.ForceUpdateCanvases();
+        // Category rows and viewport have explicit sizes. Reading their rects
+        // doesn't require forcing a layout pass across the whole UI each frame.
         float range = Mathf.Max(0f, categoryScroll.content.rect.height - categoryScroll.viewport.rect.height);
         float top = -rect.anchoredPosition.y;
         float bottom = top + rect.rect.height;
@@ -1250,6 +1304,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         draftLivery = applied;
         GarageLivery.Save(preview, applied);
         GarageLivery.Apply(displayCar, preview, applied);
+        ResetShowcaseHistory();
         RefreshLiveries();
         ShowApplied(GarageLivery.Name(applied) + " APPLIED");
     }
@@ -1259,6 +1314,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (!HasCategory || category != 0) return;
         draftLivery = GarageLivery.Clamp(index);
         GarageLivery.Apply(displayCar, preview, draftLivery);
+        ResetShowcaseHistory();
         RefreshLiveries();
     }
 
@@ -1278,6 +1334,8 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (category != TunesCategory || !customizePanel || !customizePanel.activeSelf) return;
         option = GarageTunes.Clamp(option);
         if (!GarageTunes.Apply(displayCar, option)) return;
+        ResetShowcaseHistory();
+        boundsCar = null;
         draftTune = option;
         appliedUntil = 0f;
         RefreshLiveries();
@@ -1330,6 +1388,8 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (!HasCategory || category != WheelsCategory || !customizePanel || !customizePanel.activeSelf) return;
         option = GarageWheels.Clamp(option);
         if (!GarageWheels.Apply(displayCar, option)) return;
+        ResetShowcaseHistory();
+        boundsCar = null;
         draftWheels = option;
         appliedUntil = 0f;
         RefreshLiveries();
@@ -1356,6 +1416,8 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (!HasCategory || category != BodyKitCategory || !GarageBodyKit.Supports(preview)) return;
         option = GarageBodyKit.Clamp(preview, option);
         if (!GarageBodyKit.Apply(displayCar, preview, option)) return;
+        ResetShowcaseHistory();
+        boundsCar = null;
         draftBodyKit = option;
         GarageWheels.Apply(displayCar, draftWheels);
         GarageLivery.Apply(displayCar, preview, draftLivery);
@@ -1518,6 +1580,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (category == BodyKitCategory)
         {
             if (!GarageBodyKit.Supports(preview) || !GarageBodyKit.Apply(displayCar, preview, draftBodyKit)) return;
+            boundsCar = null;
             GarageBodyKit.Save(preview, draftBodyKit);
             GarageLivery.Apply(displayCar, preview, draftLivery);
             ShowApplied(GarageBodyKit.Name(preview, draftBodyKit) + " APPLIED");
@@ -1570,6 +1633,7 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     private void PoseSettle(float elapsed)
     {
+        boundsCar = null;
         Vector3 offset = Vector3.up * Mathf.Max(0f, GarageSettle.Evaluate(elapsed));
         settlingBody.localPosition = bodyRest + offset;
         if (settlingLenses) settlingLenses.localPosition = lensRest + offset;
@@ -1577,6 +1641,7 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     private void EndSettle()
     {
+        boundsCar = null;
         if (settlingBody) settlingBody.localPosition = bodyRest;
         if (settlingLenses) settlingLenses.localPosition = lensRest;
         settlingBody = settlingLenses = null;
@@ -1719,19 +1784,23 @@ public sealed partial class MainMenuController : MonoBehaviour
         settingsPanel.SetActive(false);
         if (gameModePanel) gameModePanel.SetActive(false);
         navigation.SetActive(true);
-        if (displayCar != null) displayCar.rotation = originalCarRotation;
+        if (displayCar && displayCar.rotation != originalCarRotation)
+        {
+            displayCar.rotation = originalCarRotation;
+            ResetShowcaseHistory();
+        }
         PlayerPrefs.Save();
         Select(ReturnTarget(navigationReturn, playButton));
     }
 
-    public void RotateCarLeft()
-    {
-        if (displayCar != null) displayCar.Rotate(Vector3.up, -30f, Space.World);
-    }
+    public void RotateCarLeft() => RotateShowcase(-30f);
+    public void RotateCarRight() => RotateShowcase(30f);
 
-    public void RotateCarRight()
+    private void RotateShowcase(float degrees)
     {
-        if (displayCar != null) displayCar.Rotate(Vector3.up, 30f, Space.World);
+        if (!displayCar) return;
+        displayCar.Rotate(Vector3.up, degrees, Space.World);
+        ResetShowcaseHistory();
     }
 
     public void Quit()

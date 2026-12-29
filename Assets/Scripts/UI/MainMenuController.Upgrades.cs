@@ -148,6 +148,7 @@ public sealed partial class MainMenuController
             engineShowcase = displayCar.GetComponent<CarEngineShowcase>();
         if (!engineShowcase) engineShowcase = displayCar.gameObject.AddComponent<CarEngineShowcase>();
         engineShowcase.Open(preview, GarageBodyKit.Get(preview), draftEngine);
+        boundsCar = null;
         FrameShowcase();
         RefreshEngineOptions();
         MenuPanelMotion.RevealControls(engineOptionGroup.gameObject);
@@ -161,6 +162,8 @@ public sealed partial class MainMenuController
         draftEngine = GarageEngines.Clamp(option);
         engineAppliedUntil = 0;
         if (engineShowcase) engineShowcase.SetEngine(draftEngine);
+        ResetShowcaseHistory();
+        boundsCar = null;
         RefreshEngineOptions();
     }
 
@@ -243,6 +246,7 @@ public sealed partial class MainMenuController
     private void CloseEnginePreview()
     {
         if (engineShowcase) engineShowcase.Close();
+        boundsCar = null;
         FrameShowcase();
     }
 

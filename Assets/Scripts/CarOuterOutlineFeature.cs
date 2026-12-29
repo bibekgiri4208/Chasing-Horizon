@@ -58,6 +58,8 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
         {
             public TextureHandle mask, forms;
             public Material material;
+            public Rect region;
+            public float weight;
         }
         internal bool bodyDetails, outerOutline;
         private sealed class CompositeData
@@ -65,6 +67,7 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
             public TextureHandle mask, details;
             public Material material;
             public bool bodyDetails, outerOutline;
+            public Rect region;
         }
 
         public OutlinePass(Material material)
@@ -85,6 +88,12 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                 new RendererListParams(frame.Get<UniversalRenderingData>().cullResults, drawing, filtering));
 
             var descriptor = graph.GetTextureDesc(resources.activeColorTexture);
+            Rect region = default;
+            bool menuInk = camera.camera.TryGetComponent<MenuRenderBudget>(out var menu) && menu.isActiveAndEnabled;
+            if (menuInk)
+                region = menu.InkRegion(camera.camera, descriptor.width, descriptor.height, ink.GetFloat("_OuterOutlinePixels"));
+            bool temporalMenu = menuInk && camera.antialiasing == AntialiasingMode.TemporalAntiAliasing;
+            ink.SetFloat("_MenuInk", menuInk ? 1f : 0f);
             descriptor.name = "Combined visible car silhouette";
             descriptor.format = GraphicsFormat.R16G16_SFloat;
             descriptor.msaaSamples = graph.GetTextureDesc(resources.activeDepthTexture).msaaSamples;
@@ -126,21 +135,33 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                 descriptor.format = GraphicsFormat.R8_UNorm;
                 descriptor.msaaSamples = MSAASamples.None;
                 descriptor.filterMode = FilterMode.Bilinear;
-                descriptor.clearBuffer = false;
-                details = graph.CreateTexture(descriptor);
+                // Filtered taps at the scissor boundary need zero outside it.
+                descriptor.clearBuffer = region.width > 0;
+                float weight = 1f;
+                var history = temporalMenu && region.width > 0
+                    ? menu.AccumulateCreases(camera.camera, descriptor.width, descriptor.height, out weight)
+                    : null;
+                details = history == null ? graph.CreateTexture(descriptor) :
+                    graph.ImportTexture(history, new ImportResourceParams { clearOnFirstUse = weight == 1f, clearColor = Color.clear });
                 using (var builder = graph.AddRasterRenderPass<DetectionData>("Car crease detection", out var data))
                 {
+                    data.weight = weight;
                     data.mask = mask;
                     data.forms = forms;
+                    data.region = region;
                     data.material = ink;
                     builder.UseTexture(mask);
                     builder.UseTexture(forms);
-                    builder.SetRenderAttachment(details, 0, AccessFlags.WriteAll);
+                    builder.SetRenderAttachment(details, 0, weight < 1f ? AccessFlags.ReadWrite :
+                        region.width > 0 ? AccessFlags.Write : AccessFlags.WriteAll);
                     builder.SetRenderFunc(static (DetectionData d, RasterGraphContext ctx) =>
                     {
                         RTHandle bodyForms = d.forms;
                         d.material.SetTexture(BodyFormsId, bodyForms.rt);
+                        d.material.SetFloat("_CreaseWeight", d.weight);
+                        if (d.region.width > 0) ctx.cmd.EnableScissorRect(d.region);
                         Blitter.BlitTexture(ctx.cmd, d.mask, new Vector4(1, 1, 0, 0), d.material, 1);
+                        if (d.region.width > 0) ctx.cmd.DisableScissorRect();
                     });
                 }
             }
@@ -149,6 +170,7 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                 data.mask = mask;
                 data.material = ink;
                 data.details = details;
+                data.region = region;
                 data.bodyDetails = bodyDetails;
                 data.outerOutline = outerOutline;
                 builder.UseTexture(mask);
@@ -159,10 +181,12 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                 if (outerOutline) builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.ReadWrite);
                 builder.SetRenderFunc(static (CompositeData d, RasterGraphContext ctx) =>
                 {
+                    if (d.region.width > 0) ctx.cmd.EnableScissorRect(d.region);
                     if (d.bodyDetails)
                         Blitter.BlitTexture(ctx.cmd, d.details, new Vector4(1, 1, 0, 0), d.material, 2);
                     if (d.outerOutline)
                         Blitter.BlitTexture(ctx.cmd, d.mask, new Vector4(1, 1, 0, 0), d.material, 0);
+                    if (d.region.width > 0) ctx.cmd.DisableScissorRect();
                 });
             }
         }

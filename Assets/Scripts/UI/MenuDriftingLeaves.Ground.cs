@@ -14,7 +14,6 @@ public sealed partial class MenuDriftingLeaves
     private int builtGroundCount = -1;
     private Mesh sourceGroundMesh;
     private MainMenuController parkingMenu;
-    private readonly List<MeshRenderer> carRenderers = new();
     private Transform clearanceCar, groundCar;
     private Bounds clearanceBounds;
     private Rect carFootprint, groundCarFootprint;
@@ -25,27 +24,12 @@ public sealed partial class MenuDriftingLeaves
         if (!parkingMenu) parkingMenu = FindAnyObjectByType<MainMenuController>();
         clearanceCar = parkingMenu && parkingMenu.menuCamera == view ? parkingMenu.displayCar : null;
         if (!clearanceCar) return;
-        // Include active wheels, bumpers and body kits, but not the much larger
-        // generated underglow pool. Reuse the list rather than allocating per frame.
-        clearanceCar.GetComponentsInChildren(false, carRenderers);
-        worldToCar = clearanceCar.worldToLocalMatrix;
-        bool found = false;
-        foreach (var renderer in carRenderers)
+        if (!parkingMenu.TryGetShowcaseBounds(out clearanceBounds))
         {
-            if (!renderer.enabled || renderer.name == "Underglow light pool") continue;
-            Bounds bounds = renderer.localBounds;
-            Matrix4x4 toCar = worldToCar * renderer.transform.localToWorldMatrix;
-            for (int corner = 0; corner < 8; corner++)
-            {
-                Vector3 point = toCar.MultiplyPoint3x4(new Vector3(
-                    (corner & 1) == 0 ? bounds.min.x : bounds.max.x,
-                    (corner & 2) == 0 ? bounds.min.y : bounds.max.y,
-                    (corner & 4) == 0 ? bounds.min.z : bounds.max.z));
-                if (!found) { clearanceBounds = new Bounds(point, Vector3.zero); found = true; }
-                else clearanceBounds.Encapsulate(point);
-            }
+            clearanceCar = null;
+            return;
         }
-        if (!found) { clearanceCar = null; return; }
+        worldToCar = clearanceCar.worldToLocalMatrix;
         Vector3 scale = clearanceCar.lossyScale;
         float marginX = .12f / Mathf.Max(.001f, Mathf.Abs(scale.x));
         float marginZ = .12f / Mathf.Max(.001f, Mathf.Abs(scale.z));
@@ -87,7 +71,7 @@ public sealed partial class MenuDriftingLeaves
             groundSurface == surfaceMatrix && groundCar == clearanceCar &&
             (!clearanceCar || (groundCarFootprint == carFootprint && groundPavementToCar == pavementToCar)))
         {
-            groundRenderer.sharedMaterial = leafMaterial;
+            if (groundRenderer.sharedMaterial != leafMaterial) groundRenderer.sharedMaterial = leafMaterial;
             return;
         }
         if (!groundMesh)
@@ -122,6 +106,7 @@ public sealed partial class MenuDriftingLeaves
         var indices = new List<int>(count * 12);
         Bounds bounds = parkingSurface.sharedMesh.bounds;
         int[] shape = { 0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5 };
+        var leaf = new Vector3[6];
         for (int attempt = 0; points.Count < count * 6 && attempt < count * 80; attempt++)
         {
             // Sample actual pavement area, not screen pixels. Equal screen-space
@@ -141,8 +126,12 @@ public sealed partial class MenuDriftingLeaves
             Vector3 across = Vector3.Cross(Vector3.up, along) * Range(.43f, .62f);
             center.y = .008f; // Above road markings, without a camera-facing depth bias.
             Vector3 fold = Vector3.up * Range(.001f, .004f);
-            Vector3[] leaf = { center - along - across, center - along + fold, center - along + across,
-                center + along - across, center + along + fold, center + along + across };
+            leaf[0] = center - along - across;
+            leaf[1] = center - along + fold;
+            leaf[2] = center - along + across;
+            leaf[3] = center + along - across;
+            leaf[4] = center + along + fold;
+            leaf[5] = center + along + across;
             bool inside = true;
             Vector2 carMin = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
             Vector2 carMax = new Vector2(float.NegativeInfinity, float.NegativeInfinity);

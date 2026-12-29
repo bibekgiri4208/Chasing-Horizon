@@ -46,5 +46,6 @@ Shader "Chasing Horizon/Toon Brake Lens"
             ENDHLSL
         }
         UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        UsePass "Universal Render Pipeline/Lit/MotionVectors"
     }
 }

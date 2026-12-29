@@ -126,6 +126,46 @@ Shader "Chasing Horizon/Sakura Parking"
                        (1-smoothstep(.27,.85,max(width.x,width.y)));
             }
 
+            // Preserve the area of a wire narrower than one render pixel.
+            float WireCoverage(float distanceToLine, float width, float footprint)
+            {
+                float span = max(width,footprint);
+                return (width/span)*(1-smoothstep(.5*(span-footprint),.5*(span+footprint),distanceToLine));
+            }
+
+            half3 CondenserGrille(Varyings input, half3 backing)
+            {
+                // The wire edges are already area filtered. Evaluate them at
+                // pixel centres so TAA jitter can't change their brightness.
+                float2 p = input.panel;
+                float2 x = ddx(p), y = ddy(p);
+                float2 pixel = max(abs(x)+abs(y),.00001);
+                float2 diagonal = max(fwidth(float2(p.x+p.y,p.x-p.y)*.707107),.00001);
+                float rim = max(fwidth(length(p))*.5,.00001);
+                // The centred perspective showcase camera has no lens shift.
+                // Ignore off-axis projections outside the half-pixel jitter range.
+                float2 shift = -.5*UNITY_MATRIX_P._m02_m12*_ScaledScreenParams.xy;
+                #if UNITY_UV_STARTS_AT_TOP
+                    shift.y = -shift.y;
+                #endif
+                if (all(abs(shift)<.501)) p += x*shift.x + y*shift.y;
+
+                // Merge adjacent wires before the pitch falls below two
+                // pixels, keeping the same ratio of metal to open space.
+                const float pitch = .017, width = .0035;
+                float2 period = pitch*float2(1,2);
+                float2 dx = abs(frac(p.x/period+.5)-.5)*period;
+                float wires = lerp(WireCoverage(dx.x,width,pixel.x),WireCoverage(dx.y,2*width,pixel.x),
+                    smoothstep(.35,.5,pixel.x/pitch));
+                wires = lerp(wires,width/pitch,smoothstep(.7,1,pixel.x/pitch));
+                float2 d = float2(p.x+p.y,p.x-p.y)*.707107;
+                float spokes = max(WireCoverage(abs(p.x),.01,pixel.x),WireCoverage(abs(p.y),.01,pixel.y));
+                spokes = max(spokes,max(WireCoverage(abs(d.x),.01,diagonal.x),WireCoverage(abs(d.y),.01,diagonal.y)));
+                half3 metal = lerp(backing,half3(.387,.392,.347),spokes);
+                metal = lerp(metal,half3(.220,.246,.258),wires);
+                return lerp(metal,backing,smoothstep(.18-rim,.18+rim,length(p)));
+            }
+
             float LandscapeNoise(float2 p)
             {
                 float2 cell=floor(p),f=frac(p);
@@ -164,6 +204,11 @@ Shader "Chasing Horizon/Sakura Parking"
                     paint *= 1 + .20h*(smoothstep(.058h,.14h,chips)-.5h)
                                + .12h*(smoothstep(.078h,.13h,mottling)-.5h);
                     if (stripe) paint *= 1-.29h*(1-smoothstep(.038h,.072h,chips));
+                }
+                else if (finish == 208)
+                {
+                    paint = CondenserGrille(input,paint);
+                    ink = 0;
                 }
                 else if (finish == 192) // Stucco
                 {

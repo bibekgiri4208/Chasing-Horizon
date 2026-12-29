@@ -49,18 +49,12 @@ public sealed partial class SakuraParkingLot
         m.Box(.282f,.406f,-.155f,.104f,.04f,.014f,0x525575);
         m.Box(.267f,.41f,-.164f,.05f,.009f,.009f,0xb4d8f1);
         Vector3 hub = new Vector3(-.015f,.277f,-.166f);
-        m.Rod(hub,hub+Vector3.forward*.02f,.187f,0x353d45,24);
-        m.Rod(hub,hub-Vector3.forward*.02f,.032f,0xa8a598,12);
-        for (int i=0;i<24;i++)
+        m.Grille(hub,.187f,.02f,0x353d45);
+        m.Rod(hub,hub-Vector3.forward*.02f,.032f,0xa8a598,24);
+        for (int i=0;i<48;i++)
         {
-            Vector3 Radius(int n) => Quaternion.Euler(0,0,15*n)*Vector3.right*.19f;
+            Vector3 Radius(int n) => Quaternion.Euler(0,0,7.5f*n)*Vector3.right*.19f;
             m.Rod(hub+Radius(i),hub+Radius(i+1),.009f,0x737675,5);
-            if (i%3==0) m.Rod(hub,hub+Radius(i),.005f,0xa7a89f,5);
-        }
-        for (int i=-10;i<=10;i++)
-        {
-            float x=i*.017f, y=Sqrt(.18f*.18f-x*x);
-            m.Box(x+hub.x,hub.y,-.172f,.0035f,2*y,.004f,0x81888b);
         }
         m.Rod(new Vector3(.34f,.19f,0),new Vector3(.44f,.19f,0),.018f,0x6f606e);
         m.Rod(new Vector3(.44f,.19f,0),new Vector3(.44f,.25f,.31f),.018f,0x6f606e);

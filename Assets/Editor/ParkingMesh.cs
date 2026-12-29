@@ -229,6 +229,22 @@ internal sealed class ParkingMesh
         }
     }
 
+    // Use the existing panel channel for the grille's local coordinates.
+    // Finish 208 lets the shader filter the wires on the solid backing.
+    public void Grille(Vector3 hub, float radius, float depth, int color)
+    {
+        int first = points.Count;
+        Rod(hub,hub+Vector3.forward*depth,radius,color,48);
+        while (panel.Count < first) panel.Add(Vector2.zero);
+        for (int i=first; i<points.Count; i++)
+        {
+            panel.Add(points[i]-hub);
+            var pigment = colors[i];
+            pigment.a = 208;
+            colors[i] = pigment;
+        }
+    }
+
     // Continuous swept bark. Shared ring frames and normals avoid the flat
     // end caps, gaps and lighting seams made by stacking independent rods.
     public void Branch(Vector3[] path, float[] radii, int color, int sides = 8)

@@ -50,13 +50,6 @@ public sealed partial class MenuDriftingLeaves : MonoBehaviour
         RenderPipelineManager.endCameraRendering += AfterCamera;
     }
 
-    private void LateUpdate()
-    {
-        double now = Clock;
-        if (view && view.enabled && !preview) Advance(Mathf.Clamp((float)(now - lastUpdate), 0, .045f));
-        lastUpdate = now;
-    }
-
     // Deterministic captures without entering Play Mode. Negative restores live drift.
     public void PreviewAtTime(float seconds)
     {
@@ -74,8 +67,11 @@ public sealed partial class MenuDriftingLeaves : MonoBehaviour
     {
         SetRenderersVisible(false);
         if (camera != view || !view.enabled || !leafMaterial) return;
-        FindParkingSurface();
-        Advance(0);
+        // The final camera pose is available here. Simulate and upload together
+        // instead of rebuilding the same mesh in LateUpdate and again at render.
+        double now = Clock;
+        Advance(preview ? 0f : Mathf.Clamp((float)(now - lastUpdate), 0f, .045f));
+        lastUpdate = now;
         RefreshGround();
         SetRenderersVisible(true);
     }
@@ -127,7 +123,7 @@ public sealed partial class MenuDriftingLeaves : MonoBehaviour
         mesh.SetVertices(vertices);
         mesh.SetColors(colors);
         mesh.RecalculateBounds();
-        leafRenderer.sharedMaterial = leafMaterial;
+        if (leafRenderer.sharedMaterial != leafMaterial) leafRenderer.sharedMaterial = leafMaterial;
         // BeforeCamera enables these only for their owning Main Camera.
     }
 

@@ -141,8 +141,12 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             float2 uv = input.texcoord;
             float raw = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0).r;
             float3 endWS = ComputeWorldSpacePosition(uv, DeviceDepth(raw), UNITY_MATRIX_I_VP);
-            float3 ray = normalize(endWS - _WorldSpaceCameraPos);
             float distance = min(length(endWS - _WorldSpaceCameraPos), _Haze.z);
+            // Both distant layers are identically clear here. Night beams and
+            // the separate local shaft pass can still light the foreground.
+            [branch] if (distance <= _AirShape.z && !(_CHNight.x > 0 && _CHNight.w > 0))
+                return half4(0,0,0,1);
+            float3 ray = normalize(endWS - _WorldSpaceCameraPos);
             float sky = step(_Haze.z - 1, distance);
             // Upper blue sky stays clean; the horizon still receives real air.
             float skyWeight = 1 - sky * smoothstep(.04, lerp(.48, .23, max(_CHWeather.x,_CHNight.x)), ray.y);
@@ -281,6 +285,9 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             [loop] for (int i = 0; i < steps; i++)
             {
                 float t = (i + .32 + .36 * jitter) * dt;
+                // Neither density nor the higher veil contributes this close.
+                // Preserve the original sample spacing and jitter elsewhere.
+                [branch] if (t <= 1.8) continue;
                 float3 p = eye + t * ray;
                 float height = max(0, p.y - _LocalAir.z);
                 float3 q = p / 64 + _AirOffset.xyz * 4;
@@ -290,6 +297,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                 tau += density;
                 float visibility = SunVisibility(p);
                 litTau += density * visibility;
+                if (t <= 4) continue;
                 // Sunlit pockets of mist above the wall, behind the showcase.
                 float layer = (height - 2.25) * 1.65;
                 veil += exp2(-layer * layer) * smoothstep(4, 9, t) * (1 - smoothstep(14, _LocalAir.w, t))
@@ -372,7 +380,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             half4 center=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv,0);
             float depth=LinearEyeDepth(AirDepth(uv),_ZBufferParams);
             float amount=smoothstep(_FarBlur.x,_FarBlur.y,depth);
-            if(amount<.001) return center;
+            [branch] if(amount<.001) return center;
             float2 stepUV=axis*CHReferencePixelUV()*(_FarBlur.z*amount*.5);
             half4 sum=center;
             float total=1;

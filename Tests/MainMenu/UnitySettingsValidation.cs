@@ -111,12 +111,14 @@ public static class UnitySettingsValidation
         Require(!menu.navigation.activeSelf && Selected.name == "Graphics", "Graphics selected on entry");
         Require(Object.FindObjectsByType<EventSystem>().Length == 1, "Single EventSystem");
         var camera = Camera.main.GetUniversalAdditionalCameraData();
-        Require(Has("Ultra") && Pipeline.renderScale == 1.5f && Pipeline.mainLightShadowmapResolution == 4096 &&
-            Pipeline.msaaSampleCount == 4 && Camera.main.allowMSAA &&
-            camera.antialiasing == AntialiasingMode.SubpixelMorphologicalAntiAliasing &&
+        Require(Has("Ultra") && Has("150%") && Has("MSAA 4x + SMAA") &&
+            Has("Render Scale (Menu: 110%)") && Has("Anti-Aliasing (Menu: TAA)") &&
+            Pipeline.renderScale == 1.1f && Pipeline.mainLightShadowmapResolution == 4096 &&
+            Pipeline.msaaSampleCount == 1 && !Camera.main.allowMSAA &&
+            camera.antialiasing == AntialiasingMode.TemporalAntiAliasing &&
             camera.antialiasingQuality == AntialiasingQuality.High && !QualitySettings.realtimeReflectionProbes &&
             QualitySettings.lodBias == 2 && !QualitySettings.streamingMipmapsActive &&
-            QualitySettings.vSyncCount == 0 && Application.targetFrameRate == -1, "Original PC graphics and timing after migration");
+            QualitySettings.vSyncCount == 0 && Application.targetFrameRate == -1, "Ultra menu uses temporal AA while retaining the driving profile");
         foreach (var (width, height) in new[] { (1920,1080), (1280,720), (2560,1440), (3840,2160), (1920,1200), (3440,1440) })
             Capture("graphics", width, height);
         var dimensions = new Vector2Int(Screen.width, Screen.height);
@@ -124,11 +126,14 @@ public static class UnitySettingsValidation
         EventSystem.current.SetSelectedGameObject(scale.gameObject);
         menu.NavigateHorizontal(false);
         Require(Has("140%") && Has("Custom") && Pipeline.renderScale == 1.4f &&
-            Pipeline.msaaSampleCount == 4 && new Vector2Int(Screen.width, Screen.height) == dimensions,
-            "Render scale changes the world without changing display size or MSAA");
+            Pipeline.msaaSampleCount == 4 && Camera.main.allowMSAA && Has("Render Scale") &&
+            camera.antialiasing == AntialiasingMode.SubpixelMorphologicalAntiAliasing &&
+            new Vector2Int(Screen.width, Screen.height) == dimensions,
+            "Custom scale restores the selected AA without changing display size");
         yield return null;
         menu.NavigateHorizontal(true);
-        Require(Has("150%") && Has("Ultra") && Pipeline.renderScale == 1.5f, "Restoring scale recovers Ultra");
+        Require(Has("150%") && Has("Ultra") && Pipeline.renderScale == 1.1f &&
+            camera.antialiasing == AntialiasingMode.TemporalAntiAliasing, "Restoring scale recovers menu Ultra");
         keys = new KeyboardState(UnityEngine.InputSystem.Key.Escape);
         yield return null;
         keys = default;
@@ -245,7 +250,8 @@ public static class UnitySettingsValidation
         Require(Has("High") && Pipeline.renderScale == 1 && Pipeline.mainLightShadowmapResolution == 2048 &&
             camera.renderPostProcessing && QualitySettings.globalTextureMipmapLimit == 0, "High budget");
         Click("Overall Quality");
-        Require(Pipeline.renderScale == 1.5f && Pipeline.mainLightShadowmapResolution == 4096, "Ultra budget");
+        Require(Pipeline.renderScale == 1.1f && Pipeline.msaaSampleCount == 1 &&
+            Pipeline.mainLightShadowmapResolution == 4096, "Ultra menu budget");
         Click("Overall Quality");
         Click("Shadows");
         Require(Has("Custom") && Pipeline.mainLightShadowmapResolution == 1024, "Custom shadows");
@@ -293,7 +299,10 @@ public static class UnitySettingsValidation
         var pauseCanvas = session.GetComponentInChildren<Canvas>();
         Require(Object.FindObjectsByType<EventSystem>().Length == 1, "Pause has one EventSystem");
         for (int i = 0; i < 4; i++) Action("Overall Quality").onClick.Invoke();
-        Require(Label("Ultra") && Pipeline.renderScale == 1.5f && Pipeline.shadowDistance == 100, "Pause changes gameplay quality");
+        Require(Label("Ultra") && Pipeline.renderScale == 1.5f && Pipeline.shadowDistance == 100 &&
+            Pipeline.msaaSampleCount == 4 && Camera.main.allowMSAA &&
+            Camera.main.GetUniversalAdditionalCameraData().antialiasing == AntialiasingMode.SubpixelMorphologicalAntiAliasing,
+            "Gameplay Ultra uses the full driving profile");
         yield return null;
         Capture("pause", 1920, 1080, pauseCanvas);
         Capture("pause", 1280, 720, pauseCanvas);

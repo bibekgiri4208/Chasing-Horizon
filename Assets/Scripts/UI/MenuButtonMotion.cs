@@ -25,6 +25,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
     private Vector3 restScale = Vector3.one;
     private CanvasGroup entranceGroup;
     private bool entranceEnabled, entering, pointerInside;
+    private bool settled, lastActive, lastHover, lastPressed, lastPrimary;
     private float entranceDelay, entranceStarted, clickedAt = -1f;
 
     public void ConfigureEntrance(float delay)
@@ -40,6 +41,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
 
     private void BeginEntrance()
     {
+        settled = false;
         entering = true;
         entranceStarted = Time.unscaledTime;
         if (entranceGroup) entranceGroup.alpha = 0f;
@@ -52,6 +54,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
 
     public void SetRestPosition(Vector2 position)
     {
+        settled = false;
         rect = (RectTransform)transform;
         origin = position;
         rect.anchoredPosition = position;
@@ -61,6 +64,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
 
     public void SyncBaseGraphicColor(Color color)
     {
+        settled = false;
         baseGraphicColor = color;
         if (!hoverGraphicApplied && selectable && selectable.targetGraphic)
             selectable.targetGraphic.color = color;
@@ -69,6 +73,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
     // Runtime-built rows add their content after this component's Awake.
     public void UseRedHover()
     {
+        settled = false;
         suppressCardFocus = true;
         hoverPrimaryCard = true;
         hoverGraphicColor = Color.clear;
@@ -121,15 +126,26 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
 
     private void LateUpdate()
     {
-        var selection = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-        bool active = CanFocus && selection == gameObject;
-        bool hover = entranceEnabled && CanFocus && pointerInside;
+        var events = EventSystem.current;
+        bool selected = events && events.currentSelectedGameObject == gameObject;
+        bool interactive = (selected || pointerInside || pressed) && CanFocus;
+        bool active = selected && interactive;
+        bool hover = entranceEnabled && interactive && pointerInside;
+        bool down = pressed && interactive;
+        bool primary = card && card.primary;
+        // Selection and equipped state can change without a pointer event.
+        if (settled && active == lastActive && hover == lastHover &&
+            down == lastPressed && primary == lastPrimary) return;
+        lastActive = active;
+        lastHover = hover;
+        lastPressed = down;
+        lastPrimary = primary;
 
         // Damped motion keeps the same authored endpoints but removes the
         // first-frame snap when focus moves between gamepad, keys, and mouse.
         float delta = Mathf.Min(Time.unscaledDeltaTime, .05f);
         Vector2 targetOffset = active ? Vector2.right * 7f : hover ? Vector2.right * 3f : Vector2.zero;
-        float targetScale = pressed && CanFocus ? (entranceEnabled ? .965f : .985f) :
+        float targetScale = down ? (entranceEnabled ? .965f : .985f) :
             active ? 1.018f : hover ? 1.01f : 1f;
         float targetFocus = active ? 1f : 0f;
         float entrance = 1f;
@@ -141,11 +157,18 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
             if (t >= 1f) entering = false;
         }
         float click = clickedAt < 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - clickedAt) / .22f);
-        float rebound = Mathf.Sin(click * Mathf.PI) * .025f;
+        settled = !entering && click >= 1f;
+        float rebound = click >= 1f ? 0f : Mathf.Sin(click * Mathf.PI) * .025f;
         if (card)
         {
             animatedOffset = Vector2.SmoothDamp(animatedOffset, targetOffset,
                 ref offsetVelocity, .12f, 300f, delta);
+            if ((animatedOffset - targetOffset).sqrMagnitude < .000001f && offsetVelocity.sqrMagnitude < .0004f)
+            {
+                animatedOffset = targetOffset;
+                offsetVelocity = Vector2.zero;
+            }
+            else settled = false;
             // Keep entrance translation separate from the damped focus state.
             rect.anchoredPosition = origin + animatedOffset + Vector2.left * (18f * (1f - entrance));
         }
@@ -154,10 +177,22 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
             float current = restScale.x != 0f ? feedbackRect.localScale.x / restScale.x : 1f;
             float scale = Mathf.SmoothDamp(current, targetScale + rebound,
                 ref scaleVelocity, .08f, 8f, delta);
+            if (Mathf.Abs(scale - targetScale) < .00001f && Mathf.Abs(scaleVelocity) < .0003f && click >= 1f)
+            {
+                scale = targetScale;
+                scaleVelocity = 0f;
+            }
+            else settled = false;
             feedbackRect.localScale = restScale * scale;
         }
         focus = immediateFocus ? targetFocus :
             Mathf.SmoothDamp(focus, targetFocus, ref focusVelocity, .11f, 8f, delta);
+        if (Mathf.Abs(focus - targetFocus) < .0001f && Mathf.Abs(focusVelocity) < .002f)
+        {
+            focus = targetFocus;
+            focusVelocity = 0f;
+        }
+        else settled = false;
         if (card)
         {
             card.SetFocus(suppressCardFocus ? 0f : focus);
@@ -199,6 +234,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
 
     private void OnDisable()
     {
+        settled = false;
         pressed = false;
         pointerInside = false;
         entering = false;
@@ -235,6 +271,7 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
 
     private void SetImmediateFocus(bool active)
     {
+        settled = false;
         if (!immediateFocus) return;
         focus = active ? 1f : 0f;
         focusVelocity = 0f;
@@ -270,11 +307,15 @@ public sealed class MenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPoi
     public void OnPointerUp(PointerEventData e) => pressed = false;
     public void OnPointerClick(PointerEventData e)
     {
-        if (entranceEnabled && e.button == PointerEventData.InputButton.Left && CanFocus) clickedAt = Time.unscaledTime;
+        if (e.button == PointerEventData.InputButton.Left) Rebound();
     }
 
-    public void OnSubmit(BaseEventData e)
+    public void OnSubmit(BaseEventData e) => Rebound();
+
+    private void Rebound()
     {
-        if (entranceEnabled && CanFocus) clickedAt = Time.unscaledTime;
+        if (!entranceEnabled || !CanFocus) return;
+        settled = false;
+        clickedAt = Time.unscaledTime;
     }
 }

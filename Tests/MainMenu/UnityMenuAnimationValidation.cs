@@ -121,6 +121,9 @@ public static class UnityMenuAnimationValidation
             "Pointer hover moves the single mode highlight.");
         ExecuteEvents.Execute(menu.tougeButton.gameObject, pointer, ExecuteEvents.pointerExitHandler);
         menu.MoveSelection(false);
+        Require(EventSystem.current.currentSelectedGameObject?.name == "Drag Race",
+            "Down from Touge focuses the runtime Drag Race row.");
+        menu.MoveSelection(false);
         Require(EventSystem.current.currentSelectedGameObject == menu.trainingButton.gameObject, "Navigation works while timeScale is zero.");
         yield return .2f;
         Require(!(bool)typeof(MenuCardGraphic).GetProperty("PrimaryLook", Private).GetValue(hoveredCard) &&

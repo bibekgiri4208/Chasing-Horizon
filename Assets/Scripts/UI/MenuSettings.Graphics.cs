@@ -13,6 +13,7 @@ internal static partial class MenuSettings
     private static readonly int[] Limits = { 30, 60, 75, 90, 120, 144, 165, 240, -1 };
     private static readonly int[] Scales = { 50, 60, 70, 75, 80, 85, 90, 95, 100, 110, 120, 125, 130, 140, 150, 175, 200 };
     private static readonly int[] PresetScales = { 70, 85, 100, 150 };
+    internal const int MenuRenderPercent = 110;
     private static readonly string[] Levels = { "Low", "Medium", "High", "Ultra", "Custom" };
     private static readonly string[] Methods = { "Off", "FXAA", "SMAA", "TAA", "MSAA 2x", "MSAA 4x", "MSAA 8x", "MSAA 4x + SMAA" };
     private const string GraphicsKey = "Graphics.v2";
@@ -44,6 +45,12 @@ internal static partial class MenuSettings
 
     public static bool Sync => settings.sync;
     public static bool Post => settings == null || settings.post;
+    // The scale and AA selectors store the driving profile. Only substitute
+    // the stock Ultra pair on the menu camera's private pipeline.
+    internal static bool UseMenuTaa => menuBudget && menuBudget.ActivePipeline &&
+        settings.baseLevel == 3 && settings.renderPercent == PresetScales[3] &&
+        settings.aa == AA.MSAA4SMAA && available.Contains(AA.TAA) &&
+        !view.stereoEnabled && !view.targetTexture;
     public static int Effects => settings?.effects ?? 3;
     public static float Emission => Effects switch { 0 => .32f, 1 => .58f, 2 => .85f, _ => 1f };
     private static int Samples(AA aa) => aa switch { AA.MSAA2 => 2, AA.MSAA4 or AA.MSAA4SMAA => 4, AA.MSAA8 => 8, _ => 1 };
@@ -103,7 +110,7 @@ internal static partial class MenuSettings
         var camera = Camera.main;
         if (!camera || camera == view) return;
         view = camera;
-        menuBudget = Object.FindAnyObjectByType<MenuRenderBudget>();
+        menuBudget = camera.GetComponent<MenuRenderBudget>();
         lights.Clear();
         foreach (var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
             if (light.shadows != LightShadows.None) lights.Add((light, light.shadows));
@@ -237,11 +244,11 @@ internal static partial class MenuSettings
         QualitySettings.streamingMipmapsActive = level < 3;
     }
 
-    private static void Configure(UniversalRenderPipelineAsset asset)
+    private static void Configure(UniversalRenderPipelineAsset asset, bool menuTaa = false)
     {
         int shadow = settings.shadows;
-        asset.renderScale = settings.renderPercent / 100f;
-        asset.msaaSampleCount = Samples(settings.aa);
+        asset.renderScale = (menuTaa ? MenuRenderPercent : settings.renderPercent) / 100f;
+        asset.msaaSampleCount = menuTaa ? 1 : Samples(settings.aa);
         asset.shadowDistance = shadow switch { 0 => 0, 1 => 24, 2 => 45, 3 => 75, _ => 100 };
         asset.shadowCascadeCount = Mathf.Max(1, shadow);
         asset.mainLightShadowmapResolution = 512 << Mathf.Max(0, shadow - 1);
@@ -252,17 +259,19 @@ internal static partial class MenuSettings
     private static void ApplyQuality()
     {
         Configure(pipeline);
+        bool menuTaa = UseMenuTaa;
         if (menuBudget && menuBudget.ActivePipeline)
         {
-            Configure(menuBudget.ActivePipeline);
+            Configure(menuBudget.ActivePipeline, menuTaa);
             menuBudget.LimitShadows();
         }
         QualitySettings.lodBias = settings.baseLevel switch { 0 => .65f, 1 => 1f, 2 => 1.5f, _ => 2f };
         if (!view) return;
-        view.allowMSAA = Samples(settings.aa) > 1;
+        AA aa = menuTaa ? AA.TAA : settings.aa;
+        view.allowMSAA = Samples(aa) > 1;
         var data = view.GetUniversalAdditionalCameraData();
         data.renderPostProcessing = Post;
-        data.antialiasing = settings.aa switch
+        data.antialiasing = aa switch
         {
             AA.FXAA => AntialiasingMode.FastApproximateAntialiasing,
             AA.SMAA or AA.MSAA4SMAA => AntialiasingMode.SubpixelMorphologicalAntiAliasing,
@@ -270,6 +279,20 @@ internal static partial class MenuSettings
             _ => AntialiasingMode.None
         };
         data.antialiasingQuality = AntialiasingQuality.High;
+        if (menuBudget && aa == AA.TAA)
+        {
+            // Keep the jitter footprint inside narrow strokes and let valid
+            // high-contrast history survive the neighbourhood variance clamp.
+            ref var taa = ref data.taaSettings;
+            taa.quality = TemporalAAQuality.High;
+            taa.jitterScale = .75f;
+            taa.baseBlendFactor = .94f;
+            taa.varianceClampScale = 1.7f;
+            taa.mipBias = -.25f;
+            // RCAS reads whole texels. When enlarging the image it would
+            // replace the final bilinear resolve with stair-stepped edges.
+            taa.contrastAdaptiveSharpening = settings.renderPercent < 100 ? 0f : .35f;
+        }
         // URP 17.7 skips SSAO entirely when its volume is inactive.
         occlusion.intensity = 0;
         occlusion.active = !Post || Effects < 2;

@@ -9,6 +9,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
         // MenuParkingLighting publishes the chassis only for the Touge chase
         // camera. Keep full line weight within 7 m, then follow perspective.
         float4 _TougeChassis;
+        float _MenuInk;
         float InkScale(float inverseDepth)
         {
             return _TougeChassis.w > 0 ? saturate(8 * inverseDepth) : 1;
@@ -97,6 +98,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
         {
             Name "Creases and recesses"
             Cull Off ZWrite Off ZTest Always
+            Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex Vert
@@ -105,6 +107,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X(_CarBodyForms);
             float _BodyDetailPixels, _BodyDetailStrength, _BodyCreaseThreshold, _BodyDetailShadeStrength;
+            float _CreaseWeight;
 
             float4 Form(float2 uv) { return SAMPLE_TEXTURE2D_X(_CarBodyForms,sampler_PointClamp,uv); }
             float3 FormNormal(float4 value) { return UnpackNormalOctQuadEncode(value.xy*2-1); }
@@ -165,26 +168,57 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 return max(contact,turn*lerp(.25h,.7h,smoothstep(-.01,.005,inset)));
             }
 
-            half BodyFrag(Varyings i):SV_Target
+            half Axes(float2 uv, float4 c, float3 n, float2 stepUV)
+            {
+                float2 x=float2(stepUV.x,0), y=float2(0,stepUV.y);
+                return Stroke(c,n,Form(uv-x),Form(uv+x))+Stroke(c,n,Form(uv-y),Form(uv+y));
+            }
+
+            half Diagonals(float2 uv, float4 c, float3 n, float2 d)
+            {
+                half sum=Stroke(c,n,Form(uv-d),Form(uv+d));
+                d.y=-d.y;
+                return sum+Stroke(c,n,Form(uv-d),Form(uv+d));
+            }
+
+            half4 BodyFrag(Varyings i):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 uv=i.texcoord;
                 float4 c=Form(uv);
-                [branch] if(c.z<0) return CabinInk(uv,c);
-                if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return 0;
-                float2 pixel=max(_BodyDetailPixels*CHReferencePixelUV(),1/_ScaledScreenParams.xy);
+                [branch] if(c.z<0) return half4(CabinInk(uv,c),0,0,1);
+                // Background and occluders must erase any old line immediately.
+                if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return half4(0,0,0,1);
+                float2 texel=1/_ScaledScreenParams.xy;
+                float2 pixel=max(_BodyDetailPixels*CHReferencePixelUV(),texel);
                 float2 x=float2(pixel.x,0), y=float2(0,pixel.y);
                 float3 n=FormNormal(c);
                 // Sample the inner shoulder too: at high render scales the
                 // full-radius taps can straddle a narrow bevel completely.
-                float2 diagonal=max(pixel*.58,1/_ScaledScreenParams.xy);
-                half axes=Stroke(c,n,Form(uv-x),Form(uv+x))+Stroke(c,n,Form(uv-y),Form(uv+y));
-                half diagonals=Stroke(c,n,Form(uv-diagonal),Form(uv+diagonal));
-                diagonal.y=-diagonal.y;
-                diagonals+=Stroke(c,n,Form(uv-diagonal),Form(uv+diagonal));
+                float2 diagonal=max(pixel*.58,texel);
+                // Interpolate line coverage between whole texel radii at any
+                // render scale. Never interpolate packed region IDs or depth.
+                half axes, diagonals;
+                [branch] if (_MenuInk>0)
+                {
+                    float radius=max(1,_BodyDetailPixels*CHRenderPixelsPerReferencePixel());
+                    float inner=max(1,radius*.58);
+                    axes=Axes(uv,c,n,floor(radius)*texel);
+                    if (frac(radius)>0)
+                        axes=lerp(axes,Axes(uv,c,n,ceil(radius)*texel),frac(radius));
+                    diagonals=Diagonals(uv,c,n,floor(inner)*texel);
+                    if (frac(inner)>0)
+                        diagonals=lerp(diagonals,Diagonals(uv,c,n,ceil(inner)*texel),frac(inner));
+                }
+                else
+                {
+                    axes=Axes(uv,c,n,pixel);
+                    diagonals=Diagonals(uv,c,n,diagonal);
+                }
                 // A long stroke crosses several axes. A stray sample on
                 // just one axis contributes no ink.
                 half ink=smoothstep(1,2.5,axes+diagonals)*_BodyDetailStrength;
+                if (_MenuInk>0) ink*=saturate(_BodyDetailPixels*CHRenderPixelsPerReferencePixel());
                 if(c.z>4.5) ink*=.74h;
                 half shade=0;
                 if((c.z<2.5 || c.z>4.5) && _BodyDetailShadeStrength>0)
@@ -197,7 +231,9 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 half fade=(1-smoothstep(22,55,rcp(max(c.a,.001))))*InkScale(c.a/(1+c.a));
                 // Reserve code zero for non-body pixels, including occluders,
                 // so filtering cannot move a stroke across a silhouette.
-                return (1+254*max(ink,shade)*fade)/255;
+                // The blend unit integrates coverage directly in the R8 target.
+                half coverage=(1+254*max(ink,shade)*fade)/255;
+                return half4(coverage,0,0,_CreaseWeight);
             }
             ENDHLSL
         }
@@ -227,6 +263,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 // Filter only the ink mask at the authored scale. Paired
                 // bilinear taps give the line a solid core and soft shoulders.
                 float2 d=1.08*CHReferencePixelUV();
+                if (_MenuInk>0) d=max(d,.85/_ScaledScreenParams.xy);
                 half a=Detail(uv+float2(d.x,0)), b=Detail(uv-float2(d.x,0));
                 half c=Detail(uv+float2(0,d.y)), e=Detail(uv-float2(0,d.y));
                 // A narrow bevel can resolve to its parent plane on alternate
