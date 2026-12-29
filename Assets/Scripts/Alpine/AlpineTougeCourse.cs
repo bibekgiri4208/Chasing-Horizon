@@ -98,24 +98,23 @@ public sealed partial class AlpineEndlessRoad
             for (double d = 0; d < CourseLength; d += 2.5)
             {
                 var a = SampleAtDistance(d);
-                var b = SampleAtDistance(System.Math.Min(d + 2.5, CourseLength));
                 for (int side = -1; side <= 1; side += 2)
                 {
                     Vector3 p = a.position + a.Right * (side * (roadHalfWidth + .85f));
-                    Vector3 q = b.position + b.Right * (side * (roadHalfWidth + .85f));
                     if (!TougeHasRail(d, side)) continue;
                     TougeRailContact(wall, apron, d, side);
-                    // Narrow folded steel rail, not a thick concrete-looking slab.
-                    rails.RibbonBox(p, q, a.Right, b.Right, .035f, .53f, .68f,
-                        new Color(.52f, .57f, .58f), true, true);
-                    rails.RibbonBox(p, q, a.Right, b.Right, .055f, .49f, .53f,
-                        new Color(.68f, .72f, .71f), true, true);
-                    rails.RibbonBox(p, q, a.Right, b.Right, .055f, .68f, .72f,
-                        new Color(.76f, .79f, .77f), true, true);
-                    foreach (float edge in new[] { -.055f, .055f })
-                        foreach (float y in new[] { .49f, .72f })
-                            InkPrism(railInk, p + a.Right * edge + Vector3.up * y,
-                                q + b.Right * edge + Vector3.up * y, .016f, ink);
+                    // Follow intermediate points of the contact spline. Share
+                    // the banked cross section between spans, so the ink has
+                    // neither a wedge-shaped gap nor an end cap at each joint.
+                    var from = a;
+                    for (int part = 1; part <= 2; part++)
+                    {
+                        var to = SampleAtDistance(d + part * 1.25);
+                        bool start = part == 1 && !TougeHasRail(d - 2.5, side);
+                        bool end = part == 2 && !TougeHasRail(d + 2.5, side);
+                        RailSpan(rails, railInk, from, to, side * (roadHalfWidth + .85f), start, end, ink);
+                        from = to;
+                    }
                     if ((int)(d / 2.5) % 2 == 0)
                     {
                         rails.Box(p + Vector3.up * .32f, a.Right, a.forward,
@@ -132,10 +131,10 @@ public sealed partial class AlpineEndlessRoad
                 {
                     StartupProgress = .20f + .06f * (float)(d / CourseLength);
                     foreach (var step in Steps(rails.BakeSteps("Touge Safety Rail " + (int)d,
-                        root, PropMaterial, false, true))) yield return step;
+                        root, PropMaterial, false, true, maximumUploadVertices: 16380))) yield return step;
                     rails.Reuse(default);
                     foreach (var step in Steps(railInk.BakeSteps("Touge Rail Ink " + (int)d,
-                        root, InkMaterial, false, false))) yield return step;
+                        root, InkMaterial, false, false, maximumUploadVertices: 16380))) yield return step;
                     var inkBatch = root.Find("Touge Rail Ink " + (int)d);
                     SetFlag(inkBatch, "_SceneUnlit", 1);
                     railInk.Reuse(default);
@@ -155,6 +154,23 @@ public sealed partial class AlpineEndlessRoad
             foreach (var step in Steps(RegisterSurfaceContactSteps(root.gameObject))) yield return step;
         }
         finally { ReturnMesh(apron); ReturnMesh(wall); ReturnMesh(railInk); ReturnMesh(rails); }
+    }
+
+    private static void RailSpan(AlpineMesh rails, AlpineMesh lines, in AlpineRoadPath.Sample a,
+        in AlpineRoadPath.Sample b, float offset, bool start, bool end, Color ink)
+    {
+        Vector3 ar = a.Right, br = b.Right;
+        Vector3 p = a.position + ar * offset, q = b.position + br * offset;
+        rails.RibbonBox(p, q, ar, br, .035f, .53f, .68f, new Color(.52f, .57f, .58f), start, end);
+        rails.RibbonBox(p, q, ar, br, .055f, .49f, .53f, new Color(.68f, .72f, .71f), start, end);
+        rails.RibbonBox(p, q, ar, br, .055f, .68f, .72f, new Color(.76f, .79f, .77f), start, end);
+        const float radius = .016f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector3 left = p + ar * (side * .055f), right = q + br * (side * .055f);
+            lines.RibbonBox(left, right, ar, br, radius, .49f - radius, .49f + radius, ink, start, end);
+            lines.RibbonBox(left, right, ar, br, radius, .72f - radius, .72f + radius, ink, start, end);
+        }
     }
 
     private static void InkPrism(AlpineMesh mesh, Vector3 a, Vector3 b, float radius, Color color)

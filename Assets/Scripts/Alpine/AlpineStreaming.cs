@@ -73,7 +73,7 @@ public sealed partial class AlpineEndlessRoad
 
     private void WarmStreaming()
     {
-        // Road work rents 12 builders and an overlapping tile rents another 7.
+        // Road work rents 11 builders and an overlapping tile rents another 7.
         // A 16-builder pool allocated cold buffers during gameplay. Keep a
         // bounded 20-builder pool, with common geometry/UV1 streams prewarmed.
         foreach (var mesh in meshBuilders) mesh.Reserve(65536,true);
@@ -88,6 +88,11 @@ public sealed partial class AlpineEndlessRoad
         meshBuilders.Clear();
         foreach(var mesh in ordered)meshBuilders.Push(mesh);
         while (indexBuckets.Count < 64) indexBuckets.Push(new List<int>(64));
+        // Reserve the retained tile grid while loading. Growing these tables
+        // on the first drive otherwise copies the whole field in one tick.
+        int width = (2 * sceneryRadius + 3) * TerrainResolution + 3;
+        gradingHeights.EnsureCapacity(width * width);
+        gradingVertices.EnsureCapacity(width * width);
         MaxStreamingStepMilliseconds = LastStreamingMilliseconds = 0;
         SlowestStreamingOperation = null;
         streamingTimings.Clear();
@@ -110,11 +115,9 @@ public sealed partial class AlpineEndlessRoad
     private Vector2Int SceneryCenter(Vector3 p) => new Vector2Int(
         (int)Math.Floor((p.x + originX) / TileSize), (int)Math.Floor((p.z + originZ) / TileSize));
 
-    private bool MissingTile(Vector2Int center, out Vector2Int key) => MissingTile(center, sceneryRadius, out key);
-
-    private bool MissingTile(Vector2Int center, int radius, out Vector2Int key)
+    private bool MissingTile(Vector2Int center, out Vector2Int key)
     {
-        for (int ring = 0; ring <= radius; ring++)
+        for (int ring = 0; ring <= sceneryRadius; ring++)
             for (int x = -ring; x <= ring; x++)
                 for (int z = -ring; z <= ring; z++)
                 {
@@ -199,11 +202,10 @@ public sealed partial class AlpineEndlessRoad
         while (first < samples.Count && samples[first].distance < nextRoadDistance - .01) first++;
         int last = first;
         while (last + 1 < samples.Count && samples[last].distance - samples[first].distance < 110f) last++;
-        double end = samples[last].distance;
-        return BuildRoadChunkSteps(first, last, root =>
+        return BuildRoadChunkSteps(first, last, chunk =>
         {
-            roads.Add(RoadRecord(root,first,last));
-            nextRoadDistance = end;
+            roads.Add(chunk);
+            nextRoadDistance = chunk.end;
         }, true);
     }
 
@@ -262,7 +264,12 @@ public sealed partial class AlpineEndlessRoad
         if (releaseWork != null) Step(ref releaseWork, "Retirement");
         for (int steps = 0; steps < 256 && Stopwatch.GetTimestamp() - frameStart < deadline; steps++)
         {
-            if (roadWork == null && !geometryFence && RoadNeeded()) roadWork = StartRoadWork();
+            // A large terrain cut can span many frames. While it holds up a
+            // trim/rebase, keep enough road for a fast approach. Maintenance
+            // still runs only when both generators have finished their meshes.
+            if (roadWork == null && RoadNeeded() &&
+                (!geometryFence || (sceneryWork != null && nextRoadDistance - progress < 550)))
+                roadWork = StartRoadWork();
             if (roadWork != null && Step(ref roadWork, "Road geometry")) continue;
             if (sceneryWork == null && !geometryFence)
                 sceneryWork = StartSceneryWork(p);

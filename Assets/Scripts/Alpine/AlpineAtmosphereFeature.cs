@@ -174,6 +174,22 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             var copy = s.protectForegroundEdges && foregroundDepthCopy != null ? foregroundDepthCopy : depthCopy;
             copy.Render(graph, frame, depth, resources.activeDepthTexture, false, "Alpine opaque depth resolve");
 
+            // URP can generate camera motion from the SSAO normals prepass.
+            // Our road, rail ink and terrain aren't in that prepass. Reuse the
+            // fog depth rather than submitting every scenery mesh a second time.
+            if (s.HasRoad && frame.Get<UniversalCameraData>().antialiasing == AntialiasingMode.TemporalAntiAliasing &&
+                resources.motionVectorColor.IsValid() && resources.motionVectorDepth.IsValid())
+            {
+                using var builder = graph.AddRasterRenderPass<PassData>("Complete road motion", out var data);
+                data.material = air;
+                data.source = data.depth = depth;
+                data.pass = 6;
+                builder.UseTexture(depth);
+                builder.SetRenderAttachment(resources.motionVectorColor, 0, AccessFlags.ReadWrite);
+                builder.SetRenderAttachmentDepth(resources.motionVectorDepth, AccessFlags.Read);
+                builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Draw(d, ctx));
+            }
+
             if (s.localFogDensity > 0)
             {
                 frame.GetOrCreate<AirFrame>().depth = depth;

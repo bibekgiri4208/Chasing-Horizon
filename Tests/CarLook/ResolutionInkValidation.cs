@@ -72,6 +72,25 @@ public static class ResolutionInkValidation
                 Mathf.Abs(actual.y - reference.y) > .15f * reference.y)
                 throw new System.Exception($"Relative outline coverage changed at {width}x{height}.");
         }
+
+        // Exercise the real Touge camera callback with no nearby contact
+        // shadows. Hold the projected test patch constant to isolate line width.
+        camera.gameObject.AddComponent<RacingChaseCamera>();
+        var lighting = new SerializedObject(camera.gameObject.AddComponent<MenuParkingLighting>());
+        lighting.FindProperty("menuCamera").objectReferenceValue = camera;
+        lighting.ApplyModifiedPropertiesWithoutUndo();
+        float previous = reference.x;
+        foreach (int distance in new[] { 5, 10, 20, 32 })
+        {
+            float scale = distance / 5f;
+            box.transform.position = camera.transform.position + new Vector3(-scale, 0, distance);
+            box.transform.localScale = Vector3.one * scale;
+            float weight = Measure(1920, 1080).x;
+            if (distance == 5 ? Mathf.Abs(weight - reference.x) > .1f :
+                weight <= 0 || weight >= previous * .87f)
+                throw new System.Exception($"Unexpected Touge stroke at {distance} m: {weight}.");
+            previous = weight;
+        }
     }
 
     private static Color[] Strip(Camera camera, int width, int height)

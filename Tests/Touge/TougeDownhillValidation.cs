@@ -104,8 +104,10 @@ public static class TougeDownhillValidation
                 r.sharedMaterial == course.asphaltMaterial || r.sharedMaterial == course.paintMaterial).ToArray();
             var aggregate = mapleMaterial.GetTexture("_Aggregate");
             var relief = mapleMaterial.GetTexture("_Relief");
-            Require(aggregate && relief && pavement.Any(r => r.name == "Alpine Asphalt") &&
-                pavement.Any(r => r.name.StartsWith("Ivory Lane Paint")), "Missing menu pavement textures or lane geometry.");
+            Require(aggregate && relief && pavement.Any(r => r.name == "Alpine Asphalt" && r.enabled),
+                "Missing menu pavement textures or lane surface.");
+            Require(!pavement.Any(r => r.enabled && r.name == "Ivory Lane Paint"),
+                "Raised strips would fight the filtered lane edges.");
             float previousDistance = 0, previousTurn = 0, minTurn = 1, maxTurn = 0;
             foreach (var renderer in pavement)
             {
@@ -161,10 +163,6 @@ public static class TougeDownhillValidation
                 Require(!descendants.Any(t => t.name == rejected), "Rejected scenery still generated: " + rejected);
             Require(course.GetComponentsInChildren<AlpineRoadsidePost>(true).Length == 0,
                 "Roadside delineator poles still generated.");
-            foreach (var filter in course.GetComponentsInChildren<MeshFilter>())
-                if (filter.name == "Ivory Lane Paint")
-                    Require(!filter.sharedMesh.colors.Any(c => c.r > c.g * 1.5f),
-                        "Red/white race kerbs are still generated.");
             int lakeParts = 0;
             double waterArea = 0;
             foreach (var renderer in course.GetComponentsInChildren<MeshRenderer>())

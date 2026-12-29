@@ -43,6 +43,13 @@ public sealed class TrackGeometryBake : MonoBehaviour
         {
             var style = styles[i];
             var target = style.renderer;
+            // Older Touge bakes contain raised strips. The asphalt now shades
+            // both lane edges itself; keep the separate finish and bay markings.
+            if (target.sharedMaterial == course.paintMaterial && target.name == "Ivory Lane Paint")
+            {
+                target.enabled = false;
+                continue;
+            }
             block.Clear();
             for (int j = 0; j < style.flags.Length; j++) block.SetFloat(style.flags[j], style.values[j]);
             if (style.artwork) block.SetTexture("_BaseMap", style.artwork);

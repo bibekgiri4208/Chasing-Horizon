@@ -7,11 +7,11 @@ public sealed partial class AlpineEndlessRoad
     private GameObject BuildRoadChunk(int first, int last)
     {
         GameObject result = null;
-        Drain(BuildRoadChunkSteps(first, last, root => result = root));
+        Drain(BuildRoadChunkSteps(first, last, chunk => result = chunk.root));
         return result;
     }
 
-    private IEnumerator BuildRoadChunkSteps(int first, int last, Action<GameObject> complete, bool background = false)
+    private IEnumerator BuildRoadChunkSteps(int first, int last, Action<RoadChunk> complete, bool background = false)
     {
         var root = new GameObject("Drift Road " + path.Samples[first].distance.ToString("F0"));
         root.transform.SetParent(generated, false);
@@ -22,7 +22,6 @@ public sealed partial class AlpineEndlessRoad
         var road = RentMesh(offset);
         var shoulders = RentMesh(offset);
         var grading = RentMesh(offset);
-        var paint = RentMesh();
         var signs = RentMesh();
         var pines = RentMesh();
         var pineInk = RentMesh();
@@ -42,8 +41,10 @@ public sealed partial class AlpineEndlessRoad
             for (int section = first*subdivisions; section < last*subdivisions; section++)
             {
                 int i=section/subdivisions;
-                float t=(section%subdivisions)/(float)subdivisions;
-                var a = path.SmoothSample(i,t); var b = path.SmoothSample(i,t+1f/subdivisions);
+                int part = section % subdivisions;
+                float t = part / (float)subdivisions;
+                var a = RoadSample(i, part);
+                var b = RoadSample(i, part + 1);
                 // Reserve the last part of each chunk for uploads and cooking.
                 if (startupWork != null && (section & 31) == 0)
                 {
@@ -61,6 +62,7 @@ public sealed partial class AlpineEndlessRoad
                 }
                 Vector3 ap = a.position - origin, bp = b.position - origin;
                 Vector3 ar = a.Right, br = b.Right;
+                Vector3 an = Vector3.Cross(a.forward, ar).normalized, bn = Vector3.Cross(b.forward, br).normalized;
                 float half = apron ? FinishApproachWidth(a.distance) : roadHalfWidth;
                 float endHalf = apron ? FinishApproachWidth(b.distance) : roadHalfWidth;
                 bool bridge = IsBridge(a, b);
@@ -78,8 +80,10 @@ public sealed partial class AlpineEndlessRoad
                 }
                 var surface = bridge ? deck : road;
                 Color pavement = bridge ? new Color(.63f, .45f, .27f) : asphalt;
-                int asphaltBegin = road.VertexCount;
-                if (!apron) RoadSurface(surface,ap,bp,ar,br,a,b,-half,half,pavement,bridge || tougeDownhill,endHalf-half);
+                if (!apron) RoadSurface(surface,ap,bp,ar,br,an,bn,a.distance,b.distance,-half,half,pavement,bridge || tougeDownhill,endHalf-half);
+                // Touge already uses across-road metres in UV.x. Endless keeps
+                // its world-space texture UVs and puts the lateral fraction in A.
+                if (!tougeDownhill && !bridge) road.SetLastQuadAcross();
                 if (tougeDownhill && !bridge && !apron)
                 {
                     // Look across a car's approach and exit, rather than snapping
@@ -98,14 +102,13 @@ public sealed partial class AlpineEndlessRoad
                     if (capStart) SealBridgeVerge(abutments, a, true, origin);
                     if (capEnd) SealBridgeVerge(abutments, b, false, origin);
                 }
-                yield return null;
                 for (int sideIndex = 0; sideIndex < 2; sideIndex++)
                 {
                     float side = sideIndex == 0 ? -1f : 1f;
                     if (bridge)
                     {
-                        if (side > 0) RoadSurface(surface,ap,bp,ar,br,a,b,half,half+ShoulderWidth,pavement,bridge);
-                        else RoadSurface(surface,ap,bp,ar,br,a,b,-half-ShoulderWidth,-half,pavement,bridge);
+                        if (side > 0) RoadSurface(surface,ap,bp,ar,br,an,bn,a.distance,b.distance,half,half+ShoulderWidth,pavement,bridge);
+                        else RoadSurface(surface,ap,bp,ar,br,an,bn,a.distance,b.distance,-half-ShoulderWidth,-half,pavement,bridge);
                     }
                     else
                     {
@@ -114,25 +117,13 @@ public sealed partial class AlpineEndlessRoad
                         Vector3 bi = bp + br * (side * endHalf) + Vector3.up * AsphaltHeight;
                         Vector3 ao = ap + ar * (side * (half + ShoulderWidth)) + Vector3.up * a.shoulderHeight;
                         Vector3 bo = bp + br * (side * (endHalf + ShoulderWidth)) + Vector3.up * b.shoulderHeight;
-                        if (side > 0) shoulder.RoadQuad(ai, bi, bo, ao, a.Normal, b.Normal, sand, default, default, false);
-                        else shoulder.RoadQuad(ao, bo, bi, ai, a.Normal, b.Normal, sand, default, default, false);
+                        if (side > 0) shoulder.RoadQuad(ai, bi, bo, ao, an, bn, sand, default, default, false);
+                        else shoulder.RoadQuad(ao, bo, bi, ai, an, bn, sand, default, default, false);
                         GradeStrip(grading, ap, bp + br * (side * (endHalf - half)), ar, br, side,
                             half + ShoulderWidth, half + VergeWidth, a.shoulderHeight, 0f, origin, Color.white,
                             true, .001f, b.shoulderHeight);
                     }
                     if (apron) continue;
-                    Vector3 al = ap + ar * ((half - .215f) * side), bl = bp + br * ((endHalf - .215f) * side);
-                    Vector3 rr = bp + br * ((endHalf - .125f) * side), lr = ap + ar * ((half - .125f) * side);
-                    if (!bridge && side > 0)
-                    {
-                        paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, bl, rr, ivory);
-                        paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, rr, lr, ivory);
-                    }
-                    else if (!bridge)
-                    {
-                        paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, rr, bl, ivory);
-                        paint.OverlayTriangle(road, asphaltBegin, road.VertexCount, al, lr, rr, ivory);
-                    }
                     Vector3 up = Vector3.up;
                     if (!tougeDownhill && !bridge && (int)(a.distance / 18f) != (int)(b.distance / 18f))
                     {
@@ -152,7 +143,9 @@ public sealed partial class AlpineEndlessRoad
                             if (!tougeDownhill && tuft == 2 && (int)(a.distance / 2) % 11 == 0)
                                 vergeRocks.Limestone(p, .22f + .15f * Mathf.Abs(Mathf.Sin(phase)), phase, new Color(.65f, .64f, .54f));
                         }
-                    yield return null;
+                    // A normal 15 cm section is one scheduler step. Yield early
+                    // when a new terrain sample has already used our slice.
+                    if (background && StreamingSliceExpired) yield return null;
                 }
                 // A single-lane drift pass: edge lines only, no highway lane divider.
                 // Direction boards on the outside of tighter bends.
@@ -192,7 +185,7 @@ public sealed partial class AlpineEndlessRoad
             using var batch = background ? new AlpineMesh.ColliderBatch() : null;
             foreach (var step in Steps(road.BakeSteps("Alpine Asphalt", root.transform, asphaltMaterial, true, true, background,
                 tireSurface: TireEffectSurface.Kind.Road, batch: batch))) yield return step;
-            if (tougeDownhill) SetFlag(root.transform.Find("Alpine Asphalt"), "_RoadHalfWidth", roadHalfWidth);
+            SetFlag(root.transform.Find("Alpine Asphalt"), "_RoadHalfWidth", roadHalfWidth);
             foreach (var step in Steps(deck.BakeSteps("Wooden Bridge Deck", root.transform, BridgeMaterial, true, true, background, batch: batch))) yield return step;
             foreach (var step in Steps(bridgeSides.BakeSteps("Timber Bridge Underside Supports", root.transform, BridgeMaterial))) yield return step;
             // The closed slab/sides supply the bridge silhouette. Do not expand
@@ -204,27 +197,32 @@ public sealed partial class AlpineEndlessRoad
                 tireSurface: TireEffectSurface.Kind.Gravel, batch: batch))) yield return step;
             foreach (var step in Steps(grading.BakeSteps("Graded Grass Verge", root.transform, MeadowMaterial, true, false, background,
                 tireSurface: TireEffectSurface.Kind.Grass, batch: batch))) yield return step;
-            foreach (var step in Steps(paint.BakeSteps("Ivory Lane Paint", root.transform, paintMaterial, false, false))) yield return step;
             foreach (var step in Steps(signs.BakeSteps("Bend Chevrons and Reflectors", root.transform, PropMaterial))) yield return step;
             foreach (var step in Steps(pines.BakeSteps("Roadside Pine Silhouettes", root.transform, FoliageMaterial))) yield return step;
             foreach (var step in Steps(pineInk.BakeSteps("Pine Branch Ink", root.transform, InkMaterial, false, false))) yield return step;
             foreach (var step in Steps(verge.BakeSteps("Tufted Roadside Verge", root.transform, GrassMaterial, false, false))) yield return step;
             foreach (var step in Steps(vergeRocks.BakeSteps("Outlined Verge Stones", root.transform, PropMaterial))) yield return step;
             SetStoneOutline(root.transform.Find("Outlined Verge Stones"));
-            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
-                SetFlag(renderer.transform,"_DetailedGround",tougeDownhill?0:1);
+            var surfaces = root.GetComponentsInChildren<MeshRenderer>(true);
+            var properties = new MaterialPropertyBlock();
+            foreach (var renderer in surfaces)
+            {
+                renderer.GetPropertyBlock(properties);
+                properties.SetFloat("_DetailedGround", tougeDownhill ? 0 : 1);
+                renderer.SetPropertyBlock(properties);
+            }
             if (batch != null)
                 foreach (var step in Steps(batch.AttachSteps())) yield return step;
             streamingOperation = "Road contact registration/activation";
             foreach (var step in Steps(RegisterSurfaceContactSteps(root))) yield return step;
             root.SetActive(true);
-            complete(root);
+            complete(RoadRecord(root, first, last, surfaces));
         }
         finally
         {
             ReturnMesh(abutments); ReturnMesh(bridgeSides); ReturnMesh(deck);
             ReturnMesh(vergeRocks); ReturnMesh(verge); ReturnMesh(pineInk); ReturnMesh(pines); ReturnMesh(signs);
-            ReturnMesh(paint); ReturnMesh(grading); ReturnMesh(shoulders); ReturnMesh(road);
+            ReturnMesh(grading); ReturnMesh(shoulders); ReturnMesh(road);
         }
     }
 
@@ -239,13 +237,13 @@ public sealed partial class AlpineEndlessRoad
     // Not an iterator-local closure: capturing each subspan's samples/vertices
     // there allocated a new display object hundreds of times per road chunk.
     private static void RoadSurface(AlpineMesh surface,Vector3 ap,Vector3 bp,Vector3 ar,Vector3 br,
-        in AlpineRoadPath.Sample a,in AlpineRoadPath.Sample b,float left,float right,Color pavement,bool alongRoad,
+        Vector3 an,Vector3 bn,double start,double end,float left,float right,Color pavement,bool alongRoad,
         float widening = 0)
     {
         surface.RoadQuad(ap+ar*left+Vector3.up*AsphaltHeight,bp+br*(left-widening)+Vector3.up*AsphaltHeight,
-            bp+br*(right+widening)+Vector3.up*AsphaltHeight,ap+ar*right+Vector3.up*AsphaltHeight,a.Normal,b.Normal,pavement,
-            new Vector2(left,(float)(a.distance%10240)),
-            new Vector2(right,(float)(a.distance%10240+b.distance-a.distance)),alongRoad);
+            bp+br*(right+widening)+Vector3.up*AsphaltHeight,ap+ar*right+Vector3.up*AsphaltHeight,an,bn,pavement,
+            new Vector2(left,(float)(start%10240)),
+            new Vector2(right,(float)(start%10240+end-start)),alongRoad);
     }
 
     private static void Chevron(AlpineMesh mesh, Vector3 p, Vector3 forward, Vector3 right,

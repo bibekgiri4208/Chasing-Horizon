@@ -459,6 +459,37 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             #pragma fragment CompositeLocal
             ENDHLSL
         }
+        Pass
+        {
+            Name "Complete road motion"
+            // Fill only geometry missing in front of URP's motion depth.
+            // Equal-depth objects (including the moving car) keep their vectors.
+            ZTest Less
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment RoadMotion
+            float2 RoadMotion(Varyings input, out float depth : SV_Depth) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float raw = AirDepth(input.texcoord);
+                // Allow for small differences between the two depth formats.
+                #if UNITY_REVERSED_Z
+                    depth = raw - 2e-7;
+                #else
+                    depth = raw + 2e-7;
+                #endif
+                float4 world = float4(ComputeWorldSpacePosition(input.texcoord, DeviceDepth(raw), UNITY_MATRIX_I_VP), 1);
+                float4 current = mul(_NonJitteredViewProjMatrix, world);
+                float4 previous = mul(_PrevViewProjMatrix, world);
+                float2 velocity = current.xy/current.w - previous.xy/max(previous.w, .0001);
+                #if UNITY_UV_STARTS_AT_TOP
+                    velocity.y = -velocity.y;
+                #endif
+                return velocity * .5;
+            }
+            ENDHLSL
+        }
     }
     Fallback Off
 }

@@ -6,6 +6,7 @@ using UnityEngine.Rendering;
 internal sealed class TougeCarOcclusion
 {
     internal static readonly int CountId = Shader.PropertyToID("_TougeCarCount");
+    internal static readonly int InkRangeId = Shader.PropertyToID("_TougeInkRange");
     private static readonly int ContactsId = Shader.PropertyToID("_TougeContacts");
     private const int MaxCars = 8, Stride = 7;
     private readonly Vector4[] contacts = new Vector4[MaxCars * Stride];
@@ -13,6 +14,10 @@ internal sealed class TougeCarOcclusion
 
     internal void Publish(CommandBuffer commands, Camera camera, RacingChaseCamera chase)
     {
+        // A four-pixel stroke at 6 m in the 60-degree chase view. This stays
+        // active even when all parked cars are beyond the contact-shadow range.
+        float range = camera.orthographic ? 0 : 6f * camera.projectionMatrix.m11 * Mathf.Tan(30f * Mathf.Deg2Rad);
+        commands.SetGlobalFloat(InkRangeId, range);
         count = 0;
         Vector3 eye = camera.transform.position;
         var scene = chase.gameObject.scene;

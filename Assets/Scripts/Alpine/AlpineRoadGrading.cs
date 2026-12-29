@@ -132,14 +132,20 @@ public sealed partial class AlpineEndlessRoad
         Crossings(wz + ao.z, wz + bo.z);
         Crossings(wx + ao.x - wz - ao.z, wx + bo.x - wz - bo.z);
         gradeBreaks.Sort();
+        // Adjacent pieces share the exact outer endpoint. Reuse the three
+        // terrain-grid lookups and interpolation at each clipping boundary.
+        float previousT = -1;
+        GroundVertex previousVertex = default;
         for (int i = 0; i + 1 < gradeBreaks.Count; i++)
         {
             float ta = gradeBreaks[i], tb = gradeBreaks[i + 1];
             if (tb - ta < .00001f) continue;
             Vector3 ia = Vector3.Lerp(ai, bi, ta), ib = Vector3.Lerp(ai, bi, tb);
             Vector3 oa = Vector3.Lerp(ao, bo, ta), ob = Vector3.Lerp(ao, bo, tb);
-            GroundVertex ga = TerrainMeshVertex(wx + oa.x, wz + oa.z);
+            GroundVertex ga = ta == previousT ? previousVertex : TerrainMeshVertex(wx + oa.x, wz + oa.z);
             GroundVertex gb = TerrainMeshVertex(wx + ob.x, wz + ob.z);
+            previousT = tb;
+            previousVertex = gb;
             oa.y = ga.height - origin.y;
             ob.y = gb.height - origin.y;
             ia.y += cover; ib.y += cover;

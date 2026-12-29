@@ -311,6 +311,15 @@ public sealed class AlpineMesh
         colors[first + 1] = colors[first + 2] = colors[first + 4] = b;
     }
 
+    public void SetLastQuadAcross()
+    {
+        // RoadQuad winds the two triangles as left-left-right, left-right-right.
+        int first = colors.Count - 6;
+        Color left = colors[first];
+        left.a = 0;
+        colors[first] = colors[first + 1] = colors[first + 3] = left;
+    }
+
     public void SetLastQuadUV(Vector2 startUV, Vector2 endUV)
     {
         int first = vertices.Count - 6;

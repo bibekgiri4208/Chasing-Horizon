@@ -82,7 +82,8 @@ public sealed partial class AlpineEndlessRoad
             roadPlane=Mathf.Lerp(roadPlane,blended,influence);
             channel=Mathf.Lerp(channel,blendedChannel,influence);
         }
-        float natural = LandscapeHeight(x,z);
+        var water = LandscapeWater(x, z);
+        float natural = AlpineLandscape.BaseHeight(x, z, water);
         float graded = natural;
         if(roadDistance<74)
         {
@@ -96,7 +97,6 @@ public sealed partial class AlpineEndlessRoad
             graded = Mathf.Lerp(relaxed,natural,Mathf.SmoothStep(0,1,Mathf.InverseLerp(40,74,roadDistance)));
         }
         float ground = Mathf.Lerp(roadPlane, graded, verge);
-        var water = LandscapeWater(x, z);
         // Riverbanks continue under bridges; lakes retain a dry road embankment.
         float carved = AlpineLandscape.CarveWater(ground, water);
         float carve=Mathf.SmoothStep(0,1,(roadDistance-roadHalfWidth-VergeWidth)/12f);
@@ -123,17 +123,24 @@ public sealed partial class AlpineEndlessRoad
     {
         var cell=new Vector2Int(Mathf.FloorToInt(p.x/SearchCell),Mathf.FloorToInt(p.z/SearchCell));
         float sum=0,weightSum=0,channelSum=0;
+        // The quintic is a convex combination of knots i-2 through i+3.
+        // Leave four steps for the end samples and resampling remainder.
+        float reach = nearestDistance + 18 + 4 * AlpineRoadPath.Step;
         for(int x=-3;x<=3;x++)
             for(int z=-3;z<=3;z++)
             {
                 if(!roadIndex.TryGetValue(cell+new Vector2Int(x,z),out var indices))continue;
                 foreach(int i in indices)
                 {
-                    var a=path.Samples[i];var b=path.Samples[i+1];
+                    var a=path.Samples[i];
+                    float dx = p.x - a.position.x, dz = p.z - a.position.z;
+                    if (dx * dx + dz * dz > reach * reach) continue;
+                    var b=path.Samples[i+1];
                     Vector3 ab=b.position-a.position;
                     float t=Mathf.Clamp01(Vector2.Dot(new Vector2(p.x-a.position.x,p.z-a.position.z),
                         new Vector2(ab.x,ab.z))/Mathf.Max(.0001f,ab.x*ab.x+ab.z*ab.z));
-                    var smooth=path.SmoothSample(i,t);
+                    var smooth = t <= 0 ? RoadSample(i, 0) : t >= 1 ?
+                        RoadSample(i, AlpineRoadPath.SurfaceSubdivisions) : path.SmoothSample(i, t);
                     Vector3 q=smooth.position;
                     float d=new Vector2(p.x-q.x,p.z-q.z).magnitude-nearestDistance;
                     if(d>18)continue;

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 [ExecuteAlways, DefaultExecutionOrder(-80), DisallowMultipleComponent]
 public sealed partial class AlpineEndlessRoad : MonoBehaviour
@@ -40,6 +41,15 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     private readonly Dictionary<Vector2Int, GameObject> tiles = new Dictionary<Vector2Int, GameObject>();
     private readonly Dictionary<int, GameObject> ridges = new Dictionary<int, GameObject>();
     private readonly Dictionary<Vector2Int, List<int>> roadIndex = new Dictionary<Vector2Int, List<int>>();
+    // Grading, road cuts, recovery and the road mesh all query the same
+    // subdivided spline. Cache locally, bounded independently of drive length.
+    private const int CachedSpans = 1024;
+    private const int SpanStride = AlpineRoadPath.SurfaceSubdivisions + 1;
+    private readonly int[] spanKeys = new int[CachedSpans];
+    private readonly AlpineRoadPath.Sample[] spanSamples = new AlpineRoadPath.Sample[CachedSpans * SpanStride];
+    private Vector2Int coverageCenter;
+    private int coverageRadius = -1;
+    private double coverageStart, coverageEnd;
     private double progress, nextRoadDistance;
     private double requiredRoadEnd, requiredRoadStart;
     private Bounds roadCoverageBounds;
@@ -61,6 +71,28 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         public GameObject root;
         public double end;
         public Bounds localBounds;
+        public MeshRenderer[] surfaces;
+        private bool outsideWindow;
+
+        public void UpdateVisibility(Vector4 window)
+        {
+            // The shader clips the whole ribbon outside complete terrain
+            // rings. Skip those draws, but preserve off-camera shadow casters.
+            Bounds b = localBounds;
+            b.center += root.transform.position;
+            bool outside = b.max.x < window.x || b.min.x > window.z ||
+                           b.max.z < window.y || b.min.z > window.w;
+            if (outside == outsideWindow) return;
+            outsideWindow = outside;
+            foreach (var part in surfaces)
+            {
+                if (!part || part.TryGetComponent<AlpineRoadsidePost>(out _)) continue;
+                if (part.shadowCastingMode == ShadowCastingMode.Off)
+                    part.forceRenderingOff = outside;
+                else
+                    part.shadowCastingMode = outside ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            }
+        }
     }
 
     public double DistanceTravelled => progress;
@@ -194,6 +226,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         StartupStage = "Preparing route";
         if (!surfaceMaterial || !asphaltMaterial || !paintMaterial) yield break;
         originX = originZ = progress = nextRoadDistance = 0;
+        publishedWindow = default;
         OriginShifts = 0;
         path = new AlpineRoadPath(seed, downhill: tougeDownhill);
         path.EnsureAhead(Mathf.Max(roadAhead+1600f,LandscapeRoadAhead));
@@ -314,7 +347,19 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             StartupStage = "Shading terrain";
             foreach (var step in Steps(FinishTougeArtSteps())) yield return step;
         }
-        else WarmStreaming();
+        else
+        {
+            WarmStreaming();
+            // A baked spawn bypasses the meadow generator entirely. Start its
+            // first real tile here so Mono compiles the iterator during loading,
+            // then resume the same work under the driving budget.
+            if (bakedSpawn && MissingTile(waterWindow, out var next))
+            {
+                sceneryWork = StartTileWork(next);
+                if (!sceneryWork.MoveNext()) sceneryWork = null;
+                yield return null;
+            }
+        }
         StartupStage = "Positioning car";
         recoverySample = 0;
         StartupProgress = 1f;
@@ -407,6 +452,10 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
 
     private void Reindex()
     {
+        // A trim renumbers spans, a rebase moves them, and appending changes
+        // the smoothing kernel at the old end of the path.
+        Array.Clear(spanKeys, 0, spanKeys.Length);
+        coverageRadius = -1;
         foreach (var list in roadIndex.Values) { list.Clear(); indexBuckets.Push(list); }
         roadIndex.Clear();
         for (int i = 0; i < path.Samples.Count - 1; i++)
@@ -419,10 +468,24 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         }
     }
 
+    private AlpineRoadPath.Sample RoadSample(int segment, int part)
+    {
+        int slot = segment % CachedSpans;
+        int start = slot * SpanStride;
+        if (spanKeys[slot] != segment + 1)
+        {
+            for (int j = 0; j < SpanStride; j++)
+                spanSamples[start + j] = path.SmoothSample(segment, j / (float)AlpineRoadPath.SurfaceSubdivisions);
+            spanKeys[slot] = segment + 1;
+        }
+        return spanSamples[start + part];
+    }
+
     private int Nearest(Vector3 p, out float lateral, out Vector3 point, bool fallback = true)
     {
         var key = new Vector2Int(Mathf.FloorToInt(p.x / SearchCell), Mathf.FloorToInt(p.z / SearchCell));
         float best = float.MaxValue;
+        float searchRadiusSq = float.MaxValue;
         Vector3 foundPoint = p;
         int found = 0;
         for (int x = -2; x <= 2; x++)
@@ -435,16 +498,16 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             for (int i = 0; i < path.Samples.Count - 1; i++) Test(i);
         if (best < 80f * 80f)
         {
-            // Refine against the same tessellated Hermite ribbon used by the
+            // Refine against the same tessellated spline ribbon used by the
             // renderer/collider. Chords only select the candidate efficiently.
             int candidate = found;
             best = float.MaxValue;
             for (int i = Mathf.Max(0, candidate - 1); i <= Mathf.Min(path.Samples.Count - 2, candidate + 1); i++)
             {
-                var a = path.SmoothSample(i, 0);
+                var a = RoadSample(i, 0);
                 for (int part = 1; part <= AlpineRoadPath.SurfaceSubdivisions; part++)
                 {
-                    var b = path.SmoothSample(i, part / (float)AlpineRoadPath.SurfaceSubdivisions);
+                    var b = RoadSample(i, part);
                     TestSpan(i, a.position, b.position);
                     a = b;
                 }
@@ -456,7 +519,19 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
 
         void Test(int i)
         {
-            TestSpan(i, path.Samples[i].position, path.Samples[i + 1].position);
+            // Buckets include several switchbacks. A chord starts at most
+            // one resampling step plus the final (< .5 m) remainder away
+            // from its closest point. Reject only provably farther chords.
+            Vector3 a = path.Samples[i].position;
+            float dx = a.x - p.x, dz = a.z - p.z;
+            if (dx * dx + dz * dz > searchRadiusSq) return;
+            float previous = best;
+            TestSpan(i, a, path.Samples[i + 1].position);
+            if (best < previous)
+            {
+                float reach = Mathf.Sqrt(best) + AlpineRoadPath.Step + 1;
+                searchRadiusSq = reach * reach;
+            }
         }
 
         void TestSpan(int i, Vector3 a, Vector3 b)
@@ -482,9 +557,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
             int last = first;
             while (last + 1 < samples.Count && samples[last].distance - samples[first].distance < 110f) last++;
             if (last == first) break;
-            int from = first, to = last;
-            foreach (var step in Steps(BuildRoadChunkSteps(from, to,
-                root => roads.Add(RoadRecord(root, from, to)), background))) yield return step;
+            foreach (var step in Steps(BuildRoadChunkSteps(first, last, roads.Add, background))) yield return step;
             nextRoadDistance = samples[last].distance;
             ReportRoadProgress(nextRoadDistance);
             first = last;
@@ -503,32 +576,53 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
     {
         var center=SceneryCenter(focus);
         int radius = spawnOnly ? 1 : sceneryRadius + 1;
+        if (coverageRadius != radius || coverageCenter != center)
+            CacheRoadCoverage(center, radius);
+        requiredRoadStart = Math.Min(progress, coverageStart);
+        requiredRoadEnd = Math.Max(progress + (spawnOnly ? 440f : roadAhead), coverageEnd);
+        // All lower switchbacks are visible from the summit.
+        if (tougeDownhill) { requiredRoadStart = 0; requiredRoadEnd = path.Length; }
+    }
+
+    private void CacheRoadCoverage(Vector2Int center, int radius)
+    {
+        coverageRadius = radius;
+        coverageCenter = center;
         float minX=(float)((center.x-radius)*TileSize-originX);
         float maxX=(float)((center.x+radius+1)*TileSize-originX);
         float minZ=(float)((center.y-radius)*TileSize-originZ);
         float maxZ=(float)((center.y+radius+1)*TileSize-originZ);
         roadCoverageBounds=new Bounds(new Vector3((minX+maxX)*.5f,0,(minZ+maxZ)*.5f),
             new Vector3(maxX-minX,1,maxZ-minZ));
-        requiredRoadStart=progress;
-        requiredRoadEnd=progress+(spawnOnly ? 440f : roadAhead);
+        coverageStart = double.PositiveInfinity;
+        coverageEnd = double.NegativeInfinity;
         foreach(var sample in path.Samples)
         {
             var p=sample.position;
             if(p.x<minX-8 || p.x>maxX+8 || p.z<minZ-8 || p.z>maxZ+8) continue;
-            requiredRoadStart=Math.Min(requiredRoadStart,sample.distance);
-            requiredRoadEnd=Math.Max(requiredRoadEnd,sample.distance+AlpineRoadPath.Step*2);
+            coverageStart=Math.Min(coverageStart,sample.distance);
+            coverageEnd=Math.Max(coverageEnd,sample.distance+AlpineRoadPath.Step*2);
         }
-        // All lower switchbacks are visible from the summit. Retain this small,
-        // fixed ribbon instead of dropping visible road behind the driver.
-        if (tougeDownhill) { requiredRoadStart = 0; requiredRoadEnd = path.Length; }
     }
 
-    private RoadChunk RoadRecord(GameObject root,int first,int last)
+    private RoadChunk RoadRecord(GameObject root, int first, int last, MeshRenderer[] surfaces)
     {
         var bounds=new Bounds(path.Samples[first].position-root.transform.position,Vector3.zero);
         for(int i=first+1;i<=last;i++) bounds.Encapsulate(path.Samples[i].position-root.transform.position);
         bounds.Expand(12);
-        return new RoadChunk {root=root,end=path.Samples[last].distance,localBounds=bounds};
+        var chunk = new RoadChunk {root=root,end=path.Samples[last].distance,localBounds=bounds};
+        if (!tougeDownhill)
+        {
+            chunk.surfaces = surfaces;
+            foreach (var part in chunk.surfaces)
+            {
+                Bounds local = part.bounds;
+                local.center -= root.transform.position;
+                chunk.localBounds.Encapsulate(local);
+            }
+            chunk.UpdateVisibility(DetailWindow);
+        }
+        return chunk;
     }
 
     private void Rebase(Vector3 p)
@@ -536,6 +630,7 @@ public sealed partial class AlpineEndlessRoad : MonoBehaviour
         Vector3 offset = new Vector3(Mathf.Round(p.x / TileSize) * TileSize, 0f, Mathf.Round(p.z / TileSize) * TileSize);
         foreach (Transform child in generated) child.position -= offset;
         originX += offset.x; originZ += offset.z;
+        publishedWindow = default;
         path.Shift(offset);
         Reindex();
         driver.ShiftWorldOrigin(offset);

@@ -10,6 +10,12 @@ public sealed partial class AlpineEndlessRoad
     private Material BridgeMaterial => bridgeMaterial ? bridgeMaterial : PropMaterial;
     private Vector2Int waterWindow;
     private int waterWindowRadius;
+    private Vector4 DetailWindow => new Vector4(
+        (float)((waterWindow.x-waterWindowRadius)*TileSize-originX),
+        (float)((waterWindow.y-waterWindowRadius)*TileSize-originZ),
+        (float)((waterWindow.x+waterWindowRadius+1)*TileSize-originX),
+        (float)((waterWindow.y+waterWindowRadius+1)*TileSize-originZ));
+    private Vector4 publishedWindow;
     private static readonly Vector4 TougeDetailWindow = new Vector4(-256, -128, 256, 768);
     // Scratch caches for ONE background band, reused rather than retained for
     // the endless map. Every queried coordinate lies on the same 4 m lattice.
@@ -28,18 +34,23 @@ public sealed partial class AlpineEndlessRoad
         Vector2Int center = SceneryCenter(p);
         // Only hide the coarse backdrop under COMPLETE detailed rings. During
         // startup the outer detailed tiles have not been streamed in yet.
-        for (int radius = sceneryRadius; radius >= 1; radius--)
-            if (!MissingTile(center, radius, out _))
-            {
-                waterWindow = center;
-                waterWindowRadius = radius;
-                break;
-            }
-        Shader.SetGlobalVector("_AlpineWaterBounds", new Vector4(
-            (float)((waterWindow.x-waterWindowRadius)*TileSize-originX),
-            (float)((waterWindow.y-waterWindowRadius)*TileSize-originZ),
-            (float)((waterWindow.x+waterWindowRadius+1)*TileSize-originX),
-            (float)((waterWindow.y+waterWindowRadius+1)*TileSize-originZ)));
+        // MissingTile visits rings from the inside out. Everything before
+        // the first gap is complete; no need to search those rings again.
+        int radius = MissingTile(center, out var missing)
+            ? Mathf.Max(Mathf.Abs(missing.x-center.x), Mathf.Abs(missing.y-center.y)) - 1
+            : sceneryRadius;
+        if (radius >= 1)
+        {
+            waterWindow = center;
+            waterWindowRadius = radius;
+        }
+        Vector4 window = DetailWindow;
+        if (window != publishedWindow)
+        {
+            foreach (var road in roads) road.UpdateVisibility(window);
+            publishedWindow = window;
+        }
+        Shader.SetGlobalVector("_AlpineWaterBounds", window);
     }
 
     // A coarse continuation of the SAME continuous landscape. It is rendered
@@ -156,10 +167,11 @@ public sealed partial class AlpineEndlessRoad
         // The restored original route is within +/-60 m, and grading ends 100 m
         // from it. Outside this envelope the stateless natural field is exact.
         if(System.Math.Abs(x)<(tougeDownhill?300:192))height=GridHeight(key.x,key.y);
+        else if (tougeDownhill) height = TougeGroundHeight(x, z);
         else
         {
             var water=LandscapeWater(x,z);
-            height=tougeDownhill?TougeGroundHeight(x,z):AlpineLandscape.CarveWater(LandscapeHeight(x,z),water);
+            height=AlpineLandscape.CarveWater(AlpineLandscape.BaseHeight(x,z,water),water);
         }
         backdropHeights[key]=height;
         return height;

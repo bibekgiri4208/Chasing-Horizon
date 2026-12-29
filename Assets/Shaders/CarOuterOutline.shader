@@ -6,12 +6,12 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "ScreenStyle.hlsl"
-        // MenuParkingLighting publishes the chassis only for the Touge chase
-        // camera. Keep full line weight within 7 m, then follow perspective.
-        float4 _TougeChassis;
+        // The mask contains 1/(1+eye depth). Scale from the visible car,
+        // not the background behind the stroke or the nearest contact patch.
+        float _TougeInkRange;
         float InkScale(float inverseDepth)
         {
-            return _TougeChassis.w > 0 ? saturate(8 * inverseDepth) : 1;
+            return _TougeInkRange > 0 ? saturate(_TougeInkRange * inverseDepth / max(1-inverseDepth,.001)) : 1;
         }
         ENDHLSL
         Pass
@@ -73,7 +73,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 [branch] if(coverage>0 && scale<1)
                 {
                     coverage=OutlineCoverage(i.texcoord,radius*scale,nearest);
-                    coverage*=saturate(_OuterOutlinePixels*scale);
+                    coverage*=saturate(_OuterOutlinePixels*scale*CHRenderPixelsPerReferencePixel());
                 }
                 half alpha=coverage*(1-center)*_OuterOutlineColor.a;
                 clip(alpha-1.h/255);

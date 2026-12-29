@@ -92,6 +92,9 @@ public static class AlpineEndlessBuilder
             course.asphaltMaterial.SetFloat("_Asphalt", 1f);
             EditorUtility.SetDirty(course.asphaltMaterial);
             course.paintMaterial = Material("Alpine Lane Paint", "Chasing Horizon/Alpine Surface");
+            course.surfaceMaterial.SetShaderPassEnabled("SRPDefaultUnlit", false);
+            course.asphaltMaterial.SetShaderPassEnabled("SRPDefaultUnlit", false);
+            course.paintMaterial.SetShaderPassEnabled("SRPDefaultUnlit", false);
             ConfigurePalette(course);
             course.driver = cars[0].GetComponent<ArcadeCarController>();
             course.gameObject.AddComponent<AlpineAtmosphere>();
@@ -263,6 +266,8 @@ public static class AlpineEndlessBuilder
         {
             var material = Material(name, "Chasing Horizon/Alpine Surface");
             material.SetFloat("_SurfaceType", type);
+            // Only the pine, prop and timber treatments have expanded shells.
+            material.SetShaderPassEnabled("SRPDefaultUnlit", type == 3 || type == 5 || type == 7);
             material.SetFloat("_DetailStrength", detail);
             material.SetFloat("_ToonStrength", toon);
             material.SetColor("_ShadowTint", type == 3 ? new Color(.78f, .86f, .86f) : new Color(.78f, .86f, .94f));

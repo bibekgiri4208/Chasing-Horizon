@@ -86,9 +86,8 @@ public sealed partial class AlpineEndlessRoad
                     streamingOperation = "Terrain road cuts";
                     for(int part=0;part<AlpineRoadPath.SurfaceSubdivisions;part++)
                     {
-                        float t=part/(float)AlpineRoadPath.SurfaceSubdivisions;
-                        var a = path.SmoothSample(index,t);
-                        var b = path.SmoothSample(index,t+1f/AlpineRoadPath.SurfaceSubdivisions);
+                        var a = RoadSample(index, part);
+                        var b = RoadSample(index, part + 1);
                         bool apron = tougeDownhill && index >= finishApproachIndex && a.distance < FinishDistance;
                         if (apron)
                         {
@@ -110,9 +109,10 @@ public sealed partial class AlpineEndlessRoad
                         // narrower bridge-side terrain on both shoulders.
                         Vector3 start = a.position - a.forward * (afterBridge ? 0 : .003f);
                         Vector3 end = b.position + b.forward * (beforeBridge ? 0 : .003f);
-                        var cut = new RoadCollisionCut(start - a.Right * width - origin,
-                             end - b.Right * endWidth - origin, end + b.Right * endWidth - origin,
-                            start + a.Right * width - origin, elevated);
+                        Vector3 acrossStart = a.Right * width, acrossEnd = b.Right * endWidth;
+                        var cut = new RoadCollisionCut(start - acrossStart - origin,
+                             end - acrossEnd - origin, end + acrossEnd - origin,
+                             start + acrossStart - origin, elevated);
                         if (cut.maxX < 0 || cut.minX > TileSize || cut.maxZ < 0 || cut.minZ > TileSize) continue;
                         result.Add(cut);
                     }

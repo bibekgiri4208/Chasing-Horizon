@@ -7,9 +7,6 @@ public sealed partial class AlpineEndlessRoad
     private AlpineLandscape.Water LandscapeWater(double x, double z) => tougeDownhill
         ? TougeWater(x, z) : AlpineLandscape.SampleWater(x, z, seed);
 
-    private float LandscapeHeight(double x, double z) => tougeDownhill
-        ? TougeGroundHeight(x, z) : AlpineLandscape.BaseHeight(x, z, seed);
-
     public AlpineRoadPath.Sample SampleAtDistance(double distance)
     {
         if (path == null || path.Samples.Count < 2) return default;

@@ -53,6 +53,7 @@ public sealed class AlpineAtmosphere : MonoBehaviour
 
     private static readonly List<AlpineAtmosphere> Instances = new List<AlpineAtmosphere>();
     private AlpineEndlessRoad course;
+    internal bool HasRoad => course;
     private void OnEnable() { course = GetComponent<AlpineEndlessRoad>(); Instances.Add(this); }
     private void OnDisable() { Instances.Remove(this); }
 

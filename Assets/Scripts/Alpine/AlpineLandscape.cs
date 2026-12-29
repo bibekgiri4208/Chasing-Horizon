@@ -222,7 +222,9 @@ public static class AlpineLandscape
         }
     }
 
-    public static float BaseHeight(double x, double z, int seed)
+    public static float BaseHeight(double x, double z, int seed) => BaseHeight(x, z, SampleWater(x, z, seed));
+
+    internal static float BaseHeight(double x, double z, in Water water)
     {
         // Restore the original low, open rolling meadow. RouteHeight and the
         // road spline are deliberately untouched; water carving stays below.
@@ -231,7 +233,6 @@ public static class AlpineLandscape
         float rolling=(n-.42f)*23+(small-.5f)*2+
             3.5f*Mathf.Sin((float)(x%100000)*.018f+(float)(z%100000)*.007f);
         float ground=AlpineRoadPath.RoadHeight(z)+.07f+rolling;
-        var water = SampleWater(x,z,seed);
         // Broad coherent floodplains, not a narrow raised river causeway.
         float valley = water.level + .7f + Mathf.Max(0,water.shoreDistance)*.14f;
         float blend = Mathf.SmoothStep(0,1,(water.shoreDistance+8)/(water.river?100f:85f));

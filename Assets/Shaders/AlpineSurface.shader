@@ -231,6 +231,16 @@ Shader "Chasing Horizon/Alpine Surface"
                 }
                 return turf;
             }
+            // Integrate the 9 cm ivory stripe over the projected pixel. Unlike a
+            // raised mesh, this stays on the banked surface and retains fractional
+            // coverage when both edges fall inside the same distant pixel.
+            half LaneCoverage(float across)
+            {
+                float margin = _RoadHalfWidth - abs(across);
+                float footprint = max(fwidth(across), .0001);
+                float2 span = margin + float2(-.5,.5)*footprint;
+                return saturate((min(span.y,.215)-max(span.x,.125))/footprint);
+            }
             #include "TougePavement.hlsl"
             half4 Frag(V i):SV_Target
             {
@@ -276,6 +286,14 @@ Shader "Chasing Horizon/Alpine Surface"
                     // procedurally with two Voronoi loops per rendered pixel.
                     half detail=SAMPLE_TEXTURE2D(_AsphaltMap,sampler_AsphaltMap,i.uv*.125).r*2;
                     pigment*=lerp(1,detail,_DetailStrength);
+                    if (_RoadHalfWidth > 0)
+                    {
+                        half3 ivory=half3(.94,.925,.81);
+                        #if !defined(UNITY_COLORSPACE_GAMMA)
+                            ivory=SRGBToLinear(ivory);
+                        #endif
+                        pigment=lerp(pigment,ivory,LaneCoverage((2*i.color.a-1)*_RoadHalfWidth));
+                    }
                 }
                 else if (_SurfaceType > .5 && _SurfaceType < 2.5)
                 {

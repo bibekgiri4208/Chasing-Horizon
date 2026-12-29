@@ -139,6 +139,8 @@ half3 TougePavement(V i, half3 normal, Light sun, half shadow)
         float margin = _RoadHalfWidth-abs(i.uv.x);
         half grit = 1-smoothstep(.015,.38,margin+weather*.2+stone*.09);
         pigment = lerp(pigment,half3(.22h,.176h,.118h)*(1+stone*.6h),grit*.57h);
+        half coverage = .95h - .32h*(1-smoothstep(.04h,.079h,chips)) + weather*.08h;
+        pigment = lerp(pigment, SRGBToLinear(half3(.94,.925,.81)), LaneCoverage(i.uv.x)*coverage);
     }
 
     // Let trees and rails cast their own soft shadows across asphalt and paint.
