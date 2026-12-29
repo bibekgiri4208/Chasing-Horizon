@@ -61,7 +61,7 @@ public sealed class SettingsPlayerBenchmark : MonoBehaviour
             MenuSettings.Step(MenuSettings.Option.Overall, -1);
             yield return new WaitForSeconds(4);
             yield return Sample("Ultra");
-            for (int i = 0; i < 6; i++) MenuSettings.Step(MenuSettings.Option.Scale, -1);
+            MenuSettings.Step(MenuSettings.Option.Scale, -1);
             Check(((UniversalRenderPipelineAsset)QualitySettings.renderPipeline).renderScale == 1f,
                 "Ultra with only render scale changed to 100%");
             yield return new WaitForSeconds(4);

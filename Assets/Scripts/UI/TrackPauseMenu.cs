@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 [DefaultExecutionOrder(-100)]
@@ -115,8 +116,13 @@ public sealed class TrackPauseMenu : MonoBehaviour
         }
         var previous = camera.targetTexture;
         var active = RenderTexture.active;
+        var data = camera.GetUniversalAdditionalCameraData();
+        var aa = data.antialiasing;
         try
         {
+            // A one-off low-resolution snapshot must not resize or sample
+            // the driving camera's full-resolution temporal history.
+            if (aa == AntialiasingMode.TemporalAntiAliasing) data.antialiasing = AntialiasingMode.None;
             camera.targetTexture = snapshot;
             camera.Render();
             backdrop.texture = snapshot;
@@ -125,6 +131,9 @@ public sealed class TrackPauseMenu : MonoBehaviour
         {
             camera.targetTexture = previous;
             RenderTexture.active = active;
+            data.antialiasing = aa;
+            // URP consumes pending cuts even when the snapshot skips TAA.
+            MenuSettings.ResetCameraHistory(camera);
         }
     }
 

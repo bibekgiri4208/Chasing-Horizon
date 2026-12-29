@@ -173,6 +173,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     private Vector3 bodyRestPosition;
     private Quaternion bodyRestRotation;
     private Bounds chassisBounds;
+    internal Bounds InkBounds { get; private set; }
     internal static readonly System.Collections.Generic.HashSet<ArcadeCarController> RunningCars = new();
     private Transform bodyLenses;
     private Vector3 bodyLensesRestPosition;
@@ -380,6 +381,13 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void Start()
     {
+        // Measure once after the kit and wheel fitment. Allow room for
+        // steering, sprung body roll and suspension extension in motion.
+        if (CarInkRegion.Measure(transform, out var bounds))
+        {
+            bounds.Expand(new Vector3(.4f, .5f, .4f));
+            InkBounds = bounds;
+        }
         if (!followWithMainCamera || Camera.main == null)
             return;
 

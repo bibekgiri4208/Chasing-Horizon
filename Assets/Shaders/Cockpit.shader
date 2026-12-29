@@ -271,5 +271,6 @@ Shader "Chasing Horizon/Cockpit"
         }
         UsePass "Universal Render Pipeline/Lit/DepthOnly"
         UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        UsePass "Universal Render Pipeline/Lit/MotionVectors"
     }
 }

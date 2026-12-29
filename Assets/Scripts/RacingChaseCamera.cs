@@ -108,6 +108,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
 
     public void ShiftWorldOrigin(Vector3 offset)
     {
+        MenuSettings.ResetCameraHistory(view);
         followPosition -= offset;
         smoothLookPoint -= offset;
         transform.position -= offset;
@@ -271,6 +272,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
             return;
         if (view == null)
             view = GetComponent<Camera>();
+        MenuSettings.ResetCameraHistory(view);
         if (firstPerson && !freeLook && isActiveAndEnabled)
         {
             if (!cockpit) cockpit = target.GetComponentInChildren<CarCockpit>();

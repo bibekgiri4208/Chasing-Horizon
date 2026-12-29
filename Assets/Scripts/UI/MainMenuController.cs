@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using TMPro;
 
@@ -109,7 +108,6 @@ public sealed partial class MainMenuController : MonoBehaviour
     private Transform settlingBody, settlingLenses;
     private Vector3 bodyRest, lensRest;
     private float settleStart;
-    private readonly List<MeshRenderer> showcaseRenderers = new();
     private Transform boundsCar;
     private Bounds showcaseBounds;
 
@@ -121,30 +119,11 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (!displayCar || !displayCar.gameObject.activeInHierarchy) return false;
         if (boundsCar == displayCar && Application.isPlaying) return true;
 
-        displayCar.GetComponentsInChildren(false, showcaseRenderers);
-        Matrix4x4 worldToCar = displayCar.worldToLocalMatrix;
-        bool found = false;
-        foreach (var renderer in showcaseRenderers)
-        {
-            if (!renderer.enabled || renderer.name == "Underglow light pool") continue;
-            Bounds local = renderer.localBounds;
-            Matrix4x4 toCar = worldToCar * renderer.transform.localToWorldMatrix;
-            for (int corner = 0; corner < 8; corner++)
-            {
-                Vector3 point = toCar.MultiplyPoint3x4(BoundsCorner(local, corner));
-                if (!found) { bounds = new Bounds(point, Vector3.zero); found = true; }
-                else bounds.Encapsulate(point);
-            }
-        }
+        bool found = CarInkRegion.Measure(displayCar, out bounds);
         showcaseBounds = bounds;
         boundsCar = found && !(engineShowcase && engineShowcase.IsOpening) ? displayCar : null;
         return found;
     }
-
-    internal static Vector3 BoundsCorner(Bounds bounds, int corner) => new Vector3(
-        (corner & 1) == 0 ? bounds.min.x : bounds.max.x,
-        (corner & 2) == 0 ? bounds.min.y : bounds.max.y,
-        (corner & 4) == 0 ? bounds.min.z : bounds.max.z);
 
     private void Start()
     {
@@ -575,14 +554,10 @@ public sealed partial class MainMenuController : MonoBehaviour
     internal int ShowcaseRevision { get; private set; }
     internal bool ShowcaseMoving => settlingBody || (engineShowcase && engineShowcase.IsOpening);
 
-    // Cuts have no valid previous surface to reproject. URP increments a
-    // counter on each request, so coalesce changes made in the same frame.
     private void ResetShowcaseHistory()
     {
         ShowcaseRevision++;
-        if (menuCamera && menuCamera.TryGetComponent<UniversalAdditionalCameraData>(out var data) &&
-            data.antialiasing == AntialiasingMode.TemporalAntiAliasing && !data.resetHistory)
-            data.resetHistory = true;
+        MenuSettings.ResetCameraHistory(menuCamera);
     }
 
     public void FrameShowcase()

@@ -43,49 +43,18 @@ public sealed class MenuRenderBudget : MonoBehaviour
         return creaseCoverage;
     }
 
-    // Limit the ink filters, not the resolution of the masks. Never crop a
-    // near-plane crossing (e.g. the under-hood camera) or an unknown view.
-    internal Rect InkRegion(Camera view, int width, int height, float stroke)
+    internal bool TryGetInkBounds(Camera view, out Transform car, out Bounds bounds)
     {
         if (!menu) menu = FindAnyObjectByType<MainMenuController>();
-        if (!menu || view != menu.menuCamera || view.stereoEnabled || view.allowDynamicResolution ||
-            view.rect != new Rect(0, 0, 1, 1) || !menu.TryGetShowcaseBounds(out var bounds)) return default;
-
-        Matrix4x4 toWorld = menu.displayCar.localToWorldMatrix;
-        Vector2 min = Vector2.one, max = Vector2.zero;
-        for (int i = 0; i < 8; i++)
-        {
-            Vector3 point = view.WorldToViewportPoint(toWorld.MultiplyPoint3x4(MainMenuController.BoundsCorner(bounds, i)));
-            if (point.z <= view.nearClipPlane) return default;
-            min = Vector2.Min(min, point);
-            max = Vector2.Max(max, point);
-        }
-
-        // ScreenStyle.hlsl uses 1080p reference pixels. Include both sample
-        // rings plus bilinear footprints, MSAA edges and projection jitter.
-        int pad = Mathf.CeilToInt(Mathf.Max(stroke * 1.1f, 1.08f) * height / 1080f) + 4;
-        int left = Mathf.Max(0, Mathf.FloorToInt(min.x * width) - pad);
-        int right = Mathf.Min(width, Mathf.CeilToInt(max.x * width) + pad);
-        // Intermediate targets can be flipped vertically. Cover either origin.
-        int inset = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(min.y, 1f - max.y) * height) - pad);
-        if (right <= left || height <= 2 * inset) return default;
-        return Rect.MinMaxRect(left, inset, right, height - inset);
+        car = menu ? menu.displayCar : null;
+        bounds = default;
+        return menu && view == menu.menuCamera && menu.TryGetShowcaseBounds(out bounds);
     }
 
     private void OnEnable()
     {
         // Do not change the editor's quality settings just by opening a scene.
-        if (!Application.isPlaying) return;
-        RenderPipelineManager.activeRenderPipelineCreated += ConfigureUpscaling;
-        Apply();
-    }
-
-    private void ConfigureUpscaling()
-    {
-        // URP Auto switches to nearest-neighbour at exactly 50% scale.
-        if (menuPipeline && GraphicsSettings.currentRenderPipeline == menuPipeline &&
-            RenderPipelineManager.currentPipeline is UniversalRenderPipeline urp)
-            urp.SetUpscaler("unity.bilinear");
+        if (Application.isPlaying) Apply();
     }
 
     private void Update()
@@ -117,11 +86,7 @@ public sealed class MenuRenderBudget : MonoBehaviour
         menuPipeline.shadowCascadeCount = Mathf.Min(menuPipeline.shadowCascadeCount, Mathf.Clamp(shadowCascades, 1, 2));
     }
 
-    private void OnDisable()
-    {
-        RenderPipelineManager.activeRenderPipelineCreated -= ConfigureUpscaling;
-        Restore();
-    }
+    private void OnDisable() => Restore();
     private void OnDestroy() => Restore();
 
     public void Restore()

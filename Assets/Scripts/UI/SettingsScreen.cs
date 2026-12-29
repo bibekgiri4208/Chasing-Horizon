@@ -499,9 +499,6 @@ public sealed partial class SettingsScreen : MonoBehaviour
         value.fontSizeMin = 18;
         refresh[i] = () =>
         {
-            if (!pause && (option == Option.Scale || option == Option.AA))
-                label.text = !MenuSettings.UseMenuTaa ? title : option == Option.Scale
-                    ? $"{title} (Menu: {MenuSettings.MenuRenderPercent}%)" : $"{title} (Menu: TAA)";
             value.text = option switch
             {
                 Option.Mode => DisplayMode.ModeName(ShownDisplay.mode),

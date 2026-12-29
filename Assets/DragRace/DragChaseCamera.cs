@@ -81,6 +81,7 @@ namespace ChasingHorizon.Drag
         public void Snap()
         {
             if (!lens) lens = GetComponent<Camera>();
+            MenuSettings.ResetCameraHistory(lens);
             speedBlend = speedRate = load = push = startPush = 0;
             lastGear = race.drive.Gear;
             shiftAge = zoomInSeconds + zoomOutSeconds;

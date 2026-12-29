@@ -4,7 +4,7 @@ using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// One cullable batch per terrain patch, never one object/update per tree.
+// Cull by terrain patch, then submit the visible trees in instanced batches.
 [ExecuteAlways, DisallowMultipleComponent]
 public sealed class AlpineForestPatch : MonoBehaviour
 {
@@ -15,7 +15,9 @@ public sealed class AlpineForestPatch : MonoBehaviour
     private static readonly ProfilerMarker RenderMarker=new ProfilerMarker("Alpine.ForestCullAndSubmit");
     [SerializeField, HideInInspector] private Matrix4x4[] localMatrices;
     private Matrix4x4[] worldMatrices;
-    private Matrix4x4[] visibleMatrices;
+    // RenderMeshInstanced copies the matrices on submission. Pack compatible
+    // visible patches together, keeping the per-tree LOD state on each patch.
+    private static readonly Matrix4x4[] VisibleMatrices = new Matrix4x4[500];
     private float[] lodThresholds;
     private readonly Dictionary<EntityId,sbyte[]> cameraVisibility=new Dictionary<EntityId,sbyte[]>();
     private Matrix4x4 previousTransform;
@@ -118,12 +120,21 @@ public sealed class AlpineForestPatch : MonoBehaviour
         GeometryUtility.CalculateFrustumPlanes(camera,Planes);
         LastCameraDraws=LastCameraTrees=0;
         Material previousMaterial=null;
+        bool atlasReady=false;
         var air=AlpineAtmosphere.ForCamera(camera);
+        var focus=camera.transform.position;
+        var window=Shader.GetGlobalVector("_AlpineWaterBounds");
+        var id=camera.GetEntityId();
+        var mask=camera.cullingMask;
+        var scene=camera.gameObject.scene;
+        bool sceneView=camera.cameraType==CameraType.SceneView;
+        var batch=new TreeBatch();
         foreach(var patch in Active)
         {
-            if(!patch||!patch.initialized||!patch.material||
-                (camera.cullingMask&(1<<patch.gameObject.layer))==0||
-                (camera.cameraType!=CameraType.SceneView&&patch.gameObject.scene!=camera.gameObject.scene))continue;
+            if(!patch||!patch.initialized||!patch.material)continue;
+            var obj=patch.gameObject;
+            int layer=obj.layer;
+            if((mask&(1<<layer))==0||(!sceneView&&obj.scene!=scene))continue;
             if(previousMaterial!=patch.material)
             {
                 Color haze=air?air.hazeColor:Color.gray;
@@ -131,7 +142,10 @@ public sealed class AlpineForestPatch : MonoBehaviour
                 patch.material.SetVector("_ForestHazeColor",haze);
                 patch.material.SetFloat("_ForestHazeDensity",air?air.hazeDensity:0);
                 previousMaterial=patch.material;
+                var atlas=patch.material.GetTexture("_TreeAtlas");
+                atlasReady=atlas&&atlas.width>=1024;
             }
+            if(!atlasReady||patch.TreeCount==0)continue;
             Matrix4x4 matrix=patch.transform.localToWorldMatrix;
             if(matrix!=patch.previousTransform)
             {
@@ -141,21 +155,19 @@ public sealed class AlpineForestPatch : MonoBehaviour
             }
             int planeMask=FrustumMask(patch.worldBounds);
             if(planeMask<0)continue;
-            float distance=Vector3.Distance(camera.transform.position,patch.worldBounds.center);
+            float distance=Vector3.Distance(focus,patch.worldBounds.center);
             float radius=patch.worldBounds.extents.magnitude;
-            if(patch.TreeCount>0&&distance-radius<patch.maximumDrawDistance)
+            if(distance-radius<patch.maximumDrawDistance)
             {
-                var atlas=patch.material.GetTexture("_TreeAtlas");
-                if(atlas&&atlas.width>=1024)
-                {
-                    patch.UpdateInstances(matrix);
-                    patch.Draw(camera,distantMesh,patch.distantProperties,planeMask);
-                }
+                patch.UpdateInstances(matrix);
+                batch.BeginPatch(camera,patch,layer);
+                patch.Collect(id,focus,window,planeMask,ref batch);
             }
             // Canopy uses the existing, tightly bounded MeshRenderers. Let
             // Unity cull/queue them natively, rather than resubmitting static
             // geometry from the camera-render callback.
         }
+        batch.Flush();
     }
 
     private void UpdateInstances(Matrix4x4 matrix)
@@ -197,48 +209,68 @@ public sealed class AlpineForestPatch : MonoBehaviour
         return true;
     }
 
-    private void Draw(Camera camera,Mesh mesh,MaterialPropertyBlock properties,int planeMask)
+    private void Collect(EntityId cameraId,Vector3 focus,Vector4 window,int planeMask,ref TreeBatch batch)
     {
-        var settings=Settings(camera,properties);
-        Matrix4x4[] instances=worldMatrices;
-        int total=0;
-        EntityId cameraId=camera.GetEntityId();
         if(!cameraVisibility.TryGetValue(cameraId,out var visible))
         {
             if(cameraVisibility.Count>=4)cameraVisibility.Clear();
             visible=new sbyte[TreeCount];cameraVisibility[cameraId]=visible;
         }
-        if(visibleMatrices==null)visibleMatrices=new Matrix4x4[TreeCount];
-        Vector3 focus=camera.transform.position;
-        Vector4 window=Shader.GetGlobalVector("_AlpineWaterBounds");
         for(int i=0;i<TreeCount;i++)
         {
-            Matrix4x4 matrix=worldMatrices[i];
-            Vector3 root=matrix.GetColumn(3);
+            ref readonly Matrix4x4 matrix=ref worldMatrices[i];
+            Vector3 root=new Vector3(matrix.m03,matrix.m13,matrix.m23);
             bool inside=root.x>=window.x&&root.x<=window.z&&root.z>=window.y&&root.z<=window.w;
             if((landscapeWindow>0&&!inside)||(landscapeWindow<0&&inside))continue;
             float threshold=lodThresholds[i],distanceSquared=(root-focus).sqrMagnitude;
             if(visible[i]==0)visible[i]=(sbyte)(distanceSquared<threshold*threshold?1:-1);
             else if(visible[i]>0&&distanceSquared>(threshold+4)*(threshold+4))visible[i]=-1;
             else if(visible[i]<0&&distanceSquared<(threshold-4)*(threshold-4))visible[i]=1;
-            if(visible[i]>0&&(planeMask==0||TreeVisible(root,matrix.m11,planeMask)))visibleMatrices[total++]=matrix;
-        }
-        instances=visibleMatrices;
-        for(int first=0;first<total;first+=500)
-        {
-            int count=Mathf.Min(500,total-first);
-            Graphics.RenderMeshInstanced(settings,mesh,0,instances,count,first);
-            LastCameraDraws++;LastCameraTrees+=count;
+            if(visible[i]>0&&(planeMask==0||TreeVisible(root,matrix.m11,planeMask)))
+                batch.Add(matrix,worldBounds);
         }
     }
 
-    private RenderParams Settings(Camera camera,MaterialPropertyBlock properties)
+    private struct TreeBatch
     {
-        return new RenderParams(material) {
-            camera=camera,worldBounds=worldBounds,matProps=properties,
-            shadowCastingMode=ShadowCastingMode.Off,receiveShadows=true,
-            lightProbeUsage=LightProbeUsage.Off,layer=gameObject.layer
-        };
+        private RenderParams settings;
+        private int count,window;
+        private float distance;
+        private Bounds bounds;
+
+        public void BeginPatch(Camera camera,AlpineForestPatch patch,int layer)
+        {
+            // The billboard block differs only by landscape window and range.
+            if(settings.material!=patch.material||settings.layer!=layer||
+                window!=patch.landscapeWindow||distance!=patch.maximumDrawDistance)
+            {
+                Flush();
+                window=patch.landscapeWindow;
+                distance=patch.maximumDrawDistance;
+                settings=new RenderParams(patch.material) {
+                    camera=camera,matProps=patch.distantProperties,layer=layer,
+                    shadowCastingMode=ShadowCastingMode.Off,receiveShadows=true,
+                    lightProbeUsage=LightProbeUsage.Off
+                };
+            }
+            if(count>0)bounds.Encapsulate(patch.worldBounds);
+        }
+
+        public void Add(in Matrix4x4 matrix,in Bounds patchBounds)
+        {
+            if(count==0)bounds=patchBounds;
+            VisibleMatrices[count++]=matrix;
+            if(count==VisibleMatrices.Length)Flush();
+        }
+
+        public void Flush()
+        {
+            if(count==0)return;
+            settings.worldBounds=bounds;
+            Graphics.RenderMeshInstanced(settings,distantMesh,0,VisibleMatrices,count);
+            LastCameraDraws++;LastCameraTrees+=count;
+            count=0;
+        }
     }
 
     internal static Mesh CreateTreeCard()

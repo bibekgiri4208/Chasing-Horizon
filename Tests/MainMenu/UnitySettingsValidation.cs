@@ -33,9 +33,9 @@ public static class UnitySettingsValidation
         if (!Application.isBatchMode) throw new InvalidOperationException("Run on an isolated batch copy.");
         PlayerSettings.companyName = "Chasing Horizon Settings Validation";
         EditorSceneManager.OpenScene("Assets/Scenes/Main menu.unity");
-        PlayerPrefs.DeleteKey("Graphics.v2");
+        PlayerPrefs.DeleteKey("Graphics.v3");
+        PlayerPrefs.SetString("Graphics.v2", "{\"fps\":-1,\"sync\":false,\"baseLevel\":3,\"shadows\":4,\"textures\":3,\"effects\":3,\"renderPercent\":150,\"aa\":7,\"post\":true}");
         PlayerPrefs.DeleteKey("Display.EditorPreview.v1");
-        PlayerPrefs.SetString("Graphics.v1", "{\"fps\":144,\"sync\":true,\"baseLevel\":2,\"shadows\":3,\"textures\":2,\"effects\":2,\"aa\":3,\"post\":true}");
         PlayerPrefs.DeleteKey("Menu.MasterVolume");
         PlayerPrefs.DeleteKey("Driving.FirstPerson");
         PlayerPrefs.Save();
@@ -111,28 +111,28 @@ public static class UnitySettingsValidation
         Require(!menu.navigation.activeSelf && Selected.name == "Graphics", "Graphics selected on entry");
         Require(Object.FindObjectsByType<EventSystem>().Length == 1, "Single EventSystem");
         var camera = Camera.main.GetUniversalAdditionalCameraData();
-        Require(Has("Ultra") && Has("150%") && Has("MSAA 4x + SMAA") &&
-            Has("Render Scale (Menu: 110%)") && Has("Anti-Aliasing (Menu: TAA)") &&
+        Require(Has("Ultra") && Has("110%") && Has("TAA") &&
+            Has("Render Scale") && Has("Anti-Aliasing") &&
             Pipeline.renderScale == 1.1f && Pipeline.mainLightShadowmapResolution == 4096 &&
             Pipeline.msaaSampleCount == 1 && !Camera.main.allowMSAA &&
             camera.antialiasing == AntialiasingMode.TemporalAntiAliasing &&
             camera.antialiasingQuality == AntialiasingQuality.High && !QualitySettings.realtimeReflectionProbes &&
             QualitySettings.lodBias == 2 && !QualitySettings.streamingMipmapsActive &&
-            QualitySettings.vSyncCount == 0 && Application.targetFrameRate == -1, "Ultra menu uses temporal AA while retaining the driving profile");
+            QualitySettings.vSyncCount == 0 && Application.targetFrameRate == -1, "Existing Ultra settings migrate to the shared temporal profile");
         foreach (var (width, height) in new[] { (1920,1080), (1280,720), (2560,1440), (3840,2160), (1920,1200), (3440,1440) })
             Capture("graphics", width, height);
         var dimensions = new Vector2Int(Screen.width, Screen.height);
         var scale = Find("Render Scale");
         EventSystem.current.SetSelectedGameObject(scale.gameObject);
         menu.NavigateHorizontal(false);
-        Require(Has("140%") && Has("Custom") && Pipeline.renderScale == 1.4f &&
-            Pipeline.msaaSampleCount == 4 && Camera.main.allowMSAA && Has("Render Scale") &&
-            camera.antialiasing == AntialiasingMode.SubpixelMorphologicalAntiAliasing &&
+        Require(Has("100%") && Has("Custom") && Pipeline.renderScale == 1f &&
+            Pipeline.msaaSampleCount == 1 && !Camera.main.allowMSAA && Has("Render Scale") &&
+            camera.antialiasing == AntialiasingMode.TemporalAntiAliasing &&
             new Vector2Int(Screen.width, Screen.height) == dimensions,
-            "Custom scale restores the selected AA without changing display size");
+            "Custom scale preserves the selected AA and display size");
         yield return null;
         menu.NavigateHorizontal(true);
-        Require(Has("150%") && Has("Ultra") && Pipeline.renderScale == 1.1f &&
+        Require(Has("110%") && Has("Ultra") && Pipeline.renderScale == 1.1f &&
             camera.antialiasing == AntialiasingMode.TemporalAntiAliasing, "Restoring scale recovers menu Ultra");
         keys = new KeyboardState(UnityEngine.InputSystem.Key.Escape);
         yield return null;
@@ -144,7 +144,7 @@ public static class UnitySettingsValidation
         do { yield return null; } while (Time.realtimeSinceStartup < heldUntil);
         keys = default;
         yield return null;
-        Require(Selected.name == "Render Scale" && Has("150%"), "Held Right enters remembered row without changing it");
+        Require(Selected.name == "Render Scale" && Has("110%"), "Held Right enters remembered row without changing it");
         buttons = new GamepadState().WithButton(GamepadButton.East);
         yield return null;
         buttons = default;
@@ -299,10 +299,16 @@ public static class UnitySettingsValidation
         var pauseCanvas = session.GetComponentInChildren<Canvas>();
         Require(Object.FindObjectsByType<EventSystem>().Length == 1, "Pause has one EventSystem");
         for (int i = 0; i < 4; i++) Action("Overall Quality").onClick.Invoke();
-        Require(Label("Ultra") && Pipeline.renderScale == 1.5f && Pipeline.shadowDistance == 100 &&
-            Pipeline.msaaSampleCount == 4 && Camera.main.allowMSAA &&
+        Require(Label("Ultra") && Label("110%") && Label("TAA"), "Pause shows the active Ultra settings");
+        CheckDrivingQuality();
+        for (int i = 0; i < 5; i++) Action("Render Scale").onClick.Invoke();
+        for (int i = 0; i < 8 && !Label("MSAA 4x + SMAA"); i++) Action("Anti-Aliasing").onClick.Invoke();
+        Require(Label("Custom") && Label("150%") && Label("MSAA 4x + SMAA") &&
+            Pipeline.renderScale == 1.5f && Pipeline.msaaSampleCount == 4 && Camera.main.allowMSAA &&
             Camera.main.GetUniversalAdditionalCameraData().antialiasing == AntialiasingMode.SubpixelMorphologicalAntiAliasing,
-            "Gameplay Ultra uses the full driving profile");
+            "Original supersampled driving profile remains selectable");
+        for (int i = 0; i < 4; i++) Action("Overall Quality").onClick.Invoke();
+        CheckDrivingQuality();
         yield return null;
         Capture("pause", 1920, 1080, pauseCanvas);
         Capture("pause", 1280, 720, pauseCanvas);
@@ -324,7 +330,8 @@ public static class UnitySettingsValidation
         Require(Label("1st Person") && Camera.main.GetComponent<RacingChaseCamera>().IsFirstPerson, "Camera switches to cockpit");
         Capture("pause-camera", 1920, 1080, pauseCanvas);
         Action("Camera View").onClick.Invoke();
-        Require(Label("3rd Person") && !Camera.main.GetComponent<RacingChaseCamera>().IsFirstPerson, "Camera returns to chase");
+        Require(Label("3rd Person") && !Camera.main.GetComponent<RacingChaseCamera>().IsFirstPerson &&
+            Camera.main.GetUniversalAdditionalCameraData().resetHistory, "Camera returns to chase with fresh history");
         Action("Sound").onClick.Invoke();
         session.GetComponentInChildren<Slider>().value = .46f;
         Require(Label("46%") && Mathf.Approximately(PlayerPrefs.GetFloat("Menu.MasterVolume"), .46f), "Pause shares SFX volume");
@@ -352,6 +359,7 @@ public static class UnitySettingsValidation
         yield return null;
         yield return null;
         while (!Object.FindAnyObjectByType<AlpineEndlessRoad>().StartupReady) yield return null;
+        CheckDrivingQuality();
         session = Object.FindAnyObjectByType<TrackPauseMenu>();
         PlayerPrefs.DeleteKey("Display.EditorPreview.v1");
         Camera.main.aspect = 16f / 9;
@@ -381,6 +389,7 @@ public static class UnitySettingsValidation
         yield return null;
         yield return null;
         while (!Object.FindAnyObjectByType<AlpineEndlessRoad>().StartupReady) yield return null;
+        CheckDrivingQuality();
         session = Object.FindAnyObjectByType<TrackPauseMenu>();
         session.SendMessage("Pause");
         Action("Camera").onClick.Invoke();
@@ -395,17 +404,28 @@ public static class UnitySettingsValidation
         SceneManager.LoadScene("DragRace");
         yield return null;
         yield return null;
+        CheckDrivingQuality();
         session = Object.FindAnyObjectByType<TrackPauseMenu>();
         session.SendMessage("Pause");
         Action("Camera").onClick.Invoke();
         Require(Label("This race uses a fixed camera.") && Object.FindObjectsByType<EventSystem>().Length == 1, "Drag reuses scene input and fixed camera");
         Action("Restart").onClick.Invoke();
+        Require(Camera.main.GetUniversalAdditionalCameraData().resetHistory, "Drag restart discards the previous run's image");
         yield return null;
         Require(Time.timeScale == 1 && EventSystem.current.sendNavigationEvents, "Drag restart restores event navigation");
         session.SendMessage("Pause");
         Action("Exit to Main Menu").onClick.Invoke();
         for (int i = 0; i < 3 || TrackSceneLoader.IsLoading; i++) yield return null;
         Require(Time.timeScale == 1 && Object.FindAnyObjectByType<MainMenuController>(), "Exit restores main menu");
+    }
+
+    private static void CheckDrivingQuality()
+    {
+        var camera = Camera.main.GetUniversalAdditionalCameraData();
+        Require(Pipeline.renderScale == 1.1f && Pipeline.msaaSampleCount == 1 && !Camera.main.allowMSAA &&
+            camera.antialiasing == AntialiasingMode.TemporalAntiAliasing && camera.requiresDepthTexture &&
+            !camera.requiresColorTexture && Pipeline.shadowDistance == 100 && Pipeline.shadowCascadeCount == 4,
+            SceneManager.GetActiveScene().name + " uses temporal Ultra with full driving shadows and scene depth");
     }
 
     private static void Capture(string page, int width, int height, Canvas pauseCanvas = null)

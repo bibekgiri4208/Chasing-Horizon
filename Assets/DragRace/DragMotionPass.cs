@@ -5,8 +5,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace ChasingHorizon.Drag
 {
-    // A local URP pass: the cars' toon shaders do not write object motion
-    // vectors, so ordinary camera-only blur would smear the car with the road.
+    // Keep the speed effect peripheral and protect the car even when
+    // temporal AA and its object motion vectors are disabled.
     internal sealed class DragMotionPass : ScriptableRenderPass
     {
         // The Alpine pass resolves the full opaque scene, including the car

@@ -22,6 +22,7 @@ namespace ChasingHorizon.Drag
         public Transform Vehicle { get; private set; }
         public GarageCar Car { get; private set; }
         public Vector3 Clearance { get; private set; }
+        internal Bounds InkBounds { get; private set; }
         // Some prefabs pivot at axle height. Reference the chase boom and
         // motion mask to the strip just above the finish paint instead.
         public Vector3 TrackPosition
@@ -98,6 +99,11 @@ namespace ChasingHorizon.Drag
             Clearance = Vector3.Max(bounds.max - origin, origin - bounds.min);
             grid.z -= bounds.max.z;
             Vehicle.position = grid;
+            if (CarInkRegion.Measure(Vehicle, out var ink))
+            {
+                ink.Expand(.3f); // Launch pitch, wheel rotation and shift squat.
+                InkBounds = ink;
+            }
             GarageUnderglow.Apply(Vehicle, GarageUnderglow.Get(Car));
             int index = 0;
             foreach (string name in new[] { "FL", "FR", "RL", "RR" })

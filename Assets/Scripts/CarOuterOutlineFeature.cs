@@ -88,12 +88,10 @@ public sealed class CarOuterOutlineFeature : ScriptableRendererFeature
                 new RendererListParams(frame.Get<UniversalRenderingData>().cullResults, drawing, filtering));
 
             var descriptor = graph.GetTextureDesc(resources.activeColorTexture);
-            Rect region = default;
             bool menuInk = camera.camera.TryGetComponent<MenuRenderBudget>(out var menu) && menu.isActiveAndEnabled;
-            if (menuInk)
-                region = menu.InkRegion(camera.camera, descriptor.width, descriptor.height, ink.GetFloat("_OuterOutlinePixels"));
+            Rect region = CarInkRegion.Project(camera.camera, menuInk ? menu : null,
+                descriptor.width, descriptor.height, ink.GetFloat("_OuterOutlinePixels"));
             bool temporalMenu = menuInk && camera.antialiasing == AntialiasingMode.TemporalAntiAliasing;
-            ink.SetFloat("_MenuInk", menuInk ? 1f : 0f);
             descriptor.name = "Combined visible car silhouette";
             descriptor.format = GraphicsFormat.R16G16_SFloat;
             descriptor.msaaSamples = graph.GetTextureDesc(resources.activeDepthTexture).msaaSamples;

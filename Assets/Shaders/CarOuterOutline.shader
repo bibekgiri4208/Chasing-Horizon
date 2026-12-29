@@ -9,7 +9,6 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
         // MenuParkingLighting publishes the chassis only for the Touge chase
         // camera. Keep full line weight within 7 m, then follow perspective.
         float4 _TougeChassis;
-        float _MenuInk;
         float InkScale(float inverseDepth)
         {
             return _TougeChassis.w > 0 ? saturate(8 * inverseDepth) : 1;
@@ -123,17 +122,30 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 return max(silhouette,.85h*seam);
             }
 
+            half CabinAxes(float2 uv, float4 c, float3 n, float2 pixel)
+            {
+                float2 x = float2(pixel.x,0), y = float2(0,pixel.y);
+                return CabinPair(c,n,Form(uv-x),Form(uv+x)) + CabinPair(c,n,Form(uv-y),Form(uv+y));
+            }
+
+            half CabinDiagonals(float2 uv, float4 c, float3 n, float2 d)
+            {
+                half sum = CabinPair(c,n,Form(uv-d),Form(uv+d));
+                d.y = -d.y;
+                return sum+CabinPair(c,n,Form(uv-d),Form(uv+d));
+            }
+
             half CabinInk(float2 uv, float4 c)
             {
-                float2 pixel = -c.z*CHReferencePixelUV();
-                float2 x = float2(pixel.x,0), y = float2(0,pixel.y);
-                float2 d = pixel*.7071;
                 float3 n = FormNormal(c);
-                half sum = CabinPair(c,n,Form(uv-x),Form(uv+x)) + CabinPair(c,n,Form(uv-y),Form(uv+y));
-                sum += CabinPair(c,n,Form(uv-d),Form(uv+d));
-                d.y = -d.y;
-                sum += CabinPair(c,n,Form(uv-d),Form(uv+d));
-                return (1+254*smoothstep(.32h,1.96h,sum))/255;
+                float2 texel = 1/_ScaledScreenParams.xy;
+                float width = -c.z*CHRenderPixelsPerReferencePixel();
+                float radius = max(1,width), diagonal = max(1,width*.7071);
+                half sum = lerp(CabinAxes(uv,c,n,floor(radius)*texel),
+                    CabinAxes(uv,c,n,ceil(radius)*texel),frac(radius));
+                sum += lerp(CabinDiagonals(uv,c,n,floor(diagonal)*texel),
+                    CabinDiagonals(uv,c,n,ceil(diagonal)*texel),frac(diagonal));
+                return (1+254*smoothstep(.32h,1.96h,sum)*saturate(width))/255;
             }
             // Evaluate opposite taps together: a ramp in inverse depth is a
             // tilted panel, while a jump is a panel gap or an overlapping part.
@@ -190,35 +202,25 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 // Background and occluders must erase any old line immediately.
                 if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return half4(0,0,0,1);
                 float2 texel=1/_ScaledScreenParams.xy;
-                float2 pixel=max(_BodyDetailPixels*CHReferencePixelUV(),texel);
+                float width=_BodyDetailPixels*CHRenderPixelsPerReferencePixel();
+                float radius=max(1,width);
+                float2 pixel=radius*texel;
                 float2 x=float2(pixel.x,0), y=float2(0,pixel.y);
                 float3 n=FormNormal(c);
                 // Sample the inner shoulder too: at high render scales the
                 // full-radius taps can straddle a narrow bevel completely.
-                float2 diagonal=max(pixel*.58,texel);
+                float inner=max(1,radius*.58);
                 // Interpolate line coverage between whole texel radii at any
                 // render scale. Never interpolate packed region IDs or depth.
-                half axes, diagonals;
-                [branch] if (_MenuInk>0)
-                {
-                    float radius=max(1,_BodyDetailPixels*CHRenderPixelsPerReferencePixel());
-                    float inner=max(1,radius*.58);
-                    axes=Axes(uv,c,n,floor(radius)*texel);
-                    if (frac(radius)>0)
-                        axes=lerp(axes,Axes(uv,c,n,ceil(radius)*texel),frac(radius));
-                    diagonals=Diagonals(uv,c,n,floor(inner)*texel);
-                    if (frac(inner)>0)
-                        diagonals=lerp(diagonals,Diagonals(uv,c,n,ceil(inner)*texel),frac(inner));
-                }
-                else
-                {
-                    axes=Axes(uv,c,n,pixel);
-                    diagonals=Diagonals(uv,c,n,diagonal);
-                }
+                half axes=Axes(uv,c,n,floor(radius)*texel);
+                if (frac(radius)>0)
+                    axes=lerp(axes,Axes(uv,c,n,ceil(radius)*texel),frac(radius));
+                half diagonals=Diagonals(uv,c,n,floor(inner)*texel);
+                if (frac(inner)>0)
+                    diagonals=lerp(diagonals,Diagonals(uv,c,n,ceil(inner)*texel),frac(inner));
                 // A long stroke crosses several axes. A stray sample on
                 // just one axis contributes no ink.
-                half ink=smoothstep(1,2.5,axes+diagonals)*_BodyDetailStrength;
-                if (_MenuInk>0) ink*=saturate(_BodyDetailPixels*CHRenderPixelsPerReferencePixel());
+                half ink=smoothstep(1,2.5,axes+diagonals)*_BodyDetailStrength*saturate(width);
                 if(c.z>4.5) ink*=.74h;
                 half shade=0;
                 if((c.z<2.5 || c.z>4.5) && _BodyDetailShadeStrength>0)
@@ -262,8 +264,7 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 if(center<.5h/255) return 0;
                 // Filter only the ink mask at the authored scale. Paired
                 // bilinear taps give the line a solid core and soft shoulders.
-                float2 d=1.08*CHReferencePixelUV();
-                if (_MenuInk>0) d=max(d,.85/_ScaledScreenParams.xy);
+                float2 d=max(1.08*CHReferencePixelUV(),.85/_ScaledScreenParams.xy);
                 half a=Detail(uv+float2(d.x,0)), b=Detail(uv-float2(d.x,0));
                 half c=Detail(uv+float2(0,d.y)), e=Detail(uv-float2(0,d.y));
                 // A narrow bevel can resolve to its parent plane on alternate
