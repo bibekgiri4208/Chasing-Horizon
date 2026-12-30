@@ -51,13 +51,16 @@ public sealed partial class FreeRoamWorld
         {
             ReleaseReflection();
             reflection.destination = new RenderTexture(width,height,24,RenderTextureFormat.DefaultHDR) {
-                name="Shore reflection", filterMode=FilterMode.Bilinear, wrapMode=TextureWrapMode.Clamp };
+                name="Shore reflection", filterMode=FilterMode.Trilinear, wrapMode=TextureWrapMode.Clamp,
+                useMipMap=true, autoGenerateMips=true };
             water.SetTexture("_ShoreReflection",reflection.destination);
         }
         mirror.cullingMask = view.cullingMask & ~((1<<WaterLayer) | (1<<5));
         mirror.aspect = view.aspect;
         mirror.fieldOfView = view.fieldOfView;
-        mirror.farClipPlane = 320;
+        // Keep the backdrop inside the frustum as the mirror tilts. An
+        // oblique near clip also skews the far plane through distant islands.
+        mirror.farClipPlane = view.farClipPlane;
         // Reverse the reflected up vector to retain normal triangle winding.
         // Project through this same camera in the shader, including its roll.
         var rotation = Quaternion.LookRotation(Vector3.Reflect(view.transform.forward,Up),
@@ -66,6 +69,7 @@ public sealed partial class FreeRoamWorld
         mirror.transform.SetPositionAndRotation(eye,rotation);
         mirror.ResetProjectionMatrix();
         var matrix = mirror.worldToCameraMatrix;
+        mirror.cullingMatrix = mirror.projectionMatrix*matrix;
         var normal = matrix.MultiplyVector(Up);
         var point = matrix.MultiplyPoint(Up*(plane+.025f));
         mirror.projectionMatrix = mirror.CalculateObliqueMatrix(
@@ -95,6 +99,15 @@ public sealed partial class FreeRoamWorld
     internal Texture WaterNoise => water.GetTexture("_IslandNoise");
 
     internal bool NearWater(Vector3 p) => isActiveAndEnabled && island != null && p.y < 4;
+
+    // Camera immersion is independent of tyre contact (especially in chase view).
+    internal Vector4 WaterView(Vector3 eye)
+    {
+        if (!Ready || !WaterLevel(eye,out float level) || eye.y>=level) return Vector4.zero;
+        float depth=level-eye.y;
+        return new Vector4(Fade(0,.16f,depth),depth,island.lake[Index(eye.x,eye.z)] ? 1 : 0,
+            Max(0,level-island.Ground(eye.x,eye.z)));
+    }
 
     // Exclude the vehicle's own waves to avoid retriggering entry bursts.
     internal bool WaterLevel(Vector3 p, out float level)

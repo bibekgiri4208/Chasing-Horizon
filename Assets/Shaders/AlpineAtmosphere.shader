@@ -523,6 +523,36 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             #include "IslandAir.hlsl"
             ENDHLSL
         }
+        Pass
+        {
+            Name "Island underwater visibility"
+            Blend One SrcAlpha, Zero One
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Underwater
+            #include "IslandWaves.hlsl"
+            float4 _WaterView; // immersion, metres below surface, lake, total depth
+            half4 Underwater(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float raw=AirDepth(input.texcoord);
+                float3 hit=ComputeWorldSpacePosition(input.texcoord,DeviceDepth(raw),UNITY_MATRIX_I_VP);
+                float3 ray=hit-_WorldSpaceCameraPos;
+                float path=length(ray);
+                float up=ray.y/max(.001,path);
+                float depth=_WaterView.y;
+                float deep=smoothstep(.15,6.7,_WaterView.w);
+                half3 tint=lerp(IslandShallow(_WaterView.z),IslandDeep(_WaterView.z),deep);
+                // Light entering from above is brighter, and falls away
+                // as the camera descends. Nearby objects retain their shapes.
+                tint=lerp(tint,IslandShallow(_WaterView.z),.34*saturate(up)*exp2(-depth*.34));
+                tint*=.82*exp2(-depth*.095)*(.93+.27*up);
+                float fog=_WaterView.x*(1-.77*exp2(-path*(.33+.09*deep)));
+                return half4(tint*fog,1-fog);
+            }
+            ENDHLSL
+        }
     }
     Fallback Off
 }

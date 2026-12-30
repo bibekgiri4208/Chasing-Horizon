@@ -26,12 +26,13 @@ Shader "Chasing Horizon/Island tide"
             #include "LandscapeWeather.hlsl"
             #include "IslandNoise.hlsl"
             #include "VehicleWater.hlsl"
-            TEXTURE2D(_ShoreReflection);
+            #include "IslandWaves.hlsl"
+            TEXTURE2D(_ShoreReflection); SAMPLER(sampler_ShoreReflection);
             CBUFFER_START(UnityPerMaterial)
                 float _Detail, _ReflectionWeight;
                 float4x4 _ReflectionVP;
             CBUFFER_END
-            struct V { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 channel:TEXCOORD1;
+            struct V { float4 position:SV_POSITION; float3 world:TEXCOORD0; float4 channel:TEXCOORD1;
                 float4 wave:TEXCOORD2; float2 outward:TEXCOORD3; };
             V Vert(float3 position:POSITION, half4 color:COLOR,float4 shelf:TEXCOORD0)
             {
@@ -40,46 +41,13 @@ Shader "Chasing Horizon/Island tide"
                 float t=_Time.y;
                 float2 p=o.world.xz;
                 if(color.r<.5) shelf=float4(12,200,0,0);
-                float bank=shelf.y;
                 float lake=color.b;
-                float strength=color.g*(1-.78*lake)*(1-smoothstep(105,174,bank))*
-                    (1-smoothstep(719,768,max(abs(p.x),abs(p.y))));
-                // Long, oblique swell and shorter wind waves interfere in
-                // groups. The second crest arrives at a different angle.
-                const float2 k0=float2(.142,-.087),k1=float2(.199,-.044),k2=float2(-.113,-.292);
-                float3 phase=float3(dot(p,k0),dot(p,k1),dot(p,k2))-t*float3(1.28,1.417,1.751);
-                float3 height=sin(phase), tilt=cos(phase);
-                float shore=1-smoothstep(4,34,bank);
-                float surge=.202*sin(.213*t)+.092*sin(.349*t+1.3);
-                float amplitude=strength*(1-.79*shore);
-                o.world.y+=surge*(1-.91*lake)+amplitude*dot(height,float3(.37,.21,.155));
-                o.wave.xy=amplitude*(k0*.37*tilt.x+k1*.21*tilt.y+k2*.155*tilt.z);
-                o.wave.zw=0;
+                float elevation;
+                o.world.y+=IslandWaveHeight(p,shelf,color.g,lake,t,o.wave,elevation);
                 o.outward=shelf.zw;
-                [branch] if(shore>0 && strength>0)
-                {
-                    // Shoaling shortens the wavelength. Incoming sets slow
-                    // down, steepen, and run up the beach at different times.
-                    float depth=smoothstep(0,1.2,shelf.x);
-                    float bendPhase=dot(p,float2(.047,-.031))+.162*t;
-                    float bend=1.6*sin(bendPhase);
-                    float2 bendSlope=1.6*cos(bendPhase)*float2(.047,-.031);
-                    float set=.68+.32*sin(.314*t+dot(p,float2(.063,.041))+bend*.58);
-                    float a=bank*.342+1.13*t+bend+dot(p,float2(-.038,.059))+.67*depth;
-                    float b=bank*.566+1.58*t+dot(p,float2(.107,.023))-.58*bend;
-                    float sa=sin(a),sb=sin(b);
-                    float runup=smoothstep(-5,5,bank);
-                    float breaker=strength*shore*(.24+.76*runup);
-                    float primary=sa+.21*(sa*sa-.5);
-                    o.world.y+=breaker*(.435*set*primary+.144*sb);
-                    o.wave.xy+=breaker*((.342*shelf.zw+float2(-.038,.059)+bendSlope)*.435*set*cos(a)*(1+.42*sa)
-                        +(.566*shelf.zw+float2(.107,.023)-.58*bendSlope)*.144*cos(b));
-                    o.wave.z=sa*set+.38*sb;
-                    o.wave.w=shore*strength;
-                }
                 o.world.y+=WaterDisplacement(p);
                 o.position=TransformWorldToHClip(o.world);
-                o.channel=float3(shelf.xy,lake);
+                o.channel=float4(shelf.xy,lake,elevation);
                 return o;
             }
             // A jittered air pocket with a bright meniscus. Limit radius and
@@ -97,9 +65,9 @@ Shader "Chasing Horizon/Island tide"
                 float ring=1-smoothstep(.012,.046+aa,abs(d));
                 return float2(cavity,ring)*(1-smoothstep(.13,.48,pixel));
             }
-            // Retain a narrow line of bubbles in the swash. Offshore, the
-            // foam breaks into pockets that travel with the incoming crests.
-            float ShoreFoam(V i,float level,float wash,float ripple,float footprint,float depthAA)
+            // Height above the moving mean drives whitecaps. The long tide
+            // cannot turn a whole bay white, and flat water stays reflective.
+            float WaveFoam(V i,float level,float wash,float ripple,float footprint,float depthAA)
             {
                 float t=_Time.y;
                 float bank=i.channel.g;
@@ -131,10 +99,20 @@ Shader "Chasing Horizon/Island tide"
                 float crest=smoothstep(.53,.81,ridge)*smoothstep(.15,2,bank);
                 float white=crest*(.08+.86*holes+.35*bubbles);
                 float exposure=smoothstep(.03,.70,i.wave.w);
-                float foam=max(edge*lerp(.51,1,exposure),white*exposure);
+                float nearBank=1-smoothstep(14,32,bank);
+                float shore=max(edge*lerp(.51,1,exposure),white*exposure)*nearBank;
+                // The shorter cross-swell pinches the white lip into streaks
+                // along the high side of a wave instead of a broad white sheet.
+                float crestHeight=i.channel.w+.085*(lobe-.5)+.065*(ripple-.5);
+                float chop=sin(dot(i.world.xz,float2(-.113,-.292))-1.751*t);
+                float peak=max(smoothstep(.24,.47,crestHeight),
+                    smoothstep(.075,.24,crestHeight)*smoothstep(.72,.98,chop));
+                float cap=peak*(1-i.channel.b);
+                float streak=smoothstep(.43-aa,.43+aa,froth+.16*(wash-.5));
+                float foam=max(shore,cap*(.17+.78*streak+.24*bubbles));
                 foam*=1-.87*saturate(pockets.x);
-                foam+=pockets.y*.68*max(trail,crest*exposure);
-                return saturate(foam)*(1-smoothstep(14,32,bank))*(1-smoothstep(.12,.72,footprint));
+                foam+=pockets.y*.68*max(cap,nearBank*max(trail,crest*exposure));
+                return saturate(foam)*(1-smoothstep(.12,.72,footprint));
             }
             half4 Frag(V i):SV_Target
             {
@@ -151,8 +129,8 @@ Shader "Chasing Horizon/Island tide"
                 float2 flow=float2(-.062,.039)*t;
                 float2 swell=p/float2(21,8)+flow;
                 half wash=IslandNoise(swell);
-                half3 deep=lerp(half3(.003,.061,.154),half3(.007,.091,.116),lake);
-                half3 shallow=lerp(half3(.009,.51,.47),half3(.032,.33,.235),lake);
+                half3 deep=IslandDeep(lake);
+                half3 shallow=IslandShallow(lake);
                 float3 ray=GetWorldSpaceNormalizeViewDir(i.world);
                 float2 crests=float2(.21*p.x-.14*p.y,.18*p.x+.64*p.y)+flow*4+wash;
                 float fade=1-smoothstep(.42,1.42,footprint);
@@ -182,15 +160,21 @@ Shader "Chasing Horizon/Island tide"
                 float facing=saturate(dot(normal,sun.direction));
                 float fresnel=.033+.77*pow(1-saturate(dot(ray,normal)),5);
                 half3 reflection=lerp(half3(.12,.35,.56),half3(.06,.19,.42),saturate(reflected.y));
-                [branch] if(_ReflectionWeight>0 && range<120)
+                [branch] if(_ReflectionWeight>0)
                 {
                     float4 clipPos=mul(_ReflectionVP,float4(i.world,1));
                     float2 uv=clipPos.xy/max(.001,clipPos.w)*.5+.5;
                     float2 tilt=mul((float3x3)UNITY_MATRIX_V,float3(slope.x,0,slope.y)).xy;
-                    uv+=float2(tilt.x,dot(slope,ray.xz))*float2(.057,.094);
+                    uv+=float2(tilt.x,dot(slope,ray.xz))*float2(.057,.094)*(1-.68*smoothstep(15,85,range));
                     float2 edge=min(uv,1-uv);
-                    float weight=_ReflectionWeight*smoothstep(0,.04,min(edge.x,edge.y))*(1-smoothstep(72,120,range));
-                    half3 planar=SAMPLE_TEXTURE2D_LOD(_ShoreReflection,sampler_LinearClamp,uv,0).rgb;
+                    // Fade towards the sky tint as the ray skims the water.
+                    // This keeps the distant island silhouettes from flashing
+                    // in and out as individual swells cross the horizon.
+                    float weight=_ReflectionWeight*smoothstep(0,.04,min(edge.x,edge.y))*
+                        smoothstep(.036,.155,ray.y)*(1-smoothstep(50,120,range));
+                    // Filter the distorted footprint. At grazing angles each
+                    // pixel can cross many reflected coastline texels.
+                    half3 planar=SAMPLE_TEXTURE2D(_ShoreReflection,sampler_ShoreReflection,uv).rgb;
                     reflection=lerp(reflection,min(planar,2.5)*half3(.77,.91,.97),weight);
                 }
                 float depth=max(0,level);
@@ -203,8 +187,8 @@ Shader "Chasing Horizon/Island tide"
                 float spec=saturate(dot(reflected,sun.direction));
                 half3 glint=sun.color*cloud*(.065*pow(spec,52)+1.36*pow(spec,720))*fade;
                 float foam=0;
-                [branch] if(bank<32)
-                    foam=ShoreFoam(i,level,wash,ripple,footprint,depthAA);
+                [branch] if(footprint<.72 && (bank<32 || i.channel.w>0))
+                    foam=WaveFoam(i,level,wash,ripple,footprint,depthAA);
                 foam=max(foam,interaction.z);
                 water=lerp(water,half3(.38,.84,.91),interaction.w*.72);
                 // Premultiply scattering only. Reflection and foam stay bright

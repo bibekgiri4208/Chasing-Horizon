@@ -67,6 +67,7 @@ cuts independently of the engine note's gradual fade.
 
 ## Driving through water
 
+[Whitecaps, waterline and underwater view](../Tests/FreeRoam/Tide.jpg) ·
 [Harbour water and trees](../Tests/FreeRoam/Harbour.jpg) ·
 [Wake and spray captures](../Tests/FreeRoam/Water.jpg) ·
 [Water test results](../Tests/FreeRoam/Water.txt)
@@ -159,8 +160,10 @@ clears before Play mode, when the game generates the driveable version.
   uses 1 m spacing in the breaking zone and 0.5 m by the harbour piers.
   Swell displacement fades between 105 and 174 m offshore. Distant water
   retains the tide and ripples. Vehicle interaction stays within the local
-  patch described above. Keep the wave phases in `IslandWater.cs` in sync
-  with the vertex shader so tyres meet the visible surface.
+  patch described above. Whitecaps form on raised swells relative to the
+  current tide. The ground and water shaders share `IslandWaves.hlsl` so
+  caustics fade as the water retreats. Keep the wave phases in `IslandWater.cs`
+  in sync with this include so tyres meet the visible surface.
 - The tide blends over the seabed at the end of the opaque queue, writing
   surface depth for the atmosphere. **Medium** and above add animated
   caustics on sunlit sand and submerged rocks. **High** and **Ultra** add
@@ -168,6 +171,10 @@ clears before Play mode, when the game generates the driveable version.
   pixels wide respectively. The reflected camera excludes the Water and UI
   layers and draws nearby trees at their lowest detail level. Lower settings
   and the editor preview use a sky tint that varies with viewing angle.
+- When the game camera crosses below the surface, `AlpineAtmosphereFeature`
+  reuses scene depth after transparent effects to blend toward the local
+  sea or lake colour. Visibility falls with distance and depth. The camera
+  position controls immersion independently of the car.
 - `IslandHorizon.cs` builds two curved mountain backdrops, 16 offshore
   island groups and eight groups of closer rocky islets in three meshes.
   The islands have submerged bases, irregular cliff shelves and continuous
@@ -186,7 +193,8 @@ clears before Play mode, when the game generates the driveable version.
   (0.48 m radius on High) separately from the menu and Touge.
 - `IslandTerrain.cs`: 144 tiles cover a 1,536 m square with a 2 m grid on land. Streaming
   reuses the visible meshes for collision with up to 190 m of lookahead.
-  Deep seabed tiles skip rendering and retain streamed collision.
+  Deep seabed tiles render only near a low or submerged camera and retain
+  streamed collision.
   The camera checks the full bounds of distant scenery against the minimum
   terrain height along the view direction. These checks allow for up to
   2 m of camera travel and only affect rendering.
@@ -322,7 +330,10 @@ dry and submerged starts. The test also checks lake steering, the wake
 texture, a vertical drop, exit, recovery and optional amphibious forces.
 It checks tree placement and bounds, then switches Effects levels to verify
 the reflection target changes resolution and is released on Medium.
-`-Captures` adds harbour surf, shallows, moorings, trees, idle ripples,
+It samples consecutive frames of a paused swell for flicker, dives under
+the pier to check the rendered colour and verifies that the tint clears.
+`-Captures` adds whitecaps, the waterline, an underwater view, harbour
+surf, shallows, moorings, trees, idle ripples,
 a splash, the lake turn, two views of the wake and the interaction texture.
 
 The script copies project inputs into an isolated Unity project, builds a

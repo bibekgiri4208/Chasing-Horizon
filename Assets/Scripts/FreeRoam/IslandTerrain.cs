@@ -33,6 +33,7 @@ public sealed partial class FreeRoamWorld
         }
     }
     private readonly List<Scenery> scenery = new();
+    private readonly List<Scenery> submergedFloor = new();
     private readonly Dictionary<Material,Material> distantMaterials=new();
     private Vector3 lastVisibility=new(10000,0,0);
     private float lastReach;
@@ -64,6 +65,10 @@ public sealed partial class FreeRoamWorld
         if(reach==lastReach && (lastVisibility-eye).sqrMagnitude<4) return;
         lastReach=reach;
         lastVisibility=eye;
+        // Deep tiles are normally hidden by opaque water. Keep a complete
+        // seabed around a diving camera, beyond the underwater sight range.
+        foreach(var floor in submergedFloor)
+            floor.renderer.enabled=eye.y<4 && floor.bounds.SqrDistance(eye)<45*45;
         bool aboveGround=eye.y>island.Ground(eye.x,eye.z);
         foreach(var grove in groves)
             grove.hidden=aboveGround && island.HiddenTile(eye,grove.bounds);
@@ -131,7 +136,10 @@ public sealed partial class FreeRoamWorld
                 go.AddComponent<MeshFilter>().sharedMesh = t.shell;
                 // Retain collision even on the submerged tiles.
                 if (Application.isPlaying && t.shell.bounds.max.y < -2)
+                {
                     renderer.enabled = false;
+                    submergedFloor.Add(new Scenery(renderer));
+                }
                 else if(Application.isPlaying)
                     scenery.Add(new Scenery(renderer));
                 land.Add(t);

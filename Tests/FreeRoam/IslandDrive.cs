@@ -956,6 +956,7 @@ public sealed class IslandDrive : MonoBehaviour
             ("HarbourTide",Island.Point(421,636,3),Island.Point(425,658,.4f)),
             ("Shallows",Island.Point(428,633,3.8f),Island.Point(424,636,0)),
             ("Moorings",Island.Point(402,640,2.1f),Island.Point(397,651,.9f)),
+            ("Waterline",Island.Point(426,642,2.5f),Island.Point(430,640,0)),
             ("HarbourTrees",Island.Point(472,606,6),Island.Point(481,598,8))})
         {
             camera.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
@@ -976,7 +977,56 @@ public sealed class IslandDrive : MonoBehaviour
             yield return null;
             yield return null;
         }
+        // Frame an actual raised crest. Hold the waves still for the frame
+        // comparison so a moving whitecap cannot register as a flashing island.
+        float scale=Time.timeScale;
+        Time.timeScale=0;
+        var peak=new Vector3(0,-2,0);
+        for(int x=-564;x<=-523;x++)
+        for(int z=-225;z<=-193;z++)
+        {
+            var p=new Vector3(x,0,z);
+            if(world.WaterLevel(p,out float level) && level>peak.y) peak=new Vector3(x,level,z);
+        }
+        Check(peak.y>-.3f,"Found an offshore crest");
+        camera.SetPositionAndRotation(peak+new Vector3(14,4,0),Quaternion.LookRotation(new Vector3(-14,-2,0)));
+        var endFrame=new WaitForEndOfFrame();
+        for(int i=0;i<20;i++) yield return endFrame;
+        if(captures) ScreenCapture.CaptureScreenshot("Whitecaps.png");
+        var previous=ScreenCapture.CaptureScreenshotAsTexture();
+        int flashes=0,samples=0;
+        for(int i=0;i<5;i++)
+        {
+            yield return endFrame;
+            var current=ScreenCapture.CaptureScreenshotAsTexture();
+            for(int y=8;y<current.height*.60f;y+=8)
+            for(int x=8;x<current.width;x+=8)
+            {
+                float change=current.GetPixel(x,y).grayscale-previous.GetPixel(x,y).grayscale;
+                if(Mathf.Abs(change)>.16f) flashes++;
+                samples++;
+            }
+            Destroy(previous);
+            previous=current;
+        }
+        Destroy(previous);
+        Time.timeScale=scale;
+        Check(flashes<samples*.001f,$"Stationary water: {flashes}/{samples} large brightness changes");
+        var dive=Island.Point(410,648,-1.55f);
+        camera.SetPositionAndRotation(dive,Quaternion.LookRotation(Island.Point(416,655,-.6f)-dive));
+        yield return new WaitForSeconds(.35f);
+        var immersion=world.WaterView(camera.position);
+        Check(immersion.x==1 && immersion.y>0 && immersion.w>immersion.y,"Camera submerged below the live tide");
+        if(captures) ScreenCapture.CaptureScreenshot("Underwater.png");
+        yield return new WaitForEndOfFrame();
+        var frame=ScreenCapture.CaptureScreenshotAsTexture();
+        Color mean=Color.clear;
+        for(int y=1;y<10;y++)
+            for(int x=1;x<10;x++) mean+=frame.GetPixel(frame.width*x/10,frame.height*y/10)/81;
+        Destroy(frame);
+        Check(mean.b>mean.r+.12f && mean.g>mean.r+.12f,$"Underwater blue-green visibility {mean}");
         camera.SetPositionAndRotation(original,rotation);
+        Check(world.WaterView(camera.position).x==0,"Camera clears underwater tint above the tide");
         chase.enabled=true;
     }
 
@@ -1255,7 +1305,7 @@ public sealed partial class FreeRoamWorld
         if(effects<2) return !target && water.GetFloat("_ReflectionWeight")==0;
         return mirror && !mirror.enabled && mirror.cameraType==CameraType.Reflection &&
             (mirror.cullingMask & (1<<WaterLayer))==0 && water.GetFloat("_ReflectionWeight")>.9f &&
-            target && target.IsCreated() && target.updateCount>0 &&
+            target && target.IsCreated() && target.updateCount>0 && target.useMipMap &&
             target.width==Mathf.Min(view.pixelWidth,effects==3 ? 1280 : 896);
     }
 

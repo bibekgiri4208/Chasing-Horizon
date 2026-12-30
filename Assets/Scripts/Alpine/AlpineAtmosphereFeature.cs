@@ -51,10 +51,11 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         var atmosphere = AlpineAtmosphere.ForCamera(data.cameraData.camera);
         if (!atmosphere) return;
         pass.settings = atmosphere;
+        pass.waterView = atmosphere.WaterView(data.cameraData.camera);
         pass.requiresIntermediateTexture = atmosphere.farBlurRadius > 0 && MenuSettings.Post;
         renderer.EnqueuePass(pass);
         // Free Roam integrates the near shafts and marine layer together.
-        if (!atmosphere.IsIsland && atmosphere.localFogDensity > 0 && MenuSettings.Effects > 0)
+        if (pass.waterView.x>0 || (!atmosphere.IsIsland && atmosphere.localFogDensity > 0 && MenuSettings.Effects > 0))
             renderer.EnqueuePass(localAir);
         if (atmosphere.IsIsland && data.cameraData.cameraType == CameraType.Game &&
             data.cameraData.postProcessEnabled && data.cameraData.resolveFinalTarget &&
@@ -131,6 +132,11 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             var depth = frame.GetOrCreate<AirFrame>().depth;
             if (!depth.IsValid()) return;
             var resources = frame.Get<UniversalResourceData>();
+            if (atmosphere.waterView.x>0)
+            {
+                atmosphere.RenderUnderwater(graph,resources,depth);
+                return;
+            }
             var descriptor = graph.GetTextureDesc(depth);
             descriptor.width = (descriptor.width + 1) / 2;
             descriptor.height = (descriptor.height + 1) / 2;
@@ -141,6 +147,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
     private sealed class AtmospherePass : ScriptableRenderPass
     {
         public AlpineAtmosphere settings;
+        public Vector4 waterView;
         private readonly Material air;
         private readonly CopyDepthPass depthCopy;
         private readonly CopyDepthPass foregroundDepthCopy;
@@ -240,6 +247,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
 
             if (s.IsIsland)
             {
+                if (waterView.x>0) frame.GetOrCreate<AirFrame>().depth=depth;
                 air.SetVector("_LocalAir",new Vector4(s.localFogDensity,s.shaftStrength,
                     s.transform.position.y+s.localGroundOffset,54));
                 air.SetColor("_ShaftColor",WorkingColor(s.shaftColor));
@@ -283,6 +291,20 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
                 builder.SetRenderAttachment(axis==0 ? softened : resources.activeColorTexture,0,AccessFlags.Write);
                 builder.SetRenderFunc(static (PassData d,RasterGraphContext ctx)=>Draw(d,ctx));
             }
+        }
+
+        public void RenderUnderwater(RenderGraph graph,UniversalResourceData resources,TextureHandle depth)
+        {
+            // Tint transparent spray and windows as well as the opaque scene.
+            // Reuse the existing resolved depth; no colour copy is needed.
+            air.SetVector("_WaterView",waterView);
+            using var builder=graph.AddRasterRenderPass<PassData>("Island underwater visibility",out var data);
+            data.material=air;
+            data.source=data.depth=depth;
+            data.pass=9;
+            builder.UseTexture(depth);
+            builder.SetRenderAttachment(resources.activeColorTexture,0,AccessFlags.ReadWrite);
+            builder.SetRenderFunc(static (PassData d,RasterGraphContext ctx)=>Draw(d,ctx));
         }
 
         public void RenderAir(RenderGraph graph, UniversalResourceData resources,

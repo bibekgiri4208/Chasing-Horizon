@@ -13,6 +13,7 @@ Shader "Chasing Horizon/Island ground"
         [HideInInspector] _GroundLight ("Indirect light", 2D) = "black" {}
         [HideInInspector] _LightScale ("Light scale", Float) = 0
         _Soil ("Ground normals, occlusion and road clearance", 2D) = "white" {}
+        [HideInInspector] _TideShelf ("Depth, bank, exposure and lake", 2D) = "black" {}
         _SoilUV ("Ground scale and offset", Vector) = (1,.5,0,0)
         _Detail ("Quality", Range(0,3)) = 2
     }
@@ -36,6 +37,7 @@ Shader "Chasing Horizon/Island ground"
             TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
             TEXTURE2D(_RockRelief); SAMPLER(sampler_RockRelief);
             TEXTURE2D(_Soil); SAMPLER(sampler_Soil);
+            TEXTURE2D(_TideShelf);
             CBUFFER_START(UnityPerMaterial)
                 float _Detail, _TerrainTiling, _Outcrop, _Verge, _LightScale;
                 float4 _SoilUV;
@@ -43,6 +45,8 @@ Shader "Chasing Horizon/Island ground"
             CBUFFER_END
             #include "IslandMeadow.hlsl"
             #include "IslandLight.hlsl"
+            #include "IslandWaves.hlsl"
+            #include "VehicleWater.hlsl"
             struct V { float4 pos:SV_POSITION; float3 ws:TEXCOORD0; half3 n:TEXCOORD1; half4 mask:COLOR; };
             V Vert(float3 p:POSITION, float3 n:NORMAL, half4 c:COLOR)
             {
@@ -187,13 +191,23 @@ Shader "Chasing Horizon/Island ground"
                 half3 cliffLight=fill+sun.color*.36*shadow*ao.directAmbientOcclusion*(.54*key+.46*smoothstep(.22,.52,key));
                 light=lerp(light,cliffLight*LandscapeCloudLight(i.ws,_Time.y),max(stone,beach));
                 float footprint=max(length(dx),length(dy));
-                [branch] if(_Detail>0 && i.ws.y<-.06 && i.ws.y>-2 && footprint<.24 && shadow>0)
+                [branch] if(_Detail>0 && i.ws.y<1 && i.ws.y>-2.8 && footprint<.24 && shadow>0)
                 {
-                    float depth=-i.ws.y;
-                    float focus=smoothstep(.06,.42,depth)*(1-smoothstep(1.2,2,depth))*
-                        (1-smoothstep(.07,.24,footprint));
-                    light+=half3(.72,1.45,1.57)*sun.color*key*shadow*focus*
-                        Caustics(i.ws,sun.direction,footprint);
+                    float4 shelf=SAMPLE_TEXTURE2D_LOD(_TideShelf,sampler_LinearClamp,i.ws.xz*_SoilUV.x+_SoilUV.y,0);
+                    float4 wave;
+                    float elevation;
+                    float surface=IslandWaveHeight(i.ws.xz,float4(shelf.r*4-2,shelf.g*64-16,0,0),
+                        shelf.b,shelf.a,_Time.y,wave,elevation)+WaterDisplacement(i.ws.xz);
+                    float depth=surface-i.ws.y;
+                    // Leave a dark contact strip to cover the difference between
+                    // a continuous wave and the rendered triangles at its foot.
+                    [branch] if(depth>.12 && depth<2)
+                    {
+                        float focus=smoothstep(.12,.44,depth)*(1-smoothstep(1.2,2,depth))*
+                            (1-smoothstep(.07,.24,footprint));
+                        light+=half3(.72,1.45,1.57)*sun.color*key*shadow*focus*
+                            Caustics(i.ws,sun.direction,footprint);
+                    }
                 }
                 return half4(pigment*light,1);
             }

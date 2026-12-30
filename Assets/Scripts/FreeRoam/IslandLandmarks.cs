@@ -395,6 +395,9 @@ public sealed partial class FreeRoamWorld
         // wave in the displacement, normal and foam calculations.
         var waterData=new List<Vector4>(8192);
         if (Application.isPlaying) waveExposure = new byte[N*N];
+        // Let submerged sand and rocks evaluate the same tide as the mesh.
+        // Only the shallow shelf needs full depth and bank precision.
+        var shelfPixels=new Color32[N*N];
         var split=new int[65*65*2];
         var innerEdges=new Dictionary<(int,int),int>();
         for (int x=-Radius; x<Radius; x+=Tile)
@@ -416,6 +419,8 @@ public sealed partial class FreeRoamWorld
                             d[Max(0,k-N)]-d[Min(k+N,d.Length-1)])/(2*Step);
                         waterData.Add(new Vector4(depth,-d[k],grad.x,grad.y));
                         float exposure=island.lake[k] ? 1 : Fetch(u,v,-d[k],grad);
+                        shelfPixels[k]=new Color(Clamp01(.5f+depth*.25f),Clamp01((16-d[k])/64),
+                            exposure,island.lake[k]?1:0);
                         if (waveExposure != null) waveExposure[k] = (byte)RoundToInt(exposure*255);
                         colors.Add(new Color(1,exposure,island.lake[k]?1:0));
                     }
@@ -479,6 +484,15 @@ public sealed partial class FreeRoamWorld
                 if(Application.isPlaying) scenery.Add(new Scenery(renderer));
                 yield return 0;
             }
+        var shelf=Own(new Texture2D(N,N,TextureFormat.RGBA32,false,true) {
+            name="Tide depth, bank, exposure and lake",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp });
+        shelf.SetPixelData(shelfPixels,0);
+        shelf.Apply(false,true);
+        foreach(var paint in new[]{meadow,verge,cliff})
+        {
+            paint.SetTexture("_TideShelf",shelf);
+            paint.SetVector("_SoilUV",new Vector4(1f/(N*Step),.5f,0,0));
+        }
         void Sea(float x,float z,float width,float depth)
         {
             Vector3 a=new(x,0,z);

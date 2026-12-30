@@ -56,6 +56,8 @@ public sealed class AlpineAtmosphere : MonoBehaviour
     private FreeRoamWorld island;
     internal bool HasRoad => course || island;
     internal bool IsIsland => island;
+    internal Vector4 WaterView(Camera camera) => island && camera.cameraType==CameraType.Game
+        ? island.WaterView(camera.transform.position) : Vector4.zero;
     private void OnEnable() { course = GetComponent<AlpineEndlessRoad>(); island = GetComponent<FreeRoamWorld>(); Instances.Add(this); }
     private void OnDisable() { Instances.Remove(this); }
 
