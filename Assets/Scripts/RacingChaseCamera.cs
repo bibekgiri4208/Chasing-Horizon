@@ -65,6 +65,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
     private float bank;
     private float bankVelocity;
     private float pitch;
+    private float roadAim;
     private float driftBlend, driftBlendVelocity;
     private float driftSide, driftSideVelocity;
     private float accelerationOffset;
@@ -286,7 +287,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
         }
         LeaveCockpit();
         driftBlend = driftBlendVelocity = driftSide = driftSideVelocity = 0f;
-        bankVelocity = pitch = 0f;
+        bankVelocity = pitch = roadAim = 0f;
         yaw = GetTargetYaw();
         orbitYaw = yaw;
         orbitPitch = Mathf.Clamp(Mathf.Atan2(height - lookHeight, distance) * Mathf.Rad2Deg, minimumOrbitPitch, maximumOrbitPitch);
@@ -335,6 +336,14 @@ public sealed class RacingChaseCamera : MonoBehaviour
         carPosition += planarVelocity * positionSmoothTime;
         float yVelocity = followVelocity.y;
         float y = Mathf.SmoothDamp(followPosition.y, carPosition.y, ref yVelocity, verticalSmoothTime, Mathf.Infinity, dt);
+        if (target.FreeRoam)
+        {
+            // Filter centimetres of suspension travel only. Follow the rendered
+            // car directly in flight, with no spring velocity left on landing.
+            float travel = .04f * target.GroundedFraction;
+            y = Mathf.Clamp(y, carPosition.y - travel, carPosition.y + travel);
+            if (travel == 0f) yVelocity = 0f;
+        }
         followPosition = Vector3.SmoothDamp(followPosition, carPosition, ref followVelocity,
             positionSmoothTime, Mathf.Infinity, dt);
         followPosition.y = y;
@@ -368,8 +377,18 @@ public sealed class RacingChaseCamera : MonoBehaviour
         }
         else
         {
-            lookPoint += planarVelocity * lookSmoothTime;
-            smoothLookPoint = Vector3.SmoothDamp(smoothLookPoint, lookPoint, ref lookVelocity, lookSmoothTime, Mathf.Infinity, dt);
+            smoothLookPoint = Vector3.SmoothDamp(smoothLookPoint, lookPoint + planarVelocity * lookSmoothTime,
+                ref lookVelocity, lookSmoothTime, Mathf.Infinity, dt);
+            if (target.FreeRoam)
+            {
+                // Share the height anchor so the camera and aim cannot lag by
+                // different amounts. Tilt gently with the road, never the fall.
+                Vector3 lead = lookPoint - CollisionOrigin();
+                float rise = -Vector3.Dot(target.FreeRoam.RoadNormal, lead);
+                roadAim = Mathf.Lerp(roadAim, Mathf.Clamp(.65f * rise, -.35f, .35f), 1f - Mathf.Exp(-7f * dt));
+                smoothLookPoint.y = followPosition.y + lookHeight + roadAim;
+                lookVelocity.y = 0f;
+            }
         }
         float transition = modeTransitionRemaining > 0f ? 1f - Mathf.Exp(-12f * dt) : 1f;
         modeTransitionRemaining = Mathf.Max(0f, modeTransitionRemaining - dt);

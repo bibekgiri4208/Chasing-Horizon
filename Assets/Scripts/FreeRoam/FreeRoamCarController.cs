@@ -3,7 +3,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 // Arcade racing for the island. The garage chassis owns input, suspension,
-// collisions and visuals. Only this controller drives and turns it here.
+// collisions, visuals and assisted drifting.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TrackCarSelection))]
 public sealed class FreeRoamCarController : MonoBehaviour
@@ -20,6 +20,7 @@ public sealed class FreeRoamCarController : MonoBehaviour
     internal float ForwardSpeed { get; private set; }
     internal float WheelAngle { get; private set; }
     internal float Steering { get; private set; }
+    internal Vector3 RoadNormal { get; private set; } = Vector3.up;
     private ArcadeCarController car;
     private DragEngineAudio sound;
     private float handbrake;
@@ -46,6 +47,7 @@ public sealed class FreeRoamCarController : MonoBehaviour
     internal void ResetHandling(bool driving)
     {
         Steering = WheelAngle = ForwardSpeed = handbrake = 0;
+        RoadNormal = Vector3.up;
         if (!sound) return;
         sound.gameObject.SetActive(driving);
         if (driving) UpdateAudio(0, 0, 0);
@@ -58,9 +60,10 @@ public sealed class FreeRoamCarController : MonoBehaviour
             p.IsRevLimiterActive, speed, tread, p.Spec.tyreRadius, scrub);
     }
 
-    internal void Step(Vector3 normal, Vector3 surfaceVelocity, float dt)
+    internal void Step(Vector3 normal, Vector3 surfaceVelocity, float dt, bool drifting, float rearSlipSpeed)
     {
         var body = car.Body;
+        RoadNormal = car.GroundedFraction >= .5f ? normal : Vector3.up;
         Vector3 forward = Vector3.ProjectOnPlane(body.rotation * Vector3.forward, normal).normalized;
         Vector3 velocity = Vector3.ProjectOnPlane(body.linearVelocity - surfaceVelocity, normal);
         ForwardSpeed = Vector3.Dot(velocity, forward);
@@ -70,7 +73,7 @@ public sealed class FreeRoamCarController : MonoBehaviour
         Steering = MoveTowards(Steering, steer, rate * dt);
         handbrake = MoveTowards(handbrake, car.IsHandbraking ? 1 : 0, dt * (car.IsHandbraking ? 10 : 4));
         WheelAngle = Steering * Lerp(37, 7, InverseLerp(0, 30, speed));
-        Powertrain.Step(dt, ForwardSpeed, car.AcceleratorPedal, car.BrakePedal,
+        Powertrain.Step(dt, ForwardSpeed, rearSlipSpeed, car.AcceleratorPedal, car.BrakePedal,
             car.GroundedFraction == 0 || car.IsHandbraking, acceleration, car.EnginePowerMultiplier);
 
         float loose = 0;
@@ -79,12 +82,14 @@ public sealed class FreeRoamCarController : MonoBehaviour
                 TireEffectSurface.Resolve(contact.surface) != TireEffectSurface.Kind.Road)
                 loose += .25f;
 
-        if (car.GroundedFraction >= .5f)
+        // The shared arcade controller owns both steering and pace during a slide.
+        if (!drifting && car.GroundedFraction >= .5f)
             Drive(normal, forward, velocity, speed, loose, dt);
         if (sound)
         {
             if (!sound.gameObject.activeSelf) sound.gameObject.SetActive(true);
-            float scrub = Max(handbrake * speed, Abs(Vector3.Dot(velocity, Vector3.Cross(normal, forward))) - 1.4f);
+            float scrub = Max(handbrake * speed, Max(rearSlipSpeed,
+                Abs(Vector3.Dot(velocity, Vector3.Cross(normal, forward))) - 1.4f));
             UpdateAudio(speed, speed * car.GroundedFraction, scrub * (car.GroundedFraction - loose));
         }
     }

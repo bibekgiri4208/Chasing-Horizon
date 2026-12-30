@@ -19,6 +19,8 @@ Shader "Hidden/Chasing Horizon/Tire Smoke Outer Ink"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
+            float _InkScale;
+
             static const int2 Neighbors[8] = {
                 int2(1,0), int2(-1,0), int2(0,1), int2(0,-1),
                 int2(1,1), int2(-1,1), int2(1,-1), int2(-1,-1)
@@ -39,7 +41,7 @@ Shader "Hidden/Chasing Horizon/Tire Smoke Outer Ink"
                 float rim = 0;
                 // The two rings were tuned at 1080p with PC supersampling.
                 // Keep integer loads so smoke depth never blends into a wall.
-                float scale = CHReferenceTexelScale();
+                float scale = CHReferenceTexelScale() * _InkScale;
                 int innerRadius = max(1, (int)round(scale));
                 int2 outerRadius = max(1, (int2)round(float2(3,2)*scale));
                 [unroll] for (int i = 0; i < 8; ++i)

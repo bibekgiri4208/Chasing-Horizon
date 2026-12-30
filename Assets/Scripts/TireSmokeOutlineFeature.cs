@@ -21,9 +21,15 @@ public sealed class TireSmokeOutlineFeature : ScriptableRendererFeature
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
     {
-        if (pass != null && data.cameraData.cameraType == CameraType.Game &&
-            (TireSmoke.HasVisibleParticles || SeesWoodsmoke(data.cameraData.camera)))
-            renderer.EnqueuePass(pass);
+        Camera camera = data.cameraData.camera;
+        if (pass == null || data.cameraData.cameraType != CameraType.Game ||
+            !(TireSmoke.HasVisibleParticles || SeesWoodsmoke(camera))) return;
+
+        // Leave enough solid ink around the moving plume to survive temporal
+        // filtering on the island. Other courses and woodsmoke keep their width.
+        bool island = camera.TryGetComponent<RacingChaseCamera>(out var chase) && chase.Target && chase.Target.FreeRoam;
+        material.SetFloat("_InkScale", island ? 2f : 1f);
+        renderer.EnqueuePass(pass);
     }
 
     private bool SeesWoodsmoke(Camera camera)

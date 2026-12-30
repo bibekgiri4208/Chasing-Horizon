@@ -25,7 +25,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
     public bool ClutchSlipping => IsUnloaded || IsShifting || Rpm > CoupledRpm + 100;
     public bool IsUnloaded { get; private set; }
     public bool IsRevLimiterActive { get; private set; }
-    private float shiftStart, shiftLeft, cooldown, reverseHold;
+    private float shiftStart, shiftLeft, cooldown, reverseHold, pedalVelocity;
 
     internal FreeRoamPowertrain(GarageCar vehicle, float topSpeedKmh)
     {
@@ -41,7 +41,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         Spec.Reset();
         Gear = 1;
         Rpm = Spec.idle;
-        shiftStart = shiftLeft = cooldown = reverseHold = 0;
+        shiftStart = shiftLeft = cooldown = reverseHold = pedalVelocity = 0;
         Pedal = Brake = Throttle = Load = WheelRpm = DriveAcceleration = EngineTorqueNm = 0;
         ShiftTorque = 1;
         IsUnloaded = IsRevLimiterActive = false;
@@ -59,8 +59,16 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         }
         Brake = both ? brake : Gear < 0 ? gas : brake;
         float request = Gear < 0 ? -brake : gas;
-        float response = Abs(request) < Abs(Pedal) ? 7 : 2;
-        Pedal = Brake > .01f ? 0 : MoveTowards(Pedal, request, dt * response);
+        // Ease into and out of a pedal press. Release faster than take-up,
+        // and cancel all residual drive immediately when the driver brakes.
+        if (Brake > .01f)
+            Pedal = pedalVelocity = 0;
+        else
+        {
+            if ((request - Pedal) * pedalVelocity < 0) pedalVelocity = 0;
+            float response = Abs(request) < Abs(Pedal) ? .095f : .32f;
+            Pedal = SmoothDamp(Pedal, request, ref pedalVelocity, response, Infinity, dt);
+        }
 
         cooldown = Max(0, cooldown - dt);
         shiftLeft = Max(0, shiftLeft - dt);
@@ -84,10 +92,10 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         cooldown = shiftLeft + .34f;
     }
 
-    internal void Step(float dt, float speed, float gas, float brake, bool unloaded, float acceleration, float power)
+    internal void Step(float dt, float speed, float slip, float gas, float brake, bool unloaded, float acceleration, float power)
     {
         IsUnloaded = unloaded;
-        WheelRpm = Abs(speed) * 60f / (2 * PI * Spec.tyreRadius);
+        WheelRpm = (Abs(speed) + slip) * 60f / (2 * PI * Spec.tyreRadius);
         SelectGear(speed, gas, brake, dt);
         float demand = Abs(Pedal);
         float limit = Gear < 0 ? ReverseKmh : topSpeedKmh;
@@ -103,26 +111,35 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         else if (IsShifting)
         {
             float t = 1 - shiftLeft / Spec.shiftSeconds;
-            float blip = Clamp01((CoupledRpm - shiftStart) / 1800) * Sin(t * PI);
-            ShiftTorque = InverseLerp(.62f, 1, t);
+            float phase = Sin(t * PI);
+            float blip = Clamp01((CoupledRpm - shiftStart) / 1800) * phase;
+            // Unload and reapply the engine note gradually across the shift.
+            ShiftTorque = 1 - .8f * phase * phase;
             Throttle = Max(blip, demand * ShiftTorque);
             Rpm = SmoothStep(shiftStart, Max(Spec.idle, CoupledRpm), t);
         }
         else
         {
-            float launch = Spec.idle + Spec.redline * .17f * demand;
-            Rpm = MoveTowards(Rpm, Max(launch, CoupledRpm), dt * 9500);
+            // Let the clutch slip as the car rolls away. This curve starts
+            // at idle plus pedal lift and meets wheel RPM with matching slope
+            // at twice that speed, so there's no fixed-pitch launch plateau.
+            float launch = Spec.idle + Spec.redline * .09f * demand;
+            // Ignore tiny wheel motion as the suspension settles at rest.
+            float coupled = demand == 0 && Abs(speed) < .1f ? 0 : CoupledRpm;
+            float target = coupled < 2 * launch ? launch + coupled * coupled / (4 * launch) : coupled;
+            Rpm = MoveTowards(Rpm, target, dt * 6500);
         }
         Rpm = Min(Rpm, Spec.redline);
         IsRevLimiterActive = !IsShifting && Rpm >= Spec.redline - (IsRevLimiterActive ? 160 : 0);
         Spec.powerMultiplier = power;
         float torque = Spec.AvailableTorque(Rpm, Throttle, Load, dt);
-        float engagement = InverseLerp(Spec.idle, Spec.idle + 550, Rpm);
+        float engagement = SmoothStep(0, 1, InverseLerp(Spec.idle, Spec.idle + 650, Rpm));
         Load = IsRevLimiterActive ? 0 : demand * ShiftTorque * engagement;
         EngineTorqueNm = torque * Load;
-        float pull = Gear < 0 ? -2.8f : acceleration * power * Lerp(.83f, 1, Abs(speed) / 10);
+        // The automatic gearbox changes the sound and gauges. Keep road
+        // acceleration continuous through the torque cut and clutch pickup.
+        float pull = Gear < 0 ? -2.8f : acceleration * power * SmoothStep(.83f, 1, Abs(speed) / 10);
         float taper = 1 - .4f * pace * pace;
-        DriveAcceleration = unloaded ? 0 : pull * demand * Lerp(.85f, 1, ShiftTorque)
-            * Max(0, taper) * (1 - InverseLerp(.94f, 1, pace));
+        DriveAcceleration = unloaded ? 0 : pull * demand * Max(0, taper) * (1 - InverseLerp(.94f, 1, pace));
     }
 }
