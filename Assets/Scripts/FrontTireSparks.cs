@@ -48,7 +48,7 @@ public sealed class FrontTireSparks : MonoBehaviour
         float minimumSpeed = minimumSpeedKmh / 3.6f;
         for (int i = 0; i < renderers.Length; i++)
         {
-            if (!car.TryGetWheelContact(i, out var contact) || contact.load <= 1f ||
+            if (!car.TryGetWheelContact(i, out var contact) || car.Water?.Submerged(i) == true || contact.load <= 1f ||
                 contact.surface is TerrainCollider || contact.surface.attachedRigidbody != null ||
                 (sparkLayers.value & (1 << contact.surface.gameObject.layer)) == 0 ||
                 !car.TryGetWheelVisualContact(i, out var visualContact, out var radius, out var wheelForward))

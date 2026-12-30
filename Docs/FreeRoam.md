@@ -35,10 +35,14 @@ through jumps and drops, with up to 4 cm of smoothing for suspension motion
 on the ground. Camera collision avoidance still takes priority.
 
 In `Free Roam.unity`, **Garage Car Selection → Free Roam Car Controller**
-sets top speed (145 km/h), acceleration, braking, steering response and
-high-speed turn rate. All ten cars share these settings. The controller
-uses the garage chassis's suspension, wheel contacts, body motion, input
-and recovery. Grass and gravel reduce acceleration and grip.
+sets top speed (145 km/h), forward and reverse acceleration, hill assist,
+braking, steering response and high-speed turn rate. Reverse engages after
+0.18 s near rest and tops out at 34 km/h. Steering responds faster at low
+speeds. Hill assist offsets 82% of uphill gravity at full throttle, with
+extra support when starting on a slope in either direction. Grass and
+gravel reduce acceleration and grip, with rolling resistance increasing
+as the car picks up speed. All ten cars share these settings and use the
+garage chassis's suspension, wheel contacts, body motion, input and recovery.
 
 `FreeRoamPowertrain.cs` uses `DragRace.FactoryDrive` for the same
 [engine profiles and gear sets](../Tests/DragRace/README.md) as Drag Race.
@@ -50,6 +54,48 @@ and rear wheel slip drive the Drag Race synthesizer.
 Lifting off the accelerator holds the gear while the engine note fades.
 The gearbox can still downshift as the car slows or upshift to protect the
 engine at redline. The audio fade adds no drive force.
+
+## Driving through water
+
+[Wake and spray captures](../Tests/FreeRoam/Water.jpg) ·
+[Water test results](../Tests/FreeRoam/Water.txt)
+
+In `Free Roam.unity`, select **Free Roam - Sakura Island** and expand
+**Free Roam World → Vehicle Water**.
+These settings cover the island's sea and lake for the selected garage car.
+The other maps keep their existing water and handling.
+
+- **Full Depth** sets the depth in metres where tyre resistance reaches
+  its maximum. **Acceleration**, **Traction** and **Steering** are the
+  remaining fractions at full immersion (80%, 80% and 87% respectively,
+  before surface penalties). **Enter Time** and **Exit Time**
+  smooth the response in seconds. Forward, sideways and vertical drag
+  act as accelerations with a shared deceleration limit.
+- **Full Spray Speed** and **Full Impact Speed** are in m/s. The first
+  controls moving spray and the second controls splashes on landing.
+  **Turn Boost** raises spray on the outside of a turn. Spray tapers off
+  as the roof submerges. **Splash Size** sets the scale of the translucent
+  sheets near the wheels. **Drop Size** controls the smaller airborne
+  droplets. Both use a single particle pool.
+- **Patch Metres** and **Resolution** default to a 36 m square and 512²
+  texels. A larger area keeps more of a fast wake visible; a higher
+  resolution keeps narrow crests sharp. Set resolution and particle
+  budget before entering water. **Wake Life**, **Ripple Life** and
+  **Ripple Interval** are seconds. **Wake Spread** controls the V angle.
+- **Amphibious** defaults to off. Enabling it applies lift and damping
+  at the four suspension corners and adds pedal-driven thrust and speed-
+  dependent rudder steering. **Draft** measures immersion below the hull
+  at full lift; set **Buoyancy** above 1 to float. The ordinary cars
+  continue to drive on the submerged terrain. Use **R** to recover.
+
+`IslandWater.cs` samples the original tide and wave equations at tyre
+and chassis positions, independently of the car's own waves. `WaterTrail.cs`
+stores expanding rings and wake crests in world space and draws them into
+one local render texture. `IslandTide.shader` displaces the mesh with the
+broad bow wave and wake. Fine ripples occupy a separate channel and bend
+the surface normals and highlights per pixel. Cubic filtering smooths the
+crests. Wheel ripples fade into the wake as the car picks up speed.
+The texture stops updating when the last crest expires.
 
 ## Image clarity
 
@@ -101,7 +147,7 @@ clears before Play mode, when the game generates the driveable version.
   open water are sampled during generation to shelter the bays. The mesh
   gains shared midpoints in the breaking zone. Swell displacement fades
   between 105 and 174 m offshore. Distant water retains the tide and ripples.
-  This is a visual simulation; the car still drives on the submerged terrain.
+  Vehicle interaction is confined to the local patch described above.
 - `IslandHorizon.cs` builds two curved mountain backdrops, 16 offshore
   island groups and eight groups of closer rocky islets in three meshes.
   The islands have submerged bases, irregular cliff shelves and continuous
@@ -237,6 +283,7 @@ original direction. Physical controller and audio behaviour remain unverified.
 powershell -ExecutionPolicy Bypass -File Tests/FreeRoam/Run.ps1 -Garage -Lap
 powershell -ExecutionPolicy Bypass -File Tests/FreeRoam/Run.ps1 -Garage -Audio
 powershell -ExecutionPolicy Bypass -File Tests/FreeRoam/Run.ps1 -Captures
+powershell -ExecutionPolicy Bypass -File Tests/FreeRoam/Run.ps1 -Water -Captures
 & Tests/FreeRoam/CompareLayout.ps1 -Reference "$HOME/Downloads/Chasing Horizon Island Drift Map.png"
 ```
 
@@ -246,6 +293,14 @@ matched for 3,220/3,220 highway, 2,509/2,521 mountain, 921/921 and
 1,047/1,047 hill, and 1,058/1,058 lake samples. This measures colour
 overlap. Neutral village streets, links and the bridge were reviewed
 visually on `Overlay.png`.
+
+`-Water` selects a separate test run. An invisible deck under the sea
+sets wheel depth for repeatable runs with the live tide. The Syclone starts
+from rest in both directions on submerged ground and on a 20° slope with
+dry and submerged starts. The test also checks lake steering, the wake
+texture, a vertical drop, exit, recovery and optional amphibious forces.
+`-Captures` adds idle ripples, a splash, the lake turn, two views of the
+wake and a copy of the interaction texture.
 
 The script copies project inputs into an isolated Unity project, builds a
 Windows Mono player and runs with separate preferences, D3D11, 1920×1080

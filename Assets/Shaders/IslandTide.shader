@@ -20,6 +20,7 @@ Shader "Chasing Horizon/Island tide"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "LandscapeWeather.hlsl"
             #include "IslandNoise.hlsl"
+            #include "VehicleWater.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float _Detail;
             CBUFFER_END
@@ -67,6 +68,7 @@ Shader "Chasing Horizon/Island tide"
                     o.wave.z=sa*set+.38*sb;
                     o.wave.w=shore*strength;
                 }
+                o.world.y+=WaterDisplacement(p);
                 o.position=TransformWorldToHClip(o.world);
                 o.channel=float3(shelf.xy,lake);
                 return o;
@@ -92,6 +94,8 @@ Shader "Chasing Horizon/Island tide"
                 half ripple=IslandNoise(crests);
                 half3 water=lerp(shallow,deep,smoothstep(0,8,level+.9*wash+.38*ripple));
                 float2 slope=i.wave.xy+float2(wash-.5,ripple-.5)*float2(.15,.22)*fade;
+                float4 interaction=VehicleWaves(p,ripple);
+                slope+=interaction.xy;
                 float3 normal=normalize(float3(-slope.x,1,-slope.y));
                 float horizon=pow(1-saturate(dot(ray,normal)),6);
                 float facing=dot(normal,GetMainLight().direction);
@@ -135,7 +139,8 @@ Shader "Chasing Horizon/Island tide"
                 // once, at the same depth as the feet of the distant cliffs.
                 float farWater=smoothstep(110,610,range);
                 water=lerp(water,ocean,farWater*(1-lake));
-                return half4(lerp(water,half3(.76,.94,.97),foam),1);
+                water=lerp(water,half3(.38,.84,.91),interaction.w*.72);
+                return half4(lerp(water,half3(.76,.94,.97),max(foam,interaction.z)),1);
             }
             ENDHLSL
         }

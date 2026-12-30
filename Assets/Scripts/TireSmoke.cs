@@ -230,7 +230,7 @@ public sealed partial class TireSmoke : MonoBehaviour
             Emitter emitter = emitters[i];
             emitter.wetSlide = 0;
             if (!car.isActiveAndEnabled || !car.TryGetWheelContact(i + 2, out ArcadeCarController.WheelContact contact)
-                || !CanEmit(contact)
+                || car.Water?.Submerged(i + 2) == true || !CanEmit(contact)
                 || !car.TryGetWheelVisualContact(i + 2, out Vector3 visualContact, out float radius))
             {
                 emitter.heat = Mathf.MoveTowards(emitter.heat, 0f, heatCoolRate * dt);

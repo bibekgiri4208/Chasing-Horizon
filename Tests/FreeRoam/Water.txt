@@ -1,0 +1,36 @@
+NVIDIA GeForce RTX 3060 Laptop GPU / 12th Gen Intel(R) Core(TM) i7-12700H
+Screenshots enabled: True
+PASS Menu navigation
+Menu to ready 4.65s
+PASS Grounded selection at loading dismissal: Syclone, 1
+PASS All current garage controllers present
+PASS Independent map
+PASS Cockpit camera
+PASS Free Roam TAA uses reduced history and sharpening at native scale
+1920x1080 scale 1, TAA, high, development=False
+PASS Open sea test location
+PASS Dry harbour
+PASS Deck -0.45 m, immersion 0.00 -> 0.00, 16 -> 15.10 m/s, drive/grip/steer 1.00/1.00/1.00
+PASS Deck 0.12 m, immersion 0.01 -> 0.09, 16 -> 15.00 m/s, drive/grip/steer 0.98/0.98/0.99
+PASS Deck 0.48 m, immersion 0.07 -> 0.45, 16 -> 14.64 m/s, drive/grip/steer 0.91/0.91/0.94
+PASS Deck 1.05 m, immersion 0.14 -> 0.97, 16 -> 14.15 m/s, drive/grip/steer 0.81/0.81/0.87
+PASS Entry 0 m/s, 0 live drops
+PASS Idle ripples affect only the fine surface, no spikes or solid foam rings
+PASS Entry 4 m/s, 15 live drops
+PASS Entry 12 m/s, 108 live drops
+PASS Entry 25 m/s, 196 live drops
+PASS Localized render texture
+PASS Crests and troughs, bow 458, trailing foam left/right 1380/1376
+PASS Smooth exit and persistent wake
+PASS Wake, spray and resistance expire
+PASS Vertical impact without throttle: 64 drops
+PASS Forward start 0 degrees, submerged: 7.86m in 3s, exit 18.8 km/h, rollback 0.00m
+PASS Reverse start 0 degrees, submerged: 9.46m in 3s, exit 22.8 km/h, rollback 0.00m
+PASS Forward start 20 degrees, dry: 8.86m in 3s, exit 21.4 km/h, rollback 0.00m
+PASS Reverse start 20 degrees, dry: 10.91m in 3s, exit 26.6 km/h, rollback 0.00m
+PASS Forward start 20 degrees, submerged: 6.65m in 3s, exit 16.8 km/h, rollback 0.00m
+PASS Reverse start 20 degrees, submerged: 8.34m in 3s, exit 22.0 km/h, rollback 0.00m
+PASS Lake test location
+PASS Lake dry/wet speed 8.84/8.33 m/s, turn 35.6/33.1 deg
+PASS Optional flotation and propulsion: y=-0.27, 9.50 m/s
+PASS Recovery clears water and restores land

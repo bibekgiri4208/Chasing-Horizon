@@ -394,6 +394,7 @@ public sealed partial class FreeRoamWorld
         // Signed bank distance and its gradient drive the same incoming
         // wave in the displacement, normal and foam calculations.
         var waterData=new List<Vector4>(8192);
+        if (Application.isPlaying) waveExposure = new byte[N*N];
         var split=new int[65*65*2];
         for (int x=-Radius; x<Radius; x+=Tile)
             for (int z=-Radius; z<Radius; z+=Tile)
@@ -414,6 +415,7 @@ public sealed partial class FreeRoamWorld
                             d[Max(0,k-N)]-d[Min(k+N,d.Length-1)])/(2*Step);
                         waterData.Add(new Vector4(depth,-d[k],grad.x,grad.y));
                         float exposure=island.lake[k] ? 1 : Fetch(u,v,-d[k],grad);
+                        if (waveExposure != null) waveExposure[k] = (byte)RoundToInt(exposure*255);
                         colors.Add(new Color(1,exposure,island.lake[k]?1:0));
                     }
                 if (deep)

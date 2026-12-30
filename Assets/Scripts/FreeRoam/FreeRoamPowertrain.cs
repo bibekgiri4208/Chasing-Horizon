@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 // stays predictable across cars, including through the short first gears.
 internal sealed class FreeRoamPowertrain : ICarPowertrain
 {
-    internal const float ReverseKmh = 24f;
+    internal const float ReverseKmh = 34f;
     internal readonly DragDrive Spec;
     private readonly float topSpeedKmh;
     internal float Pedal { get; private set; }
@@ -52,8 +52,9 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
     {
         // Brake to a stop first. A short hold separates a stop from backing up.
         bool both = gas > .1f && brake > .1f;
-        reverseHold = !both && brake > .08f && Abs(speed) < .35f ? reverseHold + dt : 0;
-        if (Gear > 0 && reverseHold >= .28f || Gear < 0 && !both && gas > .05f && speed > -.35f)
+        // Rolling backwards down a slope must not lock the gearbox in first.
+        reverseHold = !both && brake > .08f && speed < .35f ? reverseHold + dt : 0;
+        if (Gear > 0 && reverseHold >= .18f || Gear < 0 && !both && gas > .05f && speed > -.35f)
         {
             Gear = Gear < 0 ? 1 : -1;
             shiftLeft = cooldown = reverseHold = 0;
@@ -67,7 +68,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         else
         {
             if ((request - Pedal) * pedalVelocity < 0) pedalVelocity = 0;
-            float response = Abs(request) < Abs(Pedal) ? .095f : .32f;
+            float response = Abs(request) < Abs(Pedal) ? .095f : Gear < 0 ? .16f : .245f;
             Pedal = SmoothDamp(Pedal, request, ref pedalVelocity, response, Infinity, dt);
         }
 
@@ -95,7 +96,8 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         cooldown = shiftLeft + .34f;
     }
 
-    internal void Step(float dt, float speed, float slip, float gas, float brake, bool unloaded, float acceleration, float power)
+    internal void Step(float dt, float speed, float slip, float gas, float brake, bool unloaded,
+        float acceleration, float reverseAcceleration, float power)
     {
         IsUnloaded = unloaded;
         WheelRpm = (Abs(speed) + slip) * 60f / (2 * PI * Spec.tyreRadius);
@@ -146,7 +148,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         EngineTorqueNm = torque * Load;
         // The automatic gearbox changes the sound and gauges. Keep road
         // acceleration continuous through the torque cut and clutch pickup.
-        float pull = Gear < 0 ? -2.8f : acceleration * power * SmoothStep(.83f, 1, Abs(speed) / 10);
+        float pull = Gear < 0 ? -reverseAcceleration : acceleration * power * SmoothStep(1.08f, 1, Abs(speed) / 10);
         float taper = 1 - .4f * pace * pace;
         DriveAcceleration = unloaded ? 0 : pull * demand * Max(0, taper) * (1 - InverseLerp(.94f, 1, pace));
     }

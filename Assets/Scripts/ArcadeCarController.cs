@@ -171,6 +171,21 @@ public sealed class ArcadeCarController : MonoBehaviour
     private ArcadePowertrain arcadePowertrain;
     private ICarPowertrain powertrain;
     internal FreeRoamCarController FreeRoam { get; set; }
+    internal VehicleWater Water { get; private set; }
+    internal void BindWater(FreeRoamWorld surface)
+    {
+        Water?.Dispose();
+        Water = new VehicleWater(this, surface);
+    }
+
+    internal Vector3 WaterProbe(int index, out Vector3 restBottom)
+    {
+        var wheel = wheels[index];
+        Vector3 mount = PhysicsMount(wheel), up = body.rotation * Vector3.up;
+        restBottom = mount - up * (suspensionTravel * .5f + wheel.radius);
+        return wheel.grounded ? wheel.hit.point :
+            mount - up * wheel.suspensionLength - Vector3.up * wheel.radius;
+    }
     private Vector3 previousVelocity;
     private Vector3 bodyRestPosition;
     private Quaternion bodyRestRotation;
@@ -537,8 +552,9 @@ public sealed class ArcadeCarController : MonoBehaviour
         if (grounded > 0)
             surfaceVelocity /= grounded;
 
+        Water?.Step(dt);
         currentSteering = Mathf.MoveTowards(currentSteering, steering,
-            (Mathf.Abs(steering) < 0.01f ? steeringReturnSpeed : steeringResponse) * dt);
+            (Mathf.Abs(steering) < 0.01f ? steeringReturnSpeed : steeringResponse) * dt * (Water?.Steering ?? 1f));
         grip = Mathf.MoveTowards(grip, handbrake ? 0f : 1f, dt / (handbrake ? 0.12f : gripRecoveryTime));
         UpdateArcadeDrift(grounded, groundNormal, surfaceVelocity, dt);
         if (FreeRoam)
@@ -711,7 +727,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad,
                 -brakingDeceleration * Mathf.Abs(throttle), brakingDeceleration * Mathf.Abs(throttle));
         else if (Mathf.Abs(throttle) > 0.01f)
-            driveAcceleration = powertrain.DriveAcceleration;
+            driveAcceleration = powertrain.DriveAcceleration * (Water?.Drive ?? 1f);
         else
             driveAcceleration = -Mathf.Clamp(forwardSpeed / dt + gravityAlongRoad, -coastingDeceleration, coastingDeceleration);
 
@@ -749,7 +765,8 @@ public sealed class ArcadeCarController : MonoBehaviour
         }
         body.AddForce(driveDirection * (driveAcceleration * support), ForceMode.Acceleration);
 
-        float tireResponse = Mathf.Lerp(driftGrip, lateralGrip, grip);
+        float wetGrip = Water?.Grip ?? 1f;
+        float tireResponse = Mathf.Lerp(driftGrip, lateralGrip, grip) * wetGrip;
         float speedFraction = Mathf.Clamp01(Mathf.Abs(forwardSpeed) * 3.6f / topSpeed);
         float lockAngle = Mathf.Lerp(steeringAngle, highSpeedSteeringAngle, speedFraction);
         float yawLimit = Mathf.Lerp(turnRate, highSpeedTurnRate, speedFraction) * Mathf.Deg2Rad;
@@ -770,8 +787,9 @@ public sealed class ArcadeCarController : MonoBehaviour
             if (handbrake) desiredAngle += 8f;
             desiredAngle *= Mathf.Sign(currentSteering) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(steerMagnitude / 0.2f));
             UpdateDriftTransfer(ref desiredAngle, ref pathYaw, noseAngle, pathYawRange, dt);
-            float curveYaw = Mathf.Lerp(noseAngle * tireResponse, pathYaw, driftBlend);
-            curveYaw = Mathf.Clamp(curveYaw, -maxCorneringAcceleration / speed, maxCorneringAcceleration / speed);
+            float curveYaw = Mathf.Lerp(noseAngle * tireResponse, pathYaw * wetGrip, driftBlend);
+            float limit = maxCorneringAcceleration * wetGrip / speed;
+            curveYaw = Mathf.Clamp(curveYaw, -limit, limit);
 
             // Redirect road momentum through an acceleration, rather than
             // deleting sideways velocity or adding a hidden drift speed boost.
@@ -788,14 +806,14 @@ public sealed class ArcadeCarController : MonoBehaviour
         else
         {
             float lateralAcceleration = -lateralSpeed * (1f - Mathf.Exp(-tireResponse * dt)) / dt;
-            lateralAcceleration = Mathf.Clamp(lateralAcceleration, -maxCorneringAcceleration, maxCorneringAcceleration);
+            lateralAcceleration = Mathf.Clamp(lateralAcceleration, -maxCorneringAcceleration * wetGrip, maxCorneringAcceleration * wetGrip);
             body.AddForce(right * (lateralAcceleration * support), ForceMode.Acceleration);
         }
 
         if (grounded >= 2)
         {
             float yawRate = Vector3.Dot(body.angularVelocity, normal);
-            float yawAcceleration = (targetYaw - yawRate) * (1f - Mathf.Exp(-turnResponse * dt)) / dt;
+            float yawAcceleration = (targetYaw * (Water?.Steering ?? 1f) - yawRate) * (1f - Mathf.Exp(-turnResponse * dt)) / dt;
             float yawAccelerationLimit = assisted && driftTransferring ? 6f : 12f;
             body.AddTorque(normal * Mathf.Clamp(yawAcceleration, -yawAccelerationLimit, yawAccelerationLimit), ForceMode.Acceleration);
         }
@@ -977,6 +995,7 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void LateUpdate()
     {
+        Water?.Render();
         float renderFraction = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
         UpdateWheelVisuals(Time.deltaTime, renderFraction);
         UpdateBodyMotion(Time.deltaTime);
@@ -1192,8 +1211,11 @@ public sealed class ArcadeCarController : MonoBehaviour
             bodyLenses.SetLocalPositionAndRotation(bodyLensesRestPosition, bodyLensesRestRotation);
     }
 
+    private void OnDestroy() => Water?.Dispose();
+
     private void OnDisable()
     {
+        Water?.Clear();
         RunningCars.Remove(this);
         throttle = steering = currentSteering = 0f;
         accelerator = serviceBrake = 0f;
@@ -1238,6 +1260,7 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     public void ResetCar()
     {
+        Water?.Clear();
         ResetRevision++;
         body.linearVelocity = Vector3.zero;
         body.angularVelocity = Vector3.zero;

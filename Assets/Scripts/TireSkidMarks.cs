@@ -66,7 +66,7 @@ public sealed class TireSkidMarks : MonoBehaviour
         {
             Stroke stroke = strokes[i];
             if (!car.TryGetWheelContact(i, out ArcadeCarController.WheelContact contact)
-                || !CanMark(contact))
+                || car.Water?.Submerged(i) == true || !CanMark(contact))
             {
                 EndStroke(stroke);
                 continue;

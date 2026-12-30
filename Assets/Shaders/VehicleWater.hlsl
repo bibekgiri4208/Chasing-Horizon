@@ -1,0 +1,69 @@
+#ifndef CH_VEHICLE_WATER
+#define CH_VEHICLE_WATER
+#include "IslandNoise.hlsl"
+TEXTURE2D(_VehicleWaterMap);
+float4 _VehicleWaterPatch; // centre XZ, inverse width (zero while dormant), texel UV
+float4 _VehicleWaterGains;
+
+float2 WaterOffset(float2 world)
+{
+    return (world-_VehicleWaterPatch.xy)*_VehicleWaterPatch.z;
+}
+
+float SurfaceHeight(float4 field)
+{
+    return field.r-field.g+field.a*.32;
+}
+
+float WaterDisplacement(float2 world)
+{
+    float2 p=WaterOffset(world);
+    float edge=length(p);
+    [branch] if (_VehicleWaterPatch.z<=0 || edge>=.5) return 0;
+    float2 h=SAMPLE_TEXTURE2D_LOD(_VehicleWaterMap,sampler_LinearClamp,p+.5,0).rg;
+    return (h.x-h.y)*_VehicleWaterGains.x*(1-smoothstep(.40,.5,edge));
+}
+
+// Cubic B-spline reconstruction from four bilinear taps. Share them
+// between the height gradient and foam to smooth out the texel grid.
+float4 WaveField(float2 uv, out float2 slope)
+{
+    float texel=_VehicleWaterPatch.w;
+    float2 f=frac(uv/texel-.5);
+    float2 a=(1-f)*(1-f)*(1-f)/6, b=f*f*f/6;
+    float2 left=a+(4-6*f*f+3*f*f*f)/6;
+    float2 lo=uv-(f+a/left)*texel, hi=uv+(1-f+b/(1-left))*texel;
+    float4 h00=SAMPLE_TEXTURE2D_LOD(_VehicleWaterMap,sampler_LinearClamp,lo,0);
+    float4 h10=SAMPLE_TEXTURE2D_LOD(_VehicleWaterMap,sampler_LinearClamp,float2(hi.x,lo.y),0);
+    float4 h01=SAMPLE_TEXTURE2D_LOD(_VehicleWaterMap,sampler_LinearClamp,float2(lo.x,hi.y),0);
+    float4 h11=SAMPLE_TEXTURE2D_LOD(_VehicleWaterMap,sampler_LinearClamp,hi,0);
+    float4 lower=lerp(h10,h00,left.x), upper=lerp(h11,h01,left.x);
+    slope=float2(SurfaceHeight(lerp(h11-h01,h10-h00,left.y)),SurfaceHeight(upper-lower));
+    slope*=2*texel/(hi-lo);
+    return lerp(upper,lower,left.y);
+}
+
+// xy: slope, z: aerated wake, w: reflected light along fine ripple arcs.
+float4 VehicleWaves(float2 world, float breakup)
+{
+    float2 p=WaterOffset(world);
+    float edge=length(p);
+    [branch] if (_VehicleWaterPatch.z<=0 || edge>=.5) return 0;
+    float2 drift=float2(-.19,.12)*_Time.y;
+    float2 q=float2(.8*world.x+.6*world.y,.8*world.y-.6*world.x);
+    float2 curl=float2(IslandNoise(q*1.32+drift),IslandNoise(world*1.57-drift+breakup));
+    float2 offset=(curl-.5)*_VehicleWaterGains.w;
+    float2 slope;
+    float4 field=WaveField(p+.5+offset*(.22*_VehicleWaterPatch.z),slope);
+    float2 gradient=slope*(_VehicleWaterGains.x*_VehicleWaterGains.y);
+    float2 flow=world+offset*.41+drift;
+    float lace=IslandNoise(flow*4.6+curl);
+    float fine=IslandNoise(q*10.5+drift*2+lace+curl);
+    // A continuous translucent wash underneath thinner, broken white tips.
+    float froth=field.b*lerp(1,.32+.98*lace+.52*fine,_VehicleWaterGains.w);
+    float foam=.26*field.b+.58*smoothstep(.38,.79,froth)+.16*smoothstep(.60,.87,fine)*field.b;
+    float arc=field.a*(.12+.58*smoothstep(.22,.77,curl.y));
+    arc+=.42*smoothstep(.11,.32,field.a)*smoothstep(.28,.76,curl.x);
+    return float4(gradient,saturate(foam*_VehicleWaterGains.z),saturate(arc))*(1-smoothstep(.40,.5,edge));
+}
+#endif

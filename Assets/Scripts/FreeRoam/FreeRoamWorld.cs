@@ -172,6 +172,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
             yield return null;
             end = Timer.GetTimestamp() + Timer.Frequency / 125;
         }
+        driver.BindWater(this);
         driver.Body.isKinematic = false;
         driver.enabled = true;
         view.GetComponent<RacingChaseCamera>().SetTarget(driver);

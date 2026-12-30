@@ -81,6 +81,12 @@ public sealed class IslandDrive : MonoBehaviour
             cameraData.taaSettings.baseBlendFactor <= .8f && cameraData.taaSettings.contrastAdaptiveSharpening >= .5f,
             "Free Roam TAA uses reduced history and sharpening at native scale");
         Log($"{Screen.width}x{Screen.height} scale {pipeline.renderScale}, {MenuSettings.Value(MenuSettings.Option.AA)}, high, development={Debug.isDebugBuild}");
+        if (Environment.GetCommandLineArgs().Contains("--water"))
+        {
+            yield return WaterTests();
+            Application.Quit(failed ? 1 : 0);
+            yield break;
+        }
         yield return Sample("Harbour", 180);
         Check(world.rockRelief && world.rockRelief.mipmapCount>1,"Mip-filtered rock relief");
         var air=world.GetComponent<AlpineAtmosphere>();
@@ -871,6 +877,227 @@ public sealed class IslandDrive : MonoBehaviour
         if (captures) ScreenCapture.CaptureScreenshot(title + ".png");
         yield return null; yield return null;
     }
+    // An invisible flat test deck sets tyre depth independently of the seabed.
+    // The tide, driver, suspension, drag, effects and water shader all run live.
+    private IEnumerator WaterTests()
+    {
+        var water = car.Water;
+        var body = car.Body;
+        var tick = new WaitForFixedUpdate();
+        var deck = new GameObject("Immersion test deck").AddComponent<BoxCollider>();
+        deck.size = new Vector3(38,1,100);
+        var origin = new Vector3(-740,0,470);
+        Check(world.WaterLevel(origin,out _) && world.island.Ground(origin.x,origin.z)<-5,
+            "Open sea test location");
+        Check(water != null && water.Immersion==0 && water.Drive==1 && water.Grip==1 &&
+            water.Steering==1 && Shader.GetGlobalVector("_VehicleWaterPatch").z==0,"Dry harbour");
+        int Drops() => car.transform.Find("Island wheel spray") is Transform p ?
+            p.GetComponent<ParticleSystem>().particleCount : 0;
+        void Place(float depth,float speed,float drop=0)
+        {
+            world.WaterLevel(origin,out float y);
+            var surface = origin+Vector3.up*(y-depth);
+            deck.transform.position = surface-Vector3.up*.5f;
+            car.SetRecoveryPose(surface+Vector3.up*(drop-.31f),Quaternion.identity);
+            car.ResetCar();
+            body.linearVelocity = Vector3.forward*speed;
+            Physics.SyncTransforms();
+        }
+        float previous = -1, previousSpeed = 100;
+        foreach(float depth in new[]{-.45f,.12f,.48f,1.05f})
+        {
+            Place(depth,16);
+            yield return tick;
+            float initial = water.Immersion;
+            for(int i=0;i<Mathf.RoundToInt(.55f/Time.fixedDeltaTime);i++) yield return tick;
+            float speed = body.linearVelocity.z;
+            Check(car.GroundedFraction==1 && water.Immersion>previous && speed<previousSpeed &&
+                initial<.2f && speed>0 && (depth<0 ? water.Immersion==0 :
+                water.Drive<1 && water.Steering<1 && water.Grip<1),
+                $"Deck {depth:F2} m, immersion {initial:F2} -> {water.Immersion:F2}, " +
+                $"16 -> {speed:F2} m/s, drive/grip/steer {water.Drive:F2}/{water.Grip:F2}/{water.Steering:F2}");
+            previous = water.Immersion;
+            previousSpeed = speed;
+        }
+        int last = -1;
+        foreach(float speed in new[]{0,4,12,25})
+        {
+            Place(.45f,speed);
+            yield return new WaitForSeconds(.36f);
+            int count = Drops();
+            Check(count>last && count<=world.vehicleWater.particleBudget && (speed>0 || count==0),
+                $"Entry {speed:F0} m/s, {count} live drops");
+            if(speed==0)
+            {
+                yield return new WaitForEndOfFrame();
+                var rings=Shader.GetGlobalTexture("_VehicleWaterMap") as RenderTexture;
+                var prior=RenderTexture.active;
+                RenderTexture.active=rings;
+                var still=new Texture2D(rings.width,rings.height,TextureFormat.RGBA32,false,true);
+                still.ReadPixels(new Rect(0,0,rings.width,rings.height),0,0);
+                RenderTexture.active=prior;
+                var texels=still.GetPixels32();
+                Check(texels.Any(c=>c.a>30) && texels.All(c=>c.r==0 && c.g==0 && c.b==0),
+                    "Idle ripples affect only the fine surface, no spikes or solid foam rings");
+                Destroy(still);
+                if(captures)
+                {
+                    var camera=Camera.main;
+                    var chase=camera.GetComponent<RacingChaseCamera>();
+                    chase.enabled=false;
+                    var eye=body.position+new Vector3(3.7f,3.1f,-4.2f);
+                    camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(body.position-eye));
+                    yield return new WaitForSeconds(.52f);
+                    ScreenCapture.CaptureScreenshot("Ripples.png");
+                    yield return null;
+                    chase.enabled=true;
+                }
+            }
+            last = count;
+        }
+        yield return new WaitForSeconds(.25f);
+        yield return new WaitForEndOfFrame();
+        var field = Shader.GetGlobalTexture("_VehicleWaterMap") as RenderTexture;
+        Check(field && field.width==world.vehicleWater.resolution,"Localized render texture");
+        if (field)
+        {
+            var old = RenderTexture.active;
+            RenderTexture.active = field;
+            var image = new Texture2D(field.width,field.height,TextureFormat.RGBA32,false,true);
+            image.ReadPixels(new Rect(0,0,field.width,field.height),0,0);
+            RenderTexture.active = old;
+            var pixels = image.GetPixels32();
+            int left=0, right=0, bow=0;
+            for(int y=0;y<image.height;y++)
+            for(int x=0;x<image.width;x++)
+            {
+                if(pixels[y*image.width+x].b<45) continue;
+                float z=(y/(float)image.height-.5f)*world.vehicleWater.patchMetres;
+                if(z>1 && z<3) bow++;
+                if(z>-5) continue;
+                if(x<image.width/2) left++; else right++;
+            }
+            Check(pixels.Any(c=>c.r>75) && pixels.Any(c=>c.g>12) && left>20 && right>20 && bow>10,
+                $"Crests and troughs, bow {bow}, trailing foam left/right {left}/{right}");
+            if(captures) File.WriteAllBytes("WaterField.png",image.EncodeToPNG());
+            Destroy(image);
+        }
+        yield return null;
+        if(captures)
+        {
+            ScreenCapture.CaptureScreenshot("Wake.png");
+            yield return null;
+            var camera=Camera.main;
+            var chase=camera.GetComponent<RacingChaseCamera>();
+            chase.enabled=false;
+            for(int i=0;i<10;i++)
+            {
+                Vector3 eye=body.position+new Vector3(5,7,-10);
+                camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(body.position-Vector3.forward*3-eye));
+                yield return null;
+            }
+            ScreenCapture.CaptureScreenshot("WakeSide.png");
+            yield return null;
+            chase.enabled=true;
+        }
+        float wet = water.Immersion;
+        deck.enabled = false;
+        body.position += Vector3.up*6;
+        body.useGravity = false;
+        body.linearVelocity = Vector3.zero;
+        yield return tick;
+        Check(water.Immersion>0 && water.Immersion<wet && Shader.GetGlobalVector("_VehicleWaterPatch").z>0,
+            "Smooth exit and persistent wake");
+        yield return new WaitForSeconds(world.vehicleWater.wakeLife+.3f);
+        Check(water.Immersion==0 && Drops()==0 && Shader.GetGlobalVector("_VehicleWaterPatch").z==0,
+            "Wake, spray and resistance expire");
+        body.useGravity = deck.enabled = true;
+        Place(.85f,0,2);
+        int peak=0;
+        for(int i=0;i<Mathf.RoundToInt(1/Time.fixedDeltaTime);i++)
+        {
+            yield return tick;
+            peak=Mathf.Max(peak,Drops());
+            if(captures && i==Mathf.RoundToInt(.65f/Time.fixedDeltaTime))
+                ScreenCapture.CaptureScreenshot("Splash.png");
+        }
+        Check(peak>18,$"Vertical impact without throttle: {peak} drops");
+        var pad=InputSystem.AddDevice<Gamepad>();
+        // Use the island's actual loose-ground classification. Start from rest
+        // so the test catches cars that coast through water but can't pull away.
+        deck.gameObject.AddComponent<TireEffectSurface>().surface=TireEffectSurface.Kind.Grass;
+        foreach (var (angle,depth) in new[]{(0,1.3f),(20,-3f),(20,1.3f)})
+        foreach (bool reverse in new[]{false,true})
+        {
+            world.WaterLevel(origin,out float level);
+            var slope=Quaternion.Euler(-angle,0,0);
+            var up=slope*Vector3.up;
+            var climb=slope*Vector3.forward;
+            var centre=origin+Vector3.up*(level-depth);
+            deck.transform.SetPositionAndRotation(centre-up*.5f,slope);
+            car.SetRecoveryPose(centre+up*.04f-Vector3.up*.35f,
+                Quaternion.LookRotation(reverse ? -climb : climb,up));
+            car.ResetCar();
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(.65f);
+            var start=body.position;
+            float submerged=water.Immersion, rollback=0;
+            InputSystem.QueueStateEvent(pad,reverse ? new GamepadState {leftTrigger=1} : new GamepadState {rightTrigger=1});
+            for(int i=0;i<Mathf.RoundToInt(3/Time.fixedDeltaTime);i++)
+            {
+                yield return tick;
+                rollback=Mathf.Max(rollback,Vector3.Dot(start-body.position,climb));
+            }
+            float travel=Vector3.Dot(body.position-start,climb);
+            float speed=Vector3.Dot(body.linearVelocity,climb)*3.6f;
+            Check((depth>0 ? submerged>.85f : submerged==0) && (car.Gear<0)==reverse &&
+                car.GroundedFraction==1 && rollback<.15f && travel>4 && speed>10,
+                $"{(reverse ? "Reverse" : "Forward")} start {angle} degrees, {(depth>0 ? "submerged" : "dry")}: " +
+                $"{travel:F2}m in 3s, exit {speed:F1} km/h, rollback {rollback:F2}m");
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            yield return null;
+        }
+        deck.transform.rotation=Quaternion.identity;
+        // Exercise lake water with the actual pedal and steering inputs.
+        origin=Island.Point(856,618,0);
+        Check(world.island.lake[Island.Index(origin.x,origin.z)] && world.WaterLevel(origin,out _) &&
+            world.island.Ground(origin.x,origin.z)<-2,"Lake test location");
+        float drySpeed=0, dryYaw=0;
+        foreach(float depth in new[]{-.45f,.65f})
+        {
+            Place(depth,8);
+            InputSystem.QueueStateEvent(pad,new GamepadState { rightTrigger=1,leftStick=new Vector2(.72f,0) });
+            yield return new WaitForSeconds(.72f);
+            float speed=body.linearVelocity.magnitude;
+            float yaw=Vector3.Angle(Vector3.forward,body.rotation*Vector3.forward);
+            if(depth<0) { drySpeed=speed; dryYaw=yaw; }
+            else
+            {
+                Check(water.Immersion>.35f && speed<drySpeed && yaw>1 && yaw<dryYaw && Drops()>0,
+                    $"Lake dry/wet speed {drySpeed:F2}/{speed:F2} m/s, turn {dryYaw:F1}/{yaw:F1} deg");
+                if(captures) ScreenCapture.CaptureScreenshot("LakeTurn.png");
+            }
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            yield return null;
+        }
+        origin = new Vector3(-740,0,470);
+        Place(.45f,0);
+        deck.enabled=false;
+        world.vehicleWater.amphibious=true;
+        InputSystem.QueueStateEvent(pad,new GamepadState {rightTrigger=1});
+        yield return new WaitForSeconds(3);
+        Check(car.GroundedFraction==0 && body.position.y>-1.5f && body.linearVelocity.z>2,
+            $"Optional flotation and propulsion: y={body.position.y:F2}, {body.linearVelocity.z:F2} m/s");
+        world.vehicleWater.amphibious=false;
+        InputSystem.RemoveDevice(pad);
+        Destroy(deck.gameObject);
+        car.SetRecoveryPose(Island.Start,Quaternion.identity);
+        car.ResetCar();
+        yield return new WaitForSeconds(.7f);
+        Check(water.Immersion==0 && car.GroundedFraction==1 && Drops()==0 &&
+            Shader.GetGlobalVector("_VehicleWaterPatch").z==0,"Recovery clears water and restores land");
+    }
+
 #if UNITY_EDITOR
     public static void Build()
     {
