@@ -129,16 +129,17 @@ public sealed partial class FreeRoamWorld
             float h = plant.height * scale;
             return Matrix4x4.TRS(plant.root, plant.turn, new Vector3(h * plant.width, h, h * .93f));
         }
-        internal void Add(in Matrix4x4 matrix,bool near=true)
+        internal void Add(in Matrix4x4 matrix,bool near=true,Camera reflection=null)
         {
             needsNormals|=near;
             batch[count++] = matrix;
-            if (count == batch.Length) Flush();
+            if (count == batch.Length) Flush(reflection);
         }
-        internal void Flush()
+        internal void Flush(Camera reflection = null)
         {
             if (count == 0) return;
             var draw=color;
+            if(reflection) draw.camera=reflection;
             if(!needsNormals && distant) draw.material=distant;
             if (SystemInfo.supportsInstancing)
                 Graphics.RenderMeshInstanced(draw, mesh, 0, batch, count);
@@ -332,6 +333,7 @@ public sealed partial class FreeRoamWorld
     {
         CullTerrain(view.transform.position);
         using (Trees.Auto()) DrawGroves();
+        ReflectShore();
     }
 
     // Near the quay, the first row of buildings hides much of the hillside.

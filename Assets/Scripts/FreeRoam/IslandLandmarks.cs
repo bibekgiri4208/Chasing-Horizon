@@ -386,7 +386,7 @@ public sealed partial class FreeRoamWorld
         float exposure=.39f+.61f*open/5;
         // The harbour is in the lee of the western cape.
         float harbour=Fade(475,575,V(z))*Fade(829,740,V(z))*Fade(354,406,U(x))*Fade(458,434,U(x));
-        return Lerp(exposure*(1-.58f*harbour),1,Fade(40,100,bank));
+        return Lerp(exposure*(1-.29f*harbour),1,Fade(40,100,bank));
     }
 
     private IEnumerable<int> Tides(AlpineMesh m)
@@ -396,6 +396,7 @@ public sealed partial class FreeRoamWorld
         var waterData=new List<Vector4>(8192);
         if (Application.isPlaying) waveExposure = new byte[N*N];
         var split=new int[65*65*2];
+        var innerEdges=new Dictionary<(int,int),int>();
         for (int x=-Radius; x<Radius; x+=Tile)
             for (int z=-Radius; z<Radius; z+=Tile)
             {
@@ -460,11 +461,17 @@ public sealed partial class FreeRoamWorld
                         Rim(k,k+65); Rim(k+65,k+66); Rim(k+66,k+1); Rim(k+1,k);
                     }
                 if (indices.Count == 0) continue;
+                // Half-metre spacing beside the piers. Split by endpoints so
+                // the neighbouring tile always has the same displaced edge.
+                if(U(x)<460 && U(x+Tile)>390 && V(z)>490 && V(z+Tile)<810)
+                    RefineHarbour(waterData,innerEdges);
                 var mesh = Own(new Mesh {name="Tidal shelf"});
+                if(points.Count>65535) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.SetVertices(points); mesh.SetColors(colors); mesh.SetUVs(0,waterData); mesh.SetTriangles(indices,0);
                 mesh.bounds=new Bounds(new Vector3(x+Tile*.5f,0,z+Tile*.5f),new Vector3(Tile,3,Tile));
                 mesh.UploadMeshData(true);
                 var go = Child(mesh.name);
+                go.layer = WaterLayer;
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = water;
@@ -496,5 +503,42 @@ public sealed partial class FreeRoamWorld
             }
         }
         Bake(m,"Wave-cut rocks",cliff,1600,shadows:true);
+    }
+
+    private void RefineHarbour(List<Vector4> shelf, Dictionary<(int,int),int> edges)
+    {
+        edges.Clear();
+        bool Near(int k)
+        {
+            var p=points[k];
+            return Abs(shelf[k].y)<17 && U(p.x)>390 && U(p.x)<460 && V(p.z)>490 && V(p.z)<810;
+        }
+        int Split(int a,int b)
+        {
+            if(!Near(a) || !Near(b)) return -1;
+            var key=(Min(a,b),Max(a,b));
+            if(edges.TryGetValue(key,out int id)) return id;
+            edges.Add(key,id=points.Count);
+            points.Add((points[a]+points[b])*.5f);
+            shelf.Add((shelf[a]+shelf[b])*.5f);
+            colors.Add(Color32.Lerp(colors[key.Item1],colors[key.Item2],.5f));
+            return id;
+        }
+        int count=indices.Count;
+        for(int i=0;i<count;i+=3)
+        {
+            int a=indices[i], b=indices[i+1], c=indices[i+2];
+            int ab=Split(a,b), bc=Split(b,c), ca=Split(c,a);
+            // With both endpoints required, either one or all three
+            // edges split. Keep the first triangle in its original slot.
+            if(ab>=0 && bc>=0)
+            {
+                indices[i+1]=ab; indices[i+2]=ca;
+                Tri(indices,ab,b,bc); Tri(indices,ca,bc,c); Tri(indices,ab,bc,ca);
+            }
+            else if(ab>=0) { indices[i+1]=ab; Tri(indices,ab,b,c); }
+            else if(bc>=0) { indices[i+2]=bc; Tri(indices,a,bc,c); }
+            else if(ca>=0) { indices[i]=ca; Tri(indices,a,b,ca); }
+        }
     }
 }

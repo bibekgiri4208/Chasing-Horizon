@@ -92,6 +92,34 @@ Shader "Chasing Horizon/Island ground"
                 half3 mineral=lerp(half3(.075,.093,.129),half3(.31,.27,.205),warm);
                 return mineral*clamp(.13+1.84*tone,.32,1.81);
             }
+            // Focused sunlight on the seabed. Move neighbouring cell centres
+            // independently; the gap between the two nearest defines a filament.
+            float Caustics(float3 ws, float3 sun, float footprint)
+            {
+                float t=_Time.y;
+                float2 p=(ws.xz-ws.y*sun.xz*.68)*1.07;
+                p+=.24*sin(p.yx*2.37+t*float2(.73,-.61))+
+                    .11*sin(float2(p.x+p.y,p.y-p.x)*3.4-t*.82);
+                float2 cell=floor(p), local=frac(p);
+                float first=10, second=10;
+                [unroll] for(int y=-1;y<=1;y++)
+                [unroll] for(int x=-1;x<=1;x++)
+                {
+                    float2 offset=float2(x,y);
+                    float2 id=cell+offset;
+                    float3 h=frac(id.xyx*float3(.1031,.1030,.0973));
+                    h+=dot(h,h.yzx+33.33);
+                    float2 phase=frac((h.xx+h.yz)*h.zy)*6.283;
+                    float2 delta=offset+.5+.33*sin(phase+t*float2(.87,.63))-local;
+                    float d=dot(delta,delta);
+                    second=min(second,max(first,d));
+                    first=min(first,d);
+                }
+                float gap=sqrt(second)-sqrt(first);
+                float width=.073+footprint;
+                float focus=1-smoothstep(0,width,gap);
+                return focus*(.073/width)+.24*(1-smoothstep(0,.24,gap));
+            }
             half4 Frag(V i):SV_Target
             {
                 half3 n=normalize(i.n);
@@ -158,6 +186,15 @@ Shader "Chasing Horizon/Island ground"
                 light*=MeadowSunlight(i.ws);
                 half3 cliffLight=fill+sun.color*.36*shadow*ao.directAmbientOcclusion*(.54*key+.46*smoothstep(.22,.52,key));
                 light=lerp(light,cliffLight*LandscapeCloudLight(i.ws,_Time.y),max(stone,beach));
+                float footprint=max(length(dx),length(dy));
+                [branch] if(_Detail>0 && i.ws.y<-.06 && i.ws.y>-2 && footprint<.24 && shadow>0)
+                {
+                    float depth=-i.ws.y;
+                    float focus=smoothstep(.06,.42,depth)*(1-smoothstep(1.2,2,depth))*
+                        (1-smoothstep(.07,.24,footprint));
+                    light+=half3(.72,1.45,1.57)*sun.color*key*shadow*focus*
+                        Caustics(i.ws,sun.direction,footprint);
+                }
                 return half4(pigment*light,1);
             }
             ENDHLSL

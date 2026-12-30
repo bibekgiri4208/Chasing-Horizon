@@ -87,6 +87,8 @@ public sealed class IslandDrive : MonoBehaviour
         Log($"{Screen.width}x{Screen.height} scale {pipeline.renderScale}, {MenuSettings.Value(MenuSettings.Option.AA)}, high, development={Debug.isDebugBuild}");
         if (Environment.GetCommandLineArgs().Contains("--water"))
         {
+            Check(world.CheckPlanting(out string planting), planting);
+            yield return CheckShore(chase);
             yield return WaterTests();
             Application.Quit(failed ? 1 : 0);
             yield break;
@@ -944,6 +946,40 @@ public sealed class IslandDrive : MonoBehaviour
         if (captures) ScreenCapture.CaptureScreenshot(title + ".png");
         yield return null; yield return null;
     }
+    private IEnumerator CheckShore(RacingChaseCamera chase)
+    {
+        var camera=Camera.main.transform;
+        var original=camera.position;
+        var rotation=camera.rotation;
+        chase.enabled=false;
+        foreach(var (label,eye,target) in new[]{
+            ("HarbourTide",Island.Point(421,636,3),Island.Point(425,658,.4f)),
+            ("Shallows",Island.Point(428,633,3.8f),Island.Point(424,636,0)),
+            ("Moorings",Island.Point(402,640,2.1f),Island.Point(397,651,.9f)),
+            ("HarbourTrees",Island.Point(472,606,6),Island.Point(481,598,8))})
+        {
+            camera.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
+            if (label=="HarbourTide")
+            {
+                foreach(int step in new[]{0,-1,1,1,-1})
+                {
+                    if(step!=0) MenuSettings.Step(MenuSettings.Option.Effects,step);
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    Check(world.CheckReflection(MenuSettings.Effects),
+                        $"Planar reflection at {MenuSettings.Value(MenuSettings.Option.Effects)} effects");
+                }
+            }
+            if (!captures) break;
+            yield return new WaitForSeconds(.55f);
+            ScreenCapture.CaptureScreenshot(label+".png");
+            yield return null;
+            yield return null;
+        }
+        camera.SetPositionAndRotation(original,rotation);
+        chase.enabled=true;
+    }
+
     // An invisible flat test deck sets tyre depth independently of the seabed.
     // The tide, driver, suspension, drag, effects and water shader all run live.
     private IEnumerator WaterTests()
@@ -1213,6 +1249,16 @@ public sealed class EngineMeter : MonoBehaviour
 // directly so a regression at the back of the island is covered too.
 public sealed partial class FreeRoamWorld
 {
+    internal bool CheckReflection(int effects)
+    {
+        var target=water.GetTexture("_ShoreReflection") as RenderTexture;
+        if(effects<2) return !target && water.GetFloat("_ReflectionWeight")==0;
+        return mirror && !mirror.enabled && mirror.cameraType==CameraType.Reflection &&
+            (mirror.cullingMask & (1<<WaterLayer))==0 && water.GetFloat("_ReflectionWeight")>.9f &&
+            target && target.IsCreated() && target.updateCount>0 &&
+            target.width==Mathf.Min(view.pixelWidth,effects==3 ? 1280 : 896);
+    }
+
     internal Vector3 BushForDrive()
     {
         var bush = groves.SelectMany(g => g.trees)

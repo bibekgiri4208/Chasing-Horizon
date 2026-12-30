@@ -44,7 +44,7 @@ public sealed partial class FreeRoamWorld
             var centre=Up*(height+Roll()*.75f)+axis*width;
             // Broad low forks, upright leaders and a wind-swept crown.
             if(variant==1) centre+=axis*width*.13f-Up*(bush ? .42f : .83f);
-            if(variant==2) centre+=Up*(bush ? .68f : 1.42f)-axis*width*.29f;
+            if(variant==2) centre+=Up*(bush ? .68f : 1.42f)-axis*width*(bush ? .29f : .17f);
             if(variant==3) centre+=wind*(.32f+1.26f*t)+Up*Vector3.Dot(axis,wind)*.73f;
             for(int j=0;j<(bush ? 8 : 21);j++)
                 targets.Add(centre+Radial(6.283f*Roll())*((bush ? .87f : 1.32f)*Sqrt(Roll()))+Up*(1.54f*Roll()-.77f));
@@ -207,6 +207,15 @@ public sealed partial class FreeRoamWorld
                 Vector3 outward=(b.p-(bush ? 2 : 6.45f)*Up).normalized;
                 Vector3 direction=(b.p-tree[b.parent].p).normalized;
                 float exposure=InverseLerp(bush ? .5f : 3.7f,bush ? 3.6f : 9.35f,b.p.y)*.68f+.16f;
+                // A shaded spray grows back into the fork. Keep it attached
+                // to the same branch when the distant mesh drops thin twigs.
+                if(!bush)
+                {
+                    var inward=(Radial(i*2.4f)-outward*.82f+Up*.27f).normalized;
+                    var side=Vector3.Cross(inward,Up).normalized;
+                    Sprig(tree[b.parent].p,inward*1.48f,side*.91f,
+                        (outward+inward*.36f+Up*.22f).normalized,exposure*.72f);
+                }
                 // Fixed orientations and attachment points across all LODs.
                 // Only the closest mesh carries the individual folded leaves.
                 // A distant shrub spans only a handful of pixels. Retain
@@ -220,9 +229,9 @@ public sealed partial class FreeRoamWorld
                     var side=Vector3.Cross(dir,Up).normalized;
                     side=Quaternion.AngleAxis(51*Sin(i*3.4f+j*4.1f),dir)*side;
                     var n=(outward+dir*.46f+Up*.38f).normalized;
-                    float length=(bush ? 1.57f : 1.28f)+.18f*Sin(2.7f*i+j);
+                    float length=(bush ? 1.57f : 1.46f)+.18f*Sin(2.7f*i+j);
                     var p=b.p-dir*.17f;
-                    Sprig(p,dir*length,side*length*(farBush ? .70f : .53f),n,exposure);
+                    Sprig(p,dir*length,side*length*(farBush ? .70f : bush ? .53f : .62f),n,exposure);
                     if(lod!=0) continue;
                     if(species==2)
                     {
@@ -233,7 +242,7 @@ public sealed partial class FreeRoamWorld
                     {
                         var axis=(dir*.63f+side*(s*.85f)+Up*.22f).normalized;
                         Leaf(p+dir*(length*(.62f+s*.16f)),axis*.32f,
-                            Vector3.Cross(axis,n).normalized*.088f,n,exposure);
+                            Vector3.Cross(axis,n).normalized*(bush ? .088f : .11f),n,exposure);
                     }
                 }
             }

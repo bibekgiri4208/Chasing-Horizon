@@ -67,6 +67,7 @@ cuts independently of the engine note's gradual fade.
 
 ## Driving through water
 
+[Harbour water and trees](../Tests/FreeRoam/Harbour.jpg) ·
 [Wake and spray captures](../Tests/FreeRoam/Water.jpg) ·
 [Water test results](../Tests/FreeRoam/Water.txt)
 
@@ -155,9 +156,18 @@ clears before Play mode, when the game generates the driveable version.
 - `Assets/Shaders/IslandTide.shader`: overlapping swells, a slower water-level
   cycle and two incoming breakers follow the coastline. Five directions of
   open water are sampled during generation to shelter the bays. The mesh
-  gains shared midpoints in the breaking zone. Swell displacement fades
-  between 105 and 174 m offshore. Distant water retains the tide and ripples.
-  Vehicle interaction is confined to the local patch described above.
+  uses 1 m spacing in the breaking zone and 0.5 m by the harbour piers.
+  Swell displacement fades between 105 and 174 m offshore. Distant water
+  retains the tide and ripples. Vehicle interaction stays within the local
+  patch described above. Keep the wave phases in `IslandWater.cs` in sync
+  with the vertex shader so tyres meet the visible surface.
+- The tide blends over the seabed at the end of the opaque queue, writing
+  surface depth for the atmosphere. **Medium** and above add animated
+  caustics on sunlit sand and submerged rocks. **High** and **Ultra** add
+  live planar reflections near shore during play, capped at 896 and 1,280
+  pixels wide respectively. The reflected camera excludes the Water and UI
+  layers and draws nearby trees at their lowest detail level. Lower settings
+  and the editor preview use a sky tint that varies with viewing angle.
 - `IslandHorizon.cs` builds two curved mountain backdrops, 16 offshore
   island groups and eight groups of closer rocky islets in three meshes.
   The islands have submerged bases, irregular cliff shelves and continuous
@@ -209,6 +219,7 @@ clears before Play mode, when the game generates the driveable version.
   leaves on green plants and five-petal blossoms on the cherry trees.
   Sakura use blossom colours throughout the canopy. All three detail levels
   use the same branch tips, scale and fixed, alpha-tested leaf sprays.
+  Each tree tip has five outer sprays and a shaded inner spray at its fork.
 - `IslandForest.cs`: GPU instances are grouped by variant and detail level.
   Young trees follow established groves, with small groups of shrubs under
   the canopy. Additional planting avoids the harbour, road verges and
@@ -309,8 +320,10 @@ sets wheel depth for repeatable runs with the live tide. The Syclone starts
 from rest in both directions on submerged ground and on a 20° slope with
 dry and submerged starts. The test also checks lake steering, the wake
 texture, a vertical drop, exit, recovery and optional amphibious forces.
-`-Captures` adds idle ripples, a splash, the lake turn, two views of the
-wake and a copy of the interaction texture.
+It checks tree placement and bounds, then switches Effects levels to verify
+the reflection target changes resolution and is released on Medium.
+`-Captures` adds harbour surf, shallows, moorings, trees, idle ripples,
+a splash, the lake turn, two views of the wake and the interaction texture.
 
 The script copies project inputs into an isolated Unity project, builds a
 Windows Mono player and runs with separate preferences, D3D11, 1920×1080

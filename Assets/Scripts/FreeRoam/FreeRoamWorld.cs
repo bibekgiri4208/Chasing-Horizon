@@ -133,6 +133,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         if (!Application.isPlaying && !paint) { data.Reuse(default); return; }
         var mesh = Own(data.ToMesh(title));
         var go = Child(title);
+        if (paint && paint == water) go.layer = WaterLayer;
         MeshRenderer r = null;
         MeshCollider c = null;
         if (paint)
@@ -281,6 +282,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     private void OnDestroy()
     {
         cookFence.Complete();
+        ReleaseReflection();
         foreach (var obj in owned) if (obj) Destroy(obj);
     }
 }
