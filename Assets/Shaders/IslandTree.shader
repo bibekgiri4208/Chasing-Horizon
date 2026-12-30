@@ -3,6 +3,7 @@ Shader "Chasing Horizon/Island tree"
     Properties
     {
         _Sprig ("Leaf and blossom coverage", 2D) = "white" {}
+        _Cherry ("Full bloom", Float) = 0
         _Shade ("Shaded leaves", Color) = (.10,.26,.19,1)
         _Green ("Leaves", Color) = (.32,.56,.21,1)
         _Light ("Sunlit leaves", Color) = (.68,.79,.28,1)
@@ -17,6 +18,7 @@ Shader "Chasing Horizon/Island tree"
         TEXTURE2D(_Sprig); SAMPLER(sampler_Sprig);
         CBUFFER_START(UnityPerMaterial)
             half4 _Shade, _Green, _Light;
+            half _Cherry;
         CBUFFER_END
         float3 _LightDirection;
         struct A
@@ -33,7 +35,7 @@ Shader "Chasing Horizon/Island tree"
             float3 ws:TEXCOORD0;
             half3 n:TEXCOORD1;
             float2 uv:TEXCOORD2;
-            half2 tag:TEXCOORD3;
+            half3 tag:TEXCOORD3;
         };
         V Vert(A i)
         {
@@ -43,7 +45,8 @@ Shader "Chasing Horizon/Island tree"
             o.pos=TransformWorldToHClip(o.ws);
             o.n=TransformObjectToWorldNormal(i.n);
             o.uv=i.uv;
-            o.tag=i.tag.rg;
+            float3 root=TransformObjectToWorld(float3(0,0,0));
+            o.tag=half3(i.tag.rg,frac(dot(root.xz,float2(.173,.421))));
             return o;
         }
         V Caster(A i)
@@ -86,6 +89,7 @@ Shader "Chasing Horizon/Island tree"
             half4 Frag(V i):SV_Target
             {
                 half3 marks=Coverage(i);
+                marks.g=max(marks.g,_Cherry);
                 Light sun=GetMainLight();
                 half fade=GetMainLightShadowFade(i.ws);
                 half shadow=1;
@@ -114,6 +118,8 @@ Shader "Chasing Horizon/Island tree"
                 half3 view=GetWorldSpaceNormalizeViewDir(i.ws);
                 half through=saturate(-facing)*(.12+.52*Pow4(saturate(dot(-sun.direction,view))));
                 half3 color=fill*ambient+direct*diffuse*(key*(.41+.39*lit)+through*exposure);
+                half3 tint=lerp(half3(.76,.93,1.04),half3(1.22,1.07,.83),i.tag.z);
+                color*=lerp(tint,lerp(half3(.95,.78,.94),half3(1.06,1.22,1.14),i.tag.z),marks.g);
                 color*=lerp(.72,1,exposure)*(.45+.93*marks.r);
                 color=lerp(color,half3(1,.56,.09)*(.35*ambient+.65*direct),marks.b);
                 return half4(color,1);

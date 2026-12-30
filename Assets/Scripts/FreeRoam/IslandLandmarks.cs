@@ -55,53 +55,19 @@ public sealed partial class FreeRoamWorld
             yield return 0;
         }
         Bake(m,"Village shops",architecture,1800,shadows:true);
-        for (int i=0;i<9;i++)
-        {
-            const float spacing = 26.25f;
-            var p=Point(435,749-i*21);
-            Solid(p + Up*2, new Vector3(.3f,4,.3f), "Utility pole");
-            Tube(m, p - Up * .3f, p + Up * 8.65f, .17f, .11f, Concrete, 8);
-            for (int j = 0; j < 5; j++)
-                Tube(m, p + Up * (.3f + j * .21f), p + Up * (.51f + j * .21f), .18f, .18f,
-                    j % 2 == 0 ? Charcoal : new Color(1,.65f,.13f), 8);
-            m.Box(p + Up * 8, East, North, new Vector3(2.6f,.13f,.13f), Charcoal);
-            m.Box(p + Up * 5.3f - East * .8f, East, North, new Vector3(1.6f,.11f,.12f), Steel);
-            m.Box(p + Up * 5.2f - East * 1.55f, East, North, new Vector3(.8f,.18f,.36f), Ivory);
-            for (int j = -1; j <= 1; j++)
-            {
-                var tip = p + Up * 8.3f + East * j;
-                m.Box(tip - Up * .16f, East, North, new Vector3(.13f,.42f,.13f), Ivory);
-                if (i == 8) continue;
-                var previous = tip;
-                for (int n = 1; n <= 8; n++)
-                {
-                    float t = n / 8f;
-                    var next = tip + North * (spacing * t) - Up * (t * (1 - t) * 3);
-                    m.RibbonBox(previous, next, East, East, .018f, -.02f, .02f, Charcoal, false, false);
-                    previous = next;
-                }
-            }
-        }
-        Bake(m, "Harbour utilities", architecture, 950, shadows: true);
+        TownLights(m);
         yield return 0;
         var decks=new AlpineMesh();
-        foreach (int v in new[]{589,655,720})
+        foreach (int v in Piers)
         {
-            var berth=Point(378,v,1.2f);
-            var ramp=Point(435,v,3.82f);
-            var end=Point(410,v,1.2f);
-            decks.RibbonBox(ramp,end,North,North,2.8f,-.46f,0,Timber,true,true);
-            decks.RibbonBox(end,berth,North,North,2.8f,-.46f,0,Timber,true,true);
-            for (int i = 0; i < 9; i++)
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    var p = berth + East*(i*6) + North*(side*2.74f);
-                    Tube(m, p - Up * 14, p + Up * .46f, .17f,.17f,Charcoal,7);
-                }
+            Pier(decks,m,v);
+            Bake(m,"Wharf fittings "+v,props,530,shadows:true);
             Boat(m,Point(397,v-5,0), East, Indigo);
             if (v != 655) Boat(m,Point(385,v+5,0), -East, Vermilion);
+            Bake(m,"Moored boats "+v,props,900,shadows:true);
+            yield return 0;
         }
-        Bake(decks,"Pier deck",props,1550,TireEffectSurface.Kind.Road);
+        Bake(decks,"Pier deck",props,1550,TireEffectSurface.Kind.Road,shadows:true);
         Boat(m,Point(362,606,0),Radial(1.2f),Indigo);
         Boat(m,Point(381,502,0),Radial(.62f),Vermilion);
         Bake(m,"Fishing fleet and pontoons",props,800,shadows:true);
@@ -112,6 +78,118 @@ public sealed partial class FreeRoamWorld
         yield return 0;
         foreach (var step in Tides(m)) yield return step;
         Progress = .79f;
+    }
+
+    private static readonly int[] Piers={589,655,720};
+    private void TownLights(AlpineMesh m)
+    {
+        var bases=new List<Vector3>();
+        foreach(var route in island.roads)
+        {
+            if(route.kind!=Route.Highway && route.kind!=Route.Village) continue;
+            float next=10;
+            foreach(var s in route.path)
+            {
+                if(s.distance<next || s.junction || !InTown(U(s.p.x),V(s.p.z))) continue;
+                int side=route.kind==Route.Highway || bases.Count%2==0 ? -1 : 1;
+                var p=s.At((route.half+1.22f)*side);
+                p.y=island.Ground(p.x,p.z);
+                if(Abs(p.y-s.p.y)>.55f || island.clearance[Index(p.x,p.z)]<.12f ||
+                    island.SteepestGrade(p.x,p.z,.3f)>.45f) continue;
+                if(p.x<Point(446,0).x && System.Array.Exists(Piers,v=>Abs(V(p.z)-v)<4)) continue;
+                if(bases.Exists(q=>(q-p).sqrMagnitude<17*17) || shopWalls.Exists(w=>w.SqrDistance(p)<4)) continue;
+                bases.Add(p);
+                next=s.distance+28;
+                var arm=-s.right*side;
+                var across=Vector3.Cross(Up,arm);
+                Solid(p+Up*2.4f,new Vector3(.29f,5.2f,.29f),"Town streetlamp");
+                Tube(m,p-Up*.36f,p+Up*.18f,.32f,.27f,Concrete,8);
+                Tube(m,p+Up*.17f,p+Up*.87f,.185f,.15f,Indigo,8);
+                Tube(m,p+Up*.85f,p+Up*5.42f,.103f,.072f,Charcoal,8);
+                Tube(m,p+Up*.76f,p+Up*.84f,.16f,.16f,Ivory,8);
+                var top=p+Up*5.36f;
+                var head=top+arm*2.08f+Up*.32f;
+                m.RibbonBox(top,head,across,across,.067f,-.07f,.07f,Charcoal,true,true);
+                m.RibbonBox(top-Up*.63f,top+arm*.92f+Up*.14f,across,across,.04f,-.04f,.04f,Steel,true,true);
+                m.Box(head,across,arm,new Vector3(.46f,.16f,1.05f),Indigo);
+                m.Box(head-Up*.11f,across,arm,new Vector3(.39f,.09f,.91f),Ivory);
+            }
+        }
+        Bake(m,"Town lanterns",props,640,shadows:true);
+    }
+
+    private void Pier(AlpineMesh deck,AlpineMesh trim,int v)
+    {
+        var end=Point(378,v,1.42f);
+        var foot=Point(410,v,end.y);
+        var landing=Point(441,v);
+        float closest=float.MaxValue;
+        foreach(var s in island.samples)
+        {
+            float d=(Point(441,v)-s.p).sqrMagnitude;
+            if(d>=closest) continue;
+            closest=d;
+            landing.x=s.At(-Half).x-.18f;
+        }
+        var lip=landing-Up*.018f;
+        var ramp=lip-East*4;
+        // A continuous tyre surface under the separate timber courses.
+        void Span(Vector3 a,Vector3 b,bool rail)
+        {
+            deck.RibbonBox(a,b,North,North,2.82f,-.39f,0,Timber,true,true);
+            int planks=CeilToInt((a-b).magnitude/.34f);
+            for(int i=0;i<planks;i++)
+            {
+                var p=Vector3.Lerp(a,b,(i+.024f)/planks)+Up*.011f;
+                var q=Vector3.Lerp(a,b,(i+.976f)/planks)+Up*.011f;
+                Color wood=Color.Lerp(new Color32(152,107,71,255),new Color32(198,153,105,255),.5f+.46f*Sin(i*7.7f+v));
+                trim.Quad(p-North*2.8f,q-North*2.8f,q+North*2.8f,p+North*2.8f,wood);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                var edge=North*(side*2.74f);
+                trim.RibbonBox(a+edge,b+edge,North,North,.125f,-.47f,.12f,Timber,true,true);
+                if(!rail) continue;
+                int count=CeilToInt((a-b).magnitude/4.6f);
+                for(int j=0;j<=count;j++)
+                {
+                    if(b==foot && j==count) continue;
+                    var p=Vector3.Lerp(a,b,(float)j/count)+edge;
+                    var baseY=Min(p.y-.55f,island.Ground(p.x,p.z)-.6f);
+                    Tube(trim,new Vector3(p.x,baseY,p.z),p+Up*.89f,.21f,.168f,Timber,8);
+                    Tube(trim,p+Up*.65f,p+Up*.78f,.18f,.18f,Charcoal,8);
+                    trim.Box(p+Up*.9f,East,North,new Vector3(.38f,.065f,.38f),Ivory);
+                    if(j==count) continue;
+                    var q=Vector3.Lerp(a,b,(j+1f)/count)+edge;
+                    for(int n=0;n<5;n++)
+                    {
+                        Vector3 Rope(float t)=>Vector3.Lerp(p,q,t)+Up*(.71f-.95f*t*(1-t));
+                        trim.RibbonBox(Rope(n*.2f),Rope((n+1)*.2f),North,North,.028f,-.026f,.026f,Ivory,false,false);
+                    }
+                }
+            }
+        }
+        Span(lip,ramp,false); Span(ramp,foot,true); Span(foot,end,true);
+        for(int side=-1;side<=1;side+=2)
+        {
+            var p=end+East*1.2f+North*(side*2.1f);
+            trim.Box(p+Up*.085f,East,North,new Vector3(.76f,.15f,.63f),Charcoal);
+            Tube(trim,p,p+Up*.46f,.12f,.12f,Steel,8);
+            trim.Box(p+Up*.48f,East,North,new Vector3(.62f,.12f,.24f),Charcoal);
+            for(int j=0;j<5;j++)
+            {
+                var crate=end+East*(3.4f+j%3*.83f)+North*(side*2.03f)+Up*(.28f+j/3*.54f);
+                trim.Box(crate,East,North,new Vector3(.79f,.52f,.71f),side<0 ? Indigo : Vermilion);
+                for(int h=-1;h<=1;h+=2)
+                    trim.Box(crate+Up*(h*.2f),East,North,new Vector3(.82f,.064f,.75f),Ivory);
+            }
+            for(int i=0;i<4;i++)
+            {
+                var fender=end+East*(9+i*7.2f)+North*(side*2.99f);
+                Tube(trim,fender-Up*1.04f,fender-Up*.12f,.24f,.22f,Charcoal,9);
+                Tube(trim,fender-Up*.54f,fender-Up*.38f,.245f,.245f,Steel,9);
+            }
+        }
     }
 
     private void Shop(AlpineMesh m, Vector3 p, int style)
@@ -287,13 +365,41 @@ public sealed partial class FreeRoamWorld
         Bake(m,"Cape lantern",architecture,1800,shadows:true);
     }
 
+    // Estimate how much unobstructed water feeds this stretch of coast.
+    // A headland across the bay interrupts the swell before it reaches shore.
+    private float Fetch(int x,int z,float bank,Vector2 outward)
+    {
+        if(bank>100 || bank< -12) return 1;
+        var side=new Vector2(-outward.y,outward.x);
+        float open=0;
+        for(int i=-2;i<=2;i++)
+        {
+            var ray=(outward+side*(i*.74f)).normalized;
+            float water=1;
+            for(int j=30;j<=150;j+=40)
+            {
+                float distance=-island.shore[Index(x+ray.x*j,z+ray.y*j)];
+                water=Min(water,Fade(-3,24,distance));
+            }
+            open+=water;
+        }
+        float exposure=.39f+.61f*open/5;
+        // The harbour is in the lee of the western cape.
+        float harbour=Fade(475,575,V(z))*Fade(829,740,V(z))*Fade(354,406,U(x))*Fade(458,434,U(x));
+        return Lerp(exposure*(1-.58f*harbour),1,Fade(40,100,bank));
+    }
+
     private IEnumerable<int> Tides(AlpineMesh m)
     {
-        // Share the heightfield with the water colour and breaking surf.
+        // Signed bank distance and its gradient drive the same incoming
+        // wave in the displacement, normal and foam calculations.
+        var waterData=new List<Vector4>(8192);
+        var split=new int[65*65*2];
         for (int x=-Radius; x<Radius; x+=Tile)
             for (int z=-Radius; z<Radius; z+=Tile)
             {
-                points.Clear(); colors.Clear(); indices.Clear();
+                points.Clear(); colors.Clear(); indices.Clear(); waterData.Clear();
+                System.Array.Fill(split,-1);
                 bool deep = true;
                 for (int j=0;j<=64;j++)
                     for (int i=0;i<=64;i++)
@@ -302,9 +408,13 @@ public sealed partial class FreeRoamWorld
                         points.Add(new Vector3(u,0,v));
                         int k=Index(u,v);
                         float depth=-island.elevation[k];
-                        if (depth < 8 || island.shore[k]>-48) deep = false;
-                        colors.Add(new Color(Clamp01((depth+.5f)/8.5f),
-                            Clamp01((4-island.shore[k])/52),island.lake[k]?1:0));
+                        var d=island.shore;
+                        if (depth < 8 || d[k]>-175) deep = false;
+                        var grad=new Vector2(d[Max(0,k-1)]-d[Min(k+1,d.Length-1)],
+                            d[Max(0,k-N)]-d[Min(k+N,d.Length-1)])/(2*Step);
+                        waterData.Add(new Vector4(depth,-d[k],grad.x,grad.y));
+                        float exposure=island.lake[k] ? 1 : Fetch(u,v,-d[k],grad);
+                        colors.Add(new Color(1,exposure,island.lake[k]?1:0));
                     }
                 if (deep)
                 {
@@ -315,12 +425,42 @@ public sealed partial class FreeRoamWorld
                     for (int v=z; v<z+Tile; v+=Step)
                     {
                         int k = (u-x)/Step + 65*((v-z)/Step);
-                        if ((colors[k].r | colors[k+65].r | colors[k+66].r | colors[k+1].r)==0) continue;
-                        Tri(indices,k,k+65,k+66); Tri(indices,k,k+66,k+1);
+                        if (waterData[k].x<-1 && waterData[k+1].x<-1 &&
+                            waterData[k+65].x<-1 && waterData[k+66].x<-1) continue;
+                        if(Abs(waterData[k].y)>24)
+                        {
+                            Tri(indices,k,k+65,k+66); Tri(indices,k,k+66,k+1);
+                            continue;
+                        }
+                        // Refine just the breaking zone. Both neighbours
+                        // decide whether to split an edge from its endpoints.
+                        int Mid(int a,int b)
+                        {
+                            int id=points.Count;
+                            points.Add((points[a]+points[b])*.5f);
+                            waterData.Add((waterData[a]+waterData[b])*.5f);
+                            colors.Add(Color32.Lerp(colors[a],colors[b],.5f));
+                            return id;
+                        }
+                        int centre=Mid(k,k+66);
+                        void Rim(int a,int b)
+                        {
+                            if(Abs(waterData[a].y)>20 || Abs(waterData[b].y)>20)
+                                Tri(indices,a,b,centre);
+                            else
+                            {
+                                int edge=2*Min(a,b)+(Abs(a-b)==1 ? 0 : 1);
+                                int h=split[edge];
+                                if(h<0) split[edge]=h=Mid(a,b);
+                                Tri(indices,a,h,centre); Tri(indices,h,b,centre);
+                            }
+                        }
+                        Rim(k,k+65); Rim(k+65,k+66); Rim(k+66,k+1); Rim(k+1,k);
                     }
                 if (indices.Count == 0) continue;
                 var mesh = Own(new Mesh {name="Tidal shelf"});
-                mesh.SetVertices(points); mesh.SetColors(colors); mesh.SetTriangles(indices,0);
+                mesh.SetVertices(points); mesh.SetColors(colors); mesh.SetUVs(0,waterData); mesh.SetTriangles(indices,0);
+                mesh.bounds=new Bounds(new Vector3(x+Tile*.5f,0,z+Tile*.5f),new Vector3(Tile,3,Tile));
                 mesh.UploadMeshData(true);
                 var go = Child(mesh.name);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -332,7 +472,7 @@ public sealed partial class FreeRoamWorld
         void Sea(float x,float z,float width,float depth)
         {
             Vector3 a=new(x,0,z);
-            m.Quad(a,a+North*depth,a+North*depth+East*width,a+East*width,Color.yellow);
+            m.Quad(a,a+North*depth,a+North*depth+East*width,a+East*width,Color.black);
         }
         Sea(-7000,-7000,14000,7000-Radius); Sea(-7000,Radius,14000,7000-Radius);
         Sea(-7000,-Radius,7000-Radius,2*Radius); Sea(Radius,-Radius,7000-Radius,2*Radius);

@@ -11,7 +11,15 @@ public sealed partial class FreeRoamWorld
         internal Vector3 root;
         internal Quaternion turn;
         internal float height;
-        internal int species;
+        internal int species, model;
+        internal float width;
+        internal void ChooseForm()
+        {
+            // Position keeps the same silhouette after streaming or reloading.
+            float seed=Repeat(root.x*.173f+root.z*.317f+height*.71f,1);
+            model=species+TreeTypes*FloorToInt(seed*TreeVariants);
+            width=Lerp(.83f,1.02f,Repeat(seed*17.31f,1));
+        }
     }
     private sealed class Grove
     {
@@ -22,8 +30,8 @@ public sealed partial class FreeRoamWorld
     private readonly Plane[] planes = new Plane[6];
     private readonly List<CapsuleCollider> trunks = new();
     private Vector3 lastTrunks = new(10000, 0, 0);
-    private const int TreeTypes=3, TreeVariants=2, ShrubModel=TreeTypes*TreeVariants;
-    private readonly TreeDraw[,] models = new TreeDraw[ShrubModel+1, 3];
+    private const int TreeTypes=4, TreeVariants=4, ModelCount=TreeTypes*TreeVariants;
+    private readonly TreeDraw[,] models = new TreeDraw[ModelCount, 3];
     private static readonly Unity.Profiling.ProfilerMarker Trees = new("Island.Vegetation");
     internal int SubmittedTrees { get; private set; }
     internal int HiddenTrees { get; private set; }
@@ -52,7 +60,7 @@ public sealed partial class FreeRoamWorld
         internal void Add(in Plant plant)
         {
             float h = plant.height * scale;
-            Add(Matrix4x4.TRS(plant.root, plant.turn, new Vector3(h * .92f, h, h * .92f)));
+            Add(Matrix4x4.TRS(plant.root, plant.turn, new Vector3(h * plant.width, h, h * .93f)));
         }
         internal void Add(in Matrix4x4 matrix)
         {
@@ -76,7 +84,7 @@ public sealed partial class FreeRoamWorld
         for (int species = 0; species < TreeTypes; species++)
         {
             var tree=GrowTree(species,variant);
-            var leaves=species==2 ? blossom : species==0 ? treeMaterial : cedar;
+            var leaves=species switch { 1=>cedar, 2=>blossom, 3=>scrub, _=>treeMaterial };
             yield return 0;
             float height=0;
             for(int lod=0;lod<3;lod++)
@@ -87,8 +95,6 @@ public sealed partial class FreeRoamWorld
                 yield return 0;
             }
         }
-        var shrub=Scrub();
-        for(int lod=0;lod<3;lod++) models[ShrubModel,lod]=new TreeDraw(view,shrub,scrub,lod<2);
         var random = new System.Random(6841);
         float Roll() => (float)random.NextDouble();
         // Share spacing across grove boundaries. Scrub can grow beneath the
@@ -149,6 +155,7 @@ public sealed partial class FreeRoamWorld
                         height = height, species = species
                     };
                     if (!Reserve(plant)) continue;
+                    plant.ChooseForm();
                     if (grove.trees.Count == 0) grove.bounds = new Bounds(root,Vector3.zero);
                     grove.bounds.Encapsulate(root);
                     grove.trees.Add(plant);
@@ -176,6 +183,7 @@ public sealed partial class FreeRoamWorld
                     var plant=new Plant {root=p-Up*height*(bush ? .18f : .022f),height=height,
                         species=species,turn=Quaternion.Euler(0,p.z*31,0)};
                     if(!Reserve(plant)) return;
+                    plant.ChooseForm();
                     if(grove.trees.Count==0) grove.bounds=new Bounds(p,Vector3.zero);
                     grove.bounds.Encapsulate(p);
                     grove.trees.Add(plant);
@@ -277,10 +285,9 @@ public sealed partial class FreeRoamWorld
                         continue;
                     }
                 }
-                float detail=plant.height*(2.8f+.57f*quality);
+                float detail=bush ? 12+quality*2 : plant.height*(2.8f+.57f*quality);
                 int pass = d < detail*detail ? 0 : d < 130 * 130 ? 1 : 2;
-                int model=bush ? ShrubModel : plant.species+TreeTypes*(FloorToInt(plant.height*9)%TreeVariants);
-                models[model, pass].Add(plant);
+                models[plant.model, pass].Add(plant);
                 SubmittedTrees++;
             }
         }
@@ -289,50 +296,9 @@ public sealed partial class FreeRoamWorld
             lastTrunks = eye;
             for (int i = colliders; i < trunks.Count; i++) if (trunks[i].enabled) trunks[i].enabled = false;
         }
-        for (int model = 0; model <= ShrubModel; model++)
+        for (int model = 0; model < ModelCount; model++)
             for (int pass = 0; pass < 3; pass++) models[model, pass].Flush();
         DrawGrass(eye);
     }
 
-    private Mesh Scrub()
-    {
-        var m = new AlpineMesh();
-        Color leaf = new Color32(121, 152, 75, 64);
-        Crown(m,Up*.68f,.83f,.72f,leaf,7,.15f);
-        for (int i = 0; i < 11; i++)
-        {
-            float angle = i * 2.4f;
-            var axis=Radial(angle);
-            float radius=.5f+.12f*Sin(i*4.7f);
-            var lobe=axis*(.48f+i*.056f)+Up*(.72f-.033f*i+.19f*Sin(i*7));
-            Crown(m,lobe,radius,radius*1.15f,leaf,6,angle);
-            Crown(m,lobe+axis*.29f+Up*(radius*.56f),radius*.52f,radius*.57f,leaf,5,angle+.7f);
-        }
-        var mesh = Own(m.ToMesh("Coastal scrub"));
-        var mask = new Vector2[mesh.vertexCount];
-        var normals = mesh.normals;
-        var positions=mesh.vertices;
-        for (int i = 0; i < mask.Length; i++)
-            mask[i] = new Vector2(0, Clamp01(.63f - .28f*positions[i].y - .25f*normals[i].y));
-        mesh.uv = mask;
-        return mesh;
-    }
-
-    private static void Crown(AlpineMesh m, Vector3 p, float radius, float height, Color color, int sides, float angle)
-    {
-        Vector3 Rim(int j)
-        {
-            float t = angle + (j % sides) * 2 * PI / sides;
-            return Radial(t) * (radius * (1 + .13f * Sin(3 * t + angle))) + Up * (height * .2f * Cos(2 * t));
-        }
-        for (int i = 0; i < sides; i++)
-        {
-            Vector3 a = Rim(i), b = Rim(i + 1);
-            Vector3 l = p + a - Up * height * .24f, r = p + b - Up * height * .24f;
-            Vector3 u = p + a * .76f + Up * height * .52f, v = p + b * .76f + Up * height * .52f;
-            m.Quad(l, u, v, r, color);
-            m.Triangle(u, p + Up * height, v, color);
-            m.Triangle(r, p - Up * height, l, color);
-        }
-    }
 }

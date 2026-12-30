@@ -38,6 +38,20 @@ half4 PaintedSample(TEXTURE2D_PARAM(map,samplerMap),float2 uv,float2 dx,float2 d
          + SAMPLE_TEXTURE2D_GRAD(map,samplerMap,uv+offsetC,dx,dy)*weights.z;
 }
 
+// Continue the aggregate through the asphalt boundary. Variation is anchored
+// in world space, with fine frequencies filtered out at grazing angles.
+half3 RoadFringe(float3 ws, float outside, half3 soil, float opening)
+{
+    float broad=MeadowNoise(ws.xz*.84+33);
+    float coarse=MeadowNoise(ws.xz*4.1);
+    float fine=MeadowNoise(ws.xz*14.3);
+    float crumble=.29*(broad-.5)+.17*(coarse-.5)+.09*(fine-.5);
+    float scatter=smoothstep(-.21,.48,outside+crumble);
+    scatter*=lerp(smoothstep(.025,.19,opening),1,smoothstep(0,.46,outside));
+    half3 worn=half3(.084,.091,.106)*(.73+.33*coarse+.22*fine);
+    return lerp(worn,soil,scatter);
+}
+
 half3 PaintedMeadow(float3 ws, half coverage, half shade, out float brush)
 {
     float2 p=ws.xz;

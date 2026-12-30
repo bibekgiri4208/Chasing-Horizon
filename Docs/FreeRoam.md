@@ -33,15 +33,32 @@ clears before Play mode, when the game generates the driveable version.
   of horizon samples estimate sky occlusion on the terrain worker.
 - `IslandRoads.cs`: pavement, shoulders, centre paint, barriers and bridge.
   Four strips across each climb limit twisting in pitched hairpins.
+  Town corners widen near connecting streets. `IslandRoad.shader` draws
+  the lane markings on the road itself and filters them over each pixel.
+  Intersections interrupt paint independently on each side. `RoadFringe`
+  in `IslandMeadow.hlsl` blends worn asphalt into gravel with the same
+  world-space pattern on both meshes.
   `SetStone` checks road clearance, spacing and slope for each roadside
   and tidal rock, then sinks its base into the terrain.
 - `IslandLandmarks.cs`: individual harbour buildings, boats, lighthouse,
-  rocks and water. `Assets/Shaders/IslandTide.shader` uses seabed depth
-  to shade the shallows and animate the surf.
+  rocks and water. Streetlamps follow the local road normal in plan view
+  and sit on the sampled terrain. Each pier has a continuous driving surface
+  under the boards, with posts, ropes, mooring fittings and cargo along the sides.
+- `Assets/Shaders/IslandTide.shader`: overlapping swells, a slower water-level
+  cycle and two incoming breakers follow the coastline. Five directions of
+  open water are sampled during generation to shelter the bays. The mesh
+  gains shared midpoints in the breaking zone. Swell displacement fades
+  between 105 and 174 m offshore. Distant water retains the tide and ripples.
+  This is a visual simulation; the car still drives on the submerged terrain.
+- The Free Roam scene configures `AlpineAtmosphere` for marine haze, drifting
+  low mist, sun shafts and shadowed local scattering. High uses 24 samples
+  in the main volume. The sky and sea share the depth-aware fog pass.
 - `IslandTerrain.cs`: 144 tiles cover a 1,536 m square with a 2 m grid on land. Streaming
   reuses the visible meshes for collision with up to 190 m of lookahead.
   Deep seabed tiles skip rendering and retain streamed collision.
   Tree, building and rock contact shading shares the terrain occlusion mask.
+  Terrain and shoulders sample a common 769 × 769 texture containing surface
+  normals, occlusion and signed road clearance to keep the grass blend continuous.
 - `IslandGrass.cs`: a shape grammar expands each patch into fans of bent
   blades and optional flowers. Four shared meshes cover 189,766 tufts.
   Each 32 m cell is culled by distance and camera frustum. Nearby instances
@@ -56,10 +73,12 @@ clears before Play mode, when the game generates the driveable version.
   scattering with wrapped transmission and forward scattering, attenuated
   by crown density, blade height and cast shadows. Grass receives shadows;
   individual blades skip shadow casting.
-- `IslandTrees.cs`: space colonization grows six reusable trees. Each bud
+- `IslandTrees.cs`: space colonization grows twelve reusable trees and four
+  shrubs with different trunk lengths, crown profiles and lean. Each bud
   attracts its nearest branch until a shoot reaches it. The number of tips
   supported by a branch sets its thickness. The near meshes include folded
-  leaves and five-petal blossoms on the cherry trees. All three detail levels
+  leaves on green plants and five-petal blossoms on the cherry trees.
+  Sakura use blossom colours throughout the canopy. All three detail levels
   use the same branch tips, scale and fixed, alpha-tested leaf sprays.
 - `IslandForest.cs`: GPU instances are grouped by variant and detail level.
   The closest meshes extend to 2.8–4.51 times the tree height depending on
@@ -79,6 +98,9 @@ clears before Play mode, when the game generates the driveable version.
 ## Windows validation
 
 [Gameplay screenshots](../Tests/FreeRoam/Headland.jpg) ·
+[Road edges and town junction](../Tests/FreeRoam/RoadEdges.jpg) ·
+[Pier and surf sequence](../Tests/FreeRoam/Coast.jpg) ·
+[Trees and shrubs](../Tests/FreeRoam/Trees.png) ·
 [Sun direction comparison](../Tests/FreeRoam/SunDirection.jpg) ·
 [Quay approach at 10 m intervals and straight test](../Tests/FreeRoam/Approach.jpg) ·
 [Editor preview](../Tests/FreeRoam/EditorPreview.png) ·
@@ -89,27 +111,31 @@ One Windows release run on an RTX 3060 Laptop GPU and i7-12700H at
 
 | Measurement | Result |
 | --- | ---: |
-| Full lap average | 258.4 FPS |
-| Median / p95 / p99 frame time | 3.79 / 4.86 / 5.65 ms |
-| Frames over 8.33 ms | 24 / 69,448 |
-| Slowest lap frame | 28.99 ms |
-| Mountain / summit view | 121.6 / 124.1 FPS |
-| Beach / harbour view | 128.5 / 131.2 FPS |
-| Menu to ready | 3.97 s |
+| Full lap average | 237.1 FPS |
+| Median / p95 / p99 frame time | 4.19 / 5.07 / 5.66 ms |
+| Frames over 8.33 ms | 6 / 63,724 |
+| Slowest lap frame | 16.46 ms |
+| Mountain / summit view | 217.9 / 231.6 FPS |
+| Beach / harbour view | 228.3 / 237.4 FPS |
+| Menu to ready | 4.21 s |
 
-The cause of the worst hitch is undetermined. Some stationary views also
-exceeded the 8.33 ms budget, including 49 of 200 frames on the mountain.
+The preceding run averaged 258.4 FPS and recorded 24 frames over budget.
+These are single runs. The cause of the worst hitch is undetermined.
 Placement checks passed for 1,403 trees, 667 shrubs, 352 roadside rocks,
-320 tidal rocks and all grass roots. The six tree variants range from
-6,260–12,680 triangles near the camera to 1,292–1,442 in the far LOD.
-The test checks decreasing triangle counts and comparable heights.
+320 tidal rocks and all grass roots. The twelve tree variants range from
+4,734–9,993 triangles near the camera to 956–1,550 in the far LOD.
+The four shrubs use 1,554–2,030 nearby and 330–420 far away. The test
+checks decreasing triangle counts, comparable heights, 70 grounded lamps
+and the centre of each pier. A shader rebuild reported a potential
+uninitialized value in the shared `TougePavement.hlsl` wet-weather path
+on Direct3D. The dry island captures rendered correctly.
 
 All 31 road sections connect to the highway (10.92 km total). All 33,003
 lane probes passed. The maximum adjacent pitch change at ±1.6 m on climbs
 and links was 0.31°. The Syclone stayed grounded over the 126 m hill test
 and 3,975 m highway lap. Its maximum lap offset was 0.50 m at a peak
 speed of 54 km/h. All ten widebody spawn checks passed. The editor preview
-created 502 mesh filters, zero colliders and left the scene clean after removal.
+created 482 mesh filters, zero colliders and left the scene clean after removal.
 The separate [capture run](../Tests/FreeRoam/ReleaseWithCaptures.txt)
 covered the first 336 m. It also captured the same shoreline before and
 after rotating the sun 180° around the vertical axis, then restored the

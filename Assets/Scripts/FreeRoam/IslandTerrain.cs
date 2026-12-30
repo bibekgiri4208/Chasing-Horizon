@@ -173,20 +173,37 @@ public sealed partial class FreeRoamWorld
         foreach(var shop in shopWalls)
             for(float z=shop.min.z;z<=shop.max.z+1;z+=2)
                 Shade(new Vector3(shop.center.x,0,z),7.5f,1);
+        // One bilinear field for both sides of the shoulder/terrain seam.
+        // Store signed road clearance before the grass ramp, so differently
+        // oriented triangles cannot produce different coverage at a crossing.
+        var field=Own(new Texture2D(N,N,TextureFormat.RGBA32,false,true) {
+            name="Island roadside soil",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp });
+        var soil=new Color32[N*N];
         foreach(var tile in land)
         {
             var mesh=tile.shell;
             mesh.GetVertices(points);
             mesh.GetColors(colors);
+            mesh.GetNormals(normals);
             for(int i=0;i<points.Count;i++)
             {
                 var p=points[i]; var c=colors[i];
-                c.b=(byte)(c.b+(255-c.b)*cover[Index(p.x,p.z)]/255);
+                int k=Index(p.x,p.z);
+                c.b=(byte)(c.b+(255-c.b)*cover[k]/255);
+                var n=normals[i];
+                soil[k]=new Color(n.x*.5f+.5f,n.z*.5f+.5f,c.b/255f,Clamp01((island.clearance[k]+4)*.1f));
                 colors[i]=c;
             }
             mesh.SetColors(colors);
             if(!Application.isPlaying) mesh.UploadMeshData(true);
             yield return 0;
+        }
+        field.SetPixelData(soil,0);
+        field.Apply(false,true);
+        foreach(var material in new[]{meadow,verge})
+        {
+            material.SetTexture("_Soil",field);
+            material.SetVector("_SoilUV",new Vector4(1f/(N*Step),.5f,0,0));
         }
     }
     private static void Tri(List<int> dst, int a, int b, int c)

@@ -8,6 +8,9 @@ Shader "Chasing Horizon/Island ground"
         _ShadowTint ("Cool shadow pigment", Color) = (.78,.86,.95,1)
         _RockRelief ("Rock slope XY, mineral tone B", 2D) = "gray" {}
         _Outcrop ("Solid rock", Float) = 0
+        _Verge ("Road shoulder", Float) = 0
+        _Soil ("Ground normals, occlusion and road clearance", 2D) = "white" {}
+        _SoilUV ("Ground scale and offset", Vector) = (1,.5,0,0)
         _Detail ("Quality", Range(0,3)) = 2
     }
     SubShader
@@ -29,8 +32,10 @@ Shader "Chasing Horizon/Island ground"
             TEXTURE2D(_MeadowMap); SAMPLER(sampler_MeadowMap);
             TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
             TEXTURE2D(_RockRelief); SAMPLER(sampler_RockRelief);
+            TEXTURE2D(_Soil); SAMPLER(sampler_Soil);
             CBUFFER_START(UnityPerMaterial)
-                float _Detail, _TerrainTiling, _Outcrop;
+                float _Detail, _TerrainTiling, _Outcrop, _Verge;
+                float4 _SoilUV;
                 half4 _ShadowTint;
             CBUFFER_END
             #include "IslandMeadow.hlsl"
@@ -93,8 +98,25 @@ Shader "Chasing Horizon/Island ground"
                 if(_Outcrop<.5)
                 {
                     float brush;
-                    pigment=PaintedMeadow(i.ws,i.mask.a,shade*.64,brush);
-                    float cut=1-n.y+.13*(brush-.5)+.10*(i.mask.r-.5);
+                    float coverage=i.mask.a;
+                    float outside=i.mask.a*1.58;
+                    half variation=i.mask.r;
+                    if(_Verge>.5 || coverage<1)
+                    {
+                        float4 soil=SAMPLE_TEXTURE2D_LOD(_Soil,sampler_Soil,i.ws.xz*_SoilUV.x+_SoilUV.y,0);
+                        float gap=soil.a*10-4;
+                        float patch=MeadowNoise(i.ws.xz*.47)+.46*MeadowNoise(i.ws.xz*2.72)-.73;
+                        float weight=_Verge>.5 ? smoothstep(.02,.78,outside) : 1-smoothstep(2.1,3.15,gap);
+                        coverage=smoothstep(.1,2.94,gap+.78*patch);
+                        if(_Verge>.5) coverage*=weight;
+                        shade=lerp(shade,soil.b,weight);
+                        float2 slope=soil.rg*2-1;
+                        n=normalize(lerp(n,float3(slope.x,sqrt(saturate(1-dot(slope,slope))),slope.y),weight));
+                        variation=lerp(variation,.5,weight);
+                    }
+                    pigment=PaintedMeadow(i.ws,coverage,shade*.64,brush);
+                    if(_Verge>.5) pigment=RoadFringe(i.ws,outside,pigment,i.mask.r);
+                    float cut=1-n.y+.13*(brush-.5)+.10*(variation-.5);
                     stone=smoothstep(.113,.265,cut);
                     pigment*=lerp(1,half3(.64,.71,.67),smoothstep(.11,.20,cut));
                     beach=smoothstep(.12,.84,i.mask.g+(brush-.5)*.21);

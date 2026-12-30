@@ -25,20 +25,29 @@ public sealed partial class FreeRoamWorld
             tree.Add(new Branch(p,parent));
             tree[parent].children++;
         }
+        bool bush=species==3;
+        float stem=bush ? .11f : variant switch { 1=>.46f, 2=>.71f, _=>.56f };
+        var wind=Radial(species+variant*1.41f);
         for(int i=1;i<=6;i++)
-            Grow(i-1,Up*(i*.56f)+Radial(i*.52f+species)*(.009f*i*i));
+            Grow(i-1,Up*(i*stem)+Radial(i*.52f+species)*(.009f*i*i));
 
         // Distribute buds around a spiral of offset crown centres. Wide
         // lower branches and a smaller upper leader leave gaps for sunlight.
-        float spread=species==2 ? 3.72f : species==1 ? 2.64f : 3.36f;
-        for(int i=0;i<19;i++)
+        float spread=species switch { 2=>3.72f, 1=>2.64f, 3=>3.02f, _=>3.36f };
+        int clusters=bush ? 11 : variant==3 ? 16 : 19;
+        for(int i=0;i<clusters;i++)
         {
-            float t=i/18f;
+            float t=(float)i/(clusters-1);
             var axis=Radial(i*2.4f+Roll()*.72f);
-            float height=4.8f+3.8f*t+Roll()*.75f+(species==1 ? t : 0);
-            var centre=Up*height+axis*(spread*(.8f+.29f*Roll())*Sqrt(1-t*t));
-            for(int j=0;j<21;j++)
-                targets.Add(centre+Radial(6.283f*Roll())*(1.32f*Sqrt(Roll()))+Up*(1.54f*Roll()-.77f));
+            float height=bush ? 1.1f+2.1f*t : 4.8f+3.8f*t+(species==1 ? t : 0);
+            float width=spread*(.8f+.29f*Roll())*Sqrt(1-t*t);
+            var centre=Up*(height+Roll()*.75f)+axis*width;
+            // Broad low forks, upright leaders and a wind-swept crown.
+            if(variant==1) centre+=axis*width*.13f-Up*(bush ? .42f : .83f);
+            if(variant==2) centre+=Up*(bush ? .68f : 1.42f)-axis*width*.29f;
+            if(variant==3) centre+=wind*(.32f+1.26f*t)+Up*Vector3.Dot(axis,wind)*.73f;
+            for(int j=0;j<(bush ? 8 : 21);j++)
+                targets.Add(centre+Radial(6.283f*Roll())*((bush ? .87f : 1.32f)*Sqrt(Roll()))+Up*(1.54f*Roll()-.77f));
         }
 
         // Space colonization: assign each bud to its closest live node,
@@ -191,9 +200,10 @@ public sealed partial class FreeRoamWorld
             {
                 var b=tree[i];
                 if(b.children!=0) continue;
-                Vector3 outward=(b.p-6.45f*Up).normalized;
+                bool bush=species==3;
+                Vector3 outward=(b.p-(bush ? 2 : 6.45f)*Up).normalized;
                 Vector3 direction=(b.p-tree[b.parent].p).normalized;
-                float exposure=InverseLerp(3.7f,9.35f,b.p.y)*.68f+.16f;
+                float exposure=InverseLerp(bush ? .5f : 3.7f,bush ? 3.6f : 9.35f,b.p.y)*.68f+.16f;
                 // Fixed orientations and attachment points across all LODs.
                 // Only the closest mesh carries the individual folded leaves.
                 for(int j=0;j<5;j++)
@@ -203,17 +213,21 @@ public sealed partial class FreeRoamWorld
                     var side=Vector3.Cross(dir,Up).normalized;
                     side=Quaternion.AngleAxis(51*Sin(i*3.4f+j*4.1f),dir)*side;
                     var n=(outward+dir*.46f+Up*.38f).normalized;
-                    float length=1.28f+.18f*Sin(2.7f*i+j);
+                    float length=(bush ? 1.57f : 1.28f)+.18f*Sin(2.7f*i+j);
                     var p=b.p-dir*.17f;
                     Sprig(p,dir*length,side*length*.53f,n,exposure);
                     if(lod!=0) continue;
+                    if(species==2)
+                    {
+                        Flower(p+dir*length*.79f,n,side,exposure);
+                        continue;
+                    }
                     for(int s=-1;s<=1;s+=2)
                     {
                         var axis=(dir*.63f+side*(s*.85f)+Up*.22f).normalized;
                         Leaf(p+dir*(length*(.62f+s*.16f)),axis*.32f,
                             Vector3.Cross(axis,n).normalized*.088f,n,exposure);
                     }
-                    if(species==2) Flower(p+dir*length*.79f,n,side,exposure);
                 }
             }
             var mesh=new Mesh { name=$"Island tree {species} LOD {lod}" };

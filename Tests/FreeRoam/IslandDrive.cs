@@ -73,6 +73,9 @@ public sealed class IslandDrive : MonoBehaviour
         Log($"{Screen.width}x{Screen.height} scale {pipeline.renderScale}, {MenuSettings.Value(MenuSettings.Option.AA)}, high, development={Debug.isDebugBuild}");
         yield return Sample("Harbour", 180);
         Check(world.rockRelief && world.rockRelief.mipmapCount>1,"Mip-filtered rock relief");
+        var air=world.GetComponent<AlpineAtmosphere>();
+        Check(air.localFogDensity>0 && air.sunShadows && !air.lightweightMist &&
+            world.roadShader.isSupported && world.waterShader.isSupported,"Island road, sea and shadowed volumetric air");
         Check(world.CheckPlanting(out string placement), placement);
         bool rooted=world.CheckMeadows(out int grass);
         Check(SystemInfo.supportsInstancing && world.grassMaterial.enableInstancing &&
@@ -88,6 +91,21 @@ public sealed class IslandDrive : MonoBehaviour
         var boxes = world.GetComponentsInChildren<BoxCollider>().Where(c => !c.enabled).ToArray();
         foreach (var c in boxes) c.enabled = true;
         Physics.SyncTransforms();
+        int lamps=0, floating=0;
+        foreach(var box in world.GetComponentsInChildren<BoxCollider>())
+        {
+            if(box.name!="Town streetlamp") continue;
+            var p=box.bounds.center;
+            lamps++;
+            if(Mathf.Abs(world.island.Ground(p.x,p.z)-box.bounds.min.y-.2f)>.01f) floating++;
+        }
+        Check(lamps>15 && floating==0,$"{lamps} town lamps, {floating} ungrounded");
+        int pierErrors=0;
+        foreach(int v in new[]{589,655,720})
+            for(int u=379;u<=434;u++)
+                if(!Physics.Raycast(Island.Point(u,v,6),Vector3.down,out var surface,6) ||
+                    surface.collider.name!="Pier deck") pierErrors++;
+        Check(pierErrors==0,$"Pier centre lines: {pierErrors} missing or obstructed samples");
         using (var trace=new StreamWriter("Roads.csv"))
         foreach(var route in world.island.roads)
         {
@@ -199,6 +217,46 @@ public sealed class IslandDrive : MonoBehaviour
         car.ResetCar();
         revision=car.ResetRevision;
         yield return Sample("Bay",200);
+        if(captures)
+        {
+            yield return new WaitForSeconds(2);
+            ScreenCapture.CaptureScreenshot("BaySurge.png");
+            yield return null; yield return null;
+            Move(441,680);
+            yield return new WaitForSeconds(.65f);
+            chase.enabled=false;
+            var camera=Camera.main.transform;
+            var original=camera.position;
+            var rotation=camera.rotation;
+            foreach(var (label,eye,target) in new[]{
+                ("Pier",Island.Point(428,655,5.6f),Island.Point(396,655,1.8f)),
+                ("Wharf",Island.Point(404,638,7),Island.Point(392,655,1)),
+                ("Verge",Island.Point(488.6f,604,5.35f),Island.Point(487.2f,600,3.9f)),
+                ("Junction",Island.Point(492,630,14),Island.Point(490,619))})
+            {
+                camera.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
+                yield return new WaitForSeconds(.45f);
+                ScreenCapture.CaptureScreenshot(label+".png");
+                yield return null; yield return null;
+            }
+            camera.SetPositionAndRotation(original,rotation);
+            chase.enabled=true;
+            car.SetRecoveryPose(sand,Quaternion.identity);
+            car.ResetCar();
+            revision=car.ResetRevision;
+            yield return new WaitForSeconds(.65f);
+            chase.enabled=false;
+            var shore=Island.Point(716,148,2.3f);
+            camera.SetPositionAndRotation(shore,Quaternion.LookRotation(Island.Point(753,135,.6f)-shore));
+            foreach(var label in new[]{"Surf","SurfBreak","SurfReturn"})
+            {
+                yield return new WaitForSeconds(1.5f);
+                ScreenCapture.CaptureScreenshot(label+".png");
+                yield return null; yield return null;
+            }
+            camera.SetPositionAndRotation(original,rotation);
+            chase.enabled=true;
+        }
         InputSystem.QueueStateEvent(pad,new GamepadState {rightTrigger=1});
         yield return new WaitForSeconds(2.4f);
         InputSystem.QueueStateEvent(pad,new GamepadState());
@@ -505,8 +563,9 @@ public sealed partial class FreeRoamWorld
         }
         if(!treeMaterial.shader.isSupported || !treeMaterial.enableInstancing ||
             !treeMaterial.GetTexture("_Sprig") || !cherrySprig || !RenderSettings.sun) errors++;
-        var detail=new string[ShrubModel];
-        for(int species=0;species<ShrubModel;species++)
+        if(blossom.GetFloat("_Cherry")!=1 || this.scrub.shader!=treeMaterial.shader) errors++;
+        var detail=new string[ModelCount];
+        for(int species=0;species<ModelCount;species++)
         {
             var a=models[species,0].mesh; var b=models[species,1].mesh; var c=models[species,2].mesh;
             if(a.GetIndexCount(0)<=b.GetIndexCount(0) || b.GetIndexCount(0)<=c.GetIndexCount(0) ||

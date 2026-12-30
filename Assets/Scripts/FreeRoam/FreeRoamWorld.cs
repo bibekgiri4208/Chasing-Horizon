@@ -11,10 +11,10 @@ using Timer = System.Diagnostics.Stopwatch;
 public sealed partial class FreeRoamWorld : MonoBehaviour
 {
     [Header("Shared driving and scenery assets")]
-    public Material asphaltMaterial, paintMaterial, meadowMaterial, mountainMaterial;
+    public Material meadowMaterial, mountainMaterial;
     public Material foliageMaterial, propMaterial, grassMaterial, tougeMapleMaterial, treeMaterial;
     public Texture2D cherrySprig;
-    public Shader waterShader, groundShader;
+    public Shader waterShader, groundShader, roadShader;
     public Texture2D rockRelief;
     public TMPro.TMP_FontAsset signFont;
     public bool Ready { get; private set; }
@@ -26,7 +26,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     private AlpineAtmosphere air;
     private readonly List<Object> owned = new();
     private PhysicsMaterial smooth;
-    private Material road, lane, pad, meadow, cliff, architecture, water, props, scrub, cedar, blossom;
+    private Material road, meadow, verge, cliff, architecture, water, props, scrub, cedar, blossom;
     private int quality = -1;
     private readonly List<Batch> staticBatches = new();
     private sealed class Batch
@@ -70,22 +70,19 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
 
     private void Palette()
     {
-        road = Local(asphaltMaterial);
-        lane = Local(paintMaterial);
-        foreach (var m in new[] { road, lane })
-        {
-            m.SetTexture("_AsphaltMap", tougeMapleMaterial.GetTexture("_Aggregate"));
-            m.SetTexture("_RoadNormalMap", tougeMapleMaterial.GetTexture("_Relief"));
-            m.SetFloat("_RoadRelief", 1);
-        }
-        pad = Local(road);
-        pad.SetFloat("_RoadHalfWidth",0);
+        road = Own(new Material(roadShader));
+        road.SetTexture("_AsphaltMap",tougeMapleMaterial.GetTexture("_Aggregate"));
+        road.SetTexture("_RoadNormalMap",tougeMapleMaterial.GetTexture("_Relief"));
+        road.SetTexture("_DirtMap",meadowMaterial.GetTexture("_DirtMap"));
+        road.SetFloat("_TerrainTiling",meadowMaterial.GetFloat("_TerrainTiling"));
         meadow = Own(new Material(groundShader));
         meadow.SetTexture("_MeadowMap",meadowMaterial.GetTexture("_MeadowMap"));
         meadow.SetTexture("_DirtMap",meadowMaterial.GetTexture("_DirtMap"));
         meadow.SetFloat("_TerrainTiling",meadowMaterial.GetFloat("_TerrainTiling"));
         meadow.SetColor("_ShadowTint",meadowMaterial.GetColor("_ShadowTint"));
         meadow.SetTexture("_RockRelief",rockRelief);
+        verge=Local(meadow);
+        verge.SetFloat("_Verge",1);
         cliff=Local(meadow);
         cliff.SetFloat("_Outcrop",1);
         props = Local(propMaterial);
@@ -93,15 +90,15 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         architecture = Local(tougeMapleMaterial);
         architecture.SetFloat("_PaddockInk", 1.12f);
         architecture.SetFloat("_PassWeather", 1);
-        scrub = Local(grassMaterial);
-        scrub.SetFloat("_Grass",0);
-        scrub.SetColor("_FoliageMid",new Color(.19f,.42f,.26f));
-        scrub.SetColor("_FoliageLight",new Color(.49f,.68f,.30f));
+        scrub = Local(treeMaterial);
+        scrub.SetColor("_Green",new Color(.25f,.47f,.19f));
+        scrub.SetColor("_Light",new Color(.59f,.73f,.27f));
         cedar = Local(treeMaterial);
         cedar.SetColor("_Green",new Color(.19f,.42f,.26f));
         cedar.SetColor("_Light",new Color(.49f,.68f,.30f));
         blossom = Local(treeMaterial);
         blossom.SetTexture("_Sprig",cherrySprig);
+        blossom.SetFloat("_Cherry",1);
         water = Own(new Material(waterShader));
         smooth = Own(new PhysicsMaterial("Island guardrail")
         {
@@ -203,12 +200,14 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     private void ApplyDetail()
     {
         quality = MenuSettings.Effects;
-        air.lightweightMist = quality < 3;
-        air.sunShadows = quality == 3;
-        air.raySteps = quality == 3 ? 32 : 16;
-        air.hazeDensity = .00014f + (3 - quality) * .00006f;
+        air.lightweightMist = quality < 2;
+        air.sunShadows = quality >= 2;
+        air.raySteps = quality == 3 ? 32 : 24;
+        air.hazeDensity = .00059f + (3 - quality) * .00012f;
+        air.localFogDensity = quality>0 ? .0014f : 0;
         water.SetFloat("_Detail", quality);
         meadow.SetFloat("_Detail",quality);
+        verge.SetFloat("_Detail",quality);
         cliff.SetFloat("_Detail",quality);
         view.farClipPlane = 3500 + quality * 900;
         // Alpine air identifies the sky at its integration limit. Keep that
@@ -222,6 +221,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         if (!Ready) return;
         if (quality != MenuSettings.Effects) { ApplyDetail(); dirty = true; }
         var p = driver.Body.position;
+        air.localGroundOffset=island.Ground(p.x,p.z);
         using (Streaming.Auto()) Stream(p, Vector3.ClampMagnitude(driver.Body.linearVelocity * 2, 190));
         if (Time.timeScale <= 0) return;
         // All terrain, including the seabed and lake, supports the car.

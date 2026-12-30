@@ -40,22 +40,133 @@ public sealed partial class FreeRoamWorld
         return true;
     }
 
+    // Sample the actual adjoining road, including T-junctions where only
+    // one edge opens up. The three clearances drive paint and the corner flare.
+    private sealed class Crossings
+    {
+        private readonly Dictionary<Vector2Int,List<(Road road,Vector3 a,Vector3 b)>> cells=new();
+        private static Vector2Int Cell(Vector3 p)=>new(FloorToInt(p.x/16),FloorToInt(p.z/16));
+        internal Crossings(Island map)
+        {
+            foreach(var route in map.roads)
+            for(int i=1;i<route.path.Count;i++)
+            {
+                var a=route.path[i-1].p;
+                var b=route.path[i].p;
+                var key=Cell(a);
+                if(!cells.TryGetValue(key,out var list)) cells[key]=list=new();
+                list.Add((route,a,b));
+            }
+        }
+        internal Color Mask(Road route,Section s)
+        {
+            float half=route.half;
+            if(!s.junction && route.kind!=Route.Village) return new Color(1,1,1,half/5);
+            var cell=Cell(s.p);
+            var left=s.At(-half); var right=s.At(half);
+            float l=4,r=4,c=4;
+            for(int x=-1;x<=1;x++)
+            for(int z=-1;z<=1;z++)
+            {
+                if(!cells.TryGetValue(cell+new Vector2Int(x,z),out var segments)) continue;
+                foreach(var (other,a,b) in segments)
+                {
+                    if(other==route || (a-s.p).sqrMagnitude>144) continue;
+                    var delta=b-a;
+                    float inv=1/delta.sqrMagnitude;
+                    float Gap(Vector3 p)
+                    {
+                        var d=p-a;
+                        float along=Vector3.Dot(d,delta)*inv;
+                        if(!other.loop)
+                        {
+                            var first=other.path[0]; var last=other.path[^1];
+                            if(((p-first.p).sqrMagnitude<64 && Vector3.Dot(p-first.p,first.forward)<-.5f) ||
+                               ((p-last.p).sqrMagnitude<64 && Vector3.Dot(p-last.p,last.forward)>.5f))
+                                return 4;
+                        }
+                        return (d-delta*Clamp01(along)).magnitude-other.half;
+                    }
+                    l=Min(l,Gap(left)); r=Min(r,Gap(right)); c=Min(c,Gap(s.p));
+                }
+            }
+            return new Color(Clamp01(l*.25f),Clamp01(r*.25f),Clamp01(c*.25f),half/5);
+        }
+    }
+
+    // Refine only around town corners. Keep the traced centres, distances
+    // and tyre plane exactly on their original straight spans.
+    private static List<Section> PavementSamples(Road road)
+    {
+        if(road.kind!=Route.Village && road.kind!=Route.Highway) return road.path;
+        var path=new List<Section>(road.path.Count);
+        for(int i=1;i<road.path.Count;i++)
+        {
+            var a=road.path[i-1]; var b=road.path[i];
+            path.Add(a);
+            if((!a.junction && !b.junction) || !InTown(U(a.p.x),V(a.p.z))) continue;
+            for(int j=1;j<5;j++)
+            {
+                float t=j*.2f;
+                var s=a;
+                s.p=Vector3.Lerp(a.p,b.p,t);
+                s.forward=Vector3.Lerp(a.forward,b.forward,t).normalized;
+                s.right=Vector3.Lerp(a.right,b.right,t).normalized;
+                s.distance=Lerp(a.distance,b.distance,t);
+                s.junction=true;
+                path.Add(s);
+            }
+        }
+        path.Add(road.path[^1]);
+        return path;
+    }
+
+    private Vector3 VergePoint(Vector3 inner,Vector3 direction)
+    {
+        var outer=inner+direction*1.58f;
+        outer.y=Min(inner.y-.05f,island.Ground(outer.x,outer.z)-.04f);
+        return outer;
+    }
+
+    // Round the service lanes that end in the grass. Carry both the white
+    // edge and the feathered gravel all the way around the turning head.
+    private void StreetEnd(AlpineMesh asphalt,AlpineMesh shoulder,Section s,float half,int sign)
+    {
+        var origin=new Color(0,0,0,0);
+        var rim=new Color(1,0,0,0);
+        Vector3 Axis(int i)=>sign*(s.forward*Sin(PI*i/20)-s.right*Cos(PI*i/20));
+        for(int i=0;i<20;i++)
+        {
+            var l=Axis(i); var r=Axis(i+1);
+            var a=s.p+l*half; var b=s.p+r*half;
+            var c=VergePoint(a,l); var d=VergePoint(b,r);
+            asphalt.SmoothTriangle(s.p,a,b,Up,Up,Up,origin,rim,rim);
+            shoulder.SmoothTriangle(a,c,d,Up,Up,Up,rim,Color.white,Color.white);
+            shoulder.SmoothTriangle(a,d,b,Up,Up,Up,rim,Color.white,rim);
+        }
+    }
+
     private IEnumerable<int> Roads()
     {
-        var ribbon = new AlpineMesh(); var plain = new AlpineMesh(); var paint = new AlpineMesh();
+        var ribbon = new AlpineMesh();
         var shoulder = new AlpineMesh(); var structure = new AlpineMesh(); var wall = new AlpineMesh();
         var rock = new AlpineMesh();
         var rng = new System.Random(154);
         float Roll() => (float)rng.NextDouble();
-        road.SetFloat("_RoadHalfWidth", Half);
+        var intersections=new Crossings(island);
         int total=0, done=0;
-        foreach (var route in island.roads) total+=route.path.Count-1;
+        var paths=island.roads.ConvertAll(PavementSamples);
+        foreach (var path in paths) total+=path.Count-1;
+        int pathIndex=0;
         foreach (var route in island.roads)
         {
-        var samples = route.path;
+        var samples = paths[pathIndex++];
         float nextPost = 0, nextOutcrop = 0, half=route.half;
         bool highway=route.kind==Route.Highway, street=route.kind==Route.Village;
         bool bridge=route.kind==Route.Bridge;
+        var mask=intersections.Mask(route,samples[0]);
+        if(street && mask.b>=1) StreetEnd(ribbon,shoulder,samples[0],half,-1);
+        if(street && intersections.Mask(route,samples[^1]).b>=1) StreetEnd(ribbon,shoulder,samples[^1],half,1);
         for (int i = 0; i < samples.Count - 1; i++)
         {
             done++;
@@ -63,28 +174,36 @@ public sealed partial class FreeRoamWorld
             var p = (a.p + b.p) * .5f;
             bool port = InTown(U(p.x),V(p.z));
             bool junction=a.junction || b.junction;
-            var asphalt = !highway || junction ? plain : ribbon;
+            var start=mask;
+            mask=intersections.Mask(route,b);
+            float Flare(Color m,int side)
+            {
+                if(!street && !port) return 0;
+                float gap=4*(side<0 ? m.r : m.g);
+                return 1.19f*Pow(Clamp01(1-gap/2.9f),2);
+            }
+            float Edge(Color m,int side)=>side*(half+Flare(m,side));
             // A single diagonal across a pitched hairpin twists the tyre
             // contact plane. Split the road into narrower strips on climbs.
-            int strips=route.kind is Route.Mountain or Route.Hill or Route.Link ? 4 : 1;
+            int strips=route.kind is Route.Mountain or Route.Hill or Route.Link ? 4 : street || port ? 2 : 1;
             for(int strip=0;strip<strips;strip++)
             {
                 float l=half*(2f*strip/strips-1), r=half*(2f*(strip+1)/strips-1);
-                asphalt.RoadQuad(a.At(l), b.At(l), b.At(r), a.At(r),
-                    Vector3.Cross(a.forward, a.right).normalized, Vector3.Cross(b.forward, b.right).normalized,
-                    Color.white, new Vector2(l, a.distance), new Vector2(r, b.distance), true);
-                asphalt.SetLastQuadAlpha(a.turn * .5f + .5f, b.turn * .5f + .5f);
+                var al=a.At(strip==0 ? Edge(start,-1) : l);
+                var ar=a.At(strip==strips-1 ? Edge(start,1) : r);
+                var bl=b.At(strip==0 ? Edge(mask,-1) : l);
+                var br=b.At(strip==strips-1 ? Edge(mask,1) : r);
+                var an=Vector3.Cross(a.forward,a.right).normalized;
+                var bn=Vector3.Cross(b.forward,b.right).normalized;
+                ribbon.SmoothTriangle(al,bl,br,an,bn,bn,start,mask,mask);
+                ribbon.SmoothTriangle(al,br,ar,an,bn,an,start,mask,start);
+                ribbon.SetLastQuadUV(new Vector2(l,a.distance),new Vector2(r,b.distance));
             }
-            if (!junction && !street && !bridge && (!port || (int)(a.distance / 4) % 2 == 0))
-                Stripe(paint, a, b, -.067f, .067f, port ? Ivory : new Color(1, .64f, .16f));
             bool post = a.distance >= nextPost;
             if (post) nextPost += 3.6f;
             for (int side = -1; side <= 1; side += 2)
             {
-                float edge=side*half;
-                var ai = a.At(edge); var bi = b.At(edge);
-                if (!highway && !street && !junction)
-                    Stripe(paint,a,b,edge-side*.22f-.055f,edge-side*.22f+.055f,Ivory);
+                var ai = a.At(Edge(start,side)); var bi = b.At(Edge(mask,side));
                 if (bridge && U(p.x)>729 && !junction)
                 {
                     structure.RibbonBox(ai,bi,a.right,b.right,.15f,-.54f,.15f,Concrete,true,true);
@@ -94,25 +213,28 @@ public sealed partial class FreeRoamWorld
                     if(side==1) structure.RibbonBox(a.p,b.p,a.right,b.right,half,-.49f,-.055f,Timber,false,false);
                     continue;
                 }
-                var ao = a.At(edge + side * 1.1f) - Up * .18f;
-                var bo = b.At(edge + side * 1.1f) - Up * .18f;
+                var ao=VergePoint(ai,a.right*side); var bo=VergePoint(bi,b.right*side);
                 // Carry the gravel-to-grass blend across the shoulder so the
                 // edge can break up before the terrain takes over.
-                Color inner = new(.5f,0,0,0), outer = new(.5f,0,0,Fade(0,3,1.1f));
-                var na=(Up+a.right*(side*.164f)).normalized;
-                var nb=(Up+b.right*(side*.164f)).normalized;
+                // Alpha is physical distance across the apron. Red carries
+                // the same intersection mask as the adjoining asphalt.
+                Color VergeMask(Color m,float distance)=>new(side<0 ? m.r : m.g,0,0,distance);
+                var ia=VergeMask(start,0); var ib=VergeMask(mask,0);
+                var ca=VergeMask(start,1); var cb=VergeMask(mask,1);
+                var na=Vector3.Cross(a.forward,a.right).normalized;
+                var nb=Vector3.Cross(b.forward,b.right).normalized;
                 if (side > 0)
                 {
-                    shoulder.SmoothTriangle(ai,bi,bo,na,nb,nb,inner,inner,outer);
-                    shoulder.SmoothTriangle(ai,bo,ao,na,nb,na,inner,outer,outer);
+                    shoulder.SmoothTriangle(ai,bi,bo,na,nb,nb,ia,ib,cb);
+                    shoulder.SmoothTriangle(ai,bo,ao,na,nb,na,ia,cb,ca);
                 }
                 else
                 {
-                    shoulder.SmoothTriangle(ao,bo,bi,na,nb,nb,outer,outer,inner);
-                    shoulder.SmoothTriangle(ao,bi,ai,na,nb,na,outer,inner,inner);
+                    shoulder.SmoothTriangle(ao,bo,bi,na,nb,nb,ca,cb,ib);
+                    shoulder.SmoothTriangle(ao,bi,ai,na,nb,na,ca,ib,ia);
                 }
                 if (junction || port || street || bridge) continue;
-                var left = a.At(edge + side * .85f); var right = b.At(edge + side * .85f);
+                var left = a.At(side*(half+.85f)); var right = b.At(side*(half+.85f));
                 // Rails protect exposed corners only. Leave both sides of
                 // every intersection and the open banks accessible.
                 if (side < 0 && highway && !Island.Beach(U(p.x),V(p.z)) && Abs(a.turn)>.22f)
@@ -160,11 +282,9 @@ public sealed partial class FreeRoamWorld
                 }
             }
             if ((i+1) % (strips==1 ? 144 : 240) != 0 && i != samples.Count - 2) continue;
-            if (street && done<total && plain.VertexCount<4200) continue;
+            if (street && done<total && ribbon.VertexCount<4200) continue;
             Bake(ribbon, "Coast road " + (int)a.distance, road, 2400, Kind.Road);
-            Bake(plain, route.kind.ToString(), pad, 2400, Kind.Road);
-            Bake(shoulder, "Verge", meadow, 1700, Kind.Gravel);
-            Bake(paint, "Centre paint", lane, 460);
+            Bake(shoulder, "Verge", verge, 1700, Kind.Gravel);
             Bake(structure, "Guardrail and quay", props, 820, shadows: true);
             Bake(wall, "Sliding rail", null, 0);
             Bake(rock, "Bank outcrops", cliff, 1600, Kind.Gravel, shadows: true);
@@ -174,9 +294,4 @@ public sealed partial class FreeRoamWorld
         }
     }
 
-    private static void Stripe(AlpineMesh m, Section a, Section b, float x, float y, Color paint)
-    {
-        var lift = Up * .008f;
-        m.Quad(a.At(x) + lift, b.At(x) + lift, b.At(y) + lift, a.At(y) + lift, paint);
-    }
 }
