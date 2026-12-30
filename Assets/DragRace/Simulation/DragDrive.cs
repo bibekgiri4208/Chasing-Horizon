@@ -262,16 +262,7 @@ namespace ChasingHorizon.Drag
             if (Rpm < redline - 125 || Shifting) Limiting = false;
             if (Limiting && !held && !Spinning) limiterTime = .25f;
             else limiterTime = Mathf.Max(0, limiterTime - dt);
-            float available = torque.Evaluate(Rpm) * powerMultiplier;
-            if (engine is Motor.TwinTurboSix or Motor.TurboFour or Motor.SuperchargedHemi)
-            {
-                bool four = engine == Motor.TurboFour;
-                float spool = four ? Mathf.InverseLerp(1050, 3400, Rpm) : Mathf.InverseLerp(1300, 4300, Rpm);
-                float demand = spool * Throttle * (.33f + .67f * Load);
-                Shaft += (demand - Shaft) * dt / (demand > Shaft ? spoolSeconds : four ? .39f : .55f);
-                Boost += (.86f * Shaft * Throttle - Boost) * dt / (Throttle < .5f ? .065f : .105f);
-                available *= (1 + Boost) / 1.86f;
-            }
+            float available = AvailableTorque(Rpm, Throttle, Load, dt);
             float drive = Limiting ? 0 : available * Throttle;
             float drag = (22 + .007f * Rpm) * (Limiting ? 1 : 1 - Throttle);
             float transmitted = 0;
@@ -318,6 +309,23 @@ namespace ChasingHorizon.Drag
                 TrapKmh = Mathf.Lerp(previous, Speed, fraction) * 3.6f;
                 State = Stage.Finished;
             }
+        }
+
+        // Free Roam shares the dyno and induction response, while its tyres
+        // and automatic gearbox run independently of the starting tree.
+        public float AvailableTorque(float rpm, float throttle, float load, float dt)
+        {
+            float available = torque.Evaluate(rpm) * powerMultiplier;
+            if (engine is Motor.TwinTurboSix or Motor.TurboFour or Motor.SuperchargedHemi)
+            {
+                bool four = engine == Motor.TurboFour;
+                float spool = four ? Mathf.InverseLerp(1050, 3400, rpm) : Mathf.InverseLerp(1300, 4300, rpm);
+                float demand = spool * throttle * (.33f + .67f * load);
+                Shaft += (demand - Shaft) * dt / (demand > Shaft ? spoolSeconds : four ? .39f : .55f);
+                Boost += (.86f * Shaft * throttle - Boost) * dt / (throttle < .5f ? .065f : .105f);
+                available *= (1 + Boost) / 1.86f;
+            }
+            return available;
         }
 
         private void UpdateChassis(float acceleration, float dt)

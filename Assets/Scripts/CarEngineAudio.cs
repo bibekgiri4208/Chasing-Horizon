@@ -135,6 +135,12 @@ public sealed class CarEngineAudio : MonoBehaviour
     private void Awake()
     {
         car = GetComponent<ArcadeCarController>();
+        if (car.FreeRoam)
+        {
+            car.FreeRoam.CreateAudio(tireScrubLoop, tireSquealLoop);
+            enabled = false;
+            return;
+        }
         ApplyProfile();
         AudioClip[] clips = useRearBank
             ? new[] { rearLow, rearMid, rearHigh }

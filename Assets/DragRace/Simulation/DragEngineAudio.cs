@@ -15,7 +15,9 @@ namespace ChasingHorizon.Drag
         [Range(0, 1)] public float rolling = .35f, wheelspin = .55f, wind = .5f;
         [SerializeField] private AudioClip tyreScrub, tyreSqueal;
         private LiveEngine.Model model;
+        public string SelectedModel => model.ToString();
         private volatile LiveEngine engine;
+        public float RenderedRpm => engine?.CurrentRpm ?? 0;
         private static bool SilentBatch => Application.isBatchMode &&
             System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noaudio") >= 0;
 
@@ -48,14 +50,25 @@ namespace ChasingHorizon.Drag
             return clip.GetData(samples, 0) ? (samples, clip.frequency) : default;
         }
 
-        public void SelectEngine(DragDrive drive)
+        // Configure a runtime emitter before enabling it, so the audio thread
+        // starts with the selected engine and the garage's tyre recordings.
+        public void SelectEngine(DragDrive drive) => SelectEngine(drive, tyreScrub, tyreSqueal);
+
+        public void SelectEngine(DragDrive drive, AudioClip scrub, AudioClip squeal)
         {
-            if (model == drive.engine) return;
+            if (model == drive.engine && scrub == tyreScrub && squeal == tyreSqueal) return;
+            tyreScrub = scrub;
+            tyreSqueal = squeal;
             model = drive.engine;
             if (engine != null) Configure(false);
         }
 
         public void Follow(DragDrive drive)
+            => Follow(drive.Rpm, drive.Throttle, drive.Load, drive.Boost, drive.Shaft, drive.Shifting,
+                drive.Limiting, drive.Speed, drive.TreadSpeed, drive.tyreRadius, drive.SpinSpeed);
+
+        public void Follow(float rpm, float throttle, float load, float boost, float shaft,
+            bool shifting, bool limiting, float speed, float treadSpeed, float radius, float slip)
         {
             var live = engine;
             if (live == null) return;
@@ -65,9 +78,8 @@ namespace ChasingHorizon.Drag
                 live.Mix(master, hemiExhaust, hemiIntake, supercharger, false);
             else
                 live.Mix(master, flutter); // Keep each bench profile's own balance.
-            live.Drive(drive.Rpm, drive.Throttle, drive.Load, drive.Boost, drive.Shaft, drive.Shifting, drive.Limiting);
-            live.Road?.Follow(drive.Speed, drive.TreadSpeed, drive.tyreRadius, drive.SpinSpeed,
-                rolling, wheelspin, wind);
+            live.Drive(rpm, throttle, load, boost, shaft, shifting, limiting);
+            live.Road?.Follow(speed, treadSpeed, radius, slip, rolling, wheelspin, wind);
         }
 
         private void OnAudioFilterRead(float[] data, int channels)

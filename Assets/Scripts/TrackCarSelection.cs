@@ -53,6 +53,8 @@ public sealed class TrackCarSelection : MonoBehaviour
             GarageWheels.Apply(chosen.transform, GarageWheels.Get(car));
             GarageTunes.Apply(chosen.transform, GarageTunes.Get(car));
             GarageEngines.Apply(chosen.transform, GarageEngines.Get(car));
+            if (TryGetComponent(out FreeRoamCarController freeRoam) && freeRoam.enabled)
+                freeRoam.Bind(chosen.GetComponent<ArcadeCarController>(), car);
             chosen.SetActive(true);
             GarageLivery.Apply(chosen.transform, car, GarageLivery.Get(car));
             GarageUnderglow.Apply(chosen.transform, GarageUnderglow.Get(car));

@@ -625,6 +625,7 @@ GameObject:
   m_Component:
   - component: {fileID: 449995134}
   - component: {fileID: 449995133}
+  - component: {fileID: 449995135}
   m_Layer: 0
   m_Name: Garage Car Selection
   m_TagString: Untagged
@@ -654,6 +655,23 @@ MonoBehaviour:
   peugeot: {fileID: 812344276}
   porsche911: {fileID: 1989943662}
   dodgeViper: {fileID: 395693283}
+--- !u!114 &449995135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 449995132}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a0bfc85dafe44188d4454eb042de57a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FreeRoamCarController
+  topSpeedKmh: 145
+  acceleration: 3.25
+  braking: 11
+  steeringResponse: 6
+  highSpeedTurnRate: 37
 --- !u!4 &449995134
 Transform:
   m_ObjectHideFlags: 0

@@ -77,7 +77,7 @@ public sealed class CarCockpit : MonoBehaviour
         cabin.SetVector("_SteeringPalm", steering.position);
         cabin.SetVector("_ConsolePalm", palm.position);
         speed.localRotation = Needle(car.SpeedKmh / car.TopSpeedKmh);
-        rpm.localRotation = Needle(car.EngineRpm / ArcadeCarController.MaxEngineRpm);
+        rpm.localRotation = Needle(car.EngineRpm / car.RedlineRpm);
     }
 
     private void MoveHead(ArcadeCarController car, Camera view, float dt)

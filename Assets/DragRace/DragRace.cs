@@ -7,16 +7,33 @@ namespace ChasingHorizon.Drag
     [DefaultExecutionOrder(-50), RequireComponent(typeof(TrackPauseMenu))]
     public sealed class DragRace : MonoBehaviour
     {
-        public DragDrive drive = new DragDrive();
-        [SerializeField] private DragDrive sycloneDrive = DragDrive.Syclone();
-        [SerializeField] private DragDrive redCoupeDrive = DragDrive.RedCoupe();
-        [SerializeField] private DragDrive roadsterDrive = DragDrive.CrossPlaneV8(bmwM3: false);
-        [SerializeField] private DragDrive lancerEvoDrive = DragDrive.TurboFour(peugeot: false);
-        [SerializeField] private DragDrive peugeotDrive = DragDrive.TurboFour(peugeot: true);
-        [SerializeField] private DragDrive dodgeViperDrive = DragDrive.DodgeViper();
-        [SerializeField] private DragDrive tofu86Drive = DragDrive.Tofu86();
-        [SerializeField] private DragDrive porsche911Drive = DragDrive.Porsche911();
-        [SerializeField] private DragDrive bmwM3Drive = DragDrive.CrossPlaneV8(bmwM3: true);
+        // One mapping for both race and island cars. Each gets independent
+        // mutable engine state; existing race scene overrides still deserialize.
+        internal static DragDrive FactoryDrive(GarageCar vehicle) => vehicle switch
+        {
+            GarageCar.RedCoupe => DragDrive.RedCoupe(),
+            GarageCar.Skyline => new DragDrive(),
+            GarageCar.Syclone => DragDrive.Syclone(),
+            GarageCar.BmwM3 => DragDrive.CrossPlaneV8(bmwM3: true),
+            GarageCar.Roadster => DragDrive.CrossPlaneV8(bmwM3: false),
+            GarageCar.LancerEvo => DragDrive.TurboFour(peugeot: false),
+            GarageCar.Peugeot => DragDrive.TurboFour(peugeot: true),
+            GarageCar.DodgeViper => DragDrive.DodgeViper(),
+            GarageCar.Tofu86 => DragDrive.Tofu86(),
+            GarageCar.Porsche911 => DragDrive.Porsche911(),
+            _ => throw new System.ArgumentOutOfRangeException(nameof(vehicle))
+        };
+
+        public DragDrive drive = FactoryDrive(GarageCar.Skyline);
+        [SerializeField] private DragDrive sycloneDrive = FactoryDrive(GarageCar.Syclone);
+        [SerializeField] private DragDrive redCoupeDrive = FactoryDrive(GarageCar.RedCoupe);
+        [SerializeField] private DragDrive roadsterDrive = FactoryDrive(GarageCar.Roadster);
+        [SerializeField] private DragDrive lancerEvoDrive = FactoryDrive(GarageCar.LancerEvo);
+        [SerializeField] private DragDrive peugeotDrive = FactoryDrive(GarageCar.Peugeot);
+        [SerializeField] private DragDrive dodgeViperDrive = FactoryDrive(GarageCar.DodgeViper);
+        [SerializeField] private DragDrive tofu86Drive = FactoryDrive(GarageCar.Tofu86);
+        [SerializeField] private DragDrive porsche911Drive = FactoryDrive(GarageCar.Porsche911);
+        [SerializeField] private DragDrive bmwM3Drive = FactoryDrive(GarageCar.BmwM3);
         public Transform skyline, syclone;
         [SerializeField] private Transform redCoupe, roadster, lancerEvo, peugeot, dodgeViper, tofu86, porsche911, bmwM3;
         public Transform Vehicle { get; private set; }

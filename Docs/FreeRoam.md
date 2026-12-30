@@ -12,6 +12,31 @@ only below −25 m or beyond ±768 m on either horizontal axis. **Restart** retu
 harbour. **Esc / Start** opens the pause menu. **Camera** switches between
 cockpit and chase view. **V / gamepad Y** toggles free look.
 
+## Driving
+
+Free Roam uses arcade racing controls and an automatic gearbox. **W / RT** accelerates, **S / LT**
+brakes, and holding the brake for a moment after stopping selects reverse.
+Press the accelerator to brake out of reverse and pull away. Steer with
+**A/D** or the **left stick**. The arrow keys also work.
+
+You can keep the accelerator down while steering. Holding a sharp turn
+at speed eases the car down to a more manageable pace. For a tighter
+turn, steer and briefly tap **Space / B / Circle**. Release the handbrake
+to regain grip. Holding both pedals gives priority to braking.
+
+In `Free Roam.unity`, **Garage Car Selection → Free Roam Car Controller**
+sets top speed (145 km/h), acceleration, braking, steering response and
+high-speed turn rate. All ten cars share these settings. The controller
+uses the garage chassis's suspension, wheel contacts, body motion, input
+and recovery. Grass and gravel reduce acceleration and grip.
+
+`FreeRoamPowertrain.cs` uses `DragRace.FactoryDrive` for the same
+[engine profiles and gear sets](../Tests/DragRace/README.md) as Drag Race.
+Each car keeps its own idle, redline and saved engine upgrade. The final
+drive scales the gears to island speeds. A half-second throttle ramp and a
+shared acceleration curve control launch speed. RPM, load, shift cuts,
+boost and sliding drive the Drag Race synthesizer.
+
 ## Scene view
 
 Open `Assets/Scenes/Free Roam.unity`. Under **Tools → Chasing Horizon →
@@ -157,6 +182,7 @@ original direction. Physical controller and audio behaviour remain unverified.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File Tests/FreeRoam/Run.ps1 -Garage -Lap
+powershell -ExecutionPolicy Bypass -File Tests/FreeRoam/Run.ps1 -Garage -Audio
 powershell -ExecutionPolicy Bypass -File Tests/FreeRoam/Run.ps1 -Captures
 & Tests/FreeRoam/CompareLayout.ps1 -Reference "$HOME/Downloads/Chasing Horizon Island Drift Map.png"
 ```
@@ -179,5 +205,10 @@ Lane probes temporarily enable all road colliders. The straight test seeds
 velocity. Scenic views reposition the car. The moving coastal drive steers
 from rest with virtual gamepad input and normal streaming. `-Lap` extends
 that drive from the first 335 m to the full loop. `-Garage` checks the
-widebody spawn, suspension and chase target for each garage car. Use
+widebody spawn, suspension, chase target, engine selection and full-throttle
+launch for each garage car. It also checks the change in travel direction
+under full throttle on a flat test surface at 100 km/h (keyboard) and
+135 km/h (gamepad). `-Audio` enables the mixer and checks audio
+output and RPM at idle and, with `-Garage`, under acceleration. A test
+filter silences the engine after measuring its output. Use
 `-Development` to enable additional Unity profiler counters.

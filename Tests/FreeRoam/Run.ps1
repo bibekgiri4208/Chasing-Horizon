@@ -3,6 +3,7 @@ param(
     [string]$Unity = 'D:\Unity Editor\6000.7.0f1\Editor\Unity.exe',
     [switch]$Development,
     [switch]$Garage,
+    [switch]$Audio,
     [switch]$Lap,
     [switch]$Captures
 )
@@ -27,7 +28,8 @@ if ($Development) { $argsList+=' --development' }
 $build=Start-Process $Unity -ArgumentList $argsList -Wait -PassThru
 if ($build.ExitCode) { Get-Content "$Destination/build.log" -Tail 50; throw 'Build failed.' }
 $player="$Destination/IslandPlayer"
-$options='-noaudio -force-d3d11 -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile Drive.log --drive'
+$options='-force-d3d11 -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile Drive.log --drive'
+if ($Audio) { $options+=' --audio' } else { $options+=' -noaudio' }
 if ($Garage) { $options+=' --garage' }
 if ($Lap) { $options+=' --lap' }
 if ($Captures) { $options+=' --captures' }

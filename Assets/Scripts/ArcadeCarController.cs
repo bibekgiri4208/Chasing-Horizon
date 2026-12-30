@@ -168,7 +168,9 @@ public sealed class ArcadeCarController : MonoBehaviour
     private float wheelbase;
     private float trackWidth;
     private float drivenWheelRadius;
-    private ArcadePowertrain powertrain;
+    private ArcadePowertrain arcadePowertrain;
+    private ICarPowertrain powertrain;
+    internal FreeRoamCarController FreeRoam { get; set; }
     private Vector3 previousVelocity;
     private Vector3 bodyRestPosition;
     private Quaternion bodyRestRotation;
@@ -191,6 +193,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     // idle avoids stretching them down to an unnatural quarter-speed rumble.
     public const float IdleEngineRpm = ArcadePowertrain.IdleRpm;
     public const float MaxEngineRpm = ArcadePowertrain.RedlineRpm;
+    public float RedlineRpm => FreeRoam ? FreeRoam.Powertrain.Spec.redline : MaxEngineRpm;
     public int Gear => powertrain == null ? 1 : powertrain.Gear;
     public float EngineRpm => powertrain == null ? IdleEngineRpm : powertrain.Rpm;
     public float ForwardSpeedKmh { get; private set; }
@@ -211,7 +214,8 @@ public sealed class ArcadeCarController : MonoBehaviour
     public float SteeringInput => steering;
     // Mean of the two rendered Ackermann angles, including assisted countersteer.
     public float FrontWheelAngle { get; private set; }
-    public float CameraSteeringInput => arcadeDrift ? Mathf.Lerp(steering, driftPathSteering, driftBlend) : steering;
+    public float CameraSteeringInput => FreeRoam ? FreeRoam.Steering :
+        arcadeDrift ? Mathf.Lerp(steering, driftPathSteering, driftBlend) : steering;
     public float ThrottleInput => smoothThrottle;
     // Keep the two trigger positions independent for the driver's feet, even
     // when the drivetrain combines them for a burnout or switches to reverse.
@@ -349,9 +353,16 @@ public sealed class ArcadeCarController : MonoBehaviour
         wheelbase = Mathf.Abs(wheels[0].localMount.z - wheels[2].localMount.z) * transform.lossyScale.z;
         trackWidth = Mathf.Abs(wheels[0].localMount.x - wheels[1].localMount.x) * transform.lossyScale.x;
         drivenWheelRadius = (wheels[2].radius + wheels[3].radius) * 0.5f;
+        if (FreeRoam)
+        {
+            powertrain = FreeRoam.Powertrain;
+            topSpeed = FreeRoam.TopSpeedKmh;
+            reverseSpeed = FreeRoamPowertrain.ReverseKmh;
+            return;
+        }
         try
         {
-            powertrain = new ArcadePowertrain(drivetrain);
+            powertrain = arcadePowertrain = new ArcadePowertrain(drivetrain);
         }
         catch (System.ArgumentException error)
         {
@@ -527,16 +538,24 @@ public sealed class ArcadeCarController : MonoBehaviour
         if (grounded > 0)
             surfaceVelocity /= grounded;
 
-        currentSteering = Mathf.MoveTowards(currentSteering, steering,
-            (Mathf.Abs(steering) < 0.01f ? steeringReturnSpeed : steeringResponse) * dt);
-        grip = Mathf.MoveTowards(grip, handbrake ? 0f : 1f, dt / (handbrake ? 0.12f : gripRecoveryTime));
-        UpdateArcadeDrift(grounded, groundNormal, surfaceVelocity, dt);
-
-        UpdatePowertrain(dt, groundNormal, surfaceVelocity);
-
+        if (FreeRoam)
+        {
+            FreeRoam.Step(groundNormal, surfaceVelocity, dt);
+            ForwardSpeedKmh = FreeRoam.ForwardSpeed * 3.6f;
+            smoothThrottle = FreeRoam.Powertrain.Pedal;
+            IsBraking = FreeRoam.Powertrain.Brake > 0f;
+        }
+        else
+        {
+            currentSteering = Mathf.MoveTowards(currentSteering, steering,
+                (Mathf.Abs(steering) < 0.01f ? steeringReturnSpeed : steeringResponse) * dt);
+            grip = Mathf.MoveTowards(grip, handbrake ? 0f : 1f, dt / (handbrake ? 0.12f : gripRecoveryTime));
+            UpdateArcadeDrift(grounded, groundNormal, surfaceVelocity, dt);
+            UpdatePowertrain(dt, groundNormal, surfaceVelocity);
+            if (grounded > 0) ApplyDriving(groundNormal, surfaceVelocity, grounded, dt);
+        }
         if (grounded > 0)
         {
-            ApplyDriving(groundNormal, surfaceVelocity, grounded, dt);
             float aeroLoad = Mathf.Min(downforce * body.linearVelocity.sqrMagnitude, body.mass * Physics.gravity.magnitude * 0.5f);
             body.AddForce(-groundNormal * (aeroLoad * GroundedFraction));
         }
@@ -824,7 +843,7 @@ public sealed class ArcadeCarController : MonoBehaviour
 
     private void UpdateWheelSpin(float dt)
     {
-        float rollingSteering = GetRollingSteering();
+        float rollingSteering = FreeRoam ? FreeRoam.WheelAngle : GetRollingSteering();
         float scrub = 0f;
         for (int i = 0; i < wheels.Length; i++)
         {
@@ -857,7 +876,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             wheel.lastSpinStep = wheel.spinRate * dt;
             wheel.spinAngle = Mathf.Repeat(wheel.spinAngle + wheel.lastSpinStep, 360f);
             wheel.previousSteer = wheel.steer;
-            wheel.steer = i < 2 ? GetRenderedFrontAngle(i == 0) : 0f;
+            wheel.steer = FreeRoam ? angle : i < 2 ? GetRenderedFrontAngle(i == 0) : 0f;
         }
         RearScrub = scrub;
     }
@@ -879,7 +898,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             ? poweredWheelSlip * driftBlend * Mathf.Max(0f, smoothThrottle) *
               Mathf.InverseLerp(4f, driftMaximumAngle, Mathf.Abs(SlipAngle)) : 0f;
         rearSlipSpeed = Mathf.MoveTowards(rearSlipSpeed, slipTarget, dt * (slipTarget > rearSlipSpeed ? 8f : 14f));
-        powertrain.Step(new ArcadePowertrain.Input
+        arcadePowertrain.Step(new ArcadePowertrain.Input
         {
             deltaTime = dt,
             forwardSpeedMps = forwardSpeed,
@@ -1173,6 +1192,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         driftEntryBuffer = driftReleaseGrace = rearSlipSpeed = RearScrub = 0f;
         ResetDriftTransfer();
         powertrain?.Reset();
+        if (FreeRoam) FreeRoam.ResetHandling(false);
         ResetBodyMotion();
         foreach (Wheel wheel in wheels)
         {
@@ -1224,6 +1244,7 @@ public sealed class ArcadeCarController : MonoBehaviour
         driftEntryBuffer = driftReleaseGrace = rearSlipSpeed = RearScrub = 0f;
         ResetDriftTransfer();
         powertrain?.Reset();
+        if (FreeRoam) FreeRoam.ResetHandling(true);
         ForwardSpeedKmh = 0f;
         IsBraking = false;
         SlipAngle = GroundedFraction = 0f;

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Visual-only surface identity. Never changes tire grip or collision behavior.
+// Shared surface identity for effects and Free Roam tyre grip.
 [DisallowMultipleComponent]
 public sealed class TireEffectSurface : MonoBehaviour
 {

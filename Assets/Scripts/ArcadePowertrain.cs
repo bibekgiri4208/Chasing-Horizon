@@ -1,8 +1,28 @@
 using System;
 
+// Shared telemetry for the garage chassis, cockpit and effects.
+public interface ICarPowertrain
+{
+    int Gear { get; }
+    float Rpm { get; }
+    float Load { get; }
+    float WheelRpm { get; }
+    float GearRatio { get; }
+    float FinalDrive { get; }
+    float CoupledRpm { get; }
+    float DriveAcceleration { get; }
+    float EngineTorqueNm { get; }
+    float ShiftTorque { get; }
+    bool IsShifting { get; }
+    bool ClutchSlipping { get; }
+    bool IsUnloaded { get; }
+    bool IsRevLimiterActive { get; }
+    void Reset();
+}
+
 // Pure drivetrain state. The controller applies DriveAcceleration; audio reads
 // Rpm and Load from this SAME step. No time/speed-to-pitch curve lives in audio.
-public sealed class ArcadePowertrain
+public sealed class ArcadePowertrain : ICarPowertrain
 {
     public const float IdleRpm = 1800f;
     public const float RedlineRpm = 6500f;
