@@ -12,9 +12,10 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
 {
     [Header("Shared driving and scenery assets")]
     public Material asphaltMaterial, paintMaterial, meadowMaterial, mountainMaterial;
-    public Material foliageMaterial, propMaterial, grassMaterial, tougeMapleMaterial, tougeMapleInk;
-    public Mesh[] tougeMaples;
-    public Shader waterShader;
+    public Material foliageMaterial, propMaterial, grassMaterial, tougeMapleMaterial, treeMaterial;
+    public Texture2D cherrySprig;
+    public Shader waterShader, groundShader;
+    public Texture2D rockRelief;
     public TMPro.TMP_FontAsset signFont;
     public bool Ready { get; private set; }
     public float Progress { get; private set; }
@@ -25,7 +26,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     private AlpineAtmosphere air;
     private readonly List<Object> owned = new();
     private PhysicsMaterial smooth;
-    private Material road, lane, pad, meadow, architecture, water, props, canopy, blossom, ink;
+    private Material road, lane, pad, meadow, cliff, architecture, water, props, scrub, cedar, blossom;
     private int quality = -1;
     private readonly List<Batch> staticBatches = new();
     private sealed class Batch
@@ -78,26 +79,29 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
             m.SetFloat("_RoadRelief", 1);
         }
         pad = Local(road);
-        meadow = Local(meadowMaterial);
-        meadow.SetFloat("_ToonStrength", .58f);
-        meadow.SetFloat("_DetailStrength", 1.35f);
-        meadow.SetFloat("_TougeHillside", 1);
-        meadow.SetFloat("_ForestFloorData", 1);
+        pad.SetFloat("_RoadHalfWidth",0);
+        meadow = Own(new Material(groundShader));
+        meadow.SetTexture("_MeadowMap",meadowMaterial.GetTexture("_MeadowMap"));
+        meadow.SetTexture("_DirtMap",meadowMaterial.GetTexture("_DirtMap"));
+        meadow.SetFloat("_TerrainTiling",meadowMaterial.GetFloat("_TerrainTiling"));
+        meadow.SetColor("_ShadowTint",meadowMaterial.GetColor("_ShadowTint"));
+        meadow.SetTexture("_RockRelief",rockRelief);
+        cliff=Local(meadow);
+        cliff.SetFloat("_Outcrop",1);
         props = Local(propMaterial);
         props.SetFloat("_TougeToon", 1);
         architecture = Local(tougeMapleMaterial);
         architecture.SetFloat("_PaddockInk", 1.12f);
         architecture.SetFloat("_PassWeather", 1);
-        canopy = Local(tougeMapleMaterial);
-        canopy.SetFloat("_ValleyTree", 1);
-        foreach (string key in new[] { "_FoliageShadow", "_FoliageMid", "_FoliageLight" })
-            canopy.SetColor(key, foliageMaterial.GetColor(key));
-        blossom = Local(canopy);
-        blossom.SetColor("_FoliageShadow", new Color(.61f, .27f, .45f));
-        blossom.SetColor("_FoliageMid", new Color(.92f, .53f, .68f));
-        blossom.SetColor("_FoliageLight", new Color(1, .80f, .83f));
-        ink = Local(tougeMapleInk);
-        ink.SetFloat("_TreeInkReach", InkReach);
+        scrub = Local(grassMaterial);
+        scrub.SetFloat("_Grass",0);
+        scrub.SetColor("_FoliageMid",new Color(.19f,.42f,.26f));
+        scrub.SetColor("_FoliageLight",new Color(.49f,.68f,.30f));
+        cedar = Local(treeMaterial);
+        cedar.SetColor("_Green",new Color(.19f,.42f,.26f));
+        cedar.SetColor("_Light",new Color(.49f,.68f,.30f));
+        blossom = Local(treeMaterial);
+        blossom.SetTexture("_Sprig",cherrySprig);
         water = Own(new Material(waterShader));
         smooth = Own(new PhysicsMaterial("Island guardrail")
         {
@@ -180,12 +184,14 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         Progress = .21f;
         Stage = "Shaping the cliffs";
         foreach (var step in TerrainTiles()) yield return step;
-        Stage = "Surfacing the coast road";
+        Stage = "Surfacing the island roads";
         foreach (var step in Roads()) yield return step;
         Stage = "Opening the harbour";
         foreach (var step in Landmarks()) yield return step;
         Stage = "Planting the headland";
         foreach (var step in Forest()) yield return step;
+        foreach (var step in Meadows()) yield return step;
+        foreach (var step in GroundShade()) yield return step;
         if (!Application.isPlaying) yield break;
         Stage = "Preparing the car";
         ApplyDetail();
@@ -199,9 +205,11 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         quality = MenuSettings.Effects;
         air.lightweightMist = quality < 3;
         air.sunShadows = quality == 3;
-        air.raySteps = 16;
-        air.hazeDensity = .00024f + (3 - quality) * .00006f;
+        air.raySteps = quality == 3 ? 32 : 16;
+        air.hazeDensity = .00014f + (3 - quality) * .00006f;
         water.SetFloat("_Detail", quality);
+        meadow.SetFloat("_Detail",quality);
+        cliff.SetFloat("_Detail",quality);
         view.farClipPlane = 3500 + quality * 900;
         // Alpine air identifies the sky at its integration limit. Keep that
         // limit inside the active far plane at every quality level.
@@ -216,7 +224,9 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         var p = driver.Body.position;
         using (Streaming.Auto()) Stream(p, Vector3.ClampMagnitude(driver.Body.linearVelocity * 2, 190));
         if (Time.timeScale <= 0) return;
-        if (p.y < -.35f || Max(Abs(p.x), Abs(p.z)) > Radius - 15)
+        // All terrain, including the seabed and lake, supports the car.
+        // Recovery is manual unless the car has actually left the world.
+        if (p.y < -25 || Max(Abs(p.x), Abs(p.z)) > Radius)
         {
             driver.ResetCar();
             return;
@@ -224,9 +234,10 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         if (driver.GroundedFraction < .75f || driver.transform.up.y < .8f ||
             (p - lastRecovery).sqrMagnitude < 64) return;
         float best = 25;
-        for (int i = 0; i < island.samples.Count; i += 2)
+        foreach (var route in island.roads)
+        for (int i = 0; i < route.path.Count; i += 2)
         {
-            var s = island.samples[i];
+            var s = route.path[i];
             float d = (p - s.p).sqrMagnitude;
             if (d >= best || Abs(p.y - s.p.y) > 1.5f) continue;
             best = d;

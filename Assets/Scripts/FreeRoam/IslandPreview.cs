@@ -114,6 +114,7 @@ public sealed partial class FreeRoamWorld
     {
         view = camera;
         foreach (var model in models) model.PreviewCamera(camera);
+        foreach (var model in grasses) model.PreviewCamera(camera);
         DrawGroves();
     }
 
@@ -121,7 +122,7 @@ public sealed partial class FreeRoamWorld
     private static void FrameHarbour() => FramePreview(Island.Start + Vector3.forward * 32, 16, 31);
 
     [MenuItem(PreviewMenu + "Frame Island")]
-    private static void FrameIsland() => FramePreview(new Vector3(0, 30, 0), 78, 440);
+    private static void FrameIsland() => FramePreview(new Vector3(0, 30, 0), 81, 740);
 
     private static void FramePreview(Vector3 point, float pitch, float size)
     {

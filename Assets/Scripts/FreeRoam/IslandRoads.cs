@@ -44,72 +44,94 @@ public sealed partial class FreeRoamWorld
     {
         var ribbon = new AlpineMesh(); var plain = new AlpineMesh(); var paint = new AlpineMesh();
         var shoulder = new AlpineMesh(); var structure = new AlpineMesh(); var wall = new AlpineMesh();
-        var plants = new AlpineMesh(); var rock = new AlpineMesh();
+        var rock = new AlpineMesh();
         var rng = new System.Random(154);
         float Roll() => (float)rng.NextDouble();
         road.SetFloat("_RoadHalfWidth", Half);
-        var samples = island.samples;
-        float nextPost = 0, nextOutcrop = 0;
+        int total=0, done=0;
+        foreach (var route in island.roads) total+=route.path.Count-1;
+        foreach (var route in island.roads)
+        {
+        var samples = route.path;
+        float nextPost = 0, nextOutcrop = 0, half=route.half;
+        bool highway=route.kind==Route.Highway, street=route.kind==Route.Village;
+        bool bridge=route.kind==Route.Bridge;
         for (int i = 0; i < samples.Count - 1; i++)
         {
+            done++;
             var a = samples[i]; var b = samples[i + 1];
             var p = (a.p + b.p) * .5f;
-            bool port = p.x < -240 && Abs(p.z + 124) < 68;
-            bool beach = p.z > 165 && Abs(p.x + 55) < 56;
-            bool wide = a.apron > 0 || b.apron > 0;
-            float al = -Half - a.apron, bl = -Half - b.apron;
-            var asphalt = wide ? plain : ribbon;
-            asphalt.RoadQuad(a.At(al), b.At(bl), b.At(Half), a.At(Half),
-                Vector3.Cross(a.forward, a.right).normalized, Vector3.Cross(b.forward, b.right).normalized,
-                Color.white, new Vector2(-Half, a.distance), new Vector2(Half, b.distance), true);
-            asphalt.SetLastQuadAlpha(a.turn * .5f + .5f, b.turn * .5f + .5f);
-            if (!port || (int)(a.distance / 4) % 2 == 0)
+            bool port = InTown(U(p.x),V(p.z));
+            bool junction=a.junction || b.junction;
+            var asphalt = !highway || junction ? plain : ribbon;
+            // A single diagonal across a pitched hairpin twists the tyre
+            // contact plane. Split the road into narrower strips on climbs.
+            int strips=route.kind is Route.Mountain or Route.Hill or Route.Link ? 4 : 1;
+            for(int strip=0;strip<strips;strip++)
+            {
+                float l=half*(2f*strip/strips-1), r=half*(2f*(strip+1)/strips-1);
+                asphalt.RoadQuad(a.At(l), b.At(l), b.At(r), a.At(r),
+                    Vector3.Cross(a.forward, a.right).normalized, Vector3.Cross(b.forward, b.right).normalized,
+                    Color.white, new Vector2(l, a.distance), new Vector2(r, b.distance), true);
+                asphalt.SetLastQuadAlpha(a.turn * .5f + .5f, b.turn * .5f + .5f);
+            }
+            if (!junction && !street && !bridge && (!port || (int)(a.distance / 4) % 2 == 0))
                 Stripe(paint, a, b, -.067f, .067f, port ? Ivory : new Color(1, .64f, .16f));
-            if (wide) Stripe(paint, a, b, Half - .36f, Half - .23f, Ivory);
             bool post = a.distance >= nextPost;
             if (post) nextPost += 3.6f;
             for (int side = -1; side <= 1; side += 2)
             {
-                float l = side < 0 ? al : Half, r = side < 0 ? bl : Half;
-                var ai = a.At(l); var bi = b.At(r);
-                var ao = a.At(l + side * 1.1f) - Up * .16f;
-                var bo = b.At(r + side * 1.1f) - Up * .16f;
-                Color verge = new(.61f,.59f,.52f,0);
-                if (side > 0) shoulder.Quad(ai, bi, bo, ao, verge);
-                else shoulder.Quad(ao, bo, bi, ai, verge);
-                var left = a.At(l + side * .85f); var right = b.At(r + side * .85f);
-                if (side < 0 && !beach && !wide)
+                float edge=side*half;
+                var ai = a.At(edge); var bi = b.At(edge);
+                if (!highway && !street && !junction)
+                    Stripe(paint,a,b,edge-side*.22f-.055f,edge-side*.22f+.055f,Ivory);
+                if (bridge && U(p.x)>729 && !junction)
                 {
-                    if (port)
-                    {
-                        structure.RibbonBox(left, right, a.right, b.right, .19f, -.25f, .43f, Concrete, true, true);
-                        structure.RibbonBox(left, right, a.right, b.right, .22f, .43f, .49f, Ivory, false, false);
-                    }
-                    else
-                    {
-                        structure.RibbonBox(left, right, a.right, b.right, .075f, .39f, .70f, Ivory, false, false);
-                        structure.RibbonBox(left, right, a.right, b.right, .09f, .51f, .57f, Steel, false, false);
-                        if (post)
-                        {
-                            structure.Box(left + Up * .28f, a.right, a.forward, new Vector3(.14f, 1, .15f), Charcoal);
-                            structure.Box(left + Up * .77f, a.right, a.forward, new Vector3(.17f, .12f, .17f), Vermilion);
-                        }
-                    }
-                    wall.RibbonBox(left, right, a.right, b.right, port ? .2f : .1f, -.4f, port ? .49f : .85f, Color.white, false, false);
+                    structure.RibbonBox(ai,bi,a.right,b.right,.15f,-.54f,.15f,Concrete,true,true);
+                    structure.RibbonBox(ai,bi,a.right,b.right,.07f,.74f,.83f,Vermilion,false,false);
+                    if(post) structure.Box(ai-Up*1.3f,a.right,a.forward,new Vector3(.2f,4.3f,.24f),Timber);
+                    wall.RibbonBox(ai,bi,a.right,b.right,.12f,-.4f,.83f,Color.white,false,false);
+                    if(side==1) structure.RibbonBox(a.p,b.p,a.right,b.right,half,-.49f,-.055f,Timber,false,false);
+                    continue;
                 }
-                if (port || wide) continue;
-                for (int n = 0; n < 6; n++)
+                var ao = a.At(edge + side * 1.1f) - Up * .18f;
+                var bo = b.At(edge + side * 1.1f) - Up * .18f;
+                // Carry the gravel-to-grass blend across the shoulder so the
+                // edge can break up before the terrain takes over.
+                Color inner = new(.5f,0,0,0), outer = new(.5f,0,0,Fade(0,3,1.1f));
+                var na=(Up+a.right*(side*.164f)).normalized;
+                var nb=(Up+b.right*(side*.164f)).normalized;
+                if (side > 0)
                 {
-                    var g = Vector3.Lerp(ao, bo, Roll()) + a.right * side * (.03f + Roll() * 2.3f);
-                    g.y = island.Ground(g.x, g.z) - .035f;
-                    plants.GrassClump(g, .16f + .35f * Roll(), i + n, new Color(.57f, .68f, .28f));
+                    shoulder.SmoothTriangle(ai,bi,bo,na,nb,nb,inner,inner,outer);
+                    shoulder.SmoothTriangle(ai,bo,ao,na,nb,na,inner,outer,outer);
+                }
+                else
+                {
+                    shoulder.SmoothTriangle(ao,bo,bi,na,nb,nb,outer,outer,inner);
+                    shoulder.SmoothTriangle(ao,bi,ai,na,nb,na,outer,inner,inner);
+                }
+                if (junction || port || street || bridge) continue;
+                var left = a.At(edge + side * .85f); var right = b.At(edge + side * .85f);
+                // Rails protect exposed corners only. Leave both sides of
+                // every intersection and the open banks accessible.
+                if (side < 0 && highway && !Island.Beach(U(p.x),V(p.z)) && Abs(a.turn)>.22f)
+                {
+                    structure.RibbonBox(left, right, a.right, b.right, .075f, .39f, .70f, Ivory, false, false);
+                    structure.RibbonBox(left, right, a.right, b.right, .09f, .51f, .57f, Steel, false, false);
+                    if (post)
+                    {
+                        structure.Box(left + Up * .28f, a.right, a.forward, new Vector3(.14f, 1, .15f), Charcoal);
+                        structure.Box(left + Up * .77f, a.right, a.forward, new Vector3(.17f, .12f, .17f), Vermilion);
+                    }
+                    wall.RibbonBox(left, right, a.right, b.right, .1f, -.4f, .85f, Color.white, false, false);
                 }
                 if (side < 0 || !post) continue;
                 // Broken groups on the inner bank, independent of guardrail spacing.
-                if (a.distance >= nextOutcrop && (p.x > 130 || p.z < -192 || (p.x < -200 && p.z > 0 && p.z < 90)))
+                if (a.distance >= nextOutcrop && (p.y>12 || highway && p.z<0))
                 {
                     float size = 1.7f + Roll() * 3.3f;
-                    var stone = a.At(Half + size + 4 + Roll()*4);
+                    var stone = a.At(half + size + 4 + Roll()*4);
                     if (SetStone(rock, stone, size, i, false))
                     {
                         nextOutcrop = a.distance + 18 + 38*Roll();
@@ -120,9 +142,10 @@ public sealed partial class FreeRoamWorld
                         }
                     }
                 }
-                if (Abs(a.turn) > .61f && i % 3 == 0)
+                if (Abs(a.turn) > .63f && i % 4 == 0)
                 {
-                    var pole = a.At(Half + 1.7f);
+                    var pole = a.At(half + 1.7f);
+                    if(island.clearance[Index(pole.x,pole.z)]<.8f) continue;
                     var face = pole + Up * 1.62f;
                     structure.Box(pole + Up * .74f, a.right, a.forward, new Vector3(.08f, 2, .08f), Steel);
                     structure.Box(face, a.right, a.forward, new Vector3(.72f,.83f,.08f), Ivory);
@@ -136,17 +159,18 @@ public sealed partial class FreeRoamWorld
                     }
                 }
             }
-            if (i % 80 != 79 && i != samples.Count - 2) continue;
-            Bake(ribbon, "Coast road " + (int)a.distance, road, 1050, Kind.Road);
-            Bake(plain, "Lighthouse turnout", pad, 1050, Kind.Road);
-            Bake(shoulder, "Verge", meadow, 960, Kind.Gravel);
+            if ((i+1) % (strips==1 ? 144 : 240) != 0 && i != samples.Count - 2) continue;
+            if (street && done<total && plain.VertexCount<4200) continue;
+            Bake(ribbon, "Coast road " + (int)a.distance, road, 2400, Kind.Road);
+            Bake(plain, route.kind.ToString(), pad, 2400, Kind.Road);
+            Bake(shoulder, "Verge", meadow, 1700, Kind.Gravel);
             Bake(paint, "Centre paint", lane, 460);
             Bake(structure, "Guardrail and quay", props, 820, shadows: true);
             Bake(wall, "Sliding rail", null, 0);
-            Bake(rock, "Bank outcrops", mountainMaterial, 1600, Kind.Gravel, shadows: true);
-            Bake(plants, "Verge grass", grassMaterial, 125);
-            Progress = .42f + .29f * i / samples.Count;
+            Bake(rock, "Bank outcrops", cliff, 1600, Kind.Gravel, shadows: true);
+            Progress = .42f + .29f * done / total;
             yield return 0;
+        }
         }
     }
 

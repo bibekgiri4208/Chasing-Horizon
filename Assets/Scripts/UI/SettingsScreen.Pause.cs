@@ -160,12 +160,13 @@ public sealed partial class SettingsScreen
         {
             var chart = At(weatherPage, "Driving map", 664, 242, 520, 520).gameObject.AddComponent<IslandChart>();
             chart.Bind(island);
-            Text(weatherPage, "SAKURA", 1214, 290, 240, 33, Paper);
-            Text(weatherPage, "COAST", 1214, 325, 240, 33, Paper);
-            Text(weatherPage, "NORTH UP", 1214, 373, 226, 19, Muted);
-            Text(weatherPage, "Harbour", 1214, 448, 240, 25, IslandChart.Harbour);
-            Text(weatherPage, "Lighthouse", 1214, 486, 240, 25, IslandChart.Beacon);
-            Text(weatherPage, "Paved road", 1214, 596, 240, 22, Paper);
+            Text(weatherPage, "SAKURA ISLAND", 1214, 268, 250, 29, Paper);
+            Text(weatherPage, "NORTH UP", 1214, 306, 226, 19, Muted);
+            string[] legend={"Main highway","Mountain touge","Hill climb","Lakeside","Village","Connectors"};
+            for(int i=0;i<legend.Length;i++)
+                Text(weatherPage,legend[i],1214,366+i*37,250,23,IslandChart.Ink[i]);
+            Text(weatherPage, "Harbour", 1214, 614, 240, 23, IslandChart.Harbour);
+            Text(weatherPage, "Lighthouse", 1214, 648, 240, 23, IslandChart.Beacon);
             Text(weatherPage, "You are here", 1214, 701, 240, 23, IslandChart.Position);
             return;
         }

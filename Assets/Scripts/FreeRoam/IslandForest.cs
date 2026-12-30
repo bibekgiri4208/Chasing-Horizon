@@ -22,10 +22,8 @@ public sealed partial class FreeRoamWorld
     private readonly Plane[] planes = new Plane[6];
     private readonly List<CapsuleCollider> trunks = new();
     private Vector3 lastTrunks = new(10000, 0, 0);
-    // One unchanging silhouette per species. Only the outline and shadow
-    // passes have a shorter reach, after their shader fades finish.
-    private readonly TreeDraw[,] models = new TreeDraw[4, 3];
-    private const float InkReach = 76;
+    private const int TreeTypes=3, TreeVariants=2, ShrubModel=TreeTypes*TreeVariants;
+    private readonly TreeDraw[,] models = new TreeDraw[ShrubModel+1, 3];
     private static readonly Unity.Profiling.ProfilerMarker Trees = new("Island.Vegetation");
     internal int SubmittedTrees { get; private set; }
     internal int HiddenTrees { get; private set; }
@@ -35,14 +33,14 @@ public sealed partial class FreeRoamWorld
         internal readonly Mesh mesh;
         private readonly float scale;
         private readonly Matrix4x4[] batch = new Matrix4x4[500];
-        private RenderParams color, outline;
+        private RenderParams color;
 #if UNITY_EDITOR
-        internal void PreviewCamera(Camera camera) => color.camera = outline.camera = camera;
+        internal void PreviewCamera(Camera camera) => color.camera = camera;
 #endif
         private int count;
-        internal TreeDraw(Camera view, Mesh tree, Material leaves, Material stroke, bool near)
+        internal TreeDraw(Camera view, Mesh tree, Material leaves, bool near,float referenceHeight=0)
         {
-            mesh = tree; scale = 1 / tree.bounds.max.y;
+            mesh = tree; scale = 1 / (referenceHeight>0 ? referenceHeight : tree.bounds.max.y);
             color = new RenderParams(leaves)
             {
                 camera = view,
@@ -50,99 +48,47 @@ public sealed partial class FreeRoamWorld
                 receiveShadows = true,
                 shadowCastingMode = near ? ShadowCastingMode.On : ShadowCastingMode.Off
             };
-            if (stroke) outline = new RenderParams(stroke) { camera = view, lightProbeUsage = LightProbeUsage.Off };
         }
         internal void Add(in Plant plant)
         {
             float h = plant.height * scale;
-            batch[count++] = Matrix4x4.TRS(plant.root, plant.turn, new Vector3(h * .92f, h, h * .92f));
+            Add(Matrix4x4.TRS(plant.root, plant.turn, new Vector3(h * .92f, h, h * .92f)));
+        }
+        internal void Add(in Matrix4x4 matrix)
+        {
+            batch[count++] = matrix;
             if (count == batch.Length) Flush();
         }
         internal void Flush()
         {
             if (count == 0) return;
             if (SystemInfo.supportsInstancing)
-            {
                 Graphics.RenderMeshInstanced(color, mesh, 0, batch, count);
-                if (outline.material) Graphics.RenderMeshInstanced(outline, mesh, 0, batch, count);
-            }
             else for (int i = 0; i < count; i++)
-            {
                 Graphics.RenderMesh(color, mesh, 0, batch[i]);
-                if (outline.material) Graphics.RenderMesh(outline, mesh, 0, batch[i]);
-            }
             count = 0;
         }
     }
 
-    // The showcase maples store separate vertices on almost every leaf
-    // triangle. This shader uses the species palette for leaves, so share
-    // their corners, retaining the original silhouette and baked shading.
-    // Work on a local copy: Touge and the menu keep their authored normals.
-    private Mesh IndexedMaple(Mesh original)
-    {
-        if (!original.isReadable || !original.HasVertexAttribute(VertexAttribute.TexCoord0) ||
-            !original.HasVertexAttribute(VertexAttribute.Color) || !original.HasVertexAttribute(VertexAttribute.Normal))
-            return original;
-        var positions = original.vertices;
-        var shading = original.normals;
-        var masks = original.uv;
-        var tint = original.colors32;
-        var triangles = original.triangles;
-        var corners = new Dictionary<(Vector3Int, byte), int>(5000);
-        var remap = new int[positions.Length];
-        var counts = new int[positions.Length];
-        int count = 0;
-        for (int i = 0; i < positions.Length; i++)
-        {
-            var key = (Vector3Int.RoundToInt(positions[i]*10000),tint[i].a);
-            if (!corners.TryGetValue(key,out int index))
-            {
-                corners.Add(key,index = count++);
-                positions[index] = positions[i];
-                tint[index] = tint[i];
-                shading[index] = shading[i];
-                masks[index] = masks[i];
-            }
-            else
-            {
-                shading[index] += shading[i];
-                masks[index] += masks[i];
-            }
-            counts[index]++;
-            remap[i] = index;
-        }
-        for (int i = 0; i < count; i++)
-        {
-            shading[i].Normalize();
-            masks[i] /= counts[i];
-        }
-        for (int i = 0; i < triangles.Length; i++) triangles[i] = remap[triangles[i]];
-        var result = Own(new Mesh { name = original.name + " (coast)" });
-        result.SetVertices(positions,0,count);
-        result.SetNormals(shading,0,count);
-        result.SetColors(tint,0,count);
-        result.SetUVs(0,masks,0,count);
-        result.SetTriangles(triangles,0);
-        result.UploadMeshData(true);
-        return result;
-    }
-
     private IEnumerable<int> Forest()
     {
-        // Use the authored tree even at the opposite side of a bay.
-        var garden = IndexedMaple(tougeMaples[0]);
-        yield return 0;
-        var maple = IndexedMaple(tougeMaples[1]);
-        yield return 0;
-        for (int species = 0; species < 4; species++)
+        for (int variant=0;variant<TreeVariants;variant++)
+        for (int species = 0; species < TreeTypes; species++)
         {
-            var shape = species == 3 ? Scrub() : species == 1 ? maple : garden;
-            var leaves = species == 2 ? blossom : canopy;
-            models[species, 0] = new TreeDraw(view, shape, leaves, ink, true);
-            models[species, 1] = new TreeDraw(view, shape, leaves, null, true);
-            models[species, 2] = new TreeDraw(view, shape, leaves, null, false);
+            var tree=GrowTree(species,variant);
+            var leaves=species==2 ? blossom : species==0 ? treeMaterial : cedar;
+            yield return 0;
+            float height=0;
+            for(int lod=0;lod<3;lod++)
+            {
+                var shape=Own(new TreeMesh().Build(tree,species,lod));
+                if(lod==0) height=shape.bounds.max.y;
+                models[variant*TreeTypes+species,lod]=new TreeDraw(view,shape,leaves,lod<2,height);
+                yield return 0;
+            }
         }
+        var shrub=Scrub();
+        for(int lod=0;lod<3;lod++) models[ShrubModel,lod]=new TreeDraw(view,shrub,scrub,lod<2);
         var random = new System.Random(6841);
         float Roll() => (float)random.NextDouble();
         // Share spacing across grove boundaries. Scrub can grow beneath the
@@ -151,7 +97,7 @@ public sealed partial class FreeRoamWorld
         bool Reserve(Plant candidate)
         {
             var p = candidate.root;
-            var key = new Vector2Int(FloorToInt(p.x/12), FloorToInt(p.z/12));
+            var key = new Vector2Int(FloorToInt(p.x/16), FloorToInt(p.z/16));
             for (int j = -1; j <= 1; j++)
                 for (int i = -1; i <= 1; i++)
                 {
@@ -160,7 +106,7 @@ public sealed partial class FreeRoamWorld
                     {
                         float dx = p.x - other.root.x, dz = p.z - other.root.z;
                         float spacing = candidate.species == 3 || other.species == 3
-                            ? 1.75f : (candidate.height + other.height) * .31f;
+                            ? 2.45f : (candidate.height + other.height) * .43f;
                         if (dx*dx + dz*dz < spacing*spacing) return false;
                     }
                 }
@@ -172,25 +118,22 @@ public sealed partial class FreeRoamWorld
             for (int x = -Radius; x < Radius; x += 128)
             {
                 var grove = new Grove();
-                for (int i = 0; i < 1024; i++)
+                for (int i = 0; i < 256; i++)
                 {
-                    float u = x + (i % 32 + Roll()) * 4, v = z + (i / 32 + Roll()) * 4;
+                    float u = x + (i % 16 + Roll()) * 8, v = z + (i / 16 + Roll()) * 8;
                     int id = Index(u, v);
                     float gap = island.clearance[id];
                     if (gap < 3 || island.elevation[id] < 3) continue;
-                    bool port = u < -208 && Abs(v + 126) < 77;
-                    if (port || (u < -294 && Abs(v - 149) < 26)) continue;
-                    bool bank = island.seaward[id];
-                    if (bank && (v > 110 && Abs(u + 55) < 145 || gap > 12)) continue;
+                    float px=U(u),py=V(v);
+                    if (InTown(px,py) || (px<365 && Abs(py-240)<20)) continue;
+                    if (island.shore[id]<7 || (Island.Beach(px,py) && island.elevation[id]<4)) continue;
                     float density = PerlinNoise(u * .019f + 51, v * .019f + 29);
                     bool bush = gap < 6 || (gap < 12 && Roll() < .25f);
-                    if (bank && !bush && !(u < -262 && v > 170 || v < -205 && u < 0)) continue;
-                    float chance = bush ? .46f : Lerp(.075f, .66f, Fade(.29f,.71f,density));
+                    float chance = bush ? .56f : Lerp(.067f, .77f, Fade(.29f,.71f,density));
                     if (Roll() > chance) continue;
-                    bool pink = (u < -170 && v < 215 || v > 130 && u < 85 || v < -190 && u < 22)
-                        && gap < 23 && Roll() < .75f;
+                    bool pink = (py>665 || py<232 || px<456) && gap<26 && Roll()<.66f;
                     int species = bush ? 3 : pink ? 2 : i % 2;
-                    float height = bush ? .6f + Roll() * .92f : 7 + Roll() * (gap < 12 ? 3 : 8);
+                    float height = bush ? .6f + Roll() * .92f : 6.6f + Roll() * (gap < 12 ? 4 : 9);
                     // Keep the crown behind the verge, accounting for the
                     // nearest grid sample being up to half a diagonal away.
                     height = Min(height, (gap - 1.65f) / (bush ? 1.55f : .76f));
@@ -210,9 +153,33 @@ public sealed partial class FreeRoamWorld
                     grove.bounds.Encapsulate(root);
                     grove.trees.Add(plant);
                 }
-                if (x == -256 && z is -256 or -128)
-                    foreach (int at in HarbourTrees)
-                        if (at >= z && at < z + 128) PlantAtHarbour(grove, at);
+                foreach (var p in HarbourTrees)
+                {
+                    if (p.x<x || p.x>=x+128 || p.z<z || p.z>=z+128) continue;
+                    float angle=p.z*.37f+p.x;
+                    GardenPlant(p,8.7f+1.7f*Sin(angle),Cos(angle)>.42f ? 0 : 2);
+                    for(int j=0;j<3;j++)
+                        GardenPlant(p+Radial(angle+j*.92f)*(3.4f+j*.51f),.94f+.23f*Sin(angle+j),3);
+                }
+                void GardenPlant(Vector3 p,float height,int species)
+                {
+                    bool bush=species==3;
+                    float radius=height*(bush ? .82f : .19f);
+                    if(island.clearance[Index(p.x,p.z)]<1.65f+height*(bush ? 1.55f : .76f) ||
+                        island.SteepestGrade(p.x,p.z,radius)>(bush ? .60f : .50f) ||
+                        !ClearOfStones(p,radius+.35f)) return;
+                    p.y=island.Ground(p.x,p.z);
+                    if(p.y<3.2f) return;
+                    float reach=bush ? 2.3f : height*.72f;
+                    foreach(var building in shopWalls)
+                        if(building.SqrDistance(p)<reach*reach) return;
+                    var plant=new Plant {root=p-Up*height*(bush ? .18f : .022f),height=height,
+                        species=species,turn=Quaternion.Euler(0,p.z*31,0)};
+                    if(!Reserve(plant)) return;
+                    if(grove.trees.Count==0) grove.bounds=new Bounds(p,Vector3.zero);
+                    grove.bounds.Encapsulate(p);
+                    grove.trees.Add(plant);
+                }
                 grove.bounds.Expand(50);
                 if (grove.trees.Count > 0) groves.Add(grove);
                 Progress = .79f + .16f * (z + Radius) / (2 * Radius);
@@ -227,16 +194,15 @@ public sealed partial class FreeRoamWorld
             trunks.Add(trunk);
         }
     }
-    private static readonly int[] HarbourTrees = { -164, -151, -105, -64 };
+    private static readonly Vector3[] HarbourTrees = {
+        Point(458,704),Point(474,766),Point(485,777),Point(506,415),
+        Point(524,567),Point(537,608),Point(534,651),Point(520,661),Point(453,562),
+        Point(480,609),Point(480,594),Point(481,573),Point(479,558),Point(500,584),
+        Point(501,605),Point(506,591),Point(499,628),Point(481,638),Point(499,653),
+        Point(536,556),Point(558,566),Point(559,585),Point(524,600),Point(512,611),
+        Point(481,718),Point(461,733),Point(456,753),Point(483,747),Point(505,677),
+        Point(464,529),Point(479,513),Point(533,451),Point(490,406),Point(513,425) };
 
-    private void PlantAtHarbour(Grove grove, int z)
-    {
-        var p = new Vector3(-248.8f,4,z);
-        if (island.SteepestGrade(p.x,p.z,2) > .50f) return;
-        if (grove.trees.Count == 0) grove.bounds = new Bounds(p,Vector3.zero);
-        grove.bounds.Encapsulate(p);
-        grove.trees.Add(new Plant { root=p, height=10.4f, species=2, turn=Quaternion.Euler(0,z*31,0) });
-    }
     private void LateUpdate()
     {
         if (!Ready) return;
@@ -269,14 +235,18 @@ public sealed partial class FreeRoamWorld
         Vector3 eye = view.transform.position;
         GeometryUtility.CalculateFrustumPlanes(view, planes);
         bool perspective = !view.orthographic;
-        bool harbour = eye.x < -247 && eye.x > -300 && Abs(eye.z+126) < 130 && eye.y < 12;
+        var sun=RenderSettings.sun;
+        var light=sun ? -sun.transform.forward : Up;
+        // Include off-screen crowns if the sun projects them into view.
+        var cast=-light/Max(.15f,light.y);
+        bool harbour = InTown(U(eye.x),V(eye.z)) && eye.y < 12;
         bool refresh = (eye - lastTrunks).sqrMagnitude > 36;
         int colliders = 0;
         SubmittedTrees = HiddenTrees = 0;
         foreach (var grove in groves)
         {
             float gap = grove.bounds.SqrDistance(eye);
-            if (gap > 6400 && !GeometryUtility.TestPlanesAABB(planes, grove.bounds)) continue;
+            if (gap > 130*130 && !GeometryUtility.TestPlanesAABB(planes, grove.bounds)) continue;
             foreach (var plant in grove.trees)
             {
                 bool bush = plant.species == 3;
@@ -293,7 +263,10 @@ public sealed partial class FreeRoamWorld
                     float radius = plant.height * (bush ? 1.7f : 1.02f) + 3;
                     bool seen = true;
                     for (int i = 0; i < 6; i++)
-                        if (planes[i].GetDistanceToPoint(centre) < -radius) { seen = false; break; }
+                    {
+                        float reach=d<130*130 ? Max(0,Vector3.Dot(planes[i].normal,cast)*plant.height) : 0;
+                        if (planes[i].GetDistanceToPoint(centre) < -radius-reach) { seen = false; break; }
+                    }
                     if (!seen) continue;
                     float extent = plant.height * (bush ? 1.65f : .78f);
                     if (perspective && d > 130 * 130 &&
@@ -304,9 +277,10 @@ public sealed partial class FreeRoamWorld
                         continue;
                     }
                 }
-                float stroke = InkReach + plant.height * 1.3f;
-                int pass = d < stroke * stroke ? 0 : d < 130 * 130 ? 1 : 2;
-                models[plant.species, pass].Add(plant);
+                float detail=plant.height*(2.8f+.57f*quality);
+                int pass = d < detail*detail ? 0 : d < 130 * 130 ? 1 : 2;
+                int model=bush ? ShrubModel : plant.species+TreeTypes*(FloorToInt(plant.height*9)%TreeVariants);
+                models[model, pass].Add(plant);
                 SubmittedTrees++;
             }
         }
@@ -315,24 +289,31 @@ public sealed partial class FreeRoamWorld
             lastTrunks = eye;
             for (int i = colliders; i < trunks.Count; i++) if (trunks[i].enabled) trunks[i].enabled = false;
         }
-        for (int species = 0; species < 4; species++)
-            for (int pass = 0; pass < 3; pass++) models[species, pass].Flush();
+        for (int model = 0; model <= ShrubModel; model++)
+            for (int pass = 0; pass < 3; pass++) models[model, pass].Flush();
+        DrawGrass(eye);
     }
 
     private Mesh Scrub()
     {
         var m = new AlpineMesh();
-        const int count = 8;
         Color leaf = new Color32(121, 152, 75, 64);
-        for (int i = 0; i < count; i++)
+        Crown(m,Up*.68f,.83f,.72f,leaf,7,.15f);
+        for (int i = 0; i < 11; i++)
         {
-            float angle = i * 2 * PI / count + .34f;
-            Crown(m, Radial(angle) * .78f + Up * (.39f + .2f * Sin(i*7)), .84f, .69f, leaf, 6, angle);
+            float angle = i * 2.4f;
+            var axis=Radial(angle);
+            float radius=.5f+.12f*Sin(i*4.7f);
+            var lobe=axis*(.48f+i*.056f)+Up*(.72f-.033f*i+.19f*Sin(i*7));
+            Crown(m,lobe,radius,radius*1.15f,leaf,6,angle);
+            Crown(m,lobe+axis*.29f+Up*(radius*.56f),radius*.52f,radius*.57f,leaf,5,angle+.7f);
         }
         var mesh = Own(m.ToMesh("Coastal scrub"));
         var mask = new Vector2[mesh.vertexCount];
         var normals = mesh.normals;
-        for (int i = 0; i < mask.Length; i++) mask[i] = new Vector2(0, Clamp01(.23f - .47f * normals[i].y));
+        var positions=mesh.vertices;
+        for (int i = 0; i < mask.Length; i++)
+            mask[i] = new Vector2(0, Clamp01(.63f - .28f*positions[i].y - .25f*normals[i].y));
         mesh.uv = mask;
         return mesh;
     }

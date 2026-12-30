@@ -32,7 +32,7 @@ if ($Garage) { $options+=' --garage' }
 if ($Lap) { $options+=' --lap' }
 if ($Captures) { $options+=' --captures' }
 $process=Start-Process "$player/Island.exe" -WorkingDirectory $player -PassThru -ArgumentList $options
-if (!$process.WaitForExit(260000)) { $process.Kill(); throw "Player timed out: $player/Drive.log" }
+if (!$process.WaitForExit(510000)) { $process.Kill(); throw "Player timed out: $player/Drive.log" }
 Get-Content "$player/Results.txt"
 if ($process.ExitCode) { throw "Driving validation failed: $player/Drive.log" }
 if (Select-String -Quiet -Path "$player/Drive.log" -Pattern 'Exception:|Shader error|Error loading|The referenced script .*missing|incomplete wheel contact') {

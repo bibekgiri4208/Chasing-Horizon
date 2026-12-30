@@ -72,29 +72,58 @@ public sealed class IslandDrive : MonoBehaviour
         while (MenuSettings.Value(MenuSettings.Option.Overall) != "High") MenuSettings.Step(MenuSettings.Option.Overall, 1);
         Log($"{Screen.width}x{Screen.height} scale {pipeline.renderScale}, {MenuSettings.Value(MenuSettings.Option.AA)}, high, development={Debug.isDebugBuild}");
         yield return Sample("Harbour", 180);
+        Check(world.rockRelief && world.rockRelief.mipmapCount>1,"Mip-filtered rock relief");
         Check(world.CheckPlanting(out string placement), placement);
+        bool rooted=world.CheckMeadows(out int grass);
+        Check(SystemInfo.supportsInstancing && world.grassMaterial.enableInstancing &&
+            world.grassMaterial.shader.isSupported && world.groundShader.isSupported && rooted,
+            $"Instanced meadow meshes: {grass} rooted tufts, terrain occlusion");
+        Check(FindObjectsByType<Light>().Any(l=>l.type==LightType.Directional && l.shadows==LightShadows.Soft)
+            && pipeline.supportsSoftShadows, "Soft directional shadows on High");
+        CheckNetwork();
         int probes = 0, miss = 0, clipping = 0, obstructions = 0;
+        float wheelPitchStep=0,steepestTrack=0;
         var disabled = world.GetComponentsInChildren<MeshCollider>().Where(c => !c.enabled && c.sharedMesh).ToArray();
         foreach (var c in disabled) c.enabled = true;
         var boxes = world.GetComponentsInChildren<BoxCollider>().Where(c => !c.enabled).ToArray();
         foreach (var c in boxes) c.enabled = true;
         Physics.SyncTransforms();
+        using (var trace=new StreamWriter("Roads.csv"))
+        foreach(var route in world.island.roads)
         {
             float grade = 0, minRadius = float.PositiveInfinity;
-            var list = world.island.samples;
+            var list = route.path;
+            foreach(var s in list)
+                trace.WriteLine(FormattableString.Invariant($"{route.kind},{Island.U(s.p.x):F2},{Island.V(s.p.z):F2},{s.p.y:F2}"));
+            trace.WriteLine();
             for (int i = 1; i < list.Count; i++)
             {
                 var section = list[i]; var last = list[i - 1];
                 grade = Mathf.Max(grade, Mathf.Abs(section.forward.y));
                 minRadius = Mathf.Min(minRadius, (section.p - last.p).magnitude / Vector3.Angle(last.forward, section.forward) * Mathf.Rad2Deg);
+                if (route.kind is Island.Route.Hill or Island.Route.Mountain or Island.Route.Link)
+                {
+                    foreach(float lateral in new[]{-1.6f,1.6f})
+                    {
+                        float Pitch(Island.Section a,Island.Section b)
+                        {
+                            var d=b.At(lateral)-a.At(lateral);
+                            return Mathf.Asin(d.normalized.y)*Mathf.Rad2Deg;
+                        }
+                        float angle=Pitch(last,section);
+                        steepestTrack=Mathf.Max(steepestTrack,Mathf.Abs(angle));
+                        if(i>1) wheelPitchStep=Mathf.Max(wheelPitchStep,Mathf.Abs(angle-Pitch(list[i-2],last)));
+                    }
+                }
                 for (int j = -1; j <= 1; j++)
                 {
-                    float offset = j * (Island.Half - .24f) - (j < 0 ? section.apron * .8f : 0);
+                    float offset = j * (route.half - .24f);
                     var p = (section.At(offset) + last.At(offset)) * .5f;
                     probes++;
                     if (Physics.Raycast(p + Vector3.up * 2.5f, Vector3.down, out var obstacle, 2.25f) &&
-                        obstacle.transform.IsChildOf(world.transform)) obstructions++;
-                    if (world.island.Ground(p.x, p.z) > p.y - .01f) clipping++;
+                        obstacle.transform.IsChildOf(world.transform))
+                        if (++obstructions<=10) Log($"Obstacle at {p}: {obstacle.collider}");
+                    if (world.island.Ground(p.x, p.z) > p.y - .01f && ++clipping<=10) Log($"Clipping at {p}");
                     if (!Physics.Raycast(p + Vector3.up * .26f, Vector3.down, out var hit, .35f) ||
                         Mathf.Abs(hit.point.y - p.y) > .04f || TireEffectSurface.Resolve(hit.collider) !=
                         TireEffectSurface.Kind.Road)
@@ -103,15 +132,16 @@ public sealed class IslandDrive : MonoBehaviour
                     }
                 }
             }
-            Log($"Sakura Coast: {list[^1].distance:F1}m; max vertical component {grade:P1}, min radius {minRadius:F1}m");
-            Check(list[0].p == list[^1].p && list[0].forward == list[^1].forward, "Continuous loop seam");
+            Log($"{route.kind}: {list[^1].distance:F1}m; max vertical component {grade:P1}, min radius {minRadius:F1}m");
+            if(route.loop) Check(list[0].p == list[^1].p && list[0].forward == list[^1].forward, "Continuous loop seam");
         }
         foreach (var c in disabled) c.enabled = false;
         foreach (var c in boxes) c.enabled = false;
         Check(obstructions == 0, $"{obstructions} overhead or roadside obstructions");
+        Check(wheelPitchStep<1 && steepestTrack<10,$"Climb wheel tracks: maximum pitch {steepestTrack:F2} deg, maximum adjacent pitch change {wheelPitchStep:F2} deg");
         Check(miss == 0 && clipping == 0, $"{probes} lane probes: {miss} contact failures, {clipping} terrain intrusions");
         var keyboard = InputSystem.AddDevice<Keyboard>();
-        Move(-256,-190);
+        Move(441,698);
         for (int i = 0; i < 45; i++) yield return null;
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
         yield return new WaitForSeconds(2);
@@ -138,20 +168,50 @@ public sealed class IslandDrive : MonoBehaviour
         Check(chase.IsFreeLooking, "Gamepad free look");
         InputSystem.QueueStateEvent(pad, new GamepadState());
         chase.SetFreeLook(false);
-        foreach (var (title, x, z) in new[]{("Market",-256,-180),("Cove",-256,-67),("Cape",-231,19),
-            ("Beacon",-277,78),("Turnout",-292,122),("Beach",-150,211),("Shore",-45,178),
-            ("Cliff",203,137),("Descent",293,43),("South",35,-262),("Return",-221,-249)})
+        foreach (var (title, x, z) in new[]{("Market",441,655),("Cove",389,325),("Cape",367,241),
+            ("Beach",665,186),("Shore",755,196),("Cliff",1242,286),("Descent",1284,376),
+            ("Village",490,620),("Drift",764,411),("Summit",608,311),("Ascent",829,235),
+            ("EastHill",1144,406),("Lake",933,531),("Bridge",802,636),("South",785,794)})
         {
             Move(x, z);
             yield return Sample(title, 200);
+            if(captures && title=="Shore")
+            {
+                var sun=RenderSettings.sun.transform;
+                var original=sun.rotation;
+                sun.rotation=Quaternion.AngleAxis(180,Vector3.up)*original;
+                yield return new WaitForSeconds(.4f);
+                ScreenCapture.CaptureScreenshot("ReverseSun.png");
+                yield return null; yield return null;
+                sun.rotation=original;
+            }
+            if(title=="Drift") Check(world.SubmittedGrass>0,"Visible grass on mountain route");
         }
-        revision = car.ResetRevision;
-        car.Body.position = new Vector3(-350,-1,-240);
-        yield return new WaitForSeconds(.8f);
-        Check(car.ResetRevision > revision && Mathf.Abs(car.Body.position.z + 249) < 6 && car.GroundedFraction == 1,
-            "Sea recovery to coast road");
+        var field=Island.Point(534,583);
+        field.y=world.island.Ground(field.x,field.z);
+        car.SetRecoveryPose(field,Quaternion.Euler(0,18,0));
+        car.ResetCar();
+        yield return Sample("Meadow",200);
+        Check(car.GroundedFraction>=.75f && world.SubmittedGrass>0,"Off-road meadow support and grass");
+        var sand=Island.Point(725,155);
+        sand.y=world.island.Ground(sand.x,sand.z);
+        car.SetRecoveryPose(sand,Quaternion.identity);
+        car.ResetCar();
+        revision=car.ResetRevision;
+        yield return Sample("Bay",200);
+        InputSystem.QueueStateEvent(pad,new GamepadState {rightTrigger=1});
+        yield return new WaitForSeconds(2.4f);
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        Check(car.ResetRevision==revision && car.Body.position.z>sand.z+6 && car.GroundedFraction>=.5f,
+            $"Drive off road, {car.Body.position.z-sand.z:F1}m across sand, resets {car.ResetRevision-revision}");
+        car.Body.position=Island.Point(733,124,-.7f);
+        yield return new WaitForSeconds(.65f);
+        Check(car.ResetRevision==revision && car.Body.position.y<0,"No forced reset in shallows");
+        // A moving, sloped sample with real suspension and tyres, separate
+        // from the road-wide geometric checks and the coastal benchmark.
+        yield return Climb(pad);
         yield return DriveBend(pad);
-        Move(-277,78);
+        Move(367,241);
         while (MenuSettings.Value(MenuSettings.Option.Overall) != "Low") MenuSettings.Step(MenuSettings.Option.Overall, -1);
         yield return Sample("LowCape", 200);
         car.Body.position = Vector3.down * 50;
@@ -199,6 +259,67 @@ public sealed class IslandDrive : MonoBehaviour
         Application.Quit(failed ? 1 : 0);
     }
 
+    private IEnumerator Climb(Gamepad pad)
+    {
+        var path=world.island.roads.First(r=>r.kind==Island.Route.Hill).path;
+        int index=path.FindIndex(s=>s.distance>80), airborne=0;
+        var start=path[index];
+        car.SetRecoveryPose(start.p,Quaternion.LookRotation(start.forward));
+        car.ResetCar();
+        yield return new WaitForSeconds(.55f);
+        int revision=car.ResetRevision;
+        double deadline=Time.realtimeSinceStartupAsDouble+26;
+        float offset=0;
+        while(path[index].distance<start.distance+126 && Time.realtimeSinceStartupAsDouble<deadline)
+        {
+            var p=car.Body.position;
+            while(index<path.Count-1 && (path[index+1].p-p).sqrMagnitude<(path[index].p-p).sqrMagnitude) index++;
+            offset=Mathf.Max(offset,Mathf.Abs(Vector3.Dot(p-path[index].p,path[index].right)));
+            if(offset>4 || index+13>=path.Count) break;
+            if(car.GroundedFraction==0) airborne++;
+            var aim=car.transform.InverseTransformPoint(path[index+13].p);
+            float steer=Mathf.Clamp(9.2f*aim.x/Mathf.Max(1,aim.sqrMagnitude),-1,1);
+            float stick=Mathf.Sign(steer)*Mathf.Lerp(InputSystem.settings.defaultDeadzoneMin,InputSystem.settings.defaultDeadzoneMax,Mathf.Abs(steer));
+            InputSystem.QueueStateEvent(pad,new GamepadState {leftStick=new Vector2(stick,0),
+                rightTrigger=Mathf.Clamp01((36-car.ForwardSpeedKmh)*.25f),
+                leftTrigger=Mathf.Clamp01((car.ForwardSpeedKmh-38)*.1f)});
+            yield return null;
+        }
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        float distance=path[index].distance-start.distance;
+        Check(offset<3 && distance>=126 && airborne==0 && revision==car.ResetRevision,
+            $"Hill drive {distance:F0}m, offset {offset:F2}m, airborne {airborne}");
+    }
+
+    private void CheckNetwork()
+    {
+        // Flood from the highway through drivable intersections. A road
+        // crossing at a different height must not masquerade as a junction.
+        var roads=world.island.roads;
+        var reached=new System.Collections.Generic.HashSet<Island.Road> {roads[0]};
+        bool changed;
+        do
+        {
+            changed=false;
+            foreach(var road in roads)
+            {
+                if(reached.Contains(road)) continue;
+                foreach(var other in roads)
+                {
+                    if(!reached.Contains(other)) continue;
+                    bool Overlaps(Island.Section p,Island.Road r) => r.path.Any(s=>
+                        Mathf.Abs(p.p.y-s.p.y)<.15f && (p.p-s.p).sqrMagnitude<r.half*r.half);
+                    if(!Overlaps(road.path[0],other) && !Overlaps(road.path[^1],other) &&
+                        !Overlaps(other.path[0],road) && !Overlaps(other.path[^1],road)) continue;
+                    reached.Add(road);
+                    changed=true;
+                    break;
+                }
+            }
+        } while(changed);
+        Check(reached.Count==roads.Count,$"{reached.Count}/{roads.Count} roads connected to highway, {roads.Sum(r=>r.path[^1].distance):F0}m total");
+    }
+
     private IEnumerator DriveBend(Gamepad pad)
     {
         // Pure pursuit through the input system, including the loop seam.
@@ -211,13 +332,13 @@ public sealed class IslandDrive : MonoBehaviour
         car.ResetCar();
         yield return new WaitForSeconds(.7f);
         int revision = car.ResetRevision, airborne = 0, frames = 0;
-        var times = new double[80000];
+        var times = new double[240000];
         float offset = 0, peakSpeed = 0;
         var input = InputSystem.settings;
         int collections = GC.CollectionCount(0);
         double began = Time.realtimeSinceStartupAsDouble;
         int nextCapture = 130;
-        while (Time.realtimeSinceStartupAsDouble - began < 175 && path[index].distance < goal)
+        while (Time.realtimeSinceStartupAsDouble - began < goal/12+30 && path[index].distance < goal)
         {
             Vector3 p = car.Body.position;
             while (index < path.Count-1 && (path[index + 1].p - p).sqrMagnitude < (path[index].p - p).sqrMagnitude) index++;
@@ -267,7 +388,9 @@ public sealed class IslandDrive : MonoBehaviour
 
     private void Move(float x, float z)
     {
-        var s = world.island.samples.OrderBy(a => (a.p - new Vector3(x, 0, z)).sqrMagnitude).First();
+        var p=Island.Point(x,z);
+        var s = world.island.roads.SelectMany(r=>r.path).OrderBy(a =>
+            (a.p.x-p.x)*(a.p.x-p.x)+(a.p.z-p.z)*(a.p.z-p.z)).First();
         car.SetRecoveryPose(s.p, Quaternion.LookRotation(s.forward));
         car.ResetCar();
     }
@@ -315,7 +438,7 @@ public sealed class IslandDrive : MonoBehaviour
         if (gc.Valid) result += $", GC {bytes / frames:F0} B/frame";
         if (stream.Valid && upload.Valid) result += $", stream/upload peak {peak / 1e6:F3}/{terrain / 1e6:F3}ms";
         if (vegetation.Valid) result += $", vegetation {forest / frames / 1e6:F3}ms";
-        Log(result + $", {world.SubmittedTrees} plants, {world.HiddenTrees} occluded, Unity allocated {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576}MiB, airborne {airborne}");
+        Log(result + $", {world.SubmittedTrees} plants, {world.HiddenTrees} occluded, {world.SubmittedGrass} grass instances, Unity allocated {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576}MiB, airborne {airborne}");
         if (drive) Check(airborne == 0, "High-speed wheel support");
         if (captures) ScreenCapture.CaptureScreenshot(title + ".png");
         yield return null; yield return null;
@@ -344,6 +467,20 @@ public sealed class IslandDrive : MonoBehaviour
 // directly so a regression at the back of the island is covered too.
 public sealed partial class FreeRoamWorld
 {
+    internal bool CheckMeadows(out int count)
+    {
+        count=0;
+        foreach(var cell in meadows)
+            foreach(var (matrix,form) in cell.tufts)
+            {
+                Vector3 p=matrix.GetColumn(3);
+                if(!grasses[form].mesh || island.clearance[Island.Index(p.x,p.z)]<2.2f ||
+                    Mathf.Abs(island.Ground(p.x,p.z)-p.y-.069f)>.001f) return false;
+                count++;
+            }
+        return count>10000 && island.occlusion.Any(value=>value>64);
+    }
+
     internal bool CheckPlanting(out string report)
     {
         int trees = 0, scrub = 0, rocks = 0, coastal = 0, errors = 0;
@@ -366,11 +503,18 @@ public sealed partial class FreeRoamWorld
             steepStone = Mathf.Max(steepStone,grade);
             if (p.y < 0) coastal++; else rocks++;
         }
-        for (int species = 0; species < 4; species++)
-            for (int pass = 1; pass < 3; pass++)
-                if (models[species,0].mesh != models[species,pass].mesh) errors++;
+        if(!treeMaterial.shader.isSupported || !treeMaterial.enableInstancing ||
+            !treeMaterial.GetTexture("_Sprig") || !cherrySprig || !RenderSettings.sun) errors++;
+        var detail=new string[ShrubModel];
+        for(int species=0;species<ShrubModel;species++)
+        {
+            var a=models[species,0].mesh; var b=models[species,1].mesh; var c=models[species,2].mesh;
+            if(a.GetIndexCount(0)<=b.GetIndexCount(0) || b.GetIndexCount(0)<=c.GetIndexCount(0) ||
+                Mathf.Abs(a.bounds.max.y-c.bounds.max.y)>.2f) errors++;
+            detail[species]=$"{a.GetIndexCount(0)/3}/{b.GetIndexCount(0)/3}/{c.GetIndexCount(0)/3}";
+        }
         float Angle(float grade) => Mathf.Atan(grade)*Mathf.Rad2Deg;
-        report = $"Stable meshes ({models[0,0].mesh.vertexCount}/{models[1,0].mesh.vertexCount} vertices), {trees} trees (max {Angle(steepTree):F1} deg), {scrub} shrubs (max {Angle(steepScrub):F1} deg), {rocks} road and {coastal} shelf rocks (max {Angle(steepStone):F1} deg), {errors} violations";
+        report = $"Tree LOD triangles ({string.Join(", ",detail)}), {trees} trees (max {Angle(steepTree):F1} deg), {scrub} shrubs (max {Angle(steepScrub):F1} deg), {rocks} road and {coastal} shelf rocks (max {Angle(steepStone):F1} deg), {errors} violations";
         return errors == 0 && trees > 0 && scrub > 0 && rocks > 0 && coastal > 0;
     }
 }
