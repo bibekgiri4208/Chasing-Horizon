@@ -25,6 +25,7 @@ namespace ChasingHorizon.Drag
         [Range(8, 12)] public float braking = 10.5f;
         [Header("Engine / full-load torque (Nm vs RPM)")]
         [SerializeField] internal Motor engine;
+        public bool IsTwinTurboSix => engine == Motor.TwinTurboSix;
         public AnimationCurve torque = new AnimationCurve(new Keyframe(900, 235), new Keyframe(2800, 420),
             new Keyframe(4800, 550), new Keyframe(6400, 520), new Keyframe(7500, 460), new Keyframe(8000, 390));
         [Range(600, 1200)] public float idle = 900;
@@ -309,6 +310,18 @@ namespace ChasingHorizon.Drag
                 TrapKmh = Mathf.Lerp(previous, Speed, fraction) * 3.6f;
                 State = Stage.Finished;
             }
+        }
+
+        // Free Roam's automatic shifts drive sound and gauges. Drag Race
+        // retains its own manual clutch and shift timing.
+        public float AutomaticShiftSeconds(bool down) => IsTwinTurboSix ? RB26DETT.BenchShift.Duration(down) : shiftSeconds;
+
+        public (float rpm, float pedal, float blip) AutomaticShift(bool down, float t, float start, float target)
+        {
+            if (IsTwinTurboSix) return RB26DETT.BenchShift.Evaluate(down, t, start, target);
+            float phase = Mathf.Sin(t * Mathf.PI);
+            return (Mathf.SmoothStep(start, target, t), 1 - .8f * phase * phase,
+                Mathf.Clamp01((target - start) / 1800) * phase);
         }
 
         // Free Roam shares the dyno and induction response, while its tyres

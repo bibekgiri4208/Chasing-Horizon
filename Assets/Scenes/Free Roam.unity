@@ -197,8 +197,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RacingChaseCamera
   target: {fileID: 134849797}
-  distance: 3.4
-  height: 1.4
+  distance: 3
+  height: 1.2
   lookHeight: 0.5
   lookAhead: 1.8
   positionSmoothTime: 0.14
@@ -426,20 +426,64 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5462ebf87934be9914db087c1f924fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FreeRoamWorld
-  roadShader: {fileID: 4800000, guid: 3908fe38ab3b4619aac87ca8b9134383, type: 3}
-  horizonShader: {fileID: 4800000, guid: 747384e6f72a464da64b0e946d39a82b, type: 3}
   meadowMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47301, type: 2}
   mountainMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47302, type: 2}
   foliageMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47303, type: 2}
   propMaterial: {fileID: 2100000, guid: d384f7fc24814d20bf184ad564112104, type: 2}
   grassMaterial: {fileID: 2100000, guid: bb2ad68b0a484b44ab5af5557d49e73e, type: 2}
+  tougeMapleMaterial: {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
   treeMaterial: {fileID: 2100000, guid: 2870ae969397469a8d0f114fb5e14228, type: 2}
   cherrySprig: {fileID: 2800000, guid: dc58b079786444e685b99f6254bb77ab, type: 3}
-  tougeMapleMaterial: {fileID: 2100000, guid: bc0705f039af6324489cf7a7e3bb76c1, type: 2}
   waterShader: {fileID: 4800000, guid: 56663525013f455c862240bbe0648a8b, type: 3}
   groundShader: {fileID: 4800000, guid: e047c98f8c034b25bfb23a18dce5bf3a, type: 3}
+  roadShader: {fileID: 4800000, guid: 3908fe38ab3b4619aac87ca8b9134383, type: 3}
+  horizonShader: {fileID: 4800000, guid: 747384e6f72a464da64b0e946d39a82b, type: 3}
   rockRelief: {fileID: 2800000, guid: bca70de3d3544f5c8925bb91ac0ac8cc, type: 3}
   signFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
+  vehicleWater:
+    enabled: 1
+    fullDepth: 0.95
+    floorClearance: 0.17
+    roofHeight: 1.55
+    enterTime: 0.13
+    exitTime: 0.24
+    forwardDrag: 0.065
+    sideDrag: 0.36
+    verticalDrag: 0.55
+    speedDrag: 0.005
+    maxDeceleration: 5.5
+    acceleration: 0.8
+    traction: 0.8
+    steering: 0.87
+    fullSpraySpeed: 18
+    fullImpactSpeed: 7
+    turnBoost: 0.48
+    entryDrops: 24
+    dropsPerWheelPerSecond: 108
+    sprayHeight: 0.95
+    sprayWidth: 3.8
+    dropSize: 0.075
+    splashSize: 0.73
+    particleBudget: 480
+    resolution: 512
+    patchMetres: 36
+    displacement: 0.16
+    normalStrength: 1
+    foam: 1
+    foamBreakup: 0.85
+    rippleInterval: 0.65
+    rippleLife: 1.55
+    rippleSpeed: 1.7
+    bowStrength: 1
+    wakeLife: 2.9
+    wakeSpread: 0.28
+    wakeWidth: 0.45
+    amphibious: 0
+    draft: 0.38
+    buoyancy: 1.45
+    floatDamping: 3.5
+    propulsion: 5
+    rudder: 1.2
 --- !u!4 &141386822
 Transform:
   m_ObjectHideFlags: 0
@@ -655,23 +699,6 @@ MonoBehaviour:
   peugeot: {fileID: 812344276}
   porsche911: {fileID: 1989943662}
   dodgeViper: {fileID: 395693283}
---- !u!114 &449995135
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 449995132}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6a0bfc85dafe44188d4454eb042de57a, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FreeRoamCarController
-  topSpeedKmh: 145
-  acceleration: 3.25
-  braking: 11
-  steeringResponse: 6
-  highSpeedTurnRate: 37
 --- !u!4 &449995134
 Transform:
   m_ObjectHideFlags: 0
@@ -687,6 +714,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &449995135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 449995132}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a0bfc85dafe44188d4454eb042de57a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FreeRoamCarController
+  acceleration: 3.25
+  reverseAcceleration: 4.6
+  hillAssist: 0.82
+  braking: 11
+  steeringResponse: 6
+  highSpeedTurnRate: 37
 --- !u!1001 &581475300
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1180,6 +1225,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrackPauseMenu
   labelFont: {fileID: 11400000, guid: e161092f0ff1a754da185f6ff2f3b02f, type: 2}
   loadingArtwork: {fileID: 2800000, guid: cacad12338f3b2a4dabe5b002faeecd7, type: 3}
+  hideCameraSetting: 0
   weather: {fileID: 0}
 --- !u!4 &1747856287
 Transform:

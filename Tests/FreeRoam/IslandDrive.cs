@@ -43,6 +43,10 @@ public sealed class IslandDrive : MonoBehaviour
         Application.runInBackground = true;
         // Keep virtual input devices active when the validation window loses focus.
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        // A live controller can otherwise move the car before the idle sample
+        // or take over from the scripted keyboard during the driving checks.
+        foreach (var device in InputSystem.devices)
+            if (device is Keyboard or Gamepad) InputSystem.DisableDevice(device, keepSendingEvents: true);
         QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
         for (int i = 0; i < 10; i++) yield return null;
         var menu = FindAnyObjectByType<MainMenuController>();
@@ -405,6 +409,12 @@ public sealed class IslandDrive : MonoBehaviour
                 float idle = car.EngineRpm;
                 Check(car.FreeRoam && audio && audio.SelectedModel == expected && !car.GetComponent<CarEngineAudio>().enabled &&
                     idle == car.FreeRoam.Powertrain.Spec.idle, $"{vehicle} {expected} idle {idle:F0}");
+                if (testAudio && expected is "TwinTurboSix" or "TurboFour")
+                {
+                    string profile = expected == "TwinTurboSix" ? "RB26DETT" : "4G63T";
+                    Check(audio.ActiveProfile == profile && FindObjectsByType<DragEngineAudio>().Length == 1,
+                        $"{vehicle} active synthesizer: {audio.ActiveProfile}, expected {profile}");
+                }
                 Check(world.CheckClearance(), $"{vehicle} vegetation clears body, underfloor and cockpit");
                 if (testAudio) yield return CheckIdleAudio(vehicle);
                 yield return Handling(vehicle, keyboard, pad);
@@ -421,21 +431,47 @@ public sealed class IslandDrive : MonoBehaviour
 
     private IEnumerator Handling(GarageCar vehicle, Keyboard keyboard, Gamepad pad)
     {
+        // A factory-geared launch needs a longer straight than the harbour.
+        // Keep the same flat surface for acceleration, turning and drifting.
+        var padSurface = new GameObject("Driving test");
+        var origin = Island.Start + Vector3.up * 80;
+        padSurface.transform.position = origin - Vector3.up * .5f + Vector3.forward * 220;
+        padSurface.AddComponent<BoxCollider>().size = new Vector3(320, 1, 760);
+        padSurface.AddComponent<TireEffectSurface>().surface = TireEffectSurface.Kind.Road;
+        car.SetRecoveryPose(origin - Vector3.forward * 70, Quaternion.identity);
+        car.ResetCar();
         yield return new WaitForSeconds(.55f);
         var tick = new WaitForFixedUpdate();
         float start = Time.fixedTime, support = 1, peak = 0, rise = 0;
-        float height = car.Body.position.y, first = 0, second = 0;
+        float height = car.Body.position.y, first = 0, second = 0, fourth = 0;
+        float intoSecond = 0, intoThird = 0, lastShift = 0;
         float previousSpeed = car.Body.linearVelocity.z, previousAccel = 0, maxStep = 0, shiftStep = 0;
         float previousRpm = car.EngineRpm, plateau = 0, longestPlateau = 0, openingRpm = 0;
-        float renderedError = 0;
+        float renderedError = 0, shiftRelease = 0;
+        float firstShift = 0, cutSeconds = 0, shiftSeconds = 0;
+        bool twinTurbo = testAudio && vehicle is GarageCar.RedCoupe or GarageCar.Skyline;
         if (testAudio) BeginAudio();
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
-        while (Time.fixedTime - start < 4)
+        while (Time.fixedTime - start < 20)
         {
             yield return tick;
             float elapsed = Time.fixedTime - start;
+            if (car.Gear == 2 && intoSecond == 0) intoSecond = car.ForwardSpeedKmh;
+            if (car.Gear == 3 && intoThird == 0) intoThird = car.ForwardSpeedKmh;
+            if (car.IsShifting) lastShift = elapsed;
+            if (twinTurbo && car.IsShifting)
+            {
+                shiftRelease = Mathf.Max(shiftRelease, engine.RenderedTurboRelease);
+                if (car.Gear == 2)
+                {
+                    if (shiftSeconds == 0) firstShift = car.EngineRpm;
+                    shiftSeconds += Time.fixedDeltaTime;
+                    if (car.FreeRoam.Powertrain.SoundThrottle < .001f) cutSeconds += Time.fixedDeltaTime;
+                }
+            }
             if (elapsed <= 1) first = car.ForwardSpeedKmh;
             if (elapsed <= 2) second = car.ForwardSpeedKmh;
+            if (elapsed <= 4) fourth = car.ForwardSpeedKmh;
             // Measure the actual speed gain per physics tick, before the
             // smoothing used for the camera and body animation.
             float dt = Time.fixedDeltaTime;
@@ -457,13 +493,29 @@ public sealed class IslandDrive : MonoBehaviour
             peak = Mathf.Max(peak, car.LocalAcceleration.z);
             support = Mathf.Min(support, car.GroundedFraction);
             rise = Mathf.Max(rise, car.Body.position.y - height);
+            // Give the compressors time to recover before the lift-off check.
+            if (car.ForwardSpeedKmh >= 165 && elapsed > lastShift + 1) break;
         }
-        Check(first > 3 && first < 12 && second > 11 && second < 26 && car.ForwardSpeedKmh > 28 &&
-            car.ForwardSpeedKmh < 55 && peak < 4.6f && support == 1 && rise < .05f,
-            $"{vehicle} W launch 1/2/4s: {first:F1}/{second:F1}/{car.ForwardSpeedKmh:F1} km/h, " +
+        Check(first > 3 && first < 12 && second > 11 && second < 26 && fourth > 28 &&
+            fourth < 55 && peak < 4.6f && support == 1 && rise < .05f,
+            $"{vehicle} W launch 1/2/4s: {first:F1}/{second:F1}/{fourth:F1} km/h, " +
             $"peak {peak:F2} m/s^2, min support {support:P0}, rise {rise:F3}m");
+        var spec = DragRace.FactoryDrive(vehicle);
+        float shiftRpm = spec.redline * (spec.IsTwinTurboSix ? .95f : .9f);
+        float expectedSpeed(int gear) => shiftRpm * 2 * Mathf.PI * spec.tyreRadius * .06f /
+            (spec.ratios[gear - 1] * spec.finalDrive);
+        Check(Mathf.Abs(intoSecond - expectedSpeed(1)) < 1 && Mathf.Abs(intoThird - expectedSpeed(2)) < 1,
+            $"{vehicle} full-throttle shifts: 1-2 at {intoSecond:F1}, 2-3 at {intoThird:F1} km/h");
+        Check(car.ForwardSpeedKmh >= 165 && car.DriveAcceleration > 0 &&
+            Mathf.Abs(car.TopSpeedKmh - expectedSpeed(spec.ratios.Length) * spec.redline / shiftRpm) < .1f,
+            $"{vehicle} still accelerating at {car.ForwardSpeedKmh:F1} km/h in gear {car.Gear}, " +
+            $"top-gear redline {car.TopSpeedKmh:F1} km/h");
         Check(maxStep < .25f && shiftStep < .08f && car.Gear >= 2,
             $"{vehicle} largest acceleration change {maxStep:F3} m/s^2 per tick, after 1.25s {shiftStep:F3}");
+        if (twinTurbo)
+            Check(Mathf.Abs(firstShift - 7600) < 100 && Mathf.Abs(shiftSeconds - .27f) < .021f &&
+                Mathf.Abs(cutSeconds - .27f * .72f) < .021f,
+                $"{vehicle} bench upshift at {firstShift:F0} RPM, {cutSeconds:F3}s throttle cut in {shiftSeconds:F3}s");
         Check(openingRpm > car.FreeRoam.Powertrain.Spec.idle + 200 && longestPlateau < .1f && renderedError < 500,
             $"{vehicle} launch at 0.5s {openingRpm:F0} rpm, flat pitch {longestPlateau:F2}s, mixer lag {renderedError:F0} rpm");
         // Let any shift already in progress finish before releasing the pedal.
@@ -480,20 +532,29 @@ public sealed class IslandDrive : MonoBehaviour
             powertrain.SoundThrottle > .38f && powertrain.SoundThrottle < .65f &&
             level > .35f, $"{vehicle} lift: gear {gearAtLift}->{car.Gear}, RPM {beforeLift:F0}->{afterLift:F0}, " +
             $"drive {car.DriveAcceleration:F2}, relative audio {level:P0}");
-        yield return new WaitForSeconds(.8f);
+        if (twinTurbo)
+        {
+            // The short shift release ends by 195 ms. A boosted lift should
+            // still be fluttering well beyond that point.
+            float flutter = 0;
+            float startCoast = Time.time;
+            while (Time.time - startCoast < .28f)
+            {
+                flutter = Mathf.Max(flutter, engine.RenderedTurboRelease);
+                yield return null;
+            }
+            Check(engine.flutter && shiftRelease > .01f && flutter > .01f,
+                $"{vehicle} Shift + Flutter: shift {shiftRelease:F3}, lift at 280-560 ms {flutter:F3}");
+            yield return new WaitForSeconds(.52f);
+        }
+        else yield return new WaitForSeconds(.8f);
         Check(car.Gear == gearAtLift && car.EngineRpm < afterLift && car.EngineRpm > beforeLift * .75f &&
             powertrain.SoundThrottle < .12f,
             $"{vehicle} coast: gear {car.Gear}, RPM {car.EngineRpm:F0}");
         if (testAudio) CheckAudio(vehicle, true);
 
-        // Flat asphalt above the harbour isolates sustained cornering from
-        // buildings, guardrails and surface changes. Measure the actual path,
-        // since turning the nose alone can leave the car sliding straight.
-        var padSurface = new GameObject("Cornering test");
-        var origin = Island.Start + Vector3.up * 40;
-        padSurface.transform.position = origin - Vector3.up * .5f;
-        padSurface.AddComponent<BoxCollider>().size = new Vector3(320, 1, 320);
-        padSurface.AddComponent<TireEffectSurface>().surface = TireEffectSurface.Kind.Road;
+        // Measure the actual path, since turning the nose alone can leave
+        // the car sliding straight.
         foreach (int kmh in new[] { 100, 135 })
         {
             car.SetRecoveryPose(origin - Vector3.forward * 70, Quaternion.identity);
@@ -646,6 +707,10 @@ public sealed class IslandDrive : MonoBehaviour
         Destroy(meter);
     }
 
+    private static float ChaseHeight(Camera view) => (float)typeof(RacingChaseCamera)
+        .GetField("height", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+        .GetValue(view.GetComponent<RacingChaseCamera>());
+
     private IEnumerator HillDrive(Gamepad pad, float startDistance)
     {
         var path=world.island.roads.First(r=>r.kind==Island.Route.Hill).path;
@@ -658,6 +723,7 @@ public sealed class IslandDrive : MonoBehaviour
         double deadline=Time.realtimeSinceStartupAsDouble+26;
         float offset=0;
         var view = Camera.main;
+        float chaseHeight = ChaseHeight(view);
         var frame = new WaitForEndOfFrame();
         float heightError = 0, minScreenY = 1, maxScreenY = 0;
         while(path[index].distance<start.distance+126 && Time.realtimeSinceStartupAsDouble<deadline)
@@ -676,7 +742,7 @@ public sealed class IslandDrive : MonoBehaviour
             // Measure after both Rigidbody interpolation and camera LateUpdate.
             yield return frame;
             var anchor = car.transform.position;
-            heightError = Mathf.Max(heightError, Mathf.Abs(view.transform.position.y - anchor.y - 1.4f));
+            heightError = Mathf.Max(heightError, Mathf.Abs(view.transform.position.y - anchor.y - chaseHeight));
             float screenY = view.WorldToViewportPoint(anchor + Vector3.up * .5f).y;
             minScreenY = Mathf.Min(minScreenY, screenY);
             maxScreenY = Mathf.Max(maxScreenY, screenY);
@@ -693,6 +759,7 @@ public sealed class IslandDrive : MonoBehaviour
     private IEnumerator CameraJump()
     {
         var view = Camera.main;
+        float chaseHeight = ChaseHeight(view);
         var frame = new WaitForEndOfFrame();
         car.SetRecoveryPose(Island.Start + Vector3.up * 15, Quaternion.identity);
         car.ResetCar();
@@ -705,7 +772,7 @@ public sealed class IslandDrive : MonoBehaviour
             yield return frame;
             var anchor = car.transform.position;
             fallSpeed = Mathf.Max(fallSpeed, -car.Body.linearVelocity.y);
-            heightError = Mathf.Max(heightError, Mathf.Abs(view.transform.position.y - anchor.y - 1.4f));
+            heightError = Mathf.Max(heightError, Mathf.Abs(view.transform.position.y - anchor.y - chaseHeight));
             float screenY = view.WorldToViewportPoint(anchor + Vector3.up * .5f).y;
             minScreenY = Mathf.Min(minScreenY, screenY);
             maxScreenY = Mathf.Max(maxScreenY, screenY);

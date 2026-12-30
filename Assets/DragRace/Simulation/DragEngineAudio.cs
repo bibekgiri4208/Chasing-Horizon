@@ -17,7 +17,9 @@ namespace ChasingHorizon.Drag
         private LiveEngine.Model model;
         public string SelectedModel => model.ToString();
         private volatile LiveEngine engine;
+        public string ActiveProfile => engine?.ProfileName;
         public float RenderedRpm => engine?.CurrentRpm ?? 0;
+        public float RenderedTurboRelease => engine?.CurrentTurboRelease ?? 0;
         private static bool SilentBatch => Application.isBatchMode &&
             System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noaudio") >= 0;
 
@@ -68,7 +70,8 @@ namespace ChasingHorizon.Drag
                 drive.Limiting, drive.Speed, drive.TreadSpeed, drive.tyreRadius, drive.SpinSpeed);
 
         public void Follow(float rpm, float throttle, float load, float boost, float shaft,
-            bool shifting, bool limiting, float speed, float treadSpeed, float radius, float slip)
+            bool shifting, bool limiting, float speed, float treadSpeed, float radius, float slip,
+            float? benchTwinTurboThrottle = null)
         {
             var live = engine;
             if (live == null) return;
@@ -78,7 +81,7 @@ namespace ChasingHorizon.Drag
                 live.Mix(master, hemiExhaust, hemiIntake, supercharger, false);
             else
                 live.Mix(master, flutter); // Keep each bench profile's own balance.
-            live.Drive(rpm, throttle, load, boost, shaft, shifting, limiting);
+            live.Drive(rpm, throttle, load, boost, shaft, shifting, limiting, benchTwinTurboThrottle);
             live.Road?.Follow(speed, treadSpeed, radius, slip, rolling, wheelspin, wind);
         }
 

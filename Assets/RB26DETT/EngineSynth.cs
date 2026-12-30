@@ -31,12 +31,13 @@ namespace RB26DETT
 
         public int TakeShift() => Volatile.Read(ref shiftRequest) == 0 ? 0 : Interlocked.Exchange(ref shiftRequest, 0);
 
-        public volatile float Throttle, ManualRpm = 900f, Load = 0.65f, Master = 0.75f;
+        public const float DefaultLoad = .65f;
+        public volatile float Throttle, ManualRpm = 900f, Load = DefaultLoad, Master = 0.75f;
     }
 
     internal sealed class EngineSynth
     {
-        public volatile float CurrentRpm, BoostBar, Pedal;
+        public volatile float CurrentRpm, BoostBar, Pedal, TurboReleaseLevel;
         public volatile float SpeedKmh;
         public volatile int Gear;
         public volatile bool Shifting, ShiftBlocked;
@@ -61,7 +62,7 @@ namespace RB26DETT
         private Mode silencer, body, collector, plenum, runner, head, block, valve, chain;
         private Mode compressorA, compressorB, bypass, vent, breath;
         private TurboRelease turboRelease;
-        private float releaseGain;
+        private float releaseGain, valvePedal;
         private TwinScrew supercharger;
         private Pulse ignition, valveSeat;
         // A cross-plane crank can fire twice into the same bank in 90°.
@@ -147,7 +148,7 @@ namespace RB26DETT
             // the first HEMI selection doesn't initialize DSP types in Render.
             supercharger.Reset(rate);
             turboRelease.Reset(rate, engine.TwinScroll);
-            previousPedal = pedal;
+            previousPedal = valvePedal = pedal;
             length = engine.Length;
             reflection = engine.Reflection;
             plenumHz = engine.PlenumHz;
@@ -215,8 +216,17 @@ namespace RB26DETT
             {
                 // Interpolate between vehicle samples without running the roller,
                 // its shift scheduler, idle drift or a second crank simulation.
-                rpm = Smooth(rpm, live.Rpm, dt / .012f);
-                pedal = Smooth(pedal, input.Throttle, dt / .016f);
+                if (live.UseBenchTurbos)
+                {
+                    // Follow the roller's crank response through the shift.
+                    rpm += dt * Math.Max(-19000f, Math.Min(14000f, (live.Rpm - rpm) * 34f));
+                    pedal = Smooth(pedal, input.Throttle, dt / .022f);
+                }
+                else
+                {
+                    rpm = Smooth(rpm, live.Rpm, dt / .012f);
+                    pedal = Smooth(pedal, input.Throttle, dt / .016f);
+                }
             }
             AdvanceCombustion(running, hold);
         }
@@ -335,6 +345,10 @@ namespace RB26DETT
 
         private void AdvanceTurbos(bool running)
         {
+            // Free Roam's RB26 uses the bench's two rotors and pressure
+            // response. The valve can close faster than the exhaust fades.
+            bool benchTurbos = live != null && live.UseBenchTurbos;
+            valvePedal = benchTurbos ? Smooth(valvePedal, live.TurboThrottle, dt / .022f) : pedal;
             float shaft, targetBoost;
             if (engine.TwinScroll)
             {
@@ -352,25 +366,27 @@ namespace RB26DETT
             }
             else
             {
-                float drive = live != null ? live.Shaft : Ramp((rpm - 1200f) / 3000f) * effort;
+                bool external = live != null && !benchTurbos;
+                float drive = external ? live.Shaft : Ramp((rpm - 1200f) / 3000f) * effort;
                 spoolA = Smooth(spoolA, drive, dt / (drive > spoolA ? 0.29f : 0.52f));
                 spoolB = Smooth(spoolB, drive, dt / (drive > spoolB ? 0.33f : 0.57f));
-                shaft = live != null ? live.Shaft : 0.5f * (spoolA + spoolB);
-                targetBoost = 0.86f * shaft * (0.45f + 0.55f * pedal) * pedal;
+                shaft = external ? live.Shaft : 0.5f * (spoolA + spoolB);
+                targetBoost = 0.86f * shaft * (0.45f + 0.55f * valvePedal) * valvePedal;
                 compressorA.Tune(940f + 2120f * spoolA, 58f, rate);
                 compressorB.Tune(987f + 2150f * spoolB, 52f, rate);
             }
 
             // A rapid pressure differential across the closing butterflies
             // vents stored charge. Rotor speed decays more slowly than boost.
-            previousPedal = Smooth(previousPedal, pedal, dt / 0.105f);
-            turboRelease.Advance(pedal, previousPedal - pedal, boost, shaft, live?.Shifting ?? gearbox.Shifting, running, dt, rate);
-            float opening = Ramp((previousPedal - pedal - 0.055f) * 4f);
+            previousPedal = Smooth(previousPedal, valvePedal, dt / 0.105f);
+            float drop = previousPedal - valvePedal;
+            turboRelease.Advance(valvePedal, drop, boost, shaft, live?.Shifting ?? gearbox.Shifting, running, dt, rate);
+            float opening = Ramp((drop - 0.055f) * 4f);
             lift = Smooth(lift, opening, dt / (opening > lift ? 0.009f : 0.085f));
             float jet = boost * lift * Ramp((boost - 0.025f) / 0.12f);
             discharge = Smooth(discharge, jet, dt / (jet > discharge ? 0.008f : 0.115f));
-            boost = live != null ? Smooth(boost, live.Boost, dt / .018f)
-                                 : Smooth(boost, targetBoost, dt / (0.105f - 0.055f * lift));
+            boost = live != null && !benchTurbos ? Smooth(boost, live.Boost, dt / .018f)
+                : Smooth(boost, targetBoost, dt / (0.105f - 0.055f * lift));
             // Damped valve diaphragm response, driven only by a release.
             float omega = 92f + 105f * shaft;
             flutterVelocity += dt * omega * ((lift - flutter) - 0.21f * flutterVelocity);
@@ -757,6 +773,7 @@ namespace RB26DETT
             }
             CurrentRpm = rpm;
             BoostBar = boost;
+            TurboReleaseLevel = turboRelease.Flow * releaseGain * chargerGain;
             Pedal = pedal;
             Gear = gearbox.Gear;
             SpeedKmh = gearbox.SpeedKmh;

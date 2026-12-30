@@ -9,6 +9,7 @@ namespace RB26DETT
         private bool armed, shiftCut;
         private float strength, age, pressure, rotor, surgePhase, pitchStep;
         private float flow, airFlow, noiseScale, coastTime;
+        public float Flow => flow;
         private double phase;
         private Pulse packet;
         private Mode throat, lip, rush;

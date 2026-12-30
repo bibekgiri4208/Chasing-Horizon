@@ -8,11 +8,13 @@ namespace RB26DETT
 
         private readonly Controls controls = new Controls { Running = true };
         private readonly EngineSynth synth;
-        internal volatile float Rpm = 900, Boost, Shaft;
+        internal volatile float Rpm = 900, Boost, Shaft, TurboThrottle = -1;
         internal volatile bool Shifting, Cut;
+        internal bool UseBenchTurbos => TurboThrottle >= 0;
 
         public string ProfileName => controls.Profile.Name;
         public float CurrentRpm => synth.CurrentRpm;
+        public float CurrentTurboRelease => synth.TurboReleaseLevel;
         public RoadNoise Road { get; }
 
         public LiveEngine(int sampleRate, Model model = Model.TwinTurboSix, RoadNoise road = null)
@@ -34,12 +36,15 @@ namespace RB26DETT
         }
 
         public void Drive(float rpm, float throttle, float load, float boostBar, float shaft,
-            bool shifting, bool cut)
+            bool shifting, bool cut, float? benchTwinTurboThrottle = null)
         {
             Shifting = shifting;
             Cut = cut;
             Rpm = rpm;
-            controls.Load = load;
+            // The test bench holds roller load steady through a shift. The
+            // valve closure alone unloads its two independent compressors.
+            TurboThrottle = controls.Profile.TwinTurbo ? benchTwinTurboThrottle ?? -1 : -1;
+            controls.Load = UseBenchTurbos ? Controls.DefaultLoad : load;
             controls.Throttle = throttle;
             Boost = boostBar;
             Shaft = shaft;

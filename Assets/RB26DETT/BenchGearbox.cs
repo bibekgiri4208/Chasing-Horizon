@@ -1,8 +1,29 @@
 using System;
+using static RB26DETT.BenchShift;
 
 namespace RB26DETT
 {
     internal enum BenchMode { Auto, Manual, Neutral, RpmHold, WhineTest }
+
+    // Shared shift timing for the test roller and cars using its shift sound.
+    public static class BenchShift
+    {
+        public static float Duration(bool down) => down ? 0.32f : 0.27f;
+
+        public static (float rpm, float pedal, float blip) Evaluate(bool down, float t, float startRpm, float matched)
+        {
+            float match = Ease((t - 0.10f) / 0.72f);
+            float blip = down ? Ease((matched - startRpm) / 1550f) * Ease((t - 0.09f) / 0.20f)
+                * (1f - Ease((t - 0.42f) / 0.30f)) : 0f;
+            return (startRpm + (matched - startRpm) * match, Ease((t - 0.72f) / 0.28f), blip);
+        }
+
+        internal static float Ease(float x)
+        {
+            x = Math.Min(1f, Math.Max(0f, x));
+            return x * x * (3f - 2f * x);
+        }
+    }
 
     // Audio-clock model of a loaded roller, local to this test bench.
     // Speed is the continuous state; a gear change never rescales it.
@@ -24,12 +45,6 @@ namespace RB26DETT
         public float Throttle { get; private set; }
 
         private float CoupledRpm(int gear) => (float)velocity * RpmPerMetreSecond * Ratios[gear];
-
-        private static float Ease(float x)
-        {
-            x = Math.Min(1f, Math.Max(0f, x));
-            return x * x * (3f - 2f * x);
-        }
 
         private int AutomaticShift(float throttle)
         {
@@ -58,7 +73,7 @@ namespace RB26DETT
             down = direction < 0;
             startRpm = rpm;
             Gear = next;
-            shiftTime = duration = down ? 0.32f : 0.27f;
+            shiftTime = duration = BenchShift.Duration(down);
             autoDelay = duration + 0.28f;
             blockedTime = 0f;
         }
@@ -152,12 +167,9 @@ namespace RB26DETT
             {
                 // Unload the driveline, match crank speed, then reapply the
                 // driver's pedal. This same cut drives compressor discharge.
-                float t = 1f - shiftTime / duration;
-                float match = Ease((t - 0.10f) / 0.72f);
-                TargetRpm = startRpm + (matched - startRpm) * match;
-                float blip = down ? Ease((matched - startRpm) / 1550f) * Ease((t - 0.09f) / 0.20f)
-                    * (1f - Ease((t - 0.42f) / 0.30f)) : 0f;
-                Throttle = blip + Throttle * Ease((t - 0.72f) / 0.28f);
+                var shift = BenchShift.Evaluate(down, 1f - shiftTime / duration, startRpm, matched);
+                TargetRpm = shift.rpm;
+                Throttle = shift.blip + Throttle * shift.pedal;
                 shiftTime = Math.Max(0f, shiftTime - dt);
             }
             else TargetRpm = matched;

@@ -1,23 +1,24 @@
 using ChasingHorizon.Drag;
 using static UnityEngine.Mathf;
 
-// Drag Race gears drive the tachometer and sound. Free Roam acceleration
-// stays predictable across cars, including through the short first gears.
+// Drag Race gearing drives the tachometer and sound. Arcade acceleration
+// stays continuous through gear changes.
 internal sealed class FreeRoamPowertrain : ICarPowertrain
 {
     internal const float ReverseKmh = 34f;
     internal readonly DragDrive Spec;
-    private readonly float topSpeedKmh;
+    internal float TopSpeedKmh { get; }
     internal float Pedal { get; private set; }
     internal float Brake { get; private set; }
     internal float SoundThrottle { get; private set; }
+    internal float TurboThrottle { get; private set; }
     internal float SoundLoad { get; private set; }
     public int Gear { get; private set; }
     public float Rpm { get; private set; }
     public float Load { get; private set; }
     public float WheelRpm { get; private set; }
     public float GearRatio => Spec.ratios[Max(0, Gear - 1)];
-    public float FinalDrive { get; }
+    public float FinalDrive => Spec.finalDrive;
     public float CoupledRpm => WheelRpm * GearRatio * FinalDrive;
     public float DriveAcceleration { get; private set; }
     public float EngineTorqueNm { get; private set; }
@@ -27,13 +28,15 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
     public bool IsUnloaded { get; private set; }
     public bool IsRevLimiterActive { get; private set; }
     private float shiftStart, shiftLeft, cooldown, reverseHold, pedalVelocity, intake;
+    private bool downshift;
 
-    internal FreeRoamPowertrain(GarageCar vehicle, float topSpeedKmh)
+    internal FreeRoamPowertrain(GarageCar vehicle)
     {
         Spec = DragRace.FactoryDrive(vehicle);
-        this.topSpeedKmh = topSpeedKmh;
-        // Spread the available gears over the shorter island speed range.
-        FinalDrive = Spec.redline * 2 * PI * Spec.tyreRadius * 3.6f / (60 * Spec.ratios[^1] * topSpeedKmh);
+        // Let every gear run to its normal shift point. Only taper out
+        // the last of the drive at the car's top-gear redline.
+        float wheelRpm = Spec.redline / (Spec.ratios[^1] * FinalDrive);
+        TopSpeedKmh = wheelRpm * 2 * PI * Spec.tyreRadius * 3.6f / 60;
         Reset();
     }
 
@@ -43,7 +46,8 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         Gear = 1;
         Rpm = Spec.idle;
         shiftStart = shiftLeft = cooldown = reverseHold = pedalVelocity = 0;
-        Pedal = Brake = intake = SoundThrottle = SoundLoad = Load = WheelRpm = DriveAcceleration = EngineTorqueNm = 0;
+        Pedal = Brake = intake = SoundThrottle = TurboThrottle = SoundLoad = 0;
+        Load = WheelRpm = DriveAcceleration = EngineTorqueNm = 0;
         ShiftTorque = 1;
         IsUnloaded = IsRevLimiterActive = false;
     }
@@ -78,7 +82,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         // Shift at lower rpm when cruising. Check the destination rpm for
         // kickdown so a wide ratio step cannot immediately undo an upshift.
         float demand = Brake > 0 ? 0 : gas;
-        float up = Lerp(.53f, .90f, Max(demand, intake)) * Spec.redline;
+        float up = Lerp(.53f, Spec.IsTwinTurboSix ? .95f : .90f, Max(demand, intake)) * Spec.redline;
         int next = Gear;
         // Hold the current gear on lift. Still protect the engine on a
         // downhill overrun and allow downshifts as road speed falls.
@@ -90,9 +94,10 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
             WheelRpm * Spec.ratios[Gear - 2] * FinalDrive < up * .91f)
             next--;
         if (next == Gear) return;
+        downshift = next < Gear;
         Gear = next;
         shiftStart = Rpm;
-        shiftLeft = Spec.shiftSeconds;
+        shiftLeft = Spec.AutomaticShiftSeconds(downshift);
         cooldown = shiftLeft + .34f;
     }
 
@@ -103,7 +108,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         WheelRpm = (Abs(speed) + slip) * 60f / (2 * PI * Spec.tyreRadius);
         SelectGear(speed, gas, brake, dt);
         float demand = Abs(Pedal);
-        float limit = Gear < 0 ? ReverseKmh : topSpeedKmh;
+        float limit = Gear < 0 ? ReverseKmh : TopSpeedKmh;
         float pace = Abs(speed) * 3.6f / limit;
         // The intake and exhaust settle more slowly than the drive pedal.
         // Keep this envelope out of traction, braking and boost calculations.
@@ -118,13 +123,11 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         }
         else if (IsShifting)
         {
-            float t = 1 - shiftLeft / Spec.shiftSeconds;
-            float phase = Sin(t * PI);
-            float blip = Clamp01((CoupledRpm - shiftStart) / 1800) * phase;
-            // Unload and reapply the engine note gradually across the shift.
-            ShiftTorque = 1 - .8f * phase * phase;
-            throttle = Max(blip, demand * ShiftTorque);
-            Rpm = SmoothStep(shiftStart, Max(Spec.idle, CoupledRpm), t);
+            float t = 1 - shiftLeft / Spec.AutomaticShiftSeconds(downshift);
+            var shift = Spec.AutomaticShift(downshift, t, shiftStart, Max(Spec.idle, CoupledRpm));
+            ShiftTorque = shift.pedal;
+            throttle = Max(shift.blip, demand * ShiftTorque);
+            Rpm = shift.rpm;
         }
         else
         {
@@ -143,6 +146,9 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         float torque = Spec.AvailableTorque(Rpm, throttle, Load, dt);
         float engagement = SmoothStep(0, 1, InverseLerp(Spec.idle, Spec.idle + 650, Rpm));
         Load = IsRevLimiterActive ? 0 : demand * ShiftTorque * engagement;
+        // The valve closes on pedal lift or a shift cut, while there is still
+        // pressure to vent. Drive torque and the engine note ease out separately.
+        TurboThrottle = Min(throttle, Gear < 0 ? brake : gas);
         SoundThrottle = Max(throttle, intake * (IsShifting ? ShiftTorque : 1));
         SoundLoad = IsRevLimiterActive ? 0 : intake * ShiftTorque * engagement;
         EngineTorqueNm = torque * Load;

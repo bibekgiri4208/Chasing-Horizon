@@ -9,7 +9,6 @@ using static UnityEngine.Mathf;
 public sealed class FreeRoamCarController : MonoBehaviour
 {
     [Header("Arcade racing")]
-    [SerializeField, Range(80, 200)] private float topSpeedKmh = 145;
     [SerializeField, Range(1, 6)] private float acceleration = 3.25f;
     [SerializeField, Range(1, 8)] private float reverseAcceleration = 4.6f;
     [Tooltip("Fraction of uphill gravity offset under power on driveable slopes.")]
@@ -19,7 +18,7 @@ public sealed class FreeRoamCarController : MonoBehaviour
     [SerializeField, Range(25, 50)] private float highSpeedTurnRate = 37;
 
     internal FreeRoamPowertrain Powertrain { get; private set; }
-    internal float TopSpeedKmh => topSpeedKmh;
+    internal float TopSpeedKmh => Powertrain.TopSpeedKmh;
     internal float ForwardSpeed { get; private set; }
     internal float WheelAngle { get; private set; }
     internal float Steering { get; private set; }
@@ -31,7 +30,7 @@ public sealed class FreeRoamCarController : MonoBehaviour
     internal void Bind(ArcadeCarController driver, GarageCar vehicle)
     {
         car = driver;
-        Powertrain = new FreeRoamPowertrain(vehicle, topSpeedKmh);
+        Powertrain = new FreeRoamPowertrain(vehicle);
         car.FreeRoam = this;
     }
 
@@ -44,6 +43,7 @@ public sealed class FreeRoamCarController : MonoBehaviour
         source.loop = source.playOnAwake = source.bypassReverbZones = true;
         source.dopplerLevel = 0;
         sound = emitter.AddComponent<DragEngineAudio>();
+        if (Powertrain.Spec.IsTwinTurboSix) sound.flutter = true;
         sound.SelectEngine(Powertrain.Spec, scrub, squeal);
     }
 
@@ -60,7 +60,8 @@ public sealed class FreeRoamCarController : MonoBehaviour
     {
         var p = Powertrain;
         sound.Follow(p.Rpm, p.SoundThrottle, p.SoundLoad, p.Spec.Boost, p.Spec.Shaft, p.IsShifting,
-            p.IsRevLimiterActive, speed, tread, p.Spec.tyreRadius, scrub);
+            p.IsRevLimiterActive, speed, tread, p.Spec.tyreRadius, scrub,
+            benchTwinTurboThrottle: p.Spec.IsTwinTurboSix ? p.TurboThrottle : null);
     }
 
     internal void Step(Vector3 normal, Vector3 surfaceVelocity, float dt, bool drifting, float rearSlipSpeed)
@@ -129,7 +130,7 @@ public sealed class FreeRoamCarController : MonoBehaviour
         // the first part of a pedal press, especially under water.
         float resistance = coast + loose * .35f * Clamp01(speed / 4) + corner * 4;
         float slow = Max(resistance, Max(braking * Powertrain.Brake, handbrake * 6));
-        float limit = Powertrain.Gear < 0 ? FreeRoamPowertrain.ReverseKmh : topSpeedKmh;
+        float limit = Powertrain.Gear < 0 ? FreeRoamPowertrain.ReverseKmh : TopSpeedKmh;
         slow = Max(slow, Clamp((speed - limit / 3.6f) * 2, 0, braking));
         // Launch along the wheels even if gravity or a bump started a slide.
         // At speed retain the familiar arcade steering along the travel path.

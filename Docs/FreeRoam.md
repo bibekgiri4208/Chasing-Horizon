@@ -35,7 +35,7 @@ through jumps and drops, with up to 4 cm of smoothing for suspension motion
 on the ground. Camera collision avoidance still takes priority.
 
 In `Free Roam.unity`, **Garage Car Selection → Free Roam Car Controller**
-sets top speed (145 km/h), forward and reverse acceleration, hill assist,
+sets forward and reverse acceleration, hill assist,
 braking, steering response and high-speed turn rate. Reverse engages after
 0.18 s near rest and tops out at 34 km/h. Steering responds faster at low
 speeds. Hill assist offsets 82% of uphill gravity at full throttle, with
@@ -46,14 +46,24 @@ garage chassis's suspension, wheel contacts, body motion, input and recovery.
 
 `FreeRoamPowertrain.cs` uses `DragRace.FactoryDrive` for the same
 [engine profiles and gear sets](../Tests/DragRace/README.md) as Drag Race.
-Each car keeps its own idle, redline and saved engine upgrade. The final
-drive scales the gears to island speeds. The throttle eases in from rest,
+Each car keeps its own idle, redline, final drive and saved engine upgrade.
+Forward speed depends on top-gear ratio, final drive, tyre size and redline.
+At full throttle the Skyline shifts into second at about 69 km/h, third
+at 112 km/h and fourth at 156 km/h. The throttle eases in from rest,
 and engine RPM rises from idle as the clutch engages. Gear changes soften
 the engine note while the car keeps accelerating smoothly. RPM, load, boost
 and rear wheel slip drive the Drag Race synthesizer.
 Lifting off the accelerator holds the gear while the engine note fades.
 The gearbox can still downshift as the car slows or upshift to protect the
 engine at redline. The audio fade adds no drive force.
+The Red Coupe and Skyline use the twin-turbo inline-six with **Shift + Flutter**.
+They use the RB26DETT test bench's two compressor models, default 65% roller
+load, throttle cut, rev matching and downshift blip. The car supplies RPM
+and gear changes. At full throttle they shift at 7,600 RPM, closing the throttle for
+the first 72% of a 270 ms upshift. Road acceleration stays continuous.
+Under boost, an upshift produces a short release and a quick lift produces
+longer compressor flutter. The valve responds to pedal releases and shift
+cuts independently of the engine note's gradual fade.
 
 ## Driving through water
 
@@ -321,7 +331,8 @@ that drive from the first 335 m to the full loop. `-Garage` checks the
 widebody spawn, suspension, chase target, engine selection and full-throttle
 launch for each garage car. It also checks the change in travel direction
 under full throttle on a flat test surface at 100 km/h (keyboard) and
-135 km/h (gamepad), acceleration through the first shift, and sustained
+135 km/h (gamepad), the first two upshift speeds, acceleration past
+165 km/h, and sustained
 drifts, direction changes and grip recovery. `-Audio` enables the mixer and checks audio
 output and RPM at idle and, with `-Garage`, during acceleration and lift-off. A test
 filter silences the engine after measuring its output. Use
