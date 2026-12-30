@@ -82,7 +82,7 @@ public sealed partial class FreeRoamWorld
     private IEnumerable<int> Meadows()
     {
         for(int i=0;i<grasses.Length;i++)
-            grasses[i]=new TreeDraw(view,GrassForm(i),grassMaterial,false);
+            grasses[i]=new TreeDraw(view,GrassForm(i),grass,false);
         var rng = new System.Random(418);
         var low = new System.Random(748);
         float Scatter() => (float)low.NextDouble();

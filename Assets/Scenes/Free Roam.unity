@@ -20,9 +20,9 @@ RenderSettings:
   m_FogDensity: 0.0009
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.66, g: 0.77, b: 0.91, a: 1}
-  m_AmbientEquatorColor: {r: 0.66, g: 0.64, b: 0.6, a: 1}
-  m_AmbientGroundColor: {r: 0.54, g: 0.45, b: 0.34, a: 1}
+  m_AmbientSkyColor: {r: 0.59, g: 0.74, b: 0.96, a: 1}
+  m_AmbientEquatorColor: {r: 0.49, g: 0.59, b: 0.69, a: 1}
+  m_AmbientGroundColor: {r: 0.49, g: 0.45, b: 0.33, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -427,6 +427,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FreeRoamWorld
   roadShader: {fileID: 4800000, guid: 3908fe38ab3b4619aac87ca8b9134383, type: 3}
+  horizonShader: {fileID: 4800000, guid: 747384e6f72a464da64b0e946d39a82b, type: 3}
   meadowMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47301, type: 2}
   mountainMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47302, type: 2}
   foliageMaterial: {fileID: 2100000, guid: a74f31a073e54d4c96b833f361a47303, type: 2}
@@ -466,25 +467,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a17e0010199a471d846aacd40f311001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
-  hazeColor: {r: 0.75, g: 0.846, b: 0.925, a: 1}
-  hazeDensity: 0.00059
-  hazeHeight: 265
+  hazeColor: {r: 0.546, g: 0.766, b: 0.972, a: 1}
+  hazeDensity: 0.00032
+  hazeHeight: 183
   maximumDistance: 6200
-  mistColor: {r: 0.646, g: 0.769, b: 0.857, a: 1}
-  mistDensity: 0.00096
-  mistBaseHeight: 5
-  mistHeight: 31
-  mistDistance: 1480
-  noiseRepeatDistance: 2810
-  patchiness: 0.41
-  wind: {x: 0.65, y: 0.22}
-  clearDistance: 6
-  nearFadeDistance: 63
-  sunScattering: 0.39
-  valleySunShafts: 0.57
-  ridgeMist: 0.34
-  localFogDensity: 0.0014
-  shaftStrength: 0.85
+  mistColor: {r: 0.656, g: 0.817, b: 0.937, a: 1}
+  mistDensity: 0.00034
+  mistBaseHeight: 1.6
+  mistHeight: 16
+  mistDistance: 1780
+  noiseRepeatDistance: 3540
+  patchiness: 0.94
+  wind: {x: 1.6, y: -0.48}
+  clearDistance: 32
+  nearFadeDistance: 146
+  sunScattering: 0.24
+  valleySunShafts: 0.32
+  ridgeMist: 0.76
+  localFogDensity: 0.00052
+  shaftStrength: 0.55
   shaftColor: {r: 1, g: 0.88, b: 0.66, a: 1}
   shaftSlope: {x: 0, y: 0}
   sunOpenings: []
@@ -529,7 +530,7 @@ MonoBehaviour:
   priority: 10
   blendDistance: 0
   weight: 1
-  sharedProfile: {fileID: 11400000, guid: 25c5f841ca2057743964a051b0222509, type: 2}
+  sharedProfile: {fileID: 11400000, guid: f40d49fa960d4f16b915bb71fb62b2e2, type: 2}
   m_SceneObjectReference:
     m_OverrideState: 0
     m_Value: {fileID: 0}
@@ -1300,8 +1301,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.9254902, b: 0.827451, a: 1}
-  m_Intensity: 2.3
+  m_Color: {r: 1, g: 0.946, b: 0.863, a: 1}
+  m_Intensity: 2.45
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1310,7 +1311,7 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.86
+    m_Strength: 0.95
     m_Bias: 0.02
     m_NormalBias: 0.12
     m_NearPlane: 0.2

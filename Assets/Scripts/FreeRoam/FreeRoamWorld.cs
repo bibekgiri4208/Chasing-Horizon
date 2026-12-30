@@ -14,7 +14,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     public Material meadowMaterial, mountainMaterial;
     public Material foliageMaterial, propMaterial, grassMaterial, tougeMapleMaterial, treeMaterial;
     public Texture2D cherrySprig;
-    public Shader waterShader, groundShader, roadShader;
+    public Shader waterShader, groundShader, roadShader, horizonShader;
     public Texture2D rockRelief;
     public TMPro.TMP_FontAsset signFont;
     public bool Ready { get; private set; }
@@ -27,6 +27,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     private readonly List<Object> owned = new();
     private PhysicsMaterial smooth;
     private Material road, meadow, verge, cliff, architecture, water, props, scrub, cedar, blossom;
+    private Material broadleaf, grass;
     private int quality = -1;
     private readonly List<Batch> staticBatches = new();
     private sealed class Batch
@@ -90,6 +91,8 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         architecture = Local(tougeMapleMaterial);
         architecture.SetFloat("_PaddockInk", 1.12f);
         architecture.SetFloat("_PassWeather", 1);
+        broadleaf = Local(treeMaterial);
+        grass = Local(grassMaterial);
         scrub = Local(treeMaterial);
         scrub.SetColor("_Green",new Color(.25f,.47f,.19f));
         scrub.SetColor("_Light",new Color(.59f,.73f,.27f));
@@ -203,13 +206,14 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         air.lightweightMist = quality < 2;
         air.sunShadows = quality >= 2;
         air.raySteps = quality == 3 ? 32 : 24;
-        air.hazeDensity = .00059f + (3 - quality) * .00012f;
-        air.localFogDensity = quality>0 ? .0014f : 0;
+        air.localFogDensity = quality>0 ? .00052f : 0;
         water.SetFloat("_Detail", quality);
         meadow.SetFloat("_Detail",quality);
         verge.SetFloat("_Detail",quality);
         cliff.SetFloat("_Detail",quality);
-        view.farClipPlane = 3500 + quality * 900;
+        // The far shoreline must stay beyond the same mist banks at every
+        // preset, even looking across the whole island from its opposite end.
+        view.farClipPlane = 6200;
         // Alpine air identifies the sky at its integration limit. Keep that
         // limit inside the active far plane at every quality level.
         air.maximumDistance = view.farClipPlane * .98f;

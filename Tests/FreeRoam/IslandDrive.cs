@@ -74,8 +74,20 @@ public sealed class IslandDrive : MonoBehaviour
         yield return Sample("Harbour", 180);
         Check(world.rockRelief && world.rockRelief.mipmapCount>1,"Mip-filtered rock relief");
         var air=world.GetComponent<AlpineAtmosphere>();
+        Check(RenderSettings.skybox && RenderSettings.skybox.name=="Pass Sky","Original Pass Sky and clouds");
         Check(air.localFogDensity>0 && air.sunShadows && !air.lightweightMist &&
             world.roadShader.isSupported && world.waterShader.isSupported,"Island road, sea and shadowed volumetric air");
+        var ao=VolumeManager.instance.stack.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>();
+        var colorGrade=VolumeManager.instance.stack.GetComponent<ColorAdjustments>();
+        Check(ao.IsActive() && ao.intensity>.5f && ao.radius>.4f && colorGrade.saturation.value>0,
+            $"Island grade, ambient occlusion intensity {ao.intensity:F2}, radius {ao.radius:F2}");
+        var layers=world.GetComponentsInChildren<MeshRenderer>().Where(r=>r.sharedMaterial.shader==world.horizonShader).ToArray();
+        Check(world.horizonShader.isSupported && layers.Length==3 && layers.All(r=>
+            !r.GetComponent<Collider>() && r.bounds.min.y<0 && r.bounds.max.y>40 &&
+            r.bounds.size.x>2400 && r.bounds.size.z>2400),"Three depth-writing offshore layers, submerged bases and no collisions");
+        var irradiance=world.GetComponentsInChildren<MeshRenderer>().First(r=>r.sharedMaterial.shader==world.roadShader)
+            .sharedMaterial.GetTexture("_GroundLight");
+        Check(irradiance && irradiance.width==Island.N && irradiance.height==Island.N,"Road receives diffuse bounce field");
         Check(world.CheckPlanting(out string placement), placement);
         bool rooted=world.CheckMeadows(out int grass);
         Check(SystemInfo.supportsInstancing && world.grassMaterial.enableInstancing &&
@@ -193,6 +205,21 @@ public sealed class IslandDrive : MonoBehaviour
         {
             Move(x, z);
             yield return Sample(title, 200);
+            if(captures && (title=="Shore" || title=="Cliff" || title=="South" || title=="Beach"))
+            {
+                chase.enabled=false;
+                var camera=Camera.main.transform;
+                var original=camera.position;
+                var rotation=camera.rotation;
+                var focus=car.Body.position+Vector3.up*.81f;
+                var eye=focus+car.transform.right*6.15f-car.transform.forward*1.64f+Vector3.up*1.64f;
+                camera.SetPositionAndRotation(eye,Quaternion.LookRotation(focus-eye));
+                yield return new WaitForSeconds(.48f);
+                ScreenCapture.CaptureScreenshot(title+"Side.png");
+                yield return null; yield return null;
+                camera.SetPositionAndRotation(original,rotation);
+                chase.enabled=true;
+            }
             if(captures && title=="Shore")
             {
                 var sun=RenderSettings.sun.transform;

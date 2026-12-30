@@ -6,6 +6,8 @@ Shader "Chasing Horizon/Island road"
         _RoadNormalMap ("Relief", 2D) = "bump" {}
         _DirtMap ("Verge", 2D) = "gray" {}
         _TerrainTiling ("Ground tiling", Float) = .2
+        [HideInInspector] _GroundLight ("Indirect light", 2D) = "black" {}
+        [HideInInspector] _LightScale ("Light scale", Float) = 0
     }
     SubShader
     {
@@ -30,9 +32,10 @@ Shader "Chasing Horizon/Island road"
             TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
             TEXTURE2D(_MeadowMap); SAMPLER(sampler_MeadowMap);
             CBUFFER_START(UnityPerMaterial)
-                float _TerrainTiling;
+                float _TerrainTiling, _LightScale;
             CBUFFER_END
             #include "IslandMeadow.hlsl"
+            #include "IslandLight.hlsl"
             struct V { float4 p:SV_POSITION; float3 ws:TEXCOORD0; half3 n:TEXCOORD1; float2 uv:TEXCOORD2; float4 color:COLOR; };
             V Vert(float3 p:POSITION, float3 n:NORMAL, float2 uv:TEXCOORD0, float4 c:COLOR)
             {
@@ -82,7 +85,10 @@ Shader "Chasing Horizon/Island road"
                 asphalt*=1-.105*rub*i.color.b*(.52+grain);
                 half3 white=half3(.88,.844,.736);
                 half3 paint=lerp(white,town ? white : half3(.995,.396,.025),saturate(centre*10));
-                half3 sky=half3(.32,.41,.61);
+                half3 sky=IslandFill(n,GroundLight(i.ws,n,sun));
+                // Replace the constant ambient component in the shared dry pavement.
+                asphalt*=1+(sky-half3(.32,.41,.61))/(half3(.32,.41,.61)+sun.color*shadow*
+                    saturate(dot(n,sun.direction))*lerp(.3,1,TougeSunlight(i.ws))*half3(1.04,.90,.76));
                 half3 light=sky+sun.color*saturate(dot(n,sun.direction))*shadow*lerp(.3,1,TougeSunlight(i.ws))*half3(1.04,.90,.76);
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.p));
                 float coverage=max(side,centre)*(.76+.19*grain);
@@ -94,7 +100,7 @@ Shader "Chasing Horizon/Island road"
                     half3 gravel=PaintedSample(TEXTURE2D_ARGS(_DirtMap,sampler_DirtMap),uv,dx,dy).rgb;
                     half key=saturate(dot(n,sun.direction));
                     half band=.24+.36*smoothstep(.23,.28,key)+.4*smoothstep(.62,.68,key);
-                    half3 fill=half3(.46,.51,.55)*ao.indirectAmbientOcclusion;
+                    half3 fill=sky*ao.indirectAmbientOcclusion;
                     half3 lit=fill+sun.color*lerp(key,band,.58)*shadow*.90*ao.directAmbientOcclusion;
                     half3 pigment=RoadFringe(i.ws,-margin,gravel*half3(.63,.62,.65),edgeGap);
                     asphalt=lerp(asphalt,pigment*lit*MeadowSunlight(i.ws),wear);

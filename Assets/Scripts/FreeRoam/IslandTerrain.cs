@@ -172,7 +172,8 @@ public sealed partial class FreeRoamWorld
             if(stone.centre.y>0) Shade(stone.centre,stone.radius*1.8f,.9f);
         foreach(var shop in shopWalls)
             for(float z=shop.min.z;z<=shop.max.z+1;z+=2)
-                Shade(new Vector3(shop.center.x,0,z),7.5f,1);
+                for(int side=-1;side<=1;side++)
+                    Shade(new Vector3(shop.center.x+side*3.7f,0,z),4.7f,.84f);
         // One bilinear field for both sides of the shoulder/terrain seam.
         // Store signed road clearance before the grass ramp, so differently
         // oriented triangles cannot produce different coverage at a crossing.
@@ -190,6 +191,7 @@ public sealed partial class FreeRoamWorld
                 var p=points[i]; var c=colors[i];
                 int k=Index(p.x,p.z);
                 c.b=(byte)(c.b+(255-c.b)*cover[k]/255);
+                island.bounce[k].a=c.b;
                 var n=normals[i];
                 soil[k]=new Color(n.x*.5f+.5f,n.z*.5f+.5f,c.b/255f,Clamp01((island.clearance[k]+4)*.1f));
                 colors[i]=c;
@@ -200,6 +202,16 @@ public sealed partial class FreeRoamWorld
         }
         field.SetPixelData(soil,0);
         field.Apply(false,true);
+        var bounce=Own(new Texture2D(N,N,TextureFormat.RGBA32,false,true) {
+            name="Island diffuse bounce and occlusion",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp });
+        bounce.SetPixelData(island.bounce,0);
+        bounce.Apply(false,true);
+        island.bounce=null;
+        foreach(var material in new[]{meadow,verge,cliff,road,broadleaf,cedar,blossom,scrub,grass})
+        {
+            material.SetTexture("_GroundLight",bounce);
+            material.SetFloat("_LightScale",1f/(N*Step));
+        }
         foreach(var material in new[]{meadow,verge})
         {
             material.SetTexture("_Soil",field);

@@ -9,6 +9,7 @@ internal sealed partial class Island
     internal readonly float[] elevation = new float[N * N], clearance = new float[N * N];
     internal readonly float[] shore = new float[N*N];
     internal readonly byte[] occlusion = new byte[N*N];
+    internal Color32[] bounce;
     internal readonly bool[] lake = new bool[N*N];
     internal readonly bool[] seaward = new bool[N * N];
     private readonly float[] occluder = new float[N * N];
@@ -363,23 +364,46 @@ internal sealed partial class Island
     private void BakeHorizon()
     {
         int[] steps={1,-1,N,-N,N+1,N-1,-N+1,-N-1};
-        for(int j=8;j<N-8;j++)
-            for(int i=8;i<N-8;i++)
+        // Approximate diffuse reflectance in linear light. Cache it once
+        // before gathering the visible slopes and floor in each direction.
+        var albedo=new Vector3[N*N];
+        bounce=new Color32[N*N];
+        for(int k=N+1;k<albedo.Length-N-1;k++)
+        {
+            float dx=elevation[k+1]-elevation[k-1], dz=elevation[k+N]-elevation[k-N];
+            float rock=Fade(4,13,dx*dx+dz*dz);
+            var ground=Vector3.Lerp(new Vector3(.16f,.31f,.078f),new Vector3(.29f,.247f,.203f),rock);
+            ground=Vector3.Lerp(ground,new Vector3(.72f,.54f,.29f),Fade(3,1,elevation[k]));
+            ground=Vector3.Lerp(ground,new Vector3(.033f,.19f,.28f),Fade(.7f,0,elevation[k]));
+            albedo[k]=Vector3.Lerp(new Vector3(.085f,.092f,.11f),ground,Fade(-.25f,2,clearance[k]));
+        }
+        for(int j=16;j<N-16;j++)
+            for(int i=16;i<N-16;i++)
             {
                 int k=i+j*N;
                 if(shore[k]<0) continue;
                 float total=0;
+                Vector3 reflected=Vector3.zero;
                 for(int a=0;a<steps.Length;a++)
                 {
                     int d=steps[a];
                     float tilt=(elevation[k+d]-elevation[k-d])*.5f;
                     float horizon=0;
-                    for(int r=1;r<=8;r*=2)
-                        horizon=Max(horizon,(elevation[k+r*d]-elevation[k])/r-tilt);
+                    int hit=k+d;
+                    for(int r=1;r<=16;r*=2)
+                    {
+                        int sample=k+r*d;
+                        float rise=(elevation[sample]-elevation[k])/r-tilt;
+                        if(rise>horizon) { horizon=rise; hit=sample; }
+                    }
                     horizon*=a<4 ? .5f : .35355f;
-                    total+=horizon/Sqrt(1+horizon*horizon);
+                    float blocked=horizon/Sqrt(1+horizon*horizon);
+                    total+=blocked;
+                    reflected+=albedo[k+2*d]*.55f+albedo[k+5*d]*.2f+albedo[hit]*(.25f+blocked);
                 }
                 occlusion[k]=(byte)Min(255,RoundToInt(58*total));
+                reflected*=.125f;
+                bounce[k]=new Color(reflected.x,reflected.y,reflected.z,0);
             }
     }
 }

@@ -9,6 +9,8 @@ Shader "Chasing Horizon/Island ground"
         _RockRelief ("Rock slope XY, mineral tone B", 2D) = "gray" {}
         _Outcrop ("Solid rock", Float) = 0
         _Verge ("Road shoulder", Float) = 0
+        [HideInInspector] _GroundLight ("Indirect light", 2D) = "black" {}
+        [HideInInspector] _LightScale ("Light scale", Float) = 0
         _Soil ("Ground normals, occlusion and road clearance", 2D) = "white" {}
         _SoilUV ("Ground scale and offset", Vector) = (1,.5,0,0)
         _Detail ("Quality", Range(0,3)) = 2
@@ -34,11 +36,12 @@ Shader "Chasing Horizon/Island ground"
             TEXTURE2D(_RockRelief); SAMPLER(sampler_RockRelief);
             TEXTURE2D(_Soil); SAMPLER(sampler_Soil);
             CBUFFER_START(UnityPerMaterial)
-                float _Detail, _TerrainTiling, _Outcrop, _Verge;
+                float _Detail, _TerrainTiling, _Outcrop, _Verge, _LightScale;
                 float4 _SoilUV;
                 half4 _ShadowTint;
             CBUFFER_END
             #include "IslandMeadow.hlsl"
+            #include "IslandLight.hlsl"
             struct V { float4 pos:SV_POSITION; float3 ws:TEXCOORD0; half3 n:TEXCOORD1; half4 mask:COLOR; };
             V Vert(float3 p:POSITION, float3 n:NORMAL, half4 c:COLOR)
             {
@@ -114,7 +117,7 @@ Shader "Chasing Horizon/Island ground"
                         n=normalize(lerp(n,float3(slope.x,sqrt(saturate(1-dot(slope,slope))),slope.y),weight));
                         variation=lerp(variation,.5,weight);
                     }
-                    pigment=PaintedMeadow(i.ws,coverage,shade*.64,brush);
+                    pigment=PaintedMeadow(i.ws,coverage,shade*.46,brush);
                     if(_Verge>.5) pigment=RoadFringe(i.ws,outside,pigment,i.mask.r);
                     float cut=1-n.y+.13*(brush-.5)+.10*(variation-.5);
                     stone=smoothstep(.113,.265,cut);
@@ -128,7 +131,7 @@ Shader "Chasing Horizon/Island ground"
                     n=normalize(lerp(n,face*sign(dot(face,n)),.24*stone));
                     half3 slate=Rock(i.ws,dx,dy,n,stone);
                     n=normalize(lerp(baseNormal,n,stone));
-                    pigment=lerp(pigment,slate*(1-.64*shade),stone);
+                    pigment=lerp(pigment,slate*(1-.42*shade),stone);
                 }
                 [branch] if(beach>0)
                 {
@@ -143,12 +146,12 @@ Shader "Chasing Horizon/Island ground"
                 half key=saturate(dot(sun.direction,n));
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));
                 half band=.24+.36*smoothstep(.23,.28,key)+.40*smoothstep(.62,.68,key);
-                half3 fill=lerp(half3(.30,.35,.41),half3(.46,.51,.55),saturate(n.y))*ao.indirectAmbientOcclusion;
+                half4 bounce=GroundLight(i.ws,n,sun);
+                half3 fill=IslandFill(n,bounce)*ao.indirectAmbientOcclusion;
                 half3 light=fill+sun.color*lerp(key,band,.58)*shadow*.90*ao.directAmbientOcclusion;
                 light*=lerp(_ShadowTint.rgb,half3(1,1,1),saturate(key*shadow+.24));
                 light*=MeadowSunlight(i.ws);
-                half3 cliffLight=half3(.39,.465,.55)*ao.indirectAmbientOcclusion+
-                    half3(.74,.68,.55)*shadow*ao.directAmbientOcclusion*(.54*key+.46*smoothstep(.22,.52,key));
+                half3 cliffLight=fill+sun.color*.36*shadow*ao.directAmbientOcclusion*(.54*key+.46*smoothstep(.22,.52,key));
                 light=lerp(light,cliffLight*LandscapeCloudLight(i.ws,_Time.y),max(stone,beach));
                 return half4(pigment*light,1);
             }

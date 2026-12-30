@@ -88,7 +88,7 @@ Shader "Chasing Horizon/Island tide"
                 float horizon=pow(1-saturate(dot(ray,normal)),6);
                 float facing=dot(normal,GetMainLight().direction);
                 water*=(.62+.52*facing)*(.83+.32*wash+.15*fade*(ripple-.5));
-                water=lerp(water,half3(.32,.59,.83),horizon*.61);
+                water=lerp(water,half3(.105,.365,.64),horizon*.62);
                 water+=half3(.07,.20,.19)*smoothstep(.27,.77,i.world.y)*fade;
                 float marks=wash+fade*(ripple-.5)*.72;
                 [branch] if (_Detail>0)
@@ -123,8 +123,10 @@ Shader "Chasing Horizon/Island tide"
                     float film=1-smoothstep(0,.245,level);
                     water=lerp(water,half3(.325,.308,.233)*(.81+.36*holes),film*(1-.6*lake));
                 }
-                float farWater=smoothstep(250,1600,distance(i.world,_WorldSpaceCameraPos));
-                water=lerp(water,half3(.45,.63,.79),farWater);
+                // Remove subpixel glints offshore; air scattering is applied
+                // once, at the same depth as the feet of the distant cliffs.
+                float farWater=smoothstep(110,610,distance(i.world,_WorldSpaceCameraPos));
+                water=lerp(water,half3(.023,.155,.32),farWater*(1-lake));
                 return half4(lerp(water,half3(.76,.94,.97),foam),1);
             }
             ENDHLSL

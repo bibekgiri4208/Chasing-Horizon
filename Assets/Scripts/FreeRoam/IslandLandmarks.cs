@@ -477,6 +477,7 @@ public sealed partial class FreeRoamWorld
         Sea(-7000,-7000,14000,7000-Radius); Sea(-7000,Radius,14000,7000-Radius);
         Sea(-7000,-Radius,7000-Radius,2*Radius); Sea(Radius,-Radius,7000-Radius,2*Radius);
         Bake(m,"Open sea",water,20000);
+        foreach(var step in Archipelago()) yield return step;
         foreach (var (x,z,size) in new[]{(-864,515,33),(-904,471,16),(-993,-474,57),
             (941,-120,34),(895,-146,15),(1130,560,82),(170,-896,47),(-280,-1042,62)})
         {

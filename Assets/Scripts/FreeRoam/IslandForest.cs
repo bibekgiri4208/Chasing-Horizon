@@ -84,7 +84,7 @@ public sealed partial class FreeRoamWorld
         for (int species = 0; species < TreeTypes; species++)
         {
             var tree=GrowTree(species,variant);
-            var leaves=species switch { 1=>cedar, 2=>blossom, 3=>scrub, _=>treeMaterial };
+            var leaves=species switch { 1=>cedar, 2=>blossom, 3=>scrub, _=>broadleaf };
             yield return 0;
             float height=0;
             for(int lod=0;lod<3;lod++)

@@ -4,6 +4,8 @@ Shader "Chasing Horizon/Island tree"
     {
         _Sprig ("Leaf and blossom coverage", 2D) = "white" {}
         _Cherry ("Full bloom", Float) = 0
+        [HideInInspector] _GroundLight ("Indirect light", 2D) = "black" {}
+        [HideInInspector] _LightScale ("Light scale", Float) = 0
         _Shade ("Shaded leaves", Color) = (.10,.26,.19,1)
         _Green ("Leaves", Color) = (.32,.56,.21,1)
         _Light ("Sunlit leaves", Color) = (.68,.79,.28,1)
@@ -19,7 +21,9 @@ Shader "Chasing Horizon/Island tree"
         CBUFFER_START(UnityPerMaterial)
             half4 _Shade, _Green, _Light;
             half _Cherry;
+            float _LightScale;
         CBUFFER_END
+        #include "IslandLight.hlsl"
         float3 _LightDirection;
         struct A
         {
@@ -98,11 +102,12 @@ Shader "Chasing Horizon/Island tree"
                 half3 n=SafeNormalize(i.n);
                 half facing=dot(n,sun.direction);
                 half3 direct=sun.color*(shadow*ao.directAmbientOcclusion*.49);
-                half ambient=ao.indirectAmbientOcclusion;
+                half4 bounce=GroundLight(i.ws,n,sun);
+                half ambient=ao.indirectAmbientOcclusion*(1-.32*bounce.a*(1-i.tag.y));
                 if(i.tag.x<.1)
                 {
                     half3 bark=half3(.17,.079,.045);
-                    return half4(bark*(half3(.39,.44,.53)*ambient+direct*
+                    return half4(bark*(IslandFill(n,bounce)*ambient+direct*
                         (.52*saturate(facing)+.48*smoothstep(.1,.27,facing))),1);
                 }
                 // Each shoot has outward-facing normals shared by both sides.
@@ -117,6 +122,7 @@ Shader "Chasing Horizon/Island tree"
                 fill=lerp(fill,lerp(half3(.23,.039,.115),half3(.43,.116,.212),exposure),marks.g);
                 half3 view=GetWorldSpaceNormalizeViewDir(i.ws);
                 half through=saturate(-facing)*(.12+.52*Pow4(saturate(dot(-sun.direction,view))));
+                fill=fill*half3(.82,.91,1.06)+bounce.rgb*diffuse*(.39-.29*n.y);
                 half3 color=fill*ambient+direct*diffuse*(key*(.41+.39*lit)+through*exposure);
                 half3 tint=lerp(half3(.76,.93,1.04),half3(1.22,1.07,.83),i.tag.z);
                 color*=lerp(tint,lerp(half3(.95,.78,.94),half3(1.06,1.22,1.14),i.tag.z),marks.g);

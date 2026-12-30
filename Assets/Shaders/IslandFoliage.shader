@@ -3,6 +3,8 @@ Shader "Chasing Horizon/Island foliage"
     Properties
     {
         _Grass ("Grass", Float) = 1
+        [HideInInspector] _GroundLight ("Indirect light", 2D) = "black" {}
+        [HideInInspector] _LightScale ("Light scale", Float) = 0
         _FoliageShadow ("Shade", Color) = (.12,.26,.2,1)
         _FoliageMid ("Midtone", Color) = (.34,.54,.21,1)
         _FoliageLight ("Sunlight", Color) = (.72,.78,.27,1)
@@ -27,9 +29,10 @@ Shader "Chasing Horizon/Island foliage"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "AlpineFoliage.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _Grass, _Cull;
+                float _Grass, _Cull, _LightScale;
                 half4 _FoliageShadow, _FoliageMid, _FoliageLight;
             CBUFFER_END
+            #include "IslandLight.hlsl"
             struct Attributes
             {
                 float3 p:POSITION;
@@ -70,7 +73,9 @@ Shader "Chasing Horizon/Island foliage"
                 half3 color=0, transmittance=0;
                 if(_Grass>.5)
                 {
-                    half light=.48+.52*shadow*(.7+.3*abs(ndl));
+                    half4 bounce=GroundLight(i.ws,n,sun);
+                    half3 light=half3(.31,.393,.495)*(1-.57*bounce.a)+bounce.rgb*.51+
+                        .59*shadow*(.7+.3*abs(ndl));
                     color=i.tint.rgb*light*lerp(.39,1.16,i.thin);
                     transmittance=i.tint.rgb;
                 }
