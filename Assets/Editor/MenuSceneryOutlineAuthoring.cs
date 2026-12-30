@@ -79,7 +79,13 @@ public static class MenuSceneryOutlineAuthoring
         }
         // A category may legitimately be empty after deleting its last model.
         // Never keep the previous category's ink just because it is now absent.
-        var mesh = new Mesh { name=System.IO.Path.GetFileNameWithoutExtension(MeshPath),indexFormat=IndexFormat.UInt32 };
+        // Update the live mesh through the Mesh API. CopySerialized can leave
+        // the Scene view drawing the previous GPU buffers after a deletion.
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
+        bool create = !mesh;
+        if (create) mesh = new Mesh { name=System.IO.Path.GetFileNameWithoutExtension(MeshPath) };
+        else mesh.Clear(false);
+        mesh.indexFormat = IndexFormat.UInt32;
         mesh.SetVertices(vertices);
         mesh.SetNormals(normals);
         mesh.SetColors(styles);
@@ -93,15 +99,8 @@ public static class MenuSceneryOutlineAuthoring
             mesh.OptimizeIndexBuffers();
             mesh.OptimizeReorderVertexBuffer();
         }
-        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
-        if (existing)
-        {
-            EditorUtility.CopySerialized(mesh,existing);
-            UnityEngine.Object.DestroyImmediate(mesh);
-            mesh=existing;
-            EditorUtility.SetDirty(mesh);
-        }
-        else AssetDatabase.CreateAsset(mesh,MeshPath);
+        if (create) AssetDatabase.CreateAsset(mesh,MeshPath);
+        else EditorUtility.SetDirty(mesh);
         var group = scene.GetRootGameObjects().SingleOrDefault(go=>go.name==ObjectName);
         if (!group) group = new GameObject(ObjectName,typeof(MeshFilter),typeof(MeshRenderer));
         group.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
@@ -115,6 +114,11 @@ public static class MenuSceneryOutlineAuthoring
         ink.lightProbeUsage=LightProbeUsage.Off;
         ink.reflectionProbeUsage=ReflectionProbeUsage.Off;
         ink.motionVectorGenerationMode=MotionVectorGenerationMode.ForceNoMotion;
+        if (!Application.isBatchMode)
+        {
+            EditorApplication.QueuePlayerLoopUpdate();
+            SceneView.RepaintAll();
+        }
         if (explicitBuild)
         {
             EditorSceneManager.MarkSceneDirty(scene);

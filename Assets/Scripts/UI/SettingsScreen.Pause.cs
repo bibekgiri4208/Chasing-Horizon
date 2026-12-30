@@ -15,7 +15,8 @@ public sealed partial class SettingsScreen
     internal void BuildPause(TrackPauseMenu owner, bool canChangeView)
     {
         pause = owner;
-        Initialize(new[] { "Graphics", "Camera", "Weather", "Sound", "Controls" }, 3);
+        var island = owner.gameObject.scene.name == "Free Roam" ? FindAnyObjectByType<FreeRoamWorld>() : null;
+        Initialize(new[] { "Graphics", "Camera", island ? "Map" : "Weather", "Sound", "Controls" }, 3);
         var shell = new Color32(15, 20, 27, 255);
         Face(frame, "Ink", 101, 149, 1449, 666, Ink, 29, .055f);
         Face(frame, "Red lower lip", 105, 159, 1437, 652, Red, 26, .055f);
@@ -44,7 +45,7 @@ public sealed partial class SettingsScreen
         var tab = Face(frame, "Category", 621, 165, 267, 59, Paper, 12, .38f, 5, Ink);
         tab.bottom = PaperShade;
         heading = Text(tab.transform, "", 5, 28, 252, 39, Ink, true);
-        int[] cells = { 0, 1, 15, 2, 3 };
+        int[] cells = { 0, 1, island ? -2 : 15, 2, 3 };
         for (int i = 0; i < categories.Length; i++)
             PauseCard(i, categories[i], 173 - i * 3.7f, 211 + i * 76.5f, 420, 68, cells[i]);
         Face(frame, "Divider", 165, 614, 390, 4, Muted, 2);
@@ -52,7 +53,7 @@ public sealed partial class SettingsScreen
         PauseCard(6, "Exit to Main Menu", 147, 710, 405, 64, -1);
         CreatePages();
         BuildPauseGraphics(pages[0].transform);
-        BuildDrivingPages(canChangeView);
+        BuildDrivingPages(canChangeView, island);
         BuildAudio(pages[SoundPage].transform);
         BuildControls(pages[ControlsPage].transform);
         BuildDialog();
@@ -78,6 +79,11 @@ public sealed partial class SettingsScreen
         });
         Graphic icon;
         if (cell >= 0) icon = Icon(face.transform, cell, 60, h / 2, cell is 2 or 3 ? 56 : 49, Ink);
+        else if (cell == -2)
+        {
+            icon = At(face.transform, "Map icon", 38, 13, 44, 42).gameObject.AddComponent<IslandMapIcon>();
+            icon.raycastTarget = false;
+        }
         else
         {
             var exit = At(face.transform, "Exit", 35, 9, 46, 46).gameObject.AddComponent<MenuIconGraphic>();
@@ -126,7 +132,7 @@ public sealed partial class SettingsScreen
         Setting(parent, Option.Post, "Post Processing", 716, 38);
     }
 
-    private void BuildDrivingPages(bool canChangeView)
+    private void BuildDrivingPages(bool canChangeView, FreeRoamWorld island)
     {
         var cameraPage = pages[1].transform;
         var weatherPage = pages[2].transform;
@@ -150,6 +156,19 @@ public sealed partial class SettingsScreen
         }
         else Text(cameraPage, "This race uses a fixed camera.", 662, 268, 785, 28, Muted);
 
+        if (island)
+        {
+            var chart = At(weatherPage, "Driving map", 664, 242, 520, 520).gameObject.AddComponent<IslandChart>();
+            chart.Bind(island);
+            Text(weatherPage, "SAKURA", 1214, 290, 240, 33, Paper);
+            Text(weatherPage, "COAST", 1214, 325, 240, 33, Paper);
+            Text(weatherPage, "NORTH UP", 1214, 373, 226, 19, Muted);
+            Text(weatherPage, "Harbour", 1214, 448, 240, 25, IslandChart.Harbour);
+            Text(weatherPage, "Lighthouse", 1214, 486, 240, 25, IslandChart.Beacon);
+            Text(weatherPage, "Paved road", 1214, 596, 240, 22, Paper);
+            Text(weatherPage, "You are here", 1214, 701, 240, 23, IslandChart.Position);
+            return;
+        }
         if (!pause.weather)
         {
             Text(weatherPage, "Rain and Night are available on Touge Downhill.", 662, 268, 810, 28, Muted);

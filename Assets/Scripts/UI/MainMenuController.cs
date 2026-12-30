@@ -633,14 +633,14 @@ public sealed partial class MainMenuController : MonoBehaviour
             button.onClick.AddListener(() => LoadTrack(scene));
             return button;
         }
-        var rows = new[] { alpineButton, tougeButton, Course("Drag Race", "DragRace"),
+        var rows = new[] { alpineButton, tougeButton, Course("Free Roam", "Free Roam"), Course("Drag Race", "DragRace"),
             trainingButton, gameModeBack };
         var first = ((RectTransform)alpineButton.transform).anchoredPosition;
         for (int i = 0; i < rows.Length; i++)
         {
             var rect = (RectTransform)rows[i].transform;
-            rect.sizeDelta = new Vector2(rect.sizeDelta.x, 58);
-            var position = new Vector2(rect.anchoredPosition.x, first.y + 10 - 70 * i - (i == rows.Length - 1 ? 8 : 0));
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, 51);
+            var position = new Vector2(rect.anchoredPosition.x, first.y + 13 - 57 * i - (i == rows.Length - 1 ? 8 : 0));
             if (rows[i].TryGetComponent<MenuButtonMotion>(out var motion)) motion.SetRestPosition(position);
             else rect.anchoredPosition = position;
             var nav = rows[i].navigation;

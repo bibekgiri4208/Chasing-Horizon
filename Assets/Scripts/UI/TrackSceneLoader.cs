@@ -22,7 +22,7 @@ public sealed class TrackSceneLoader : MonoBehaviour
         // load.
         float sceneWeight = scene switch
         {
-            "Alpine Endless" or "Touge Downhill" => .40f,
+            "Alpine Endless" or "Touge Downhill" or "Free Roam" => .40f,
             _ => .95f
         };
         AsyncOperation operation = SceneManager.LoadSceneAsync(scene);
@@ -42,6 +42,12 @@ public sealed class TrackSceneLoader : MonoBehaviour
             // Weighted completed work, not a timer or an animated estimate.
             // Reserve 100% for collision, spawn and input actually being ready.
             screen.SetProgress(Mathf.Lerp(sceneWeight, .99f, course.StartupProgress), course.StartupStage);
+            yield return null;
+        }
+        var island = FindAnyObjectByType<FreeRoamWorld>();
+        while (island && !island.Ready)
+        {
+            screen.SetProgress(Mathf.Lerp(sceneWeight, .99f, island.Progress), island.Stage);
             yield return null;
         }
         screen.SetProgress(1f, "Ready");

@@ -53,8 +53,9 @@ public sealed class AlpineAtmosphere : MonoBehaviour
 
     private static readonly List<AlpineAtmosphere> Instances = new List<AlpineAtmosphere>();
     private AlpineEndlessRoad course;
-    internal bool HasRoad => course;
-    private void OnEnable() { course = GetComponent<AlpineEndlessRoad>(); Instances.Add(this); }
+    private FreeRoamWorld island;
+    internal bool HasRoad => course || island;
+    private void OnEnable() { course = GetComponent<AlpineEndlessRoad>(); island = GetComponent<FreeRoamWorld>(); Instances.Add(this); }
     private void OnDisable() { Instances.Remove(this); }
 
     public static AlpineAtmosphere ForCamera(Camera camera)

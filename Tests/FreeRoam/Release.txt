@@ -1,0 +1,60 @@
+NVIDIA GeForce RTX 3060 Laptop GPU / 12th Gen Intel(R) Core(TM) i7-12700H
+Screenshots enabled: False
+PASS Menu navigation
+Menu to ready 1.68s
+PASS Grounded selection at loading dismissal: Syclone, 1
+PASS All current garage controllers present
+PASS Independent map
+PASS Cockpit camera
+1920x1080 scale 1, TAA, high, development=False
+Harbour: 287.2 fps, median/p95/p99/max 3.43/3.83/4.15/4.21ms, over 120 Hz budget 0/180, collections 0, main/GPU 1.73/3.45ms, draws 296, tris 3134563, 196 plants, 232 occluded, Unity allocated 492MiB, airborne 0
+PASS Stable meshes (4520/3283 vertices), 870 trees (max 26.5 deg), 315 shrubs (max 30.9 deg), 98 road and 144 shelf rocks (max 21.8 deg), 0 violations
+Sakura Coast: 2083.4m; max vertical component 13.6 %, min radius 24.1m
+PASS Continuous loop seam
+PASS 0 overhead or roadside obstructions
+PASS 4812 lane probes: 0 contact failures, 0 terrain intrusions
+PASS W acceleration 20.3 km/h
+QuayDrive: 282.7 fps, median/p95/p99/max 3.47/4.21/5.41/5.93ms, over 120 Hz budget 0/362, collections 0, main/GPU 2.06/3.47ms, draws 295, tris 3557636, 215 plants, 174 occluded, Unity allocated 490MiB, airborne 0
+PASS High-speed wheel support
+PASS Straight run 78m, exit 194.8 km/h
+PASS R recovery
+PASS Gamepad throttle
+PASS Gamepad recovery
+PASS Gamepad free look
+Market: 288.8 fps, median/p95/p99/max 3.44/3.91/4.65/6.26ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.04/3.42ms, draws 306, tris 3746154, 238 plants, 270 occluded, Unity allocated 494MiB, airborne 0
+Cove: 301.6 fps, median/p95/p99/max 3.26/4.09/5.14/5.52ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.93/3.27ms, draws 277, tris 3209652, 189 plants, 184 occluded, Unity allocated 494MiB, airborne 0
+Cape: 320.7 fps, median/p95/p99/max 3.03/3.50/3.83/3.83ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.67/3.08ms, draws 224, tris 2839484, 103 plants, 64 occluded, Unity allocated 491MiB, airborne 0
+Beacon: 355.1 fps, median/p95/p99/max 2.73/3.76/4.58/4.68ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.78/2.73ms, draws 176, tris 1186230, 49 plants, 1 occluded, Unity allocated 491MiB, airborne 0
+Turnout: 363.2 fps, median/p95/p99/max 2.71/3.38/4.08/4.08ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.46/2.69ms, draws 183, tris 1532348, 61 plants, 14 occluded, Unity allocated 487MiB, airborne 0
+Beach: 245.7 fps, median/p95/p99/max 3.81/5.49/6.39/6.94ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.75/3.95ms, draws 307, tris 4901679, 317 plants, 535 occluded, Unity allocated 496MiB, airborne 0
+Shore: 329.9 fps, median/p95/p99/max 2.91/3.79/4.71/5.35ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.59/2.97ms, draws 230, tris 2399994, 121 plants, 173 occluded, Unity allocated 500MiB, airborne 0
+Cliff: 317.4 fps, median/p95/p99/max 3.00/3.84/4.63/4.67ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.64/3.06ms, draws 220, tris 2902186, 105 plants, 76 occluded, Unity allocated 505MiB, airborne 0
+Descent: 324.3 fps, median/p95/p99/max 3.02/3.41/3.85/4.55ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.73/3.05ms, draws 300, tris 3373643, 158 plants, 384 occluded, Unity allocated 497MiB, airborne 0
+South: 294.2 fps, median/p95/p99/max 3.33/3.93/4.20/4.22ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.05/3.35ms, draws 313, tris 3373359, 226 plants, 289 occluded, Unity allocated 494MiB, airborne 0
+Return: 382.8 fps, median/p95/p99/max 2.53/3.35/4.61/4.81ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.56/2.55ms, draws 181, tris 845754, 32 plants, 0 occluded, Unity allocated 494MiB, airborne 0
+PASS Sea recovery to coast road
+At 250m after 19.5s: position (-266.72, 11.82, 67.04), speed 52.9, max offset 0.67, pad active True, steer 0.01, throttle 1.00, resets 0
+At 500m after 36.3s: position (-189.34, 11.54, 232.36), speed 54.0, max offset 0.67, pad active True, steer 0.04, throttle 0.74, resets 0
+At 750m after 53.0s: position (30.81, 5.97, 222.51), speed 53.2, max offset 0.67, pad active True, steer 0.00, throttle 0.94, resets 0
+At 1001m after 70.1s: position (200.51, 24.74, 138.77), speed 52.8, max offset 0.70, pad active True, steer -0.11, throttle 1.00, resets 0
+At 1251m after 87.0s: position (243.28, 27.21, -10.64), speed 54.0, max offset 0.76, pad active True, steer -0.08, throttle 0.75, resets 0
+At 1500m after 103.7s: position (172.31, 13.81, -152.90), speed 54.0, max offset 0.76, pad active True, steer -0.07, throttle 0.75, resets 0
+At 1750m after 120.4s: position (-8.74, 9.13, -233.32), speed 53.2, max offset 0.76, pad active True, steer 0.00, throttle 0.94, resets 0
+At 2001m after 137.2s: position (-236.41, 5.87, -240.83), speed 54.0, max offset 0.76, pad active True, steer 0.08, throttle 0.75, resets 0
+PASS Gamepad coastal drive: 2083m, peak 54.0 km/h, max offset 0.76m, airborne 0, 307.8 fps, median/p95/p99/max 3.20/4.35/5.05/16.22ms, over 120 Hz budget 6/43928, collections 1
+LowCape: 753.6 fps, median/p95/p99/max 1.24/1.70/2.66/11.22ms, over 120 Hz budget 1/200, collections 0, main/GPU 1.17/0.83ms, draws 119, tris 660648, 49 plants, 1 occluded, Unity allocated 475MiB, airborne 0
+PASS Out-of-bounds reset
+PASS Pause
+PASS Pause map
+PASS Restart to harbour
+PASS RedCoupe widebody spawn / chase / suspension
+PASS Tofu86 widebody spawn / chase / suspension
+PASS BmwM3 widebody spawn / chase / suspension
+PASS Roadster widebody spawn / chase / suspension
+PASS LancerEvo widebody spawn / chase / suspension
+PASS Skyline widebody spawn / chase / suspension
+PASS Syclone widebody spawn / chase / suspension
+PASS Peugeot widebody spawn / chase / suspension
+PASS Porsche911 widebody spawn / chase / suspension
+PASS DodgeViper widebody spawn / chase / suspension
+PASS Exit to menu
