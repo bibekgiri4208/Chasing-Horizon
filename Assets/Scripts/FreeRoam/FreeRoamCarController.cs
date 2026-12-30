@@ -56,7 +56,7 @@ public sealed class FreeRoamCarController : MonoBehaviour
     private void UpdateAudio(float speed, float tread, float scrub)
     {
         var p = Powertrain;
-        sound.Follow(p.Rpm, p.Throttle, p.Load, p.Spec.Boost, p.Spec.Shaft, p.IsShifting,
+        sound.Follow(p.Rpm, p.SoundThrottle, p.SoundLoad, p.Spec.Boost, p.Spec.Shaft, p.IsShifting,
             p.IsRevLimiterActive, speed, tread, p.Spec.tyreRadius, scrub);
     }
 

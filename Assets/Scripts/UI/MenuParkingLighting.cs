@@ -31,11 +31,7 @@ public sealed class MenuParkingLighting : MonoBehaviour
         RenderPipelineManager.endCameraRendering -= EndCamera;
         Shader.SetGlobalVector(LightId,Vector4.zero);
         Shader.SetGlobalColor(TintId,Color.black);
-        if (contacts != null)
-        {
-            Shader.SetGlobalInteger(TougeCarOcclusion.CountId, 0);
-            Shader.SetGlobalFloat(TougeCarOcclusion.InkRangeId, 0);
-        }
+        if (contacts != null) Shader.SetGlobalInteger(TougeCarOcclusion.CountId, 0);
     }
 
     private bool AppliesTo(Camera camera) => camera == menuCamera ||
@@ -59,11 +55,7 @@ public sealed class MenuParkingLighting : MonoBehaviour
         if (!AppliesTo(camera)) return;
         var commands = CommandBufferPool.Get("End menu parking sunlight");
         commands.SetGlobalVector(LightId,Vector4.zero);
-        if (contacts != null)
-        {
-            commands.SetGlobalInteger(TougeCarOcclusion.CountId, 0);
-            commands.SetGlobalFloat(TougeCarOcclusion.InkRangeId, 0);
-        }
+        if (contacts != null) commands.SetGlobalInteger(TougeCarOcclusion.CountId, 0);
         context.ExecuteCommandBuffer(commands);
         CommandBufferPool.Release(commands);
     }

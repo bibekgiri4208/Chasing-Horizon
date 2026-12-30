@@ -175,6 +175,7 @@ public sealed class ArcadeCarController : MonoBehaviour
     private Vector3 bodyRestPosition;
     private Quaternion bodyRestRotation;
     private Bounds chassisBounds;
+    internal Bounds ChassisBounds => chassisBounds;
     internal Bounds InkBounds { get; private set; }
     internal static readonly System.Collections.Generic.HashSet<ArcadeCarController> RunningCars = new();
     private Transform bodyLenses;

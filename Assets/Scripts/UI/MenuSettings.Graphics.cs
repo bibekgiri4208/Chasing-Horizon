@@ -320,6 +320,14 @@ internal static partial class MenuSettings
             // RCAS reads whole texels. When enlarging the image it would
             // replace the final bilinear resolve with stair-stepped edges.
             taa.contrastAdaptiveSharpening = settings.renderPercent < 100 ? 0f : .35f;
+            if (view.gameObject.scene.name == "Free Roam")
+            {
+                // Fine grass and road paint move quickly across the chase view.
+                // Reject stale samples sooner, especially at silhouette edges.
+                taa.baseBlendFactor = .76f;
+                taa.varianceClampScale = 1f;
+                if (settings.renderPercent >= 100) taa.contrastAdaptiveSharpening = .5f;
+            }
             ResetCameraHistory(view);
         }
         // URP 17.7 skips SSAO entirely when its volume is inactive.

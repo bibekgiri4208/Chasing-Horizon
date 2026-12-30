@@ -47,6 +47,18 @@ drive scales the gears to island speeds. The throttle eases in from rest,
 and engine RPM rises from idle as the clutch engages. Gear changes soften
 the engine note while the car keeps accelerating smoothly. RPM, load, boost
 and rear wheel slip drive the Drag Race synthesizer.
+Lifting off the accelerator holds the gear while the engine note fades.
+The gearbox can still downshift as the car slows or upshift to protect the
+engine at redline. The audio fade adds no drive force.
+
+## Image clarity
+
+For a pixel-for-pixel comparison with the validation captures, use a
+1920×1080 player at **High** or set the Unity Game view to **1×**. Smaller
+Game view zoom levels resample the preview. **Ultra** renders at 110% and
+resizes the image to the display. With TAA enabled, Free Roam applies
+contrast-adaptive sharpening before this resize because URP disables its
+final sharpening when downsampling.
 
 ## Scene view
 
@@ -90,25 +102,38 @@ clears before Play mode, when the game generates the driveable version.
   gains shared midpoints in the breaking zone. Swell displacement fades
   between 105 and 174 m offshore. Distant water retains the tide and ripples.
   This is a visual simulation; the car still drives on the submerged terrain.
-- `IslandHorizon.cs` builds two curved mountain backdrops and 16 groups of
-  offshore islands in three meshes. The nearer hills have closed contours
-  and submerged bases, so they retain their depth in side views. They are
-  scenery beyond the playable area, with no colliders. `IslandHorizon.shader`
-  shades the forests and limestone with the directional light.
+- `IslandHorizon.cs` builds two curved mountain backdrops, 16 offshore
+  island groups and eight groups of closer rocky islets in three meshes.
+  The islands have submerged bases, irregular cliff shelves and continuous
+  ridges. Small crowns break up the nearest skylines. `IslandHorizon.shader`
+  projects a shared mipmapped canopy texture onto the slopes and uses the
+  mainland rock relief on exposed limestone. Both respond to the sun. These
+  islands are scenery beyond the playable area and have no colliders.
 - The original `Pass Sky` and ocean share the depth-aware `AlpineAtmosphere`
-  pass with the distant hills. A 32 m clear zone keeps mist off the car.
-  Low banks drift in the direction of the cloud shadows. High uses 24
-  samples in the main volume. `Assets/Settings/Island Afternoon.asset`
+  pass with the distant hills. Marine haze starts at 32 m. Low banks drift
+  in the direction of the cloud shadows. On High, `IslandAir.hlsl` combines
+  the 24-step distant volume with up to 16 samples of nearby air from 3 to
+  54 m. The main light's shadow map determines where sunbeams pass through
+  trees. Both layers use one half-resolution buffer and one depth-aware
+  composite. `Assets/Settings/Island Afternoon.asset`
   controls contrast, saturation, bloom and screen-space contact occlusion
   (0.48 m radius on High) separately from the menu and Touge.
 - `IslandTerrain.cs`: 144 tiles cover a 1,536 m square with a 2 m grid on land. Streaming
   reuses the visible meshes for collision with up to 190 m of lookahead.
   Deep seabed tiles skip rendering and retain streamed collision.
+  The camera checks the full bounds of distant scenery against the minimum
+  terrain height along the view direction. These checks allow for up to
+  2 m of camera travel and only affect rendering.
+  `IslandVisibility.cs` runs after the chase camera. Distant ground, roads
+  and plants skip the normals pass outside the 63 m ambient occlusion range.
+  The cutoff accounts for camera field of view, aspect ratio and movement.
+  Opaque depth still drives atmosphere and camera motion. Keep this range
+  in sync with `Island Afternoon.asset` when editing the volume.
   Tree, building and rock contact shading shares the terrain occlusion mask.
   Terrain and shoulders sample a common 769 × 769 texture containing surface
   normals, occlusion and signed road clearance to keep the grass blend continuous.
 - `IslandGrass.cs`: a shape grammar expands each patch into fans of bent
-  blades and optional flowers. Four shared meshes cover 189,766 tufts.
+  blades and optional flowers. Four shared meshes cover 228,994 tufts.
   Each 32 m cell is culled by distance and camera frustum. Nearby instances
   are batched by form and taper towards the draw limit (34–88 m by Effects).
 - `Assets/Shaders/IslandGround.shader`: `IslandMeadow.hlsl` uses Touge's
@@ -129,15 +154,27 @@ clears before Play mode, when the game generates the driveable version.
   Sakura use blossom colours throughout the canopy. All three detail levels
   use the same branch tips, scale and fixed, alpha-tested leaf sprays.
 - `IslandForest.cs`: GPU instances are grouped by variant and detail level.
+  Young trees follow established groves, with small groups of shrubs under
+  the canopy. Additional planting avoids the harbour, road verges and
+  exposed shore. The renderer stores each plant's transform and the combined
+  bounds of its three meshes, and reuses ridge visibility for up to 1.5 m
+  of camera motion.
+  Grass and shrubs shrink around their roots as the car approaches, keeping
+  leaves and blades outside the body and cockpit. The original placement
+  returns as the car passes. Trunk colliders and full-size trees are unaffected.
   The closest meshes extend to 2.8–4.51 times the tree height depending on
   Effects. The intermediate meshes simplify the wood and omit the extra
-  individual leaves and flowers. Beyond 130 m, thin twigs use two-sided
-  strips and trees stop casting shadows. The renderer skips distant plants
+  individual leaves and flowers. Beyond 130 m, only the larger forks retain
+  wood, bushes use three sprays per tip and trees stop casting shadows.
+  The renderer skips distant plants
   hidden by ridges or harbour buildings. `IslandTree.shader` uses the URP
   directional light, shadow map and the same leaf cutouts in every pass.
   Tree contact occlusion is confined to the base of the trunk.
   Trunk colliders come from a pool. **Graphics → Effects** adjusts scenery
   range, collider streaming, shadows, mist and water detail.
+- `IslandNoise.hlsl`: ground, road edges and water use a shared 512 × 512
+  single-channel noise texture. Smooth interpolation across the repeating
+  grid uses a single bilinear lookup per octave.
 - `Island.SteepestGrade` checks both triangles in each terrain cell under
   the placement footprint. Maximum grades are 0.50 for trees, 0.60 for
   scrub and 0.40 for rocks, measured as rise divided by horizontal run.
@@ -153,39 +190,44 @@ clears before Play mode, when the game generates the driveable version.
 [Sun direction comparison](../Tests/FreeRoam/SunDirection.jpg) ·
 [Quay approach at 10 m intervals and straight test](../Tests/FreeRoam/Approach.jpg) ·
 [Editor preview](../Tests/FreeRoam/EditorPreview.png) ·
-[Release measurements](../Tests/FreeRoam/Release.txt)
+[Release measurements](../Tests/FreeRoam/Release.txt) ·
+[Before denser groves](../Tests/FreeRoam/BeforeGroves.txt)
 
-One Windows release run on an RTX 3060 Laptop GPU and i7-12700H at
-1920×1080 High, TAA enabled, screenshots disabled:
+Windows release player on an RTX 3060 Laptop GPU and i7-12700H at
+1920×1080 High, native scale, TAA enabled, screenshots and audio disabled.
+Each column is one run of the same 3,975 m coastal lap at a peak of 87.4 km/h.
+The garage checks run after the timed lap.
 
-| Measurement | Result |
-| --- | ---: |
-| Full lap average | 213.4 FPS |
-| Median / p95 / p99 frame time | 4.32 / 7.99 / 9.84 ms |
-| Frames over 8.33 ms | 2,223 / 57,345 |
-| Slowest lap frame | 27.56 ms |
-| Mountain / summit view | 224.5 / 239.6 FPS |
-| Beach / harbour view | 227.9 / 241.5 FPS |
-| Menu to ready | 4.52 s |
+| Measurement | Before | Updated |
+| --- | ---: | ---: |
+| Full lap average | 245.0 FPS | 262.6 FPS |
+| Median / p95 / p99 frame time | 4.00 / 5.02 / 5.83 ms | 3.70 / 4.68 / 5.40 ms |
+| Frames over 8.33 ms | 19 / 41,606 | 17 / 44,596 |
+| Slowest lap frame | 25.21 ms | 15.77 ms |
+| Mountain / summit view | 229.8 / 236.2 FPS | 283.1 / 267.4 FPS |
+| Beach / harbour view | 233.2 / 248.2 FPS | 257.4 / 267.7 FPS |
+| South view | 203.3 FPS | 242.8 FPS |
+| Menu to ready | 4.37 s | 4.58 s |
 
-The preceding run averaged 237.1 FPS and recorded six frames over budget.
-Frame times were less consistent on this lap, with 3.88% exceeding the
-120 Hz budget. These are single runs. The cause of the slowdown is unverified.
-Placement checks passed for 1,403 trees, 667 shrubs, 352 roadside rocks,
+The updated run averaged 7.2% more frames per second. In the south view
+the renderer submitted 838 plants, up from 404, while draw calls fell from
+602 to 450 and triangles from 3.05 to 2.40 million. Times vary between runs.
+Placement checks passed for 1,966 trees, 3,067 shrubs, 352 roadside rocks,
 320 tidal rocks and all grass roots. The twelve tree variants range from
-4,734–9,993 triangles near the camera to 956–1,550 in the far LOD.
-The four shrubs use 1,554–2,030 nearby and 330–420 far away. The test
-checks decreasing triangle counts, comparable heights, 70 grounded lamps
-and the centre of each pier. A shader rebuild reported a potential
-uninitialized value in the shared `TougePavement.hlsl` wet-weather path
-on Direct3D. The dry island captures rendered correctly.
+4,734–9,993 triangles near the camera to 738–1,202 in the far LOD.
+The four shrubs use 1,554–2,030 nearby and 166–222 far away. Tests cover
+all three meshes' culling bounds, road clearance, terrain support,
+70 grounded lamps and the centre of each pier. An earlier Direct3D shader
+rebuild warned about potentially uninitialized values in `WetPavement`
+and `DistantBlur`. The island uses dry pavement and disables distant blur.
 
 All 31 road sections connect to the highway (10.92 km total). All 33,003
 lane probes passed. The maximum adjacent pitch change at ±1.6 m on climbs
 and links was 0.31°. The Syclone stayed grounded over the 126 m hill test
-and 3,975 m highway lap. Its maximum lap offset was 0.50 m at a peak
-speed of 54 km/h. All ten widebody spawn checks passed. The editor preview
-created 485 mesh filters, zero colliders and left the scene clean after removal.
+and 3,975 m highway lap. Its maximum lap offset was 0.86 m. All ten cars
+passed widebody spawn, steering, drift and vegetation clearance tests.
+The editor preview created 484 mesh filters, zero colliders and left the
+scene clean after removal.
 The separate [capture run](../Tests/FreeRoam/ReleaseWithCaptures.txt)
 covered the first 336 m. It also captured the same shoreline before and
 after rotating the sun 180° around the vertical axis, then restored the
@@ -215,7 +257,10 @@ optional screenshots.
 Lane probes temporarily enable all road colliders. The straight test seeds
 velocity. Scenic views reposition the car. Hill climbs, descents and a 15 m
 drop check camera height and the car's position in the frame. `-Captures`
-includes `HarbourDrift.png` for checking the smoke outline. The moving coastal drive steers
+includes `Skerries.png` for close views of the offshore cliffs,
+`HarbourDrift.png` for checking the smoke outline, plus
+`BushCockpit.png`, `BushChase.png` and `BushUltra.png` for checking plant
+clearance and image clarity. The moving coastal drive steers
 from rest with virtual gamepad input and normal streaming. `-Lap` extends
 that drive from the first 335 m to the full loop. `-Garage` checks the
 widebody spawn, suspension, chase target, engine selection and full-throttle
@@ -223,6 +268,6 @@ launch for each garage car. It also checks the change in travel direction
 under full throttle on a flat test surface at 100 km/h (keyboard) and
 135 km/h (gamepad), acceleration through the first shift, and sustained
 drifts, direction changes and grip recovery. `-Audio` enables the mixer and checks audio
-output and RPM at idle and, with `-Garage`, under acceleration. A test
+output and RPM at idle and, with `-Garage`, during acceleration and lift-off. A test
 filter silences the engine after measuring its output. Use
 `-Development` to enable additional Unity profiler counters.

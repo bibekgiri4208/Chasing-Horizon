@@ -55,6 +55,7 @@ public sealed class AlpineAtmosphere : MonoBehaviour
     private AlpineEndlessRoad course;
     private FreeRoamWorld island;
     internal bool HasRoad => course || island;
+    internal bool IsIsland => island;
     private void OnEnable() { course = GetComponent<AlpineEndlessRoad>(); island = GetComponent<FreeRoamWorld>(); Instances.Add(this); }
     private void OnDisable() { Instances.Remove(this); }
 

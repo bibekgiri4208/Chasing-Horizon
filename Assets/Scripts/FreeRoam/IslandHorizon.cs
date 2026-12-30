@@ -6,18 +6,68 @@ using static Island;
 
 public sealed partial class FreeRoamWorld
 {
+    // Overlapping sprays of leaves grouped into crowns. Bake the height,
+    // gradient and tint into one seamless mip chain shared by all islands.
+    private Texture2D CanopyRelief()
+    {
+        const int side=256;
+        var relief=new float[side*side];
+        var shade=new float[side*side];
+        var rng=new System.Random(76211);
+        float Roll()=>(float)rng.NextDouble();
+        int At(int u,int v)=>(u&(side-1))+side*(v&(side-1));
+        for(int i=0;i<640;i++)
+        {
+            float x=side*Roll(), z=side*Roll(), width=4+Roll()*7;
+            float light=.2f+.72f*Roll();
+            for(int j=0;j<10;j++)
+            {
+                float t=Sqrt(j*.1f), a=j*2.4f+i;
+                float cx=x+t*width*Cos(a), cz=z+t*width*Sin(a);
+                float r=width*(.36f+.34f*Roll());
+                float h=(1-.52f*t*t)*(.63f+.37f*Roll());
+                for(int v=CeilToInt(cz-r);v<=cz+r;v++)
+                for(int u=CeilToInt(cx-r);u<=cx+r;u++)
+                {
+                    float dx=u-cx,dz=v-cz;
+                    float value=h*(1-(dx*dx+dz*dz)/(r*r));
+                    int k=At(u,v);
+                    if(value<=relief[k]) continue;
+                    relief[k]=value;
+                    shade[k]=light;
+                }
+            }
+        }
+        var pixels=new Color32[side*side];
+        for(int v=0;v<side;v++)
+        for(int u=0;u<side;u++)
+        {
+            int k=At(u,v);
+            pixels[k]=new Color(.5f+relief[At(u-1,v)]-relief[At(u+1,v)],
+                .5f+relief[At(u,v-1)]-relief[At(u,v+1)],relief[k],shade[k]);
+        }
+        var map=Own(new Texture2D(side,side,TextureFormat.RGBA32,true,true) {
+            name="Island canopy relief",filterMode=FilterMode.Trilinear,anisoLevel=4 });
+        map.SetPixelData(pixels,0);
+        map.Apply(true,true);
+        return map;
+    }
+
     // Two curved scenic strips behind low relief islands. Everything is fixed
     // in the world: the beach, coast road and summit see different overlaps.
     private IEnumerable<int> Archipelago()
     {
         var paint=Own(new Material(horizonShader));
+        paint.SetTexture("_Canopy",CanopyRelief());
+        paint.SetTexture("_RockRelief",rockRelief);
+        yield return 0;
         var positions=new List<Vector3>();
         var layers=new List<Color32>();
         var triangles=new List<int>();
-        void Add(Vector3 p, float layer, float cliff)
+        void Add(Vector3 p, float layer, float cliff,float foliage=0)
         {
             positions.Add(p);
-            layers.Add(new Color(layer,cliff,0,1));
+            layers.Add(new Color(layer,cliff,foliage,1));
         }
         void Join(int start,int segments)
         {
@@ -31,6 +81,7 @@ public sealed partial class FreeRoamWorld
         void Finish(string name)
         {
             var mesh=Own(new Mesh { name=name });
+            if(positions.Count>65535) mesh.indexFormat=IndexFormat.UInt32;
             mesh.SetVertices(positions);
             mesh.SetColors(layers);
             mesh.SetTriangles(triangles,0);
@@ -66,9 +117,33 @@ public sealed partial class FreeRoamWorld
             yield return 0;
         }
 
+        // Low wind-pruned crowns break up the skyline of the closest stacks.
+        // Anchor each one to a surface vertex and bury the skirt in the slope.
+        var wind=new System.Random(1732);
+        float Scatter()=>(float)wind.NextDouble();
+        void Crown(Vector3 root,float r)
+        {
+            int start=positions.Count;
+            float angle=Scatter()*2*PI;
+            float h=(.46f+.45f*Scatter())*r;
+            Add(root+Up*h+East*(r*.22f),0,0,1);
+            for(int row=0;row<3;row++)
+            for(int i=0;i<6;i++)
+            {
+                var side=Radial(angle+i*PI/3+row*.42f);
+                var offset=side*(r*(.75f+.35f*Scatter())*(row==1 ? 1 : .63f));
+                float y=row==0 ? h*(.62f+.29f*Scatter()) : row==1 ? .11f*h : -r*.91f;
+                Add(root+offset+Up*y,0,0,row==0 ? .93f : row==1 ? .68f : .16f);
+            }
+            for(int i=0;i<6;i++)
+                Tri(triangles,start,start+1+(i+1)%6,start+1+i);
+            Join(start+1,6);
+            Join(start+7,6);
+        }
+
         // Closed contours, with a submerged apron and a broken limestone
         // shelf. Even a view along the long axis still sees the full flank.
-        void Peak(Vector3 centre,Vector3 along,float width,float height,float seed)
+        void Peak(Vector3 centre,Vector3 along,float width,float height,float seed,bool skerry=false)
         {
             var across=Vector3.Cross(along,Vector3.up);
             int segments=width>180 ? 88 : 36;
@@ -83,12 +158,17 @@ public sealed partial class FreeRoamWorld
                     float Noise(float f)=>PerlinNoise(seed+x*f,39+z*f)-.5f;
                     float spur=Noise(2), crag=Noise(5), cut=Noise(11);
                     float t=Min(1,ring/7f);
-                    float radius=t*(1+.33f*spur+.15f*crag+.065f*cut);
-                    float shelf=Clamp(.13f+.56f*crag+.22f*spur+.31f*cut,.01f,.41f);
+                    float radius=t*(1+.33f*spur+(.15f*crag+.065f*cut)*t*t);
+                    float shelf=Clamp((skerry ? .37f : .13f)+.32f*crag+.21f*spur+.14f*cut,.04f,skerry ? .63f : .41f);
                     float ridge=PerlinNoise(seed+4*x*t,35+4*z*t)-.5f;
                     float crown=PerlinNoise(60+14*x*t,seed+14*z*t)-.5f;
-                    float y=Lerp(1,shelf,Fade(0,1,t))+
-                        (.39f*spur+.13f*crag+.31f*ridge)*Sin(PI*t)+.108f*crown;
+                    // Confine angular variation to the outer cliffs. Across
+                    // the upper slopes sample continuous 2D ridges so the
+                    // limestone cuts cannot radiate all the way to the peak.
+                    float plateau=skerry ? .37f : .13f;
+                    float y=Lerp(1,plateau,Fade(0,1,t))+
+                        (shelf-plateau)*Fade(.64f,1,t)+
+                        (.19f*spur+.43f*ridge+.13f*crown)*Sin(PI*t);
                     if(ring>7)
                     {
                         radius+=ring==8 ? .024f : .17f;
@@ -101,7 +181,26 @@ public sealed partial class FreeRoamWorld
                     for(int i=0;i<segments;i++) Tri(triangles,top,start+(i+1)%segments,start+i);
                 else Join(start-segments,segments);
             }
+            if(!skerry || width<20) return;
+            for(int i=0;i<segments*6;i++)
+            {
+                var root=positions[top+1+i];
+                if(Scatter()>.43f || root.y<5) continue;
+                Crown(root,Min(4.3f,width*.082f)*(.46f+.59f*Scatter()));
+            }
         }
+        // The close stacks have their own stepped cliffs and wooded tops,
+        // sharing the island material and the same submerged waterline.
+        foreach (var (x,z,size) in new[]{(-864,515,33),(-904,471,16),(-993,-474,57),
+            (941,-120,34),(895,-146,15),(1130,560,82),(170,-896,47),(-280,-1042,62)})
+        {
+            var p=new Vector3(x,0,z);
+            var along=Radial(x*.57f);
+            Peak(p,along,size*1.24f,size*.59f,Abs(x),true);
+            Peak(p-along*size*.96f,along,size*.71f,size*.34f,Abs(z),true);
+            Peak(p+along*size*1.26f,along,size*.47f,size*.17f,Abs(z)+7,true);
+        }
+        yield return 0;
         // Bearings from east towards north. Leave channels between groups.
         foreach(var (bearing,range,width,height) in new[]{
             (7,1890,323,121),(27,1530,103,37),(50,2240,535,179),(74,1660,111,41),

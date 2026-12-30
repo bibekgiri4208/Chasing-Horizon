@@ -135,18 +135,8 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             return sum * _CHNight.w * (.056 + .033*_CHWeather.x);
         }
 
-        half4 Integrate(Varyings input) : SV_Target
+        half4 DistantAir(float3 ray, float distance, float2 pixel)
         {
-            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-            float2 uv = input.texcoord;
-            float raw = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0).r;
-            float3 endWS = ComputeWorldSpacePosition(uv, DeviceDepth(raw), UNITY_MATRIX_I_VP);
-            float distance = min(length(endWS - _WorldSpaceCameraPos), _Haze.z);
-            // Both distant layers are identically clear here. Night beams and
-            // the separate local shaft pass can still light the foreground.
-            [branch] if (distance <= _AirShape.z && !(_CHNight.x > 0 && _CHNight.w > 0))
-                return half4(0,0,0,1);
-            float3 ray = normalize(endWS - _WorldSpaceCameraPos);
             float sky = step(_Haze.z - 1, distance);
             // Upper blue sky stays clean; the horizon still receives real air.
             float skyWeight = 1 - sky * smoothstep(.04, lerp(.48, .23, max(_CHWeather.x,_CHNight.x)), ray.y);
@@ -164,7 +154,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             half3 scattering = 0;
             float lengthToMarch = min(distance, _Mist.w);
             // Static spatial jitter: no per-frame sparkle or history ghosting.
-            float jitter = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(.06711056, .00583715))));
+            float jitter = frac(52.9829189 * frac(dot(pixel, float2(.06711056, .00583715))));
             float visibility = 1;
             // Exact vertical density integrals keep six broad, softly moving
             // noise samples smooth. No temporal buffers, light-volume textures
@@ -183,7 +173,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                 float t = lerp(a, b, lerp(.25, .75, jitter)) * lengthToMarch;
                 float3 p = _WorldSpaceCameraPos + ray * t;
                 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
-                    if (_LightweightMist<.5 && _SunShadows > .5 && (i % 4) == 0)
+                    if (_LightweightMist<.5 && _SunShadows > .5 && (i & 3) == 0)
                     {
                         float fade = GetMainLightShadowFade(p);
                         visibility = 1;
@@ -251,6 +241,20 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             scattering += transmittance * (1 - hazeT) * hazeLight;
             [branch] if (_CHNight.x > 0 && _CHNight.w > 0) scattering += LampAir(ray,distance);
             return half4(scattering, transmittance * hazeT);
+        }
+
+        half4 Integrate(Varyings input) : SV_Target
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+            float2 uv = input.texcoord;
+            float raw = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0).r;
+            float3 endWS = ComputeWorldSpacePosition(uv, DeviceDepth(raw), UNITY_MATRIX_I_VP);
+            float distance = min(length(endWS - _WorldSpaceCameraPos), _Haze.z);
+            // Both distant layers are identically clear here. Night beams and
+            // the separate local shaft pass can still light the foreground.
+            [branch] if (distance <= _AirShape.z && !(_CHNight.x > 0 && _CHNight.w > 0))
+                return half4(0,0,0,1);
+            return DistantAir(normalize(endWS - _WorldSpaceCameraPos),distance,input.positionCS.xy);
         }
 
         float SunVisibility(float3 p)
@@ -488,6 +492,35 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
                 #endif
                 return velocity * .5;
             }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Island TAA sharpening"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment Sharpen
+            #define FSR_INPUT_TEXTURE _BlitTexture
+            #define FSR_INPUT_SAMPLER sampler_LinearClamp
+            #define FSR_ENABLE_ALPHA 1
+            #include "Packages/com.unity.render-pipelines.core/Runtime/PostProcessing/Shaders/FSRCommon.hlsl"
+            half4 Sharpen(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return ApplyRCAS(uint2(input.positionCS.xy));
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Island marine air and canopy shafts"
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment IslandAir
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #include "IslandAir.hlsl"
             ENDHLSL
         }
     }

@@ -482,10 +482,10 @@ MonoBehaviour:
   clearDistance: 32
   nearFadeDistance: 146
   sunScattering: 0.24
-  valleySunShafts: 0.32
+  valleySunShafts: 0.44
   ridgeMist: 0.76
   localFogDensity: 0.00052
-  shaftStrength: 0.55
+  shaftStrength: 0.84
   shaftColor: {r: 1, g: 0.88, b: 0.66, a: 1}
   shaftSlope: {x: 0, y: 0}
   sunOpenings: []

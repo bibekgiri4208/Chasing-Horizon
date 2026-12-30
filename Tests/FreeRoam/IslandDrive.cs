@@ -76,25 +76,34 @@ public sealed class IslandDrive : MonoBehaviour
         chase.SetFirstPerson(false);
         var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
         while (MenuSettings.Value(MenuSettings.Option.Overall) != "High") MenuSettings.Step(MenuSettings.Option.Overall, 1);
+        var cameraData = Camera.main.GetUniversalAdditionalCameraData();
+        Check(cameraData.antialiasing == AntialiasingMode.TemporalAntiAliasing &&
+            cameraData.taaSettings.baseBlendFactor <= .8f && cameraData.taaSettings.contrastAdaptiveSharpening >= .5f,
+            "Free Roam TAA uses reduced history and sharpening at native scale");
         Log($"{Screen.width}x{Screen.height} scale {pipeline.renderScale}, {MenuSettings.Value(MenuSettings.Option.AA)}, high, development={Debug.isDebugBuild}");
         yield return Sample("Harbour", 180);
         Check(world.rockRelief && world.rockRelief.mipmapCount>1,"Mip-filtered rock relief");
         var air=world.GetComponent<AlpineAtmosphere>();
         Check(RenderSettings.skybox && RenderSettings.skybox.name=="Pass Sky","Original Pass Sky and clouds");
-        Check(air.localFogDensity>0 && air.sunShadows && !air.lightweightMist &&
+        Check(air.IsIsland && air.localFogDensity>0 && air.sunShadows && !air.lightweightMist &&
+            air.shaftStrength>=.8f && air.raySteps>=24 &&
             world.roadShader.isSupported && world.waterShader.isSupported,"Island road, sea and shadowed volumetric air");
         var ao=VolumeManager.instance.stack.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>();
         var colorGrade=VolumeManager.instance.stack.GetComponent<ColorAdjustments>();
-        Check(ao.IsActive() && ao.intensity>.5f && ao.radius>.4f && colorGrade.saturation.value>0,
+        Check(ao.IsActive() && ao.intensity>.5f && ao.radius>.4f && ao.falloffDistance==63 &&
+            Mathf.Approximately(colorGrade.saturation.value,1),
             $"Island grade, ambient occlusion intensity {ao.intensity:F2}, radius {ao.radius:F2}");
         var layers=world.GetComponentsInChildren<MeshRenderer>().Where(r=>r.sharedMaterial.shader==world.horizonShader).ToArray();
         Check(world.horizonShader.isSupported && layers.Length==3 && layers.All(r=>
             !r.GetComponent<Collider>() && r.bounds.min.y<0 && r.bounds.max.y>40 &&
             r.bounds.size.x>2400 && r.bounds.size.z>2400),"Three depth-writing offshore layers, submerged bases and no collisions");
+        Check(layers.All(r=>r.sharedMaterial.GetTexture("_Canopy").mipmapCount>=8 &&
+            r.sharedMaterial.GetTexture("_RockRelief")==world.rockRelief),"Filtered canopy and cliff relief on offshore islands");
         var irradiance=world.GetComponentsInChildren<MeshRenderer>().First(r=>r.sharedMaterial.shader==world.roadShader)
             .sharedMaterial.GetTexture("_GroundLight");
         Check(irradiance && irradiance.width==Island.N && irradiance.height==Island.N,"Road receives diffuse bounce field");
         Check(world.CheckPlanting(out string placement), placement);
+        Check(world.CheckVisibility(out int hidden),$"Ridge visibility: {hidden} hidden batches, unobstructed close views");
         bool rooted=world.CheckMeadows(out int grass);
         Check(SystemInfo.supportsInstancing && world.grassMaterial.enableInstancing &&
             world.grassMaterial.shader.isSupported && world.groundShader.isSupported && rooted,
@@ -255,6 +264,28 @@ public sealed class IslandDrive : MonoBehaviour
         car.ResetCar();
         yield return Sample("Meadow",200);
         Check(car.GroundedFraction>=.75f && world.SubmittedGrass>0,"Off-road meadow support and grass");
+        var thicket = world.BushForDrive();
+        car.SetRecoveryPose(thicket, Quaternion.Euler(0, 35, 0));
+        car.ResetCar();
+        yield return new WaitForSeconds(.8f);
+        Check(car.GroundedFraction == 1 && world.SubmittedGrass > 0, $"Bush drive at {thicket}, grass {world.SubmittedGrass}");
+        if (captures) ScreenCapture.CaptureScreenshot("BushChase.png");
+        yield return null;
+        chase.SetFirstPerson(true);
+        yield return new WaitForSeconds(.35f);
+        if (captures) ScreenCapture.CaptureScreenshot("BushCockpit.png");
+        yield return null;
+        chase.SetFirstPerson(false);
+        if (captures)
+        {
+            MenuSettings.Step(MenuSettings.Option.Overall, 1);
+            yield return new WaitForSeconds(.4f);
+            Check(MenuSettings.Value(MenuSettings.Option.Overall) == "Ultra" && pipeline.renderScale == 1.1f &&
+                cameraData.taaSettings.baseBlendFactor <= .8f, "Ultra 110% Free Roam TAA");
+            ScreenCapture.CaptureScreenshot("BushUltra.png");
+            yield return null;
+            MenuSettings.Step(MenuSettings.Option.Overall, -1);
+        }
         var sand=Island.Point(725,155);
         sand.y=world.island.Ground(sand.x,sand.z);
         car.SetRecoveryPose(sand,Quaternion.identity);
@@ -273,6 +304,7 @@ public sealed class IslandDrive : MonoBehaviour
             var original=camera.position;
             var rotation=camera.rotation;
             foreach(var (label,eye,target) in new[]{
+                ("Skerries",new Vector3(-751,8,-395),new Vector3(-993,13,-474)),
                 ("Pier",Island.Point(428,655,5.6f),Island.Point(396,655,1.8f)),
                 ("Wharf",Island.Point(404,638,7),Island.Point(392,655,1)),
                 ("Verge",Island.Point(488.6f,604,5.35f),Island.Point(487.2f,600,3.9f)),
@@ -367,6 +399,7 @@ public sealed class IslandDrive : MonoBehaviour
                 float idle = car.EngineRpm;
                 Check(car.FreeRoam && audio && audio.SelectedModel == expected && !car.GetComponent<CarEngineAudio>().enabled &&
                     idle == car.FreeRoam.Powertrain.Spec.idle, $"{vehicle} {expected} idle {idle:F0}");
+                Check(world.CheckClearance(), $"{vehicle} vegetation clears body, underfloor and cockpit");
                 if (testAudio) yield return CheckIdleAudio(vehicle);
                 yield return Handling(vehicle, keyboard, pad);
                 GarageBodyKit.Save(vehicle, GarageBodyKit.Factory);
@@ -427,9 +460,25 @@ public sealed class IslandDrive : MonoBehaviour
             $"{vehicle} largest acceleration change {maxStep:F3} m/s^2 per tick, after 1.25s {shiftStep:F3}");
         Check(openingRpm > car.FreeRoam.Powertrain.Spec.idle + 200 && longestPlateau < .1f && renderedError < 500,
             $"{vehicle} launch at 0.5s {openingRpm:F0} rpm, flat pitch {longestPlateau:F2}s, mixer lag {renderedError:F0} rpm");
-        if (testAudio) CheckAudio(vehicle, true);
+        // Let any shift already in progress finish before releasing the pedal.
+        while (car.IsShifting) yield return tick;
+        float powered = testAudio ? meter.recentRms : 0;
+        float beforeLift = car.EngineRpm;
+        int gearAtLift = car.Gear;
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-        yield return null;
+        yield return new WaitForSeconds(.28f);
+        float afterLift = car.EngineRpm;
+        float level = testAudio ? meter.recentRms / Mathf.Max(powered, .00001f) : 1;
+        var powertrain = car.FreeRoam.Powertrain;
+        Check(car.Gear == gearAtLift && afterLift > beforeLift * .90f && car.DriveAcceleration < .1f &&
+            powertrain.SoundThrottle > .38f && powertrain.SoundThrottle < .65f &&
+            level > .35f, $"{vehicle} lift: gear {gearAtLift}->{car.Gear}, RPM {beforeLift:F0}->{afterLift:F0}, " +
+            $"drive {car.DriveAcceleration:F2}, relative audio {level:P0}");
+        yield return new WaitForSeconds(.8f);
+        Check(car.Gear == gearAtLift && car.EngineRpm < afterLift && car.EngineRpm > beforeLift * .75f &&
+            powertrain.SoundThrottle < .12f,
+            $"{vehicle} coast: gear {car.Gear}, RPM {car.EngineRpm:F0}");
+        if (testAudio) CheckAudio(vehicle, true);
 
         // Flat asphalt above the harbour isolates sustained cornering from
         // buildings, guardrails and surface changes. Measure the actual path,
@@ -520,11 +569,45 @@ public sealed class IslandDrive : MonoBehaviour
         InputSystem.QueueStateEvent(pad, turn);
         yield return new WaitForSeconds(.5f);
         Check(car.IsArcadeDrifting && TireSmoke.HasVisibleParticles, "Harbour drift emits road smoke");
-        if (captures) ScreenCapture.CaptureScreenshot("HarbourDrift.png");
+        if (captures)
+        {
+            ScreenCapture.CaptureScreenshot("HarbourDrift.png");
+            yield return new WaitForEndOfFrame();
+            yield return DriftOutlines();
+        }
         InputSystem.QueueStateEvent(pad, new GamepadState());
         yield return new WaitForSeconds(.9f);
         Check(!car.IsEngineUnloaded && car.GroundedFraction >= .75f && car.ForwardSpeedKmh > 15 &&
             Mathf.Abs(car.SlipAngle) < 5, $"Grip recovery: {car.SlipAngle:F1} degrees at {car.ForwardSpeedKmh:F1} km/h");
+    }
+
+    // Keep the same plume, car pose and lens while the camera moves away.
+    private IEnumerator DriftOutlines()
+    {
+        var view = Camera.main;
+        var chase = view.GetComponent<RacingChaseCamera>();
+        var pose = new Pose(view.transform.position, view.transform.rotation);
+        float speed = Time.timeScale;
+        var focus = car.Body.position + Vector3.up * .45f - car.transform.forward * .65f;
+        var direction = (car.transform.right - car.transform.forward * .36f + Vector3.up * .22f).normalized;
+        try
+        {
+            Time.timeScale = 0;
+            chase.enabled = false;
+            foreach (int metres in new[] { 5, 10, 20 })
+            {
+                view.transform.SetPositionAndRotation(focus + direction * metres, Quaternion.LookRotation(-direction));
+                for (int frame = 0; frame < 24; ++frame) yield return null;
+                ScreenCapture.CaptureScreenshot($"DriftInk{metres}.png");
+                yield return new WaitForEndOfFrame();
+            }
+        }
+        finally
+        {
+            Time.timeScale = speed;
+            chase.enabled = true;
+            view.transform.SetPositionAndRotation(pose.position, pose.rotation);
+        }
     }
 
     private DragEngineAudio engine;
@@ -812,6 +895,7 @@ public sealed class IslandDrive : MonoBehaviour
 public sealed class EngineMeter : MonoBehaviour
 {
     internal volatile float rms;
+    internal volatile float recentRms;
     internal volatile int buffers;
     private double energy;
     private int samples;
@@ -819,7 +903,11 @@ public sealed class EngineMeter : MonoBehaviour
     {
         // Average across firing cycles. At idle a single buffer can fall
         // between the exhaust pulses of a four-cylinder engine.
-        foreach (float x in data) energy += x * x;
+        double block = 0;
+        foreach (float x in data) block += x * x;
+        // About 100 ms of recent output at the player's normal buffer size.
+        recentRms = (float)Math.Sqrt(.8 * recentRms * recentRms + .2 * block / data.Length);
+        energy += block;
         samples += data.Length;
         rms = (float)Math.Sqrt(energy / samples);
         Array.Clear(data, 0, data.Length);
@@ -831,18 +919,93 @@ public sealed class EngineMeter : MonoBehaviour
 // directly so a regression at the back of the island is covered too.
 public sealed partial class FreeRoamWorld
 {
+    internal Vector3 BushForDrive()
+    {
+        var bush = groves.SelectMany(g => g.trees)
+            .Where(p => p.species == 3 && island.SteepestGrade(p.root.x, p.root.z, 2) < .09f)
+            .OrderByDescending(p => p.height).First();
+        return bush.root + Vector3.up * (.18f * bush.height);
+    }
+
+    internal bool CheckClearance()
+    {
+        var body = driver.ChassisBounds;
+        body.Encapsulate(new Vector3(0, -.1f, 0));
+        var clearance = new CarClearance(driver);
+        foreach (var model in grasses.Append(models[3, 0]))
+        {
+            // Sweep tilted grass and a shrub from under the floor past the
+            // door. Check the actual transformed mesh corners independently.
+            for (int step = 0; step <= 20; step++)
+            {
+                var root = new Vector3(step * .2f, -.08f, 0);
+                var pose = driver.transform.localToWorldMatrix * Matrix4x4.TRS(root,
+                    Quaternion.Euler(12, 41, 7), Vector3.one * (model == models[3, 0] ? .3f : 1.2f));
+                var original = pose;
+                bool visible = clearance.Fit(ref pose, model.reach);
+                if (step == 0 && visible || step == 20 && (!visible || pose != original)) return false;
+                if (!visible) continue;
+                var local = driver.transform.worldToLocalMatrix * pose;
+                var b = model.mesh.bounds;
+                var ext = new Bounds(local.MultiplyPoint3x4(b.center), Vector3.zero);
+                for (int c = 0; c < 8; c++)
+                    ext.Encapsulate(local.MultiplyPoint3x4(new Vector3((c&1)==0 ? b.min.x : b.max.x,
+                        (c&2)==0 ? b.min.y : b.max.y, (c&4)==0 ? b.min.z : b.max.z)));
+                if (ext.Intersects(body)) return false;
+            }
+        }
+        return true;
+    }
+
+    internal bool CheckVisibility(out int hidden)
+    {
+        hidden=0;
+        // Sample the upper corners from both edges of the 2 m cache radius.
+        // A rejected batch must have terrain above every one of these rays.
+        var eye=view.transform.position;
+        foreach(var item in scenery)
+        {
+            var b=item.bounds;
+            if(!item.hidden && item.distant && (item.far && b.SqrDistance(eye)<(lastReach-2)*(lastReach-2) ||
+                item.renderer.sharedMaterial.GetShaderPassEnabled("DepthNormals")==item.far)) return false;
+            if(island.HiddenTile(b.center+Up*(b.extents.y+1),b)) return false;
+            if(!island.HiddenTile(eye,b)) continue;
+            hidden++;
+            for(int i=0;i<4;i++)
+            {
+                var corner=new Vector3((i&1)==0 ? b.min.x : b.max.x,b.max.y,(i&2)==0 ? b.min.z : b.max.z);
+                for(int j=-1;j<=1;j+=2)
+                {
+                    var origin=eye+new Vector3(j,1.4f,j);
+                    var direction=(corner-origin).normalized;
+                    bool blocked=false;
+                    float length=Vector3.Distance(origin,corner);
+                    for(float t=1;t<length;t+=1)
+                    {
+                        var p=origin+direction*t;
+                        if(island.Ground(p.x,p.z)>p.y) { blocked=true; break; }
+                    }
+                    if(!blocked) return false;
+                }
+            }
+        }
+        return hidden>0;
+    }
+
     internal bool CheckMeadows(out int count)
     {
         count=0;
         foreach(var cell in meadows)
-            foreach(var (matrix,form) in cell.tufts)
+            for(int i=0;i<cell.tufts.Count;i++)
             {
+                var (matrix,form)=cell.tufts[i];
                 Vector3 p=matrix.GetColumn(3);
-                if(!grasses[form].mesh || island.clearance[Island.Index(p.x,p.z)]<2.2f ||
+                if((i<cell.shortCount)!=(form==ShortGrass) || !grasses[form].mesh ||
+                    island.clearance[Island.Index(p.x,p.z)]<2.2f ||
                     Mathf.Abs(island.Ground(p.x,p.z)-p.y-.069f)>.001f) return false;
                 count++;
             }
-        return count>10000 && island.occlusion.Any(value=>value>64);
+        return count>200000 && island.occlusion.Any(value=>value>64);
     }
 
     internal bool CheckPlanting(out string report)
@@ -850,13 +1013,30 @@ public sealed partial class FreeRoamWorld
         int trees = 0, scrub = 0, rocks = 0, coastal = 0, errors = 0;
         float steepTree = 0, steepStone = 0, steepScrub = 0;
         foreach (var grove in groves)
-            foreach (var plant in grove.trees)
+            for(int index=0;index<grove.trees.Count;index++)
             {
+                var plant=grove.trees[index];
                 bool low = plant.species == 3;
                 var p = plant.root;
                 float radius = plant.height * (low ? .82f : .19f);
                 float grade = island.SteepestGrade(p.x,p.z,radius);
                 if (grade > (low ? .60f : .50f) || !ClearOfStones(p,radius)) errors++;
+                if(Mathf.Abs(p.y+plant.height*(low ? .18f : .022f)-island.Ground(p.x,p.z))>.001f ||
+                    island.clearance[Island.Index(p.x,p.z)]+.001f<1.65f+plant.height*(low ? 1.55f : .76f)) errors++;
+                // Check all three meshes against the cached culling bounds.
+                var bounds=grove.silhouettes[index];
+                bounds.Expand(.002f);
+                for(int lod=0;lod<3;lod++)
+                {
+                    var meshBounds=models[plant.model,lod].mesh.bounds;
+                    for(int c=0;c<8;c++)
+                    {
+                        var corner=new Vector3((c&1)==0 ? meshBounds.min.x : meshBounds.max.x,
+                            (c&2)==0 ? meshBounds.min.y : meshBounds.max.y,
+                            (c&4)==0 ? meshBounds.min.z : meshBounds.max.z);
+                        if(!bounds.Contains(grove.poses[index].MultiplyPoint3x4(corner))) errors++;
+                    }
+                }
                 if (low) { scrub++; steepScrub = Mathf.Max(steepScrub,grade); }
                 else { trees++; steepTree = Mathf.Max(steepTree,grade); }
             }
@@ -880,6 +1060,6 @@ public sealed partial class FreeRoamWorld
         }
         float Angle(float grade) => Mathf.Atan(grade)*Mathf.Rad2Deg;
         report = $"Tree LOD triangles ({string.Join(", ",detail)}), {trees} trees (max {Angle(steepTree):F1} deg), {scrub} shrubs (max {Angle(steepScrub):F1} deg), {rocks} road and {coastal} shelf rocks (max {Angle(steepStone):F1} deg), {errors} violations";
-        return errors == 0 && trees > 0 && scrub > 0 && rocks > 0 && coastal > 0;
+        return errors == 0 && trees > 1500 && scrub > 800 && rocks > 0 && coastal > 0;
     }
 }

@@ -3,6 +3,7 @@ Shader "Chasing Horizon/Island ground"
     Properties
     {
         _MeadowMap ("Turf", 2D) = "gray" {}
+        [HideInInspector] _IslandNoise ("Variation", 2D) = "gray" {}
         _DirtMap ("Gravel", 2D) = "gray" {}
         _TerrainTiling ("Terrain texture repeats per metre", Float) = .2
         _ShadowTint ("Cool shadow pigment", Color) = (.78,.86,.95,1)
@@ -86,7 +87,7 @@ Shader "Chasing Horizon/Island ground"
                 exposed=smoothstep(.26,.74,exposed+1.54*(tone-.47)*4*exposed*(1-exposed));
                 g+=g.y*float3(.16,.24,-.12);
                 normal=normalize(normal+(g-normal*dot(g,normal))*1.13*exposed);
-                half weathering=LandscapeWeatherNoise(float2(p.x+.72*p.z,p.y*2.3)+13);
+                half weathering=IslandNoise(float2(p.x+.72*p.z,p.y*2.3)+13);
                 half warm=smoothstep(.26,.88,normal.y+tone*.48-.2+.47*(weathering-.5));
                 half3 mineral=lerp(half3(.075,.093,.129),half3(.31,.27,.205),warm);
                 return mineral*clamp(.13+1.84*tone,.32,1.81);
@@ -117,12 +118,16 @@ Shader "Chasing Horizon/Island ground"
                         n=normalize(lerp(n,float3(slope.x,sqrt(saturate(1-dot(slope,slope))),slope.y),weight));
                         variation=lerp(variation,.5,weight);
                     }
-                    pigment=PaintedMeadow(i.ws,coverage,shade*.46,brush);
-                    if(_Verge>.5) pigment=RoadFringe(i.ws,outside,pigment,i.mask.r);
+                    brush=MeadowNoise((i.ws.xz+float2(.27,.63)*i.ws.y)*.12+17);
                     float cut=1-n.y+.13*(brush-.5)+.10*(variation-.5);
                     stone=smoothstep(.113,.265,cut);
-                    pigment*=lerp(1,half3(.64,.71,.67),smoothstep(.11,.20,cut));
                     beach=smoothstep(.12,.84,i.mask.g+(brush-.5)*.21);
+                    [branch] if(stone<1 && beach<1)
+                    {
+                        pigment=PaintedMeadow(i.ws,coverage,shade*.46,brush,dx.xz,dy.xz);
+                        if(_Verge>.5) pigment=RoadFringe(i.ws,outside,pigment,i.mask.r);
+                        pigment*=lerp(1,half3(.64,.71,.67),smoothstep(.11,.20,cut));
+                    }
                 }
                 [branch] if(stone>0)
                 {

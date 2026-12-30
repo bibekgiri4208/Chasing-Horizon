@@ -72,6 +72,9 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     private void Palette()
     {
         road = Own(new Material(roadShader));
+        // Let the pavement reject covered terrain pixels before the more
+        // expensive meadow and cliff shaders run.
+        road.renderQueue=(int)RenderQueue.Geometry-2;
         road.SetTexture("_AsphaltMap",tougeMapleMaterial.GetTexture("_Aggregate"));
         road.SetTexture("_RoadNormalMap",tougeMapleMaterial.GetTexture("_Relief"));
         road.SetTexture("_DirtMap",meadowMaterial.GetTexture("_DirtMap"));
@@ -83,6 +86,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         meadow.SetColor("_ShadowTint",meadowMaterial.GetColor("_ShadowTint"));
         meadow.SetTexture("_RockRelief",rockRelief);
         verge=Local(meadow);
+        verge.renderQueue=(int)RenderQueue.Geometry-1;
         verge.SetFloat("_Verge",1);
         cliff=Local(meadow);
         cliff.SetFloat("_Outcrop",1);
@@ -103,6 +107,16 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         blossom.SetTexture("_Sprig",cherrySprig);
         blossom.SetFloat("_Cherry",1);
         water = Own(new Material(waterShader));
+        // A single repeating lattice for the meadow, gravel and sea.
+        // Interpolation runs in the texture unit, including at the seam.
+        var lattice=Own(new Texture2D(512,512,TextureFormat.R8,false,true) {
+            name="Island variation", filterMode=FilterMode.Bilinear, wrapMode=TextureWrapMode.Repeat });
+        var seeds=new byte[lattice.width*lattice.height];
+        new System.Random(18891).NextBytes(seeds);
+        lattice.SetPixelData(seeds,0);
+        lattice.Apply(false,true);
+        foreach(var material in new[]{meadow,verge,cliff,road,water})
+            material.SetTexture("_IslandNoise",lattice);
         smooth = Own(new PhysicsMaterial("Island guardrail")
         {
             dynamicFriction = 0,
@@ -126,7 +140,9 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = paint;
+            r.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
             r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            if(Application.isPlaying && range<3000) scenery.Add(new Scenery(r));
         }
         if (Application.isPlaying && (!paint || surface != TireEffectSurface.Kind.None))
         {
@@ -173,6 +189,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         }
         if (supported < 3) Debug.LogError("Free Roam: incomplete wheel contact at the harbour.", driver);
         Progress = 1;
+        gameObject.AddComponent<IslandVisibility>().world=this;
         Ready = true;
     }
 
@@ -193,6 +210,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         foreach (var step in Meadows()) yield return step;
         foreach (var step in GroundShade()) yield return step;
         if (!Application.isPlaying) yield break;
+        PrepareDistantMaterials();
         Stage = "Preparing the car";
         ApplyDetail();
         while (Stream(Island.Start, Vector3.zero)) yield return null;
@@ -211,6 +229,8 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         meadow.SetFloat("_Detail",quality);
         verge.SetFloat("_Detail",quality);
         cliff.SetFloat("_Detail",quality);
+        foreach(var pair in distantMaterials)
+            if(pair.Key.shader==groundShader) pair.Value.SetFloat("_Detail",quality);
         // The far shoreline must stay beyond the same mist banks at every
         // preset, even looking across the whole island from its opposite end.
         view.farClipPlane = 6200;

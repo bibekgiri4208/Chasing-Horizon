@@ -49,6 +49,22 @@ For resolution checks, copy `Tests/CarLook/ResolutionInkValidation.cs` into
 Run Unity with `-batchmode -noaudio -force-d3d11 -executeMethod ResolutionInkValidation.Run -quit`.
 It compares car and scenery stroke coverage against 1080p at 720p, 1440p,
 2160p and 2560×1080, allowing 15% for sampling and antialiasing.
+It also measures the exterior car and smoke passes on two tilted test
+surfaces with equal projected area. At 1080p with a 60° vertical field of
+view, the PC renderer at 150% scale gave these equivalent pixel widths:
+
+| Surface depth | Car | Smoke (standard strength) |
+| ---: | ---: | ---: |
+| 4.5 m | 3.93 | 1.83 |
+| 9 m | 2.05 | 0.96 |
+| 18 m | 1.04 | 0.50 |
+| 28.8 m | 0.65 | 0.31 |
+
+At 90° and 4.5 m the widths fell to 2.33 and 1.11 pixels. Free Roam uses
+twice the standard smoke width for temporal antialiasing. See the
+[same drift at 5, 10 and 20 m](DriftOutlines.png) in the 1080p High player.
+`Tests/FreeRoam/Run.ps1 -Captures` saves the three full frames as
+`DriftInk5.png`, `DriftInk10.png` and `DriftInk20.png`.
 
 Never run the batch test against the open working project. Prepare an isolated
 copy using `Tests/Alpine/PrepareValidation.ps1 -Destination <new-path>

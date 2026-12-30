@@ -6,13 +6,6 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "ScreenStyle.hlsl"
-        // The mask contains 1/(1+eye depth). Scale from the visible car,
-        // not the background behind the stroke or the nearest contact patch.
-        float _TougeInkRange;
-        float InkScale(float inverseDepth)
-        {
-            return _TougeInkRange > 0 ? saturate(_TougeInkRange * inverseDepth / max(1-inverseDepth,.001)) : 1;
-        }
         ENDHLSL
         Pass
         {
@@ -69,12 +62,17 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 // Size the stroke from the car in the mask, never that background.
                 float nearest;
                 half coverage=OutlineCoverage(i.texcoord,radius,nearest);
-                float scale=InkScale(nearest);
-                [branch] if(coverage>0 && scale<1)
+                if(coverage<=0) discard;
+                // The silhouette stores 1/(1+z). Below a texel keep a
+                // resolvable footprint and represent the width with alpha.
+                float scale=CHProjectedInkScale(nearest/max(1-nearest,.001));
+                float width=_OuterOutlinePixels*CHRenderPixelsPerReferencePixel();
+                float footprint=min(1,max(scale,rcp(max(width,.001))));
+                [branch] if(footprint<1)
                 {
-                    coverage=OutlineCoverage(i.texcoord,radius*scale,nearest);
-                    coverage*=saturate(_OuterOutlinePixels*scale*CHRenderPixelsPerReferencePixel());
+                    coverage=OutlineCoverage(i.texcoord,radius*footprint,nearest);
                 }
+                coverage*=saturate(width*scale);
                 half alpha=coverage*(1-center)*_OuterOutlineColor.a;
                 clip(alpha-1.h/255);
                 // The mask stores 1/(1+eyeDepth). Place only surviving ink
@@ -251,7 +249,10 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 // Background and occluders must erase any old line immediately.
                 if(c.z<.5 || SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_PointClamp,uv).r<.995h) return half4(0,0,0,1);
                 float2 texel=1/_ScaledScreenParams.xy;
-                float width=_BodyDetailPixels*CHRenderPixelsPerReferencePixel();
+                // Body forms already store 1/z. Keep cockpit lines on their
+                // separate authored scale, including the steering wheel.
+                float scale=CHProjectedInkScale(c.a);
+                float width=_BodyDetailPixels*CHRenderPixelsPerReferencePixel()*scale;
                 float radius=max(1,width);
                 float2 pixel=radius*texel;
                 float2 x=float2(pixel.x,0), y=float2(0,pixel.y);
@@ -276,10 +277,9 @@ Shader "Hidden/Chasing Horizon/Car Outer Outline"
                 {
                     half across=Recess(c,Form(uv-3*x),Form(uv+3*x));
                     half along=Recess(c,Form(uv-3*y),Form(uv+3*y));
-                    shade=max(across,along)*_BodyDetailShadeStrength;
+                    shade=max(across,along)*_BodyDetailShadeStrength*scale;
                 }
-                // Body forms store 1/z; the exterior mask uses 1/(1+z).
-                half fade=(1-smoothstep(22,55,rcp(max(c.a,.001))))*InkScale(c.a/(1+c.a));
+                half fade=1-smoothstep(22,55,rcp(max(c.a,.001)));
                 // Reserve code zero for non-body pixels, including occluders,
                 // so filtering cannot move a stroke across a silhouette.
                 half coverage=(1+254*max(ink,shade)*fade)/255;

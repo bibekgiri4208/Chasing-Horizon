@@ -25,8 +25,8 @@ public sealed class TireSmokeOutlineFeature : ScriptableRendererFeature
         if (pass == null || data.cameraData.cameraType != CameraType.Game ||
             !(TireSmoke.HasVisibleParticles || SeesWoodsmoke(camera))) return;
 
-        // Leave enough solid ink around the moving plume to survive temporal
-        // filtering on the island. Other courses and woodsmoke keep their width.
+        // The island's temporal filter needs a stronger close-up rim. The
+        // shared pass scales this maximum by each visible plume's depth.
         bool island = camera.TryGetComponent<RacingChaseCamera>(out var chase) && chase.Target && chase.Target.FreeRoam;
         material.SetFloat("_InkScale", island ? 2f : 1f);
         renderer.EnqueuePass(pass);

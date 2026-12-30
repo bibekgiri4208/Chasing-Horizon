@@ -17,10 +17,12 @@ public static class ResolutionInkValidation
         var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
         QualitySettings.renderPipeline = pipeline;
         var feature = data.rendererFeatures.OfType<CarOuterOutlineFeature>().Single();
+        var smoke = data.rendererFeatures.OfType<TireSmokeOutlineFeature>().Single();
         foreach (var other in data.rendererFeatures)
             if (other && other != feature) other.SetActive(false);
 
         var camera = new GameObject("Outline probe").AddComponent<Camera>();
+        camera.fieldOfView = 60;
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = Color.white;
         camera.transform.position = Vector3.back * 5;
@@ -45,21 +47,24 @@ public static class ResolutionInkValidation
         contour.SetColor("_InkColor", Color.black);
         hull.sharedMaterial = contour;
 
-        Vector2 Measure(int width, int height)
+        Vector2 Measure(int width, int height, bool plume = false)
         {
             feature.SetActive(false);
+            smoke.SetActive(false);
             hull.enabled = false;
             var plain = Strip(camera, width, height);
             feature.SetActive(true);
-            hull.enabled = true;
+            smoke.SetActive(plume);
+            hull.enabled = !plume;
             var ink = Strip(camera, width, height);
             Vector2 coverage = Vector2.zero;
             for (int i = 0; i < plain.Length; i++)
                 coverage[i % width < width / 2 ? 0 : 1] += Mathf.Max(0, plain[i].r - ink[i].r);
             // Two edges per row, normalized to a common viewing height.
             coverage *= 1080f / height / (2 * (plain.Length / width));
-            Debug.Log($"Ink at {width}x{height}, render scale {pipeline.renderScale}: " +
-                $"car {coverage.x:F2}, scenery {coverage.y:F2} equivalent pixels at 1080p");
+            Debug.Log($"Ink at {width}x{height}, render scale {pipeline.renderScale}, " +
+                $"{camera.fieldOfView:F0} deg, front face {box.transform.position.z - camera.transform.position.z - box.transform.localScale.z * .5f:F1} m: " +
+                $"car {coverage.x:F2}, {(plume ? "smoke" : "scenery")} {coverage.y:F2} equivalent pixels at 1080p");
             return coverage;
         }
 
@@ -73,8 +78,55 @@ public static class ResolutionInkValidation
                 throw new System.Exception($"Relative outline coverage changed at {width}x{height}.");
         }
 
-        // Exercise the real Touge camera callback with no nearby contact
-        // shadows. Hold the projected test patch constant to isolate line width.
+        // Use the shared smoke pass without a running particle simulation.
+        // Register a visible renderer the same way the course registers plumes.
+        sphere.SetActive(false);
+        var puff = Object.Instantiate(box).GetComponent<Renderer>();
+        puff.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Effects/Tire Smoke.mat");
+        var sources = (System.Collections.Generic.List<Renderer>)typeof(TireSmokeOutlineFeature)
+            .GetField("Scenery", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+            .GetValue(null);
+        sources.Add(puff);
+        try
+        {
+            // Hold screen area constant and test a plain camera first, so
+            // distance scaling cannot depend on the Touge lighting callback.
+            Vector2 At(float distance)
+            {
+                float scale = distance / 5f;
+                box.transform.position = camera.transform.position + new Vector3(-scale, 0, distance);
+                puff.transform.position = camera.transform.position + new Vector3(scale, 0, distance);
+                box.transform.localScale = puff.transform.localScale = Vector3.one * scale;
+                return Measure(1920, 1080, true);
+            }
+
+            var close = At(5);
+            if (close.y < 1 || Mathf.Abs(close.x - reference.x) > .1f)
+                throw new System.Exception($"Missing close outlines: {close}");
+            var previousPair = close;
+            foreach (int distance in new[] { 10, 20, 32 })
+            {
+                var actual = At(distance);
+                for (int i = 0; i < 2; ++i)
+                    if (actual[i] <= 0 || actual[i] >= previousPair[i] * .87f ||
+                        Mathf.Abs(actual[i] * distance / (5 * close[i]) - 1) > .35f)
+                        throw new System.Exception($"Unexpected car/smoke stroke at {distance} m: {actual}");
+                previousPair = actual;
+            }
+            camera.fieldOfView = 90;
+            var wide = At(5);
+            if (wide.x >= .8f * close.x || wide.y >= .8f * close.y || wide.x <= 0 || wide.y <= 0)
+                throw new System.Exception($"Unexpected wide-angle outlines: {wide}");
+        }
+        finally
+        {
+            sources.Remove(puff);
+            Object.DestroyImmediate(puff.gameObject);
+        }
+
+        // Exercise the real Touge camera callback with no nearby contact shadows.
+        camera.fieldOfView = 60;
+        sphere.SetActive(true);
         camera.gameObject.AddComponent<RacingChaseCamera>();
         var lighting = new SerializedObject(camera.gameObject.AddComponent<MenuParkingLighting>());
         lighting.FindProperty("menuCamera").objectReferenceValue = camera;

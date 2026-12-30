@@ -467,6 +467,7 @@ public sealed partial class FreeRoamWorld
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = water;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if(Application.isPlaying) scenery.Add(new Scenery(renderer));
                 yield return 0;
             }
         void Sea(float x,float z,float width,float depth)
@@ -478,15 +479,6 @@ public sealed partial class FreeRoamWorld
         Sea(-7000,-Radius,7000-Radius,2*Radius); Sea(Radius,-Radius,7000-Radius,2*Radius);
         Bake(m,"Open sea",water,20000);
         foreach(var step in Archipelago()) yield return step;
-        foreach (var (x,z,size) in new[]{(-864,515,33),(-904,471,16),(-993,-474,57),
-            (941,-120,34),(895,-146,15),(1130,560,82),(170,-896,47),(-280,-1042,62)})
-        {
-            var p = new Vector3(x,-size*.21f,z);
-            m.Limestone(p,size,x,Concrete);
-            m.Limestone(p+East*size*.71f,size*.58f,z,Concrete);
-            m.Limestone(p-North*size*.8f,size*.43f,z+2,Concrete);
-        }
-        Bake(m,"Offshore skerries",cliff,2600);
         var rng = new System.Random(484);
         for (int i=0;i<island.samples.Count;i+=rng.Next(6,19))
         {

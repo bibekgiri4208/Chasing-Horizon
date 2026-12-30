@@ -3,6 +3,7 @@ Shader "Chasing Horizon/Island road"
     Properties
     {
         _AsphaltMap ("Aggregate", 2D) = "gray" {}
+        [HideInInspector] _IslandNoise ("Variation", 2D) = "gray" {}
         _RoadNormalMap ("Relief", 2D) = "bump" {}
         _DirtMap ("Verge", 2D) = "gray" {}
         _TerrainTiling ("Ground tiling", Float) = .2

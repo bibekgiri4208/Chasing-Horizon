@@ -1,21 +1,24 @@
 NVIDIA GeForce RTX 3060 Laptop GPU / 12th Gen Intel(R) Core(TM) i7-12700H
 Screenshots enabled: True
 PASS Menu navigation
-Menu to ready 4.50s
+Menu to ready 4.55s
 PASS Grounded selection at loading dismissal: Syclone, 1
 PASS All current garage controllers present
 PASS Independent map
 PASS Cockpit camera
+PASS Free Roam TAA uses reduced history and sharpening at native scale
 1920x1080 scale 1, TAA, high, development=False
-Harbour: 241.0 fps, median/p95/p99/max 3.96/5.12/7.06/7.55ms, over 120 Hz budget 0/180, collections 0, main/GPU 3.01/4.08ms, draws 557, tris 2132823, 256 plants, 398 occluded, 128 grass instances, Unity allocated 534MiB, airborne 0
+Harbour: 251.1 fps, median/p95/p99/max 3.91/4.55/5.49/6.61ms, over 120 Hz budget 0/180, collections 0, main/GPU 2.54/3.94ms, draws 412, tris 1625263, 434 plants, 939 occluded, 184 grass instances, Unity allocated 539MiB, airborne 0
 PASS Mip-filtered rock relief
 PASS Original Pass Sky and clouds
 PASS Island road, sea and shadowed volumetric air
 PASS Island grade, ambient occlusion intensity 0.63, radius 0.48
 PASS Three depth-writing offshore layers, submerged bases and no collisions
+PASS Filtered canopy and cliff relief on offshore islands
 PASS Road receives diffuse bounce field
-PASS Tree LOD triangles (6666/2580/1456, 6066/2310/1314, 9993/2710/1550, 1998/740/420, 6900/2650/1514, 6468/2410/1382, 9550/2510/1442, 2030/740/416, 5188/1920/1080, 5008/1880/1068, 8711/2320/1312, 1554/590/330, 5982/2260/1280, 4734/1700/956, 8581/2290/1290, 1760/610/346), 1403 trees (max 26.6 deg), 667 shrubs (max 30.9 deg), 352 road and 320 shelf rocks (max 21.7 deg), 0 violations
-PASS Instanced meadow meshes: 189766 rooted tufts, terrain occlusion
+PASS Tree LOD triangles (6666/2164/1120, 6066/1946/1028, 9993/2294/1202, 1998/624/222, 6900/2246/1172, 6468/2034/1074, 9550/2134/1106, 2030/620/222, 5188/1600/832, 5008/1580/814, 8711/1940/1010, 1554/498/166, 5982/1900/1000, 4734/1416/738, 8581/1914/978, 1760/510/180), 1966 trees (max 26.6 deg), 3067 shrubs (max 30.9 deg), 352 road and 320 shelf rocks (max 21.7 deg), 0 violations
+PASS Ridge visibility: 41 hidden batches, unobstructed close views
+PASS Instanced meadow meshes: 228994 rooted tufts, terrain occlusion
 PASS Soft directional shadows on High
 PASS 31/31 roads connected to highway, 10918m total
 PASS 70 town lamps, 0 ungrounded
@@ -56,39 +59,52 @@ Bridge: 278.0m; max vertical component 8.4 %, min radius 24.1m
 PASS 0 overhead or roadside obstructions
 PASS Climb wheel tracks: maximum pitch 7.76 deg, maximum adjacent pitch change 0.31 deg
 PASS 33003 lane probes: 0 contact failures, 0 terrain intrusions
-PASS W acceleration 20.4 km/h
-QuayDrive: 248.2 fps, median/p95/p99/max 3.90/4.73/5.25/6.02ms, over 120 Hz budget 0/318, collections 0, main/GPU 2.96/3.96ms, draws 575, tris 2201857, 226 plants, 467 occluded, 144 grass instances, Unity allocated 556MiB, airborne 0
+PASS W acceleration 16.5 km/h
+QuayDrive: 239.8 fps, median/p95/p99/max 4.02/5.34/6.47/7.32ms, over 120 Hz budget 0/307, collections 0, main/GPU 2.87/4.01ms, draws 424, tris 1664165, 396 plants, 1061 occluded, 147 grass instances, Unity allocated 551MiB, airborne 0
 PASS High-speed wheel support
 PASS Straight run 79m, exit 194.1 km/h
 PASS R recovery
 PASS Gamepad throttle
+PASS Brake before selecting reverse
+PASS Reverse -12.0 km/h
+PASS Forward after reverse 6.1 km/h
 PASS Gamepad recovery
+PASS Recovery clears boost, gear and shift state
 PASS Gamepad free look
-Market: 250.1 fps, median/p95/p99/max 3.89/4.60/5.13/5.20ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.77/3.92ms, draws 545, tris 2057966, 232 plants, 383 occluded, 114 grass instances, Unity allocated 556MiB, airborne 0
-Cove: 269.8 fps, median/p95/p99/max 3.62/4.17/5.04/5.04ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.14/3.67ms, draws 277, tris 1088711, 58 plants, 67 occluded, 534 grass instances, Unity allocated 552MiB, airborne 0
-Cape: 273.6 fps, median/p95/p99/max 3.51/4.47/5.15/7.46ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.44/3.54ms, draws 259, tris 973896, 60 plants, 19 occluded, 510 grass instances, Unity allocated 544MiB, airborne 0
-Beach: 235.3 fps, median/p95/p99/max 4.12/4.65/5.40/5.93ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.63/4.22ms, draws 566, tris 2242932, 160 plants, 975 occluded, 434 grass instances, Unity allocated 555MiB, airborne 0
-Shore: 229.2 fps, median/p95/p99/max 4.19/5.20/7.13/9.09ms, over 120 Hz budget 1/200, collections 0, main/GPU 2.66/4.29ms, draws 408, tris 1595101, 125 plants, 470 occluded, 419 grass instances, Unity allocated 556MiB, airborne 0
-Cliff: 275.2 fps, median/p95/p99/max 3.51/4.26/5.13/5.34ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.32/3.59ms, draws 258, tris 1198872, 51 plants, 2 occluded, 619 grass instances, Unity allocated 546MiB, airborne 0
-Descent: 256.0 fps, median/p95/p99/max 3.78/4.54/5.21/5.98ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.63/3.85ms, draws 463, tris 2126811, 191 plants, 481 occluded, 444 grass instances, Unity allocated 563MiB, airborne 0
-Village: 227.6 fps, median/p95/p99/max 4.28/4.98/5.89/6.55ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.90/4.33ms, draws 555, tris 2202176, 224 plants, 406 occluded, 341 grass instances, Unity allocated 569MiB, airborne 0
-Drift: 228.7 fps, median/p95/p99/max 4.28/5.01/5.67/6.15ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.43/4.30ms, draws 405, tris 1426368, 69 plants, 517 occluded, 390 grass instances, Unity allocated 555MiB, airborne 0
+PASS Handbrake drift: slip 11.9, countersteer -9.0 degrees
+PASS Harbour drift emits road smoke
+PASS Grip recovery: 0.0 degrees at 31.4 km/h
+Market: 261.5 fps, median/p95/p99/max 3.91/4.19/4.61/5.27ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.33/3.78ms, draws 405, tris 1574083, 407 plants, 922 occluded, 117 grass instances, Unity allocated 561MiB, airborne 0
+Cove: 267.3 fps, median/p95/p99/max 3.86/4.01/4.24/4.27ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.09/3.70ms, draws 250, tris 1094964, 106 plants, 187 occluded, 616 grass instances, Unity allocated 560MiB, airborne 0
+Cape: 260.7 fps, median/p95/p99/max 3.79/4.95/5.73/5.82ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.71/3.71ms, draws 237, tris 1012364, 119 plants, 49 occluded, 580 grass instances, Unity allocated 560MiB, airborne 0
+Beach: 249.8 fps, median/p95/p99/max 4.05/4.39/5.38/5.80ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.40/3.96ms, draws 309, tris 1331859, 293 plants, 1438 occluded, 518 grass instances, Unity allocated 567MiB, airborne 0
+Shore: 262.6 fps, median/p95/p99/max 3.89/4.09/4.93/5.18ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.16/3.76ms, draws 267, tris 1224457, 259 plants, 707 occluded, 476 grass instances, Unity allocated 569MiB, airborne 0
+Cliff: 268.4 fps, median/p95/p99/max 3.77/4.27/5.00/5.48ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.37/3.67ms, draws 243, tris 1187623, 89 plants, 2 occluded, 751 grass instances, Unity allocated 551MiB, airborne 0
+Descent: 266.4 fps, median/p95/p99/max 3.84/4.08/4.74/5.05ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.37/3.71ms, draws 328, tris 1622835, 442 plants, 1190 occluded, 514 grass instances, Unity allocated 560MiB, airborne 0
+Village: 243.8 fps, median/p95/p99/max 4.15/4.55/5.03/5.42ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.70/4.06ms, draws 417, tris 1739540, 352 plants, 978 occluded, 447 grass instances, Unity allocated 558MiB, airborne 0
+Drift: 263.0 fps, median/p95/p99/max 3.85/4.42/5.31/5.42ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.48/3.74ms, draws 237, tris 903867, 108 plants, 648 occluded, 478 grass instances, Unity allocated 561MiB, airborne 0
 PASS Visible grass on mountain route
-Summit: 237.8 fps, median/p95/p99/max 4.07/5.06/5.55/5.71ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.90/4.11ms, draws 482, tris 1905316, 110 plants, 654 occluded, 343 grass instances, Unity allocated 555MiB, airborne 0
-Ascent: 260.0 fps, median/p95/p99/max 3.66/4.69/6.88/7.06ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.42/3.75ms, draws 400, tris 1551111, 80 plants, 412 occluded, 552 grass instances, Unity allocated 555MiB, airborne 0
-EastHill: 223.2 fps, median/p95/p99/max 4.37/5.14/6.23/6.52ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.06/4.42ms, draws 738, tris 2894467, 128 plants, 1163 occluded, 630 grass instances, Unity allocated 545MiB, airborne 0
-Lake: 247.1 fps, median/p95/p99/max 3.95/4.60/5.20/5.28ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.75/3.99ms, draws 383, tris 1719519, 165 plants, 252 occluded, 637 grass instances, Unity allocated 537MiB, airborne 0
-Bridge: 240.9 fps, median/p95/p99/max 3.99/5.03/5.38/5.63ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.83/4.11ms, draws 400, tris 2046389, 324 plants, 343 occluded, 81 grass instances, Unity allocated 544MiB, airborne 0
-South: 203.8 fps, median/p95/p99/max 4.77/5.65/6.61/7.38ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.37/4.85ms, draws 601, tris 3041438, 404 plants, 454 occluded, 612 grass instances, Unity allocated 536MiB, airborne 0
-Meadow: 233.7 fps, median/p95/p99/max 4.16/4.91/5.23/5.84ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.13/4.20ms, draws 581, tris 2302457, 221 plants, 664 occluded, 451 grass instances, Unity allocated 536MiB, airborne 0
+Summit: 256.7 fps, median/p95/p99/max 3.98/4.17/4.47/5.00ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.42/3.86ms, draws 312, tris 1306975, 215 plants, 1201 occluded, 398 grass instances, Unity allocated 552MiB, airborne 0
+Ascent: 264.2 fps, median/p95/p99/max 3.88/4.23/4.50/4.77ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.43/3.74ms, draws 270, tris 1292899, 197 plants, 802 occluded, 661 grass instances, Unity allocated 552MiB, airborne 0
+EastHill: 237.1 fps, median/p95/p99/max 4.23/4.85/6.19/6.22ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.81/4.14ms, draws 417, tris 2116835, 530 plants, 1729 occluded, 689 grass instances, Unity allocated 557MiB, airborne 0
+Lake: 249.9 fps, median/p95/p99/max 4.06/4.36/5.04/5.30ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.52/3.96ms, draws 305, tris 1583756, 335 plants, 720 occluded, 757 grass instances, Unity allocated 564MiB, airborne 0
+Bridge: 269.6 fps, median/p95/p99/max 3.79/4.07/4.32/4.56ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.27/3.67ms, draws 296, tris 1570131, 700 plants, 1036 occluded, 96 grass instances, Unity allocated 567MiB, airborne 0
+South: 233.2 fps, median/p95/p99/max 4.36/4.59/4.92/5.61ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.42/4.25ms, draws 450, tris 2404698, 838 plants, 1027 occluded, 696 grass instances, Unity allocated 550MiB, airborne 0
+Meadow: 230.7 fps, median/p95/p99/max 4.19/5.19/6.19/6.55ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.61/4.11ms, draws 401, tris 1705098, 399 plants, 1583 occluded, 563 grass instances, Unity allocated 550MiB, airborne 0
 PASS Off-road meadow support and grass
-Bay: 306.7 fps, median/p95/p99/max 3.22/3.67/3.82/4.09ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.72/3.22ms, draws 163, tris 625173, 1 plants, 0 occluded, 0 grass instances, Unity allocated 536MiB, airborne 0
-PASS Drive off road, 10.2m across sand, resets 0
+PASS Bush drive at (47.16, 9.64, -484.40), grass 781
+PASS Ultra 110% Free Roam TAA
+Bay: 324.0 fps, median/p95/p99/max 3.21/3.38/3.90/4.35ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.61/3.04ms, draws 151, tris 643874, 0 plants, 0 occluded, 0 grass instances, Unity allocated 554MiB, airborne 0
+PASS Drive off road, 16.9m across sand, resets 0
 PASS No forced reset in shallows
-PASS Hill drive 126m, offset 0.22m, airborne 0
-At 251m after 19.4s: position (-430.26, 4.01, -54.08), speed 54.0, max offset 0.25, pad active True, steer -0.01, throttle 0.75, resets 0
-PASS Gamepad coastal drive: 336m, peak 54.0 km/h, max offset 0.25m, airborne 0, 220.6 fps, median/p95/p99/max 4.44/5.53/6.52/16.33ms, over 120 Hz budget 11/5546, collections 1
-LowCape: 816.4 fps, median/p95/p99/max 1.20/1.55/1.76/2.44ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.20/0.72ms, draws 148, tris 556538, 60 plants, 19 occluded, 101 grass instances, Unity allocated 536MiB, airborne 0
+PASS Hill drive 126m, offset 0.32m, airborne 0
+PASS Hill chase: rise 6.0m, maximum height error 0.049m, screen Y 0.415-0.422
+PASS Hill drive 127m, offset 0.45m, airborne 0
+PASS Hill chase: rise -13.3m, maximum height error 0.040m, screen Y 0.432-0.445
+PASS Jump chase: fall 17.8m/s, maximum height error 0.064m, screen Y 0.397-0.430, support after landing 100 %
+At 251m after 14.8s: position (-430.33, 4.00, -54.05), speed 86.8, max offset 0.43, pad active True, steer -0.01, throttle 0.30, resets 0
+PASS Gamepad coastal drive: 336m, peak 86.8 km/h, max offset 0.48m, airborne 0, 268.2 fps, median/p95/p99/max 3.57/4.43/5.50/23.99ms, over 120 Hz budget 13/4918, collections 1
+LowCape: 716.2 fps, median/p95/p99/max 1.37/1.69/1.97/2.01ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.39/0.68ms, draws 147, tris 607554, 119 plants, 49 occluded, 110 grass instances, Unity allocated 552MiB, airborne 0
 PASS Out-of-bounds reset
 PASS Pause
 PASS Pause map

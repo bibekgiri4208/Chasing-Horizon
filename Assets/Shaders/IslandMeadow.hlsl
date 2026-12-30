@@ -1,5 +1,6 @@
 #ifndef ISLAND_MEADOW_INCLUDED
 #define ISLAND_MEADOW_INCLUDED
+#include "IslandNoise.hlsl"
 
 // Free Roam's copy of the painted meadow path in AlpineSurface. On the
 // island the logical UVs are simply world XZ. Keep the alpine track's
@@ -12,7 +13,7 @@ float MeadowHash(float2 p)
 float MeadowNoise(float2 p)
 {
     float filter=saturate(max(length(ddx(p)),length(ddy(p)))-.35);
-    return lerp(LandscapeWeatherNoise(p),.5,filter);
+    return lerp(IslandNoise(p),.5,filter);
 }
 
 half4 PaintedSample(TEXTURE2D_PARAM(map,samplerMap),float2 uv,float2 dx,float2 dy)
@@ -52,11 +53,12 @@ half3 RoadFringe(float3 ws, float outside, half3 soil, float opening)
     return lerp(worn,soil,scatter);
 }
 
-half3 PaintedMeadow(float3 ws, half coverage, half shade, out float brush)
+half3 PaintedMeadow(float3 ws, half coverage, half shade, float brush, float2 dx, float2 dy)
 {
     float2 p=ws.xz;
     float2 uv=p*_TerrainTiling;
-    float2 dx=ddx(uv),dy=ddy(uv);
+    dx*=_TerrainTiling;
+    dy*=_TerrainTiling;
     half4 turf=PaintedSample(TEXTURE2D_ARGS(_MeadowMap,sampler_MeadowMap),uv,dx,dy);
     half3 mean=SAMPLE_TEXTURE2D_LOD(_MeadowMap,sampler_MeadowMap,float2(.5,.5),10).rgb;
     half3 grass=lerp(turf.rgb,mean,smoothstep(40,180,distance(ws,_WorldSpaceCameraPos))*.65);
@@ -73,7 +75,6 @@ half3 PaintedMeadow(float3 ws, half coverage, half shade, out float brush)
     }
 
     float2 hillside=p+float2(.27,.63)*ws.y;
-    brush=MeadowNoise(hillside*.12+17);
     float grove=MeadowNoise(hillside*.025+brush*.31);
     float warmth=smoothstep(.31,.65,grove*.78+brush*.22);
     half3 clearings=lerp(half3(.38,.61,.73),half3(.85,.94,.86),warmth);
@@ -87,7 +88,7 @@ half3 MeadowSunlight(float3 ws)
 {
     float2 p=ws.xz+float2(-1.6,.48)*_Time.y;
     half cloud=LandscapeCloudLight(ws,_Time.y);
-    half gap=LandscapeWeatherNoise(p*.056+47)*.72+LandscapeWeatherNoise(p*.14)*.28;
+    half gap=IslandNoise(p*.056+47)*.72+IslandNoise(p*.14)*.28;
     half sunlight=smoothstep(.32,.62,gap+(cloud-.86)*.72);
     return lerp(half3(.48,.62,.82),half3(.98,.99,1),sunlight);
 }

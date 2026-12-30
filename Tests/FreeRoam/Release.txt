@@ -1,21 +1,24 @@
 NVIDIA GeForce RTX 3060 Laptop GPU / 12th Gen Intel(R) Core(TM) i7-12700H
 Screenshots enabled: False
 PASS Menu navigation
-Menu to ready 4.52s
+Menu to ready 4.58s
 PASS Grounded selection at loading dismissal: Syclone, 1
 PASS All current garage controllers present
 PASS Independent map
 PASS Cockpit camera
+PASS Free Roam TAA uses reduced history and sharpening at native scale
 1920x1080 scale 1, TAA, high, development=False
-Harbour: 241.5 fps, median/p95/p99/max 3.99/5.20/6.27/6.99ms, over 120 Hz budget 0/180, collections 0, main/GPU 3.00/4.07ms, draws 557, tris 2132817, 256 plants, 398 occluded, 128 grass instances, Unity allocated 549MiB, airborne 0
+Harbour: 267.7 fps, median/p95/p99/max 3.57/4.82/5.57/5.92ms, over 120 Hz budget 0/180, collections 0, main/GPU 2.57/3.65ms, draws 412, tris 1625266, 434 plants, 939 occluded, 184 grass instances, Unity allocated 548MiB, airborne 0
 PASS Mip-filtered rock relief
 PASS Original Pass Sky and clouds
 PASS Island road, sea and shadowed volumetric air
 PASS Island grade, ambient occlusion intensity 0.63, radius 0.48
 PASS Three depth-writing offshore layers, submerged bases and no collisions
+PASS Filtered canopy and cliff relief on offshore islands
 PASS Road receives diffuse bounce field
-PASS Tree LOD triangles (6666/2580/1456, 6066/2310/1314, 9993/2710/1550, 1998/740/420, 6900/2650/1514, 6468/2410/1382, 9550/2510/1442, 2030/740/416, 5188/1920/1080, 5008/1880/1068, 8711/2320/1312, 1554/590/330, 5982/2260/1280, 4734/1700/956, 8581/2290/1290, 1760/610/346), 1403 trees (max 26.6 deg), 667 shrubs (max 30.9 deg), 352 road and 320 shelf rocks (max 21.7 deg), 0 violations
-PASS Instanced meadow meshes: 189766 rooted tufts, terrain occlusion
+PASS Tree LOD triangles (6666/2164/1120, 6066/1946/1028, 9993/2294/1202, 1998/624/222, 6900/2246/1172, 6468/2034/1074, 9550/2134/1106, 2030/620/222, 5188/1600/832, 5008/1580/814, 8711/1940/1010, 1554/498/166, 5982/1900/1000, 4734/1416/738, 8581/1914/978, 1760/510/180), 1966 trees (max 26.6 deg), 3067 shrubs (max 30.9 deg), 352 road and 320 shelf rocks (max 21.7 deg), 0 violations
+PASS Ridge visibility: 41 hidden batches, unobstructed close views
+PASS Instanced meadow meshes: 228994 rooted tufts, terrain occlusion
 PASS Soft directional shadows on High
 PASS 31/31 roads connected to highway, 10918m total
 PASS 70 town lamps, 0 ungrounded
@@ -56,65 +59,200 @@ Bridge: 278.0m; max vertical component 8.4 %, min radius 24.1m
 PASS 0 overhead or roadside obstructions
 PASS Climb wheel tracks: maximum pitch 7.76 deg, maximum adjacent pitch change 0.31 deg
 PASS 33003 lane probes: 0 contact failures, 0 terrain intrusions
-PASS W acceleration 20.4 km/h
-QuayDrive: 250.3 fps, median/p95/p99/max 3.88/4.60/5.52/7.67ms, over 120 Hz budget 0/321, collections 0, main/GPU 2.97/3.93ms, draws 575, tris 2201673, 227 plants, 467 occluded, 144 grass instances, Unity allocated 559MiB, airborne 0
+PASS W acceleration 16.5 km/h
+QuayDrive: 265.1 fps, median/p95/p99/max 3.56/4.71/5.33/6.73ms, over 120 Hz budget 0/340, collections 0, main/GPU 2.83/3.63ms, draws 424, tris 1662798, 396 plants, 1057 occluded, 153 grass instances, Unity allocated 555MiB, airborne 0
 PASS High-speed wheel support
-PASS Straight run 78m, exit 194.1 km/h
+PASS Straight run 79m, exit 194.1 km/h
 PASS R recovery
 PASS Gamepad throttle
+PASS Brake before selecting reverse
+PASS Reverse -12.0 km/h
+PASS Forward after reverse 6.3 km/h
 PASS Gamepad recovery
+PASS Recovery clears boost, gear and shift state
 PASS Gamepad free look
-Market: 239.4 fps, median/p95/p99/max 3.91/5.40/6.74/6.94ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.25/4.01ms, draws 545, tris 2057966, 232 plants, 383 occluded, 114 grass instances, Unity allocated 551MiB, airborne 0
-Cove: 264.9 fps, median/p95/p99/max 3.65/4.62/5.80/5.86ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.33/3.71ms, draws 277, tris 1088706, 58 plants, 67 occluded, 534 grass instances, Unity allocated 542MiB, airborne 0
-Cape: 279.5 fps, median/p95/p99/max 3.50/4.09/4.80/4.89ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.10/3.53ms, draws 259, tris 973899, 60 plants, 19 occluded, 510 grass instances, Unity allocated 540MiB, airborne 0
-Beach: 227.9 fps, median/p95/p99/max 4.25/5.34/6.31/6.90ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.03/4.30ms, draws 566, tris 2242907, 160 plants, 975 occluded, 434 grass instances, Unity allocated 554MiB, airborne 0
-Shore: 235.9 fps, median/p95/p99/max 4.19/4.62/4.85/5.32ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.44/4.20ms, draws 408, tris 1595125, 125 plants, 470 occluded, 419 grass instances, Unity allocated 556MiB, airborne 0
-Cliff: 274.1 fps, median/p95/p99/max 3.56/4.30/4.96/5.01ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.33/3.59ms, draws 258, tris 1198862, 51 plants, 2 occluded, 619 grass instances, Unity allocated 545MiB, airborne 0
-Descent: 234.6 fps, median/p95/p99/max 4.09/5.45/6.63/6.71ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.35/4.06ms, draws 463, tris 2126819, 191 plants, 481 occluded, 444 grass instances, Unity allocated 553MiB, airborne 0
-Village: 225.0 fps, median/p95/p99/max 4.37/5.05/5.56/5.86ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.07/4.39ms, draws 555, tris 2202176, 224 plants, 406 occluded, 341 grass instances, Unity allocated 559MiB, airborne 0
-Drift: 224.5 fps, median/p95/p99/max 4.33/5.45/6.72/6.75ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.56/4.40ms, draws 405, tris 1426362, 69 plants, 517 occluded, 390 grass instances, Unity allocated 559MiB, airborne 0
+PASS Handbrake drift: slip 13.2, countersteer -10.6 degrees
+PASS Harbour drift emits road smoke
+PASS Grip recovery: -0.1 degrees at 31.5 km/h
+Market: 271.7 fps, median/p95/p99/max 3.57/4.32/5.20/5.94ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.43/3.63ms, draws 405, tris 1574080, 407 plants, 922 occluded, 117 grass instances, Unity allocated 578MiB, airborne 0
+Cove: 273.9 fps, median/p95/p99/max 3.51/4.50/5.64/5.92ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.30/3.60ms, draws 250, tris 1094964, 106 plants, 187 occluded, 616 grass instances, Unity allocated 567MiB, airborne 0
+Cape: 280.5 fps, median/p95/p99/max 3.41/4.53/5.59/5.72ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.50/3.45ms, draws 237, tris 1012365, 119 plants, 49 occluded, 580 grass instances, Unity allocated 571MiB, airborne 0
+Beach: 257.4 fps, median/p95/p99/max 3.74/4.58/5.91/6.47ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.27/3.82ms, draws 309, tris 1331861, 293 plants, 1438 occluded, 518 grass instances, Unity allocated 577MiB, airborne 0
+Shore: 261.6 fps, median/p95/p99/max 3.57/5.10/6.25/6.26ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.19/3.70ms, draws 267, tris 1224459, 259 plants, 707 occluded, 476 grass instances, Unity allocated 578MiB, airborne 0
+Cliff: 270.6 fps, median/p95/p99/max 3.46/4.75/5.91/5.94ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.36/3.61ms, draws 243, tris 1187623, 89 plants, 2 occluded, 751 grass instances, Unity allocated 568MiB, airborne 0
+Descent: 271.0 fps, median/p95/p99/max 3.48/4.57/5.83/6.74ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.26/3.62ms, draws 328, tris 1622835, 442 plants, 1190 occluded, 514 grass instances, Unity allocated 567MiB, airborne 0
+Village: 228.6 fps, median/p95/p99/max 4.25/5.51/6.50/7.09ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.30/4.12ms, draws 417, tris 1739538, 352 plants, 978 occluded, 447 grass instances, Unity allocated 568MiB, airborne 0
+Drift: 283.1 fps, median/p95/p99/max 3.46/3.94/4.23/4.45ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.09/3.50ms, draws 237, tris 903870, 108 plants, 648 occluded, 478 grass instances, Unity allocated 573MiB, airborne 0
 PASS Visible grass on mountain route
-Summit: 239.6 fps, median/p95/p99/max 4.02/4.97/6.03/6.07ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.69/4.07ms, draws 482, tris 1905318, 110 plants, 654 occluded, 343 grass instances, Unity allocated 559MiB, airborne 0
-Ascent: 258.1 fps, median/p95/p99/max 3.69/5.05/6.17/6.24ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.42/3.77ms, draws 400, tris 1551104, 80 plants, 412 occluded, 552 grass instances, Unity allocated 549MiB, airborne 0
-EastHill: 226.7 fps, median/p95/p99/max 4.36/4.77/5.14/5.66ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.87/4.37ms, draws 738, tris 2894473, 128 plants, 1163 occluded, 630 grass instances, Unity allocated 542MiB, airborne 0
-Lake: 241.8 fps, median/p95/p99/max 4.00/5.46/5.88/6.02ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.97/4.05ms, draws 383, tris 1719493, 165 plants, 252 occluded, 637 grass instances, Unity allocated 551MiB, airborne 0
-Bridge: 260.2 fps, median/p95/p99/max 3.78/4.23/4.67/4.72ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.38/3.81ms, draws 400, tris 2046330, 324 plants, 343 occluded, 81 grass instances, Unity allocated 551MiB, airborne 0
-South: 201.0 fps, median/p95/p99/max 4.88/5.64/6.26/6.42ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.61/4.93ms, draws 601, tris 3041363, 404 plants, 454 occluded, 612 grass instances, Unity allocated 535MiB, airborne 0
-Meadow: 236.4 fps, median/p95/p99/max 4.13/4.93/5.26/5.30ms, over 120 Hz budget 0/200, collections 0, main/GPU 3.12/4.16ms, draws 581, tris 2302441, 221 plants, 664 occluded, 451 grass instances, Unity allocated 535MiB, airborne 0
+Summit: 267.4 fps, median/p95/p99/max 3.64/4.29/4.66/5.09ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.36/3.68ms, draws 312, tris 1306978, 215 plants, 1201 occluded, 398 grass instances, Unity allocated 573MiB, airborne 0
+Ascent: 275.8 fps, median/p95/p99/max 3.56/4.07/4.34/4.44ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.26/3.59ms, draws 270, tris 1292900, 197 plants, 802 occluded, 661 grass instances, Unity allocated 572MiB, airborne 0
+EastHill: 249.1 fps, median/p95/p99/max 3.86/4.69/7.37/7.44ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.67/3.93ms, draws 417, tris 2116837, 530 plants, 1729 occluded, 689 grass instances, Unity allocated 565MiB, airborne 0
+Lake: 255.2 fps, median/p95/p99/max 3.76/4.73/5.40/6.32ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.73/3.84ms, draws 305, tris 1583756, 335 plants, 720 occluded, 757 grass instances, Unity allocated 579MiB, airborne 0
+Bridge: 282.8 fps, median/p95/p99/max 3.42/4.18/5.03/5.86ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.24/3.48ms, draws 296, tris 1570133, 700 plants, 1036 occluded, 96 grass instances, Unity allocated 580MiB, airborne 0
+South: 242.8 fps, median/p95/p99/max 4.04/4.48/4.94/5.29ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.68/4.08ms, draws 450, tris 2404693, 838 plants, 1027 occluded, 696 grass instances, Unity allocated 568MiB, airborne 0
+Meadow: 259.9 fps, median/p95/p99/max 3.74/4.56/4.88/5.68ms, over 120 Hz budget 0/200, collections 0, main/GPU 2.75/3.80ms, draws 401, tris 1705099, 399 plants, 1583 occluded, 563 grass instances, Unity allocated 568MiB, airborne 0
 PASS Off-road meadow support and grass
-Bay: 307.9 fps, median/p95/p99/max 3.23/3.54/3.70/3.73ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.72/3.21ms, draws 163, tris 625173, 1 plants, 0 occluded, 0 grass instances, Unity allocated 535MiB, airborne 0
-PASS Drive off road, 10.3m across sand, resets 0
+PASS Bush drive at (47.16, 9.64, -484.40), grass 781
+Bay: 334.2 fps, median/p95/p99/max 2.91/3.46/4.25/5.14ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.62/2.94ms, draws 151, tris 643876, 0 plants, 0 occluded, 0 grass instances, Unity allocated 560MiB, airborne 0
+PASS Drive off road, 16.8m across sand, resets 0
 PASS No forced reset in shallows
-PASS Hill drive 126m, offset 0.22m, airborne 0
-At 251m after 19.4s: position (-430.26, 4.01, -54.08), speed 54.0, max offset 0.25, pad active True, steer -0.01, throttle 0.75, resets 0
-At 501m after 36.2s: position (-521.92, 10.80, 147.04), speed 52.8, max offset 0.25, pad active True, steer 0.08, throttle 1.00, resets 0
-At 751m after 53.1s: position (-507.87, 14.02, 378.38), speed 54.0, max offset 0.50, pad active True, steer 0.05, throttle 0.75, resets 0
-At 1000m after 69.7s: position (-284.26, 11.00, 419.08), speed 53.6, max offset 0.50, pad active True, steer 0.04, throttle 0.85, resets 0
-At 1250m after 86.4s: position (-63.15, 9.85, 330.98), speed 54.0, max offset 0.50, pad active True, steer -0.01, throttle 0.75, resets 0
-At 1501m after 103.2s: position (133.71, 15.28, 468.40), speed 53.5, max offset 0.50, pad active True, steer 0.05, throttle 0.89, resets 0
-At 1750m after 120.0s: position (343.78, 21.73, 385.28), speed 53.5, max offset 0.50, pad active True, steer 0.02, throttle 0.89, resets 0
-At 2000m after 136.7s: position (497.83, 16.61, 234.50), speed 54.0, max offset 0.50, pad active True, steer 0.03, throttle 0.75, resets 0
-At 2251m after 153.5s: position (548.44, 16.01, 45.87), speed 54.0, max offset 0.50, pad active True, steer 0.02, throttle 0.75, resets 0
-At 2501m after 170.2s: position (533.79, 11.55, -137.20), speed 54.0, max offset 0.50, pad active True, steer 0.03, throttle 0.75, resets 0
-At 2750m after 186.9s: position (435.57, 11.38, -303.84), speed 53.4, max offset 0.50, pad active True, steer 0.04, throttle 0.89, resets 0
-At 3000m after 203.7s: position (239.53, 13.79, -386.40), speed 54.0, max offset 0.50, pad active True, steer -0.02, throttle 0.75, resets 0
-At 3251m after 220.4s: position (52.46, 9.90, -494.67), speed 54.0, max offset 0.50, pad active True, steer 0.03, throttle 0.75, resets 0
-At 3501m after 237.0s: position (-156.40, 8.01, -378.94), speed 54.0, max offset 0.50, pad active True, steer -0.03, throttle 0.75, resets 0
-At 3751m after 253.8s: position (-381.44, 4.01, -477.84), speed 54.0, max offset 0.50, pad active True, steer 0.05, throttle 0.75, resets 0
-PASS Gamepad coastal drive: 3975m, peak 54.0 km/h, max offset 0.50m, airborne 0, 213.4 fps, median/p95/p99/max 4.32/7.99/9.84/27.56ms, over 120 Hz budget 2223/57345, collections 1
-LowCape: 693.4 fps, median/p95/p99/max 1.45/1.78/2.04/2.15ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.41/0.73ms, draws 148, tris 556538, 60 plants, 19 occluded, 101 grass instances, Unity allocated 532MiB, airborne 0
+PASS Hill drive 126m, offset 0.32m, airborne 0
+PASS Hill chase: rise 6.0m, maximum height error 0.049m, screen Y 0.415-0.422
+PASS Hill drive 127m, offset 0.44m, airborne 0
+PASS Hill chase: rise -13.3m, maximum height error 0.040m, screen Y 0.432-0.445
+PASS Jump chase: fall 17.8m/s, maximum height error 0.064m, screen Y 0.397-0.431, support after landing 100 %
+At 251m after 14.8s: position (-430.33, 4.00, -54.05), speed 86.8, max offset 0.43, pad active True, steer -0.01, throttle 0.30, resets 0
+At 501m after 25.2s: position (-522.10, 10.79, 146.87), speed 84.1, max offset 0.48, pad active True, steer 0.50, throttle 0.96, resets 0
+At 751m after 35.7s: position (-507.94, 14.01, 378.48), speed 87.1, max offset 0.86, pad active True, steer 0.33, throttle 0.23, resets 0
+At 1000m after 46.1s: position (-284.12, 10.99, 419.11), speed 86.5, max offset 0.86, pad active True, steer 0.24, throttle 0.36, resets 0
+At 1250m after 56.4s: position (-62.97, 9.84, 330.97), speed 87.0, max offset 0.86, pad active True, steer -0.07, throttle 0.26, resets 0
+At 1501m after 66.9s: position (134.04, 15.28, 468.69), speed 86.5, max offset 0.86, pad active True, steer 0.32, throttle 0.38, resets 0
+At 1750m after 77.3s: position (344.05, 21.73, 385.11), speed 86.4, max offset 0.86, pad active True, steer 0.21, throttle 0.41, resets 0
+At 2000m after 87.7s: position (498.01, 16.60, 234.62), speed 87.1, max offset 0.86, pad active True, steer 0.20, throttle 0.21, resets 0
+At 2251m after 98.1s: position (548.51, 16.00, 45.72), speed 86.8, max offset 0.86, pad active True, steer 0.14, throttle 0.30, resets 0
+At 2501m after 108.5s: position (533.76, 11.56, -136.89), speed 87.2, max offset 0.86, pad active True, steer 0.22, throttle 0.19, resets 0
+At 2750m after 118.9s: position (435.51, 11.37, -304.00), speed 86.5, max offset 0.86, pad active True, steer 0.27, throttle 0.38, resets 0
+At 3000m after 129.3s: position (239.42, 13.78, -386.69), speed 87.0, max offset 0.86, pad active True, steer -0.09, throttle 0.26, resets 0
+At 3251m after 139.7s: position (52.47, 9.89, -494.80), speed 86.9, max offset 0.86, pad active True, steer 0.21, throttle 0.28, resets 0
+At 3501m after 150.1s: position (-156.73, 8.00, -378.86), speed 86.8, max offset 0.86, pad active True, steer -0.21, throttle 0.30, resets 0
+At 3751m after 160.5s: position (-381.38, 4.00, -478.06), speed 86.7, max offset 0.86, pad active True, steer 0.33, throttle 0.32, resets 0
+PASS Gamepad coastal drive: 3975m, peak 87.4 km/h, max offset 0.86m, airborne 0, 262.6 fps, median/p95/p99/max 3.70/4.68/5.40/15.77ms, over 120 Hz budget 17/44596, collections 1
+LowCape: 631.4 fps, median/p95/p99/max 1.54/2.01/2.28/2.82ms, over 120 Hz budget 0/200, collections 0, main/GPU 1.57/0.72ms, draws 147, tris 607554, 119 plants, 49 occluded, 110 grass instances, Unity allocated 557MiB, airborne 0
 PASS Out-of-bounds reset
 PASS Pause
 PASS Pause map
 PASS Restart to harbour
 PASS RedCoupe widebody spawn / chase / suspension
+PASS RedCoupe TwinTurboSix idle 900
+PASS RedCoupe vegetation clears body, underfloor and cockpit
+PASS RedCoupe W launch 1/2/4s: 6.5/16.8/39.3 km/h, peak 3.21 m/s^2, min support 100 %, rise 0.000m
+PASS RedCoupe largest acceleration change 0.131 m/s^2 per tick, after 1.25s 0.005
+PASS RedCoupe launch at 0.5s 1528 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS RedCoupe lift: gear 2->2, RPM 5740->5806, drive 0.06, relative audio 100 %
+PASS RedCoupe coast: gear 2, RPM 5321
+PASS RedCoupe 100 turn gear 4, path at .32/1.25s 5.8/46.8 deg, exit 84.6 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS RedCoupe 135 turn gear 5, path at .32/1.25s 5.3/39.6 deg, exit 117.1 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS RedCoupe sustained drift: slip -31.2, countersteer -34.7, speed 36.3 km/h, smoke True
+PASS RedCoupe opposite drift without second tap: slip 31.1, countersteer 34.5
+PASS RedCoupe drift release: slip 0.0, support 100 %
 PASS Tofu86 widebody spawn / chase / suspension
+PASS Tofu86 Blacktop idle 850
+PASS Tofu86 vegetation clears body, underfloor and cockpit
+PASS Tofu86 W launch 1/2/4s: 6.3/16.3/38.3 km/h, peak 3.14 m/s^2, min support 100 %, rise 0.000m
+PASS Tofu86 largest acceleration change 0.131 m/s^2 per tick, after 1.25s 0.004
+PASS Tofu86 launch at 0.5s 1485 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS Tofu86 lift: gear 2->2, RPM 5083->5134, drive 0.06, relative audio 100 %
+PASS Tofu86 coast: gear 2, RPM 4665
+PASS Tofu86 100 turn gear 4, path at .32/1.25s 5.8/46.9 deg, exit 84.3 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS Tofu86 135 turn gear 5, path at .32/1.25s 5.3/39.6 deg, exit 116.9 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS Tofu86 sustained drift: slip -31.3, countersteer -34.7, speed 36.1 km/h, smoke True
+PASS Tofu86 opposite drift without second tap: slip 31.1, countersteer 34.5
+PASS Tofu86 drift release: slip 0.0, support 100 %
 PASS BmwM3 widebody spawn / chase / suspension
+PASS BmwM3 CrossPlaneV8 idle 750
+PASS BmwM3 vegetation clears body, underfloor and cockpit
+PASS BmwM3 W launch 1/2/4s: 6.4/16.5/38.8 km/h, peak 3.17 m/s^2, min support 100 %, rise 0.001m
+PASS BmwM3 largest acceleration change 0.131 m/s^2 per tick, after 1.25s 0.004
+PASS BmwM3 launch at 0.5s 1267 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS BmwM3 lift: gear 2->2, RPM 4852->4904, drive 0.06, relative audio 100 %
+PASS BmwM3 coast: gear 2, RPM 4474
+PASS BmwM3 100 turn gear 4, path at .32/1.25s 5.8/46.8 deg, exit 84.4 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS BmwM3 135 turn gear 6, path at .32/1.25s 6.0/39.6 deg, exit 117.0 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS BmwM3 sustained drift: slip -31.3, countersteer -34.7, speed 36.2 km/h, smoke True
+PASS BmwM3 opposite drift without second tap: slip 31.1, countersteer 34.4
+PASS BmwM3 drift release: slip 0.0, support 100 %
 PASS Roadster widebody spawn / chase / suspension
+PASS Roadster CrossPlaneV8 idle 750
+PASS Roadster vegetation clears body, underfloor and cockpit
+PASS Roadster W launch 1/2/4s: 6.5/16.9/39.5 km/h, peak 3.22 m/s^2, min support 100 %, rise 0.001m
+PASS Roadster largest acceleration change 0.130 m/s^2 per tick, after 1.25s 0.005
+PASS Roadster launch at 0.5s 1271 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS Roadster lift: gear 3->3, RPM 4461->4510, drive 0.06, relative audio 100 %
+PASS Roadster coast: gear 3, RPM 4163
+PASS Roadster 100 turn gear 5, path at .32/1.25s 5.8/46.8 deg, exit 84.6 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS Roadster 135 turn gear 6, path at .32/1.25s 5.3/39.6 deg, exit 117.2 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS Roadster sustained drift: slip -31.2, countersteer -34.7, speed 36.3 km/h, smoke True
+PASS Roadster opposite drift without second tap: slip 31.0, countersteer 34.5
+PASS Roadster drift release: slip 0.0, support 100 %
 PASS LancerEvo widebody spawn / chase / suspension
+PASS LancerEvo TurboFour idle 800
+PASS LancerEvo vegetation clears body, underfloor and cockpit
+PASS LancerEvo W launch 1/2/4s: 6.7/17.3/40.4 km/h, peak 3.28 m/s^2, min support 100 %, rise 0.001m
+PASS LancerEvo largest acceleration change 0.136 m/s^2 per tick, after 1.25s 0.005
+PASS LancerEvo launch at 0.5s 1383 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS LancerEvo lift: gear 2->2, RPM 5357->5427, drive 0.06, relative audio 100 %
+PASS LancerEvo coast: gear 2, RPM 5013
+PASS LancerEvo 100 turn gear 4, path at .32/1.25s 5.8/46.7 deg, exit 84.8 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS LancerEvo 135 turn gear 5, path at .32/1.25s 5.3/39.6 deg, exit 117.4 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS LancerEvo sustained drift: slip -31.2, countersteer -34.6, speed 36.4 km/h, smoke True
+PASS LancerEvo opposite drift without second tap: slip 31.0, countersteer 34.4
+PASS LancerEvo drift release: slip 0.0, support 100 %
 PASS Skyline widebody spawn / chase / suspension
+PASS Skyline TwinTurboSix idle 900
+PASS Skyline vegetation clears body, underfloor and cockpit
+PASS Skyline W launch 1/2/4s: 6.6/17.0/39.8 km/h, peak 3.24 m/s^2, min support 100 %, rise 0.001m
+PASS Skyline largest acceleration change 0.130 m/s^2 per tick, after 1.25s 0.005
+PASS Skyline launch at 0.5s 1536 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS Skyline lift: gear 2->2, RPM 6540->6620, drive 0.06, relative audio 100 %
+PASS Skyline coast: gear 2, RPM 6089
+PASS Skyline 100 turn gear 5, path at .32/1.25s 5.1/45.9 deg, exit 84.8 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS Skyline 135 turn gear 6, path at .32/1.25s 5.3/39.6 deg, exit 117.2 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS Skyline sustained drift: slip -31.2, countersteer -34.6, speed 36.3 km/h, smoke True
+PASS Skyline opposite drift without second tap: slip 31.0, countersteer 34.4
+PASS Skyline drift release: slip 0.0, support 100 %
 PASS Syclone widebody spawn / chase / suspension
+PASS Syclone SuperchargedHemi idle 725
+PASS Syclone vegetation clears body, underfloor and cockpit
+PASS Syclone W launch 1/2/4s: 6.4/16.5/38.7 km/h, peak 3.17 m/s^2, min support 100 %, rise 0.001m
+PASS Syclone largest acceleration change 0.131 m/s^2 per tick, after 1.25s 0.004
+PASS Syclone launch at 0.5s 1207 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS Syclone lift: gear 2->2, RPM 3853->3894, drive 0.06, relative audio 100 %
+PASS Syclone coast: gear 2, RPM 3550
+PASS Syclone 100 turn gear 3, path at .32/1.25s 5.8/46.8 deg, exit 84.4 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS Syclone 135 turn gear 4, path at .32/1.25s 6.0/39.6 deg, exit 117.0 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS Syclone sustained drift: slip -31.3, countersteer -34.6, speed 36.2 km/h, smoke True
+PASS Syclone opposite drift without second tap: slip 31.1, countersteer 34.4
+PASS Syclone drift release: slip 0.0, support 100 %
+PASS Syclone sustained drift: slip -31.4, countersteer -34.8, speed 94.9 km/h, smoke True
+PASS Syclone opposite drift without second tap: slip 31.3, countersteer 34.6
+PASS Syclone drift release: slip 0.0, support 100 %
 PASS Peugeot widebody spawn / chase / suspension
+PASS Peugeot TurboFour idle 800
+PASS Peugeot vegetation clears body, underfloor and cockpit
+PASS Peugeot W launch 1/2/4s: 7.1/18.0/41.8 km/h, peak 3.37 m/s^2, min support 100 %, rise 0.002m
+PASS Peugeot largest acceleration change 0.240 m/s^2 per tick, after 1.25s 0.005
+PASS Peugeot launch at 0.5s 1388 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS Peugeot lift: gear 2->2, RPM 5541->5622, drive 0.06, relative audio 100 %
+PASS Peugeot coast: gear 2, RPM 5243
+PASS Peugeot 100 turn gear 4, path at .32/1.25s 5.0/45.7 deg, exit 85.2 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS Peugeot 135 turn gear 5, path at .32/1.25s 6.0/39.6 deg, exit 117.8 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS Peugeot sustained drift: slip -31.1, countersteer -34.5, speed 36.6 km/h, smoke True
+PASS Peugeot opposite drift without second tap: slip 30.9, countersteer 34.3
+PASS Peugeot drift release: slip 0.0, support 100 %
 PASS Porsche911 widebody spawn / chase / suspension
+PASS Porsche911 FlatSix idle 900
+PASS Porsche911 vegetation clears body, underfloor and cockpit
+PASS Porsche911 W launch 1/2/4s: 6.7/17.2/40.2 km/h, peak 3.27 m/s^2, min support 100 %, rise 0.001m
+PASS Porsche911 largest acceleration change 0.130 m/s^2 per tick, after 1.25s 0.005
+PASS Porsche911 launch at 0.5s 1601 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS Porsche911 lift: gear 2->2, RPM 6185->6264, drive 0.06, relative audio 100 %
+PASS Porsche911 coast: gear 2, RPM 5777
+PASS Porsche911 100 turn gear 4, path at .32/1.25s 6.5/46.7 deg, exit 84.8 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS Porsche911 135 turn gear 6, path at .32/1.25s 5.3/39.6 deg, exit 117.3 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS Porsche911 sustained drift: slip -31.2, countersteer -34.6, speed 36.4 km/h, smoke True
+PASS Porsche911 opposite drift without second tap: slip 31.0, countersteer 34.4
+PASS Porsche911 drift release: slip 0.0, support 100 %
 PASS DodgeViper widebody spawn / chase / suspension
+PASS DodgeViper CommonPinV10 idle 850
+PASS DodgeViper vegetation clears body, underfloor and cockpit
+PASS DodgeViper W launch 1/2/4s: 6.6/17.1/40.0 km/h, peak 3.25 m/s^2, min support 100 %, rise 0.001m
+PASS DodgeViper largest acceleration change 0.130 m/s^2 per tick, after 1.25s 0.005
+PASS DodgeViper launch at 0.5s 1524 rpm, flat pitch 0.00s, mixer lag 0 rpm
+PASS DodgeViper lift: gear 2->2, RPM 6214->6291, drive 0.06, relative audio 100 %
+PASS DodgeViper coast: gear 2, RPM 5792
+PASS DodgeViper 100 turn gear 5, path at .32/1.25s 5.8/46.7 deg, exit 84.7 km/h, peak/end slip 1.7/0.0, min support 100 %
+PASS DodgeViper 135 turn gear 6, path at .32/1.25s 6.0/39.6 deg, exit 117.3 km/h, peak/end slip 1.3/0.0, min support 100 %
+PASS DodgeViper sustained drift: slip -31.2, countersteer -34.7, speed 36.3 km/h, smoke True
+PASS DodgeViper opposite drift without second tap: slip 31.0, countersteer 34.4
+PASS DodgeViper drift release: slip 0.0, support 100 %
 PASS Exit to menu

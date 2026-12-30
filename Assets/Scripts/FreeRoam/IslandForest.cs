@@ -24,7 +24,25 @@ public sealed partial class FreeRoamWorld
     private sealed class Grove
     {
         internal Bounds bounds;
+        internal bool hidden;
         internal readonly List<Plant> trees = new();
+        internal Matrix4x4[] poses;
+        internal Bounds[] silhouettes;
+        internal RidgeTest[] visibility;
+    }
+    private struct RidgeTest
+    {
+        private Vector3 eye;
+        private bool valid, hidden;
+
+        internal bool Occluded(Island map,Vector3 camera,in Bounds bounds)
+        {
+            if(valid && (eye-camera).sqrMagnitude<=2.25f) return hidden;
+            eye=camera;
+            valid=true;
+            hidden=map.HiddenByRidge(camera,bounds);
+            return hidden;
+        }
     }
     private readonly List<Grove> groves = new();
     private readonly Plane[] planes = new Plane[6];
@@ -36,12 +54,59 @@ public sealed partial class FreeRoamWorld
     internal int SubmittedTrees { get; private set; }
     internal int HiddenTrees { get; private set; }
 
+    // Use the rendered body pose in both camera modes. Keep the entire
+    // underbody clear, including wheel travel and the gap below the chassis.
+    private readonly struct CarClearance
+    {
+        private readonly Matrix4x4 worldToCar;
+        private readonly Vector3 position;
+        private readonly Bounds body;
+        internal CarClearance(ArcadeCarController car)
+        {
+            worldToCar = car.transform.worldToLocalMatrix;
+            position = car.transform.position;
+            var box = car.ChassisBounds;
+            box.Expand(new Vector3(.28f, .24f, .28f));
+            box.Encapsulate(new Vector3(0, -.45f, 0));
+            body = box;
+        }
+
+        // Limit growth about each root using the mesh's full reach along
+        // the car axes. This also covers tilted tufts and overhanging leaves
+        // whose roots are outside the car. Only the submitted pose changes.
+        internal bool Fit(ref Matrix4x4 pose, Vector3 reach)
+        {
+            Vector3 root = new(pose.m03,pose.m13,pose.m23);
+            if ((root - position).sqrMagnitude > 64 || body.extents.x == 0) return true;
+            var local = worldToCar * pose;
+            Vector3 offset = (Vector3)local.GetColumn(3) - body.center;
+            Vector3 half = body.extents;
+            float scale = 0;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                float gap = Abs(offset[axis]) - half[axis];
+                if (gap <= 0) continue;
+                float extent = Abs(local[axis, 0]) * reach.x + Abs(local[axis, 1]) * reach.y +
+                    Abs(local[axis, 2]) * reach.z;
+                if (gap >= extent) return true;
+                scale = Max(scale, gap / extent);
+            }
+            if (scale < .02f) return false;
+            for (int axis = 0; axis < 3; axis++) pose.SetColumn(axis, pose.GetColumn(axis) * scale);
+            return true;
+        }
+    }
+
     private sealed class TreeDraw
     {
         internal readonly Mesh mesh;
+        internal readonly Vector3 reach;
         private readonly float scale;
         private readonly Matrix4x4[] batch = new Matrix4x4[500];
         private RenderParams color;
+        private Material distant;
+        private bool needsNormals;
+        internal void SetDistantMaterial(Dictionary<Material,Material> materials) => distant=materials[color.material];
 #if UNITY_EDITOR
         internal void PreviewCamera(Camera camera) => color.camera = camera;
 #endif
@@ -49,32 +114,38 @@ public sealed partial class FreeRoamWorld
         internal TreeDraw(Camera view, Mesh tree, Material leaves, bool near,float referenceHeight=0)
         {
             mesh = tree; scale = 1 / (referenceHeight>0 ? referenceHeight : tree.bounds.max.y);
+            reach = Vector3.Max(-tree.bounds.min, tree.bounds.max);
             color = new RenderParams(leaves)
             {
                 camera = view,
+                motionVectorMode = MotionVectorGenerationMode.Camera,
                 lightProbeUsage = LightProbeUsage.Off,
                 receiveShadows = true,
                 shadowCastingMode = near ? ShadowCastingMode.On : ShadowCastingMode.Off
             };
         }
-        internal void Add(in Plant plant)
+        internal Matrix4x4 Pose(in Plant plant)
         {
             float h = plant.height * scale;
-            Add(Matrix4x4.TRS(plant.root, plant.turn, new Vector3(h * plant.width, h, h * .93f)));
+            return Matrix4x4.TRS(plant.root, plant.turn, new Vector3(h * plant.width, h, h * .93f));
         }
-        internal void Add(in Matrix4x4 matrix)
+        internal void Add(in Matrix4x4 matrix,bool near=true)
         {
+            needsNormals|=near;
             batch[count++] = matrix;
             if (count == batch.Length) Flush();
         }
         internal void Flush()
         {
             if (count == 0) return;
+            var draw=color;
+            if(!needsNormals && distant) draw.material=distant;
             if (SystemInfo.supportsInstancing)
-                Graphics.RenderMeshInstanced(color, mesh, 0, batch, count);
+                Graphics.RenderMeshInstanced(draw, mesh, 0, batch, count);
             else for (int i = 0; i < count; i++)
-                Graphics.RenderMesh(color, mesh, 0, batch[i]);
+                Graphics.RenderMesh(draw, mesh, 0, batch[i]);
             count = 0;
+            needsNormals=false;
         }
     }
 
@@ -97,6 +168,8 @@ public sealed partial class FreeRoamWorld
         }
         var random = new System.Random(6841);
         float Roll() => (float)random.NextDouble();
+        var understorey=new System.Random(23971);
+        float Scatter() => (float)understorey.NextDouble();
         // Share spacing across grove boundaries. Scrub can grow beneath the
         // outer canopy, but two large trees need separate root zones.
         var occupied = new Dictionary<Vector2Int, List<Plant>>();
@@ -168,6 +241,29 @@ public sealed partial class FreeRoamWorld
                     for(int j=0;j<3;j++)
                         GardenPlant(p+Radial(angle+j*.92f)*(3.4f+j*.51f),.94f+.23f*Sin(angle+j),3);
                 }
+                // Young trees gather at woodland margins. Keep open glades
+                // and the coastal sightlines; grow scrub in loose groups
+                // underneath the older trees instead of filling every gap.
+                int mature=grove.trees.Count;
+                for(int i=0;i<mature;i++)
+                {
+                    var parent=grove.trees[i];
+                    if(parent.species==3 || InTown(U(parent.root.x),V(parent.root.z))) continue;
+                    float angle=Scatter()*2*PI;
+                    for(int j=0;j<4;j++)
+                    {
+                        bool low=j>=2;
+                        var p=parent.root+Radial(angle+(low ? .71f*j : 2.4f*j))*
+                            (low ? 3+Scatter()*4 : 7+Scatter()*7);
+                        int k=Index(p.x,p.z);
+                        if(island.shore[k]<9 || island.elevation[k]<4 || island.clearance[k]<4 ||
+                            InTown(U(p.x),V(p.z)) || (U(p.x)<365 && Abs(V(p.z)-240)<20)) continue;
+                        if(!low && (island.clearance[k]<9 || island.shore[k]<28 ||
+                            PerlinNoise(p.x*.019f+51,p.z*.019f+29)<.43f)) continue;
+                        int species=low ? 3 : parent.species==2 && Scatter()<.55f ? 2 : j;
+                        GardenPlant(p,low ? .61f+Scatter()*.82f : 4.6f+Scatter()*3.3f,species);
+                    }
+                }
                 void GardenPlant(Vector3 p,float height,int species)
                 {
                     bool bush=species==3;
@@ -188,8 +284,29 @@ public sealed partial class FreeRoamWorld
                     grove.bounds.Encapsulate(p);
                     grove.trees.Add(plant);
                 }
-                grove.bounds.Expand(50);
-                if (grove.trees.Count > 0) groves.Add(grove);
+                if (grove.trees.Count > 0)
+                {
+                    grove.poses=new Matrix4x4[grove.trees.Count];
+                    grove.silhouettes=new Bounds[grove.trees.Count];
+                    grove.visibility=new RidgeTest[grove.trees.Count];
+                    for(int i=0;i<grove.trees.Count;i++)
+                    {
+                        var plant=grove.trees[i];
+                        var pose=models[plant.model,0].Pose(plant);
+                        grove.poses[i]=pose;
+                        // All LODs share a root and scale. Bound the union once,
+                        // including leaning crowns, instead of a height sphere.
+                        var b=models[plant.model,0].mesh.bounds;
+                        for(int lod=1;lod<3;lod++) b.Encapsulate(models[plant.model,lod].mesh.bounds);
+                        var mid=pose.MultiplyPoint3x4(b.center);
+                        var extent=b.extents;
+                        var size=new Vector3(Abs(pose.m00)*extent.x+Abs(pose.m02)*extent.z,
+                            pose.m11*extent.y,Abs(pose.m20)*extent.x+Abs(pose.m22)*extent.z);
+                        grove.silhouettes[i]=new Bounds(mid,2*size);
+                        grove.bounds.Encapsulate(grove.silhouettes[i]);
+                    }
+                    groves.Add(grove);
+                }
                 Progress = .79f + .16f * (z + Radius) / (2 * Radius);
                 yield return 0;
             }
@@ -211,9 +328,9 @@ public sealed partial class FreeRoamWorld
         Point(481,718),Point(461,733),Point(456,753),Point(483,747),Point(505,677),
         Point(464,529),Point(479,513),Point(533,451),Point(490,406),Point(513,425) };
 
-    private void LateUpdate()
+    internal void DrawScenery()
     {
-        if (!Ready) return;
+        CullTerrain(view.transform.position);
         using (Trees.Auto()) DrawGroves();
     }
 
@@ -241,6 +358,7 @@ public sealed partial class FreeRoamWorld
     private void DrawGroves()
     {
         Vector3 eye = view.transform.position;
+        var clearance = driver ? new CarClearance(driver) : default;
         GeometryUtility.CalculateFrustumPlanes(view, planes);
         bool perspective = !view.orthographic;
         var sun=RenderSettings.sun;
@@ -253,10 +371,12 @@ public sealed partial class FreeRoamWorld
         SubmittedTrees = HiddenTrees = 0;
         foreach (var grove in groves)
         {
+            if(perspective && grove.hidden) continue;
             float gap = grove.bounds.SqrDistance(eye);
             if (gap > 130*130 && !GeometryUtility.TestPlanesAABB(planes, grove.bounds)) continue;
-            foreach (var plant in grove.trees)
+            for(int index=0;index<grove.trees.Count;index++)
             {
+                var plant=grove.trees[index];
                 bool bush = plant.species == 3;
                 float d = (plant.root - eye).sqrMagnitude;
                 if (refresh && !bush && d < 2304 && colliders < trunks.Count)
@@ -265,29 +385,28 @@ public sealed partial class FreeRoamWorld
                     c.center = plant.root + Up * 2; c.height = 5; c.radius = plant.height * .019f;
                     c.enabled = true;
                 }
-                if (d > 32 * 32)
+                var bounds=grove.silhouettes[index];
+                if (d < 130*130)
                 {
-                    var centre = plant.root + Up * (plant.height * .5f);
-                    float radius = plant.height * (bush ? 1.7f : 1.02f) + 3;
-                    bool seen = true;
-                    for (int i = 0; i < 6; i++)
-                    {
-                        float reach=d<130*130 ? Max(0,Vector3.Dot(planes[i].normal,cast)*plant.height) : 0;
-                        if (planes[i].GetDistanceToPoint(centre) < -radius-reach) { seen = false; break; }
-                    }
-                    if (!seen) continue;
-                    float extent = plant.height * (bush ? 1.65f : .78f);
-                    if (perspective && d > 130 * 130 &&
-                        (island.HiddenByRidge(eye,plant.root,plant.height,extent) ||
-                         (harbour && BehindShop(eye,plant.root,extent,plant.height))))
-                    {
-                        HiddenTrees++;
-                        continue;
-                    }
+                    var projected=bounds;
+                    projected.center+=cast*(plant.height+3);
+                    bounds.Encapsulate(projected);
+                }
+                if (!GeometryUtility.TestPlanesAABB(planes,bounds)) continue;
+                float extent = plant.height * (bush ? 1.65f : .78f);
+                if (perspective && d > 130 * 130 &&
+                    (grove.visibility[index].Occluded(island,eye,bounds) ||
+                     (harbour && BehindShop(eye,plant.root,extent,plant.height))))
+                {
+                    HiddenTrees++;
+                    continue;
                 }
                 float detail=bush ? 12+quality*2 : plant.height*(2.8f+.57f*quality);
                 int pass = d < detail*detail ? 0 : d < 130 * 130 ? 1 : 2;
-                models[plant.model, pass].Add(plant);
+                var model = models[plant.model, pass];
+                var pose = grove.poses[index];
+                if (bush && !clearance.Fit(ref pose, model.reach)) continue;
+                model.Add(pose,pass<2 || bounds.SqrDistance(eye)<=lastReach*lastReach);
                 SubmittedTrees++;
             }
         }
@@ -298,7 +417,7 @@ public sealed partial class FreeRoamWorld
         }
         for (int model = 0; model < ModelCount; model++)
             for (int pass = 0; pass < 3; pass++) models[model, pass].Flush();
-        DrawGrass(eye);
+        DrawGrass(eye, clearance);
     }
 
 }

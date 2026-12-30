@@ -59,8 +59,9 @@ lines still look softer in the game; shallow bevels can vary at subpixel sizes.
   late background and foreground draws. The Mobile renderer was checked with a
   factory BMW M3 in the Windows editor.
 - **Quality:** Low 70% AA off, Medium 85% FXAA, High 100% TAA and Ultra 150%
-  MSAA + SMAA. `ResolutionInkValidation` measured 4.24–4.33 equivalent 1080p
-  pixels at 720p, 1080p, 1440p, 2160p and 2560×1080.
+  MSAA + SMAA. `ResolutionInkValidation` measured 3.93–3.95 equivalent 1080p
+  pixels at 4.5 m across 720p, 1080p, 1440p, 2160p and 2560×1080.
+  See [distance and field-of-view measurements](README.md#validation).
 - **Play Mode:** Track at 43.9 and 41.0 km/h, brake activation and release,
   Touge daylight and rainy night, including front headlights. The updated
   car, outline and lens shaders passed compilation. Both baseline and updated

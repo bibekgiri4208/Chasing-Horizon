@@ -10,7 +10,8 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
     private readonly float topSpeedKmh;
     internal float Pedal { get; private set; }
     internal float Brake { get; private set; }
-    internal float Throttle { get; private set; }
+    internal float SoundThrottle { get; private set; }
+    internal float SoundLoad { get; private set; }
     public int Gear { get; private set; }
     public float Rpm { get; private set; }
     public float Load { get; private set; }
@@ -25,7 +26,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
     public bool ClutchSlipping => IsUnloaded || IsShifting || Rpm > CoupledRpm + 100;
     public bool IsUnloaded { get; private set; }
     public bool IsRevLimiterActive { get; private set; }
-    private float shiftStart, shiftLeft, cooldown, reverseHold, pedalVelocity;
+    private float shiftStart, shiftLeft, cooldown, reverseHold, pedalVelocity, intake;
 
     internal FreeRoamPowertrain(GarageCar vehicle, float topSpeedKmh)
     {
@@ -42,7 +43,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         Gear = 1;
         Rpm = Spec.idle;
         shiftStart = shiftLeft = cooldown = reverseHold = pedalVelocity = 0;
-        Pedal = Brake = Throttle = Load = WheelRpm = DriveAcceleration = EngineTorqueNm = 0;
+        Pedal = Brake = intake = SoundThrottle = SoundLoad = Load = WheelRpm = DriveAcceleration = EngineTorqueNm = 0;
         ShiftTorque = 1;
         IsUnloaded = IsRevLimiterActive = false;
     }
@@ -76,10 +77,12 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         // Shift at lower rpm when cruising. Check the destination rpm for
         // kickdown so a wide ratio step cannot immediately undo an upshift.
         float demand = Brake > 0 ? 0 : gas;
-        float up = Lerp(.53f, .90f, demand) * Spec.redline;
+        float up = Lerp(.53f, .90f, Max(demand, intake)) * Spec.redline;
         int next = Gear;
-        if (Gear < Spec.ratios.Length && CoupledRpm > up &&
-            (cooldown == 0 || CoupledRpm > Spec.redline))
+        // Hold the current gear on lift. Still protect the engine on a
+        // downhill overrun and allow downshifts as road speed falls.
+        if (Gear < Spec.ratios.Length && (CoupledRpm > Spec.redline ||
+            (demand > .05f && cooldown == 0 && CoupledRpm > up)))
             next++;
         else if (Gear > 1 && (cooldown == 0 || CoupledRpm < Spec.idle * 1.25f) &&
             CoupledRpm < Lerp(.24f, .54f, demand) * Spec.redline &&
@@ -100,7 +103,10 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         float demand = Abs(Pedal);
         float limit = Gear < 0 ? ReverseKmh : topSpeedKmh;
         float pace = Abs(speed) * 3.6f / limit;
-        Throttle = demand;
+        // The intake and exhaust settle more slowly than the drive pedal.
+        // Keep this envelope out of traction, braking and boost calculations.
+        intake = Max(demand, intake * Exp(-dt / .42f));
+        float throttle = demand;
         ShiftTorque = 1;
         if (unloaded)
         {
@@ -115,7 +121,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
             float blip = Clamp01((CoupledRpm - shiftStart) / 1800) * phase;
             // Unload and reapply the engine note gradually across the shift.
             ShiftTorque = 1 - .8f * phase * phase;
-            Throttle = Max(blip, demand * ShiftTorque);
+            throttle = Max(blip, demand * ShiftTorque);
             Rpm = SmoothStep(shiftStart, Max(Spec.idle, CoupledRpm), t);
         }
         else
@@ -123,7 +129,7 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
             // Let the clutch slip as the car rolls away. This curve starts
             // at idle plus pedal lift and meets wheel RPM with matching slope
             // at twice that speed, so there's no fixed-pitch launch plateau.
-            float launch = Spec.idle + Spec.redline * .09f * demand;
+            float launch = Spec.idle + Spec.redline * .09f * intake;
             // Ignore tiny wheel motion as the suspension settles at rest.
             float coupled = demand == 0 && Abs(speed) < .1f ? 0 : CoupledRpm;
             float target = coupled < 2 * launch ? launch + coupled * coupled / (4 * launch) : coupled;
@@ -132,9 +138,11 @@ internal sealed class FreeRoamPowertrain : ICarPowertrain
         Rpm = Min(Rpm, Spec.redline);
         IsRevLimiterActive = !IsShifting && Rpm >= Spec.redline - (IsRevLimiterActive ? 160 : 0);
         Spec.powerMultiplier = power;
-        float torque = Spec.AvailableTorque(Rpm, Throttle, Load, dt);
+        float torque = Spec.AvailableTorque(Rpm, throttle, Load, dt);
         float engagement = SmoothStep(0, 1, InverseLerp(Spec.idle, Spec.idle + 650, Rpm));
         Load = IsRevLimiterActive ? 0 : demand * ShiftTorque * engagement;
+        SoundThrottle = Max(throttle, intake * (IsShifting ? ShiftTorque : 1));
+        SoundLoad = IsRevLimiterActive ? 0 : intake * ShiftTorque * engagement;
         EngineTorqueNm = torque * Load;
         // The automatic gearbox changes the sound and gauges. Keep road
         // acceleration continuous through the torque cut and clutch pickup.

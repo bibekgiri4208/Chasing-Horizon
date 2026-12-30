@@ -14,6 +14,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
     private Texture3D noise;
     private AtmospherePass pass;
     private LocalAirPass localAir;
+    private IslandSharpenPass islandSharpen;
 
     public override void Create()
     {
@@ -41,6 +42,7 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         material.SetTexture("_AirNoise", noise);
         pass = new AtmospherePass(material, depthCopyShader, foregroundDepthCopyShader);
         localAir = new LocalAirPass(pass);
+        islandSharpen = new IslandSharpenPass(material);
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
@@ -51,7 +53,14 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         pass.settings = atmosphere;
         pass.requiresIntermediateTexture = atmosphere.farBlurRadius > 0 && MenuSettings.Post;
         renderer.EnqueuePass(pass);
-        if (atmosphere.localFogDensity > 0 && MenuSettings.Effects > 0) renderer.EnqueuePass(localAir);
+        // Free Roam integrates the near shafts and marine layer together.
+        if (!atmosphere.IsIsland && atmosphere.localFogDensity > 0 && MenuSettings.Effects > 0)
+            renderer.EnqueuePass(localAir);
+        if (atmosphere.IsIsland && data.cameraData.cameraType == CameraType.Game &&
+            data.cameraData.postProcessEnabled && data.cameraData.resolveFinalTarget &&
+            data.cameraData.antialiasing == AntialiasingMode.TemporalAntiAliasing &&
+            data.cameraData.renderScale > 1f)
+            renderer.EnqueuePass(islandSharpen);
     }
 
     protected override void Dispose(bool disposing)
@@ -59,6 +68,45 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         CoreUtils.Destroy(material);
         CoreUtils.Destroy(noise);
         pass?.Dispose();
+    }
+
+    // URP disables its final TAA sharpening when downsampling. Run the same
+    // filter at full internal resolution, before the final linear resize.
+    private sealed class IslandSharpenPass : ScriptableRenderPass
+    {
+        private readonly Material material;
+        private sealed class PassData { internal TextureHandle source; internal Material material; }
+
+        internal IslandSharpenPass(Material material)
+        {
+            this.material = material;
+            renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
+        }
+
+        public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+        {
+            var resources = frame.Get<UniversalResourceData>();
+            if (resources.isActiveTargetBackBuffer) return;
+            var source = resources.activeColorTexture;
+            var descriptor = graph.GetTextureDesc(source);
+            descriptor.name = "Sharpened island";
+            descriptor.clearBuffer = false;
+            var output = graph.CreateTexture(descriptor);
+            using (var builder = graph.AddRasterRenderPass<PassData>("Island TAA sharpening", out var data))
+            {
+                data.material = material;
+                data.source = source;
+                builder.UseTexture(source);
+                builder.SetRenderAttachment(output, 0, AccessFlags.Write);
+                builder.AllowGlobalStateModification(true);
+                builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) =>
+                {
+                    FSRUtils.SetRcasConstantsLinear(ctx.cmd, .86f);
+                    Blitter.BlitTexture(ctx.cmd, d.source, new Vector4(1, 1, 0, 0), d.material, 7);
+                });
+            }
+            resources.cameraColor = output;
+        }
     }
 
     // Carry the opaque depth across transparent scenery in this camera's graph.
@@ -190,7 +238,13 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
                 builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Draw(d, ctx));
             }
 
-            if (s.localFogDensity > 0)
+            if (s.IsIsland)
+            {
+                air.SetVector("_LocalAir",new Vector4(s.localFogDensity,s.shaftStrength,
+                    s.transform.position.y+s.localGroundOffset,54));
+                air.SetColor("_ShaftColor",WorkingColor(s.shaftColor));
+            }
+            else if (s.localFogDensity > 0)
             {
                 frame.GetOrCreate<AirFrame>().depth = depth;
                 air.SetVector("_LocalAir", new Vector4(s.localFogDensity, s.shaftStrength,
@@ -246,7 +300,8 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
 
             using (var builder = graph.AddRasterRenderPass<PassData>(local ? "Local volumetric lighting" : "Alpine volumetric integration", out var data))
             {
-                data.material = air; data.source = depth; data.depth = depth; data.pass = local ? 4 : 0;
+                data.material = air; data.source = depth; data.depth = depth;
+                data.pass = local ? 4 : settings.IsIsland ? 8 : 0;
                 if (!local)
                 {
                     builder.SetGlobalTextureAfterPass(depth, WaterDepthId);

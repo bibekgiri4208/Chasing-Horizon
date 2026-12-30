@@ -18,6 +18,66 @@ public sealed partial class FreeRoamWorld
         internal float priority;
     }
     private readonly List<Land> land = new();
+    private sealed class Scenery
+    {
+        internal readonly MeshRenderer renderer;
+        internal readonly Bounds bounds;
+        internal readonly Material paint;
+        internal Material distant;
+        internal bool far,hidden;
+        internal Scenery(MeshRenderer mesh)
+        {
+            renderer=mesh;
+            bounds=mesh.bounds;
+            paint=mesh.sharedMaterial;
+        }
+    }
+    private readonly List<Scenery> scenery = new();
+    private readonly Dictionary<Material,Material> distantMaterials=new();
+    private Vector3 lastVisibility=new(10000,0,0);
+    private float lastReach;
+
+    // Island Afternoon's screen-space occlusion ends at 63 m of eye depth.
+    // Beyond that, keep the identical opaque pass, colour, depth and camera
+    // motion. Avoid drawing those meshes a second time for the normals buffer.
+    private void PrepareDistantMaterials()
+    {
+        foreach(var paint in new[]{meadow,verge,cliff,road,broadleaf,cedar,blossom,scrub})
+        {
+            var distant=Local(paint);
+            distant.SetShaderPassEnabled("DepthNormals",false);
+            distant.SetShaderPassEnabled("DepthNormalsOnly",false);
+            distantMaterials.Add(paint,distant);
+        }
+        foreach(var item in scenery)
+            distantMaterials.TryGetValue(item.paint,out item.distant);
+        for(int i=0;i<ModelCount;i++)
+            models[i,2].SetDistantMaterial(distantMaterials);
+    }
+
+    private void CullTerrain(Vector3 eye)
+    {
+        // A sphere enclosing all four corners of the 63 m plane is safe
+        // across camera rotations. Round up for camera travel and jitter.
+        float slope=Tan(view.fieldOfView*.5f*Deg2Rad);
+        float reach=8*Ceil((66*Sqrt(1+slope*slope*(1+view.aspect*view.aspect))+2)/8);
+        if(reach==lastReach && (lastVisibility-eye).sqrMagnitude<4) return;
+        lastReach=reach;
+        lastVisibility=eye;
+        bool aboveGround=eye.y>island.Ground(eye.x,eye.z);
+        foreach(var grove in groves)
+            grove.hidden=aboveGround && island.HiddenTile(eye,grove.bounds);
+        foreach(var item in scenery)
+        {
+            bool hidden=aboveGround && island.HiddenTile(eye,item.bounds);
+            if(item.hidden!=hidden) item.renderer.forceRenderingOff=item.hidden=hidden;
+            if(hidden || item.distant==null) continue;
+            bool far=item.bounds.SqrDistance(eye)>reach*reach;
+            if(far==item.far) continue;
+            item.far=far;
+            item.renderer.sharedMaterial=far ? item.distant : item.paint;
+        }
+    }
     private readonly List<Vector3> points = new(4500), normals = new(4500);
     private readonly List<Color32> colors = new(4500);
     private readonly List<int> indices = new(25000);
@@ -65,12 +125,15 @@ public sealed partial class FreeRoamWorld
                 }
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = meadow;
+                renderer.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
                 renderer.shadowCastingMode = ShadowCastingMode.On;
                 using (TerrainUpload.Auto()) Surface(t, t.shell, Application.isPlaying ? 4 : 1);
                 go.AddComponent<MeshFilter>().sharedMesh = t.shell;
                 // Retain collision even on the submerged tiles.
                 if (Application.isPlaying && t.shell.bounds.max.y < -2)
                     renderer.enabled = false;
+                else if(Application.isPlaying)
+                    scenery.Add(new Scenery(renderer));
                 land.Add(t);
                 int side = 2 * Radius / Tile;
                 int done = (z + Radius) / Tile * side + (x + Radius) / Tile + 1;

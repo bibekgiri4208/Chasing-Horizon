@@ -75,21 +75,49 @@ internal sealed partial class Island
             }
     }
 
-    internal bool HiddenByRidge(Vector3 eye, Vector3 root, float height, float radius)
+    internal bool HiddenByRidge(Vector3 eye, in Bounds bounds)
     {
-        // The tallest maple has a horizontal radius below 12 m. Sample
-        // the ray to its highest possible tip, never the trunk or centre.
-        Vector3 to = root - eye;
-        to.y += height + 1;
+        // A ray to the entire crown stays below this upper envelope for
+        // 1.5 m of camera motion. In XZ the bundle grows from that same
+        // radius to the crown extent. Allow 3 m for the enclosing grid cell.
+        float radius=Max(bounds.extents.x,bounds.extents.z);
+        eye.y+=1.5f;
+        Vector3 to = bounds.center - eye;
+        to.y += bounds.extents.y;
         int steps = CeilToInt(Max(Abs(to.x),Abs(to.z)) / 18);
         if (steps < 3) return false;
         Vector3 delta = to / steps;
-        float small = 5 * steps / radius;
+        float growth=Max(.01f,radius-1.5f);
+        float small = 3.5f * steps / growth;
+        float large = 11.5f * steps / growth;
         for (int i = 1; i < steps; i++)
         {
+            if(i>large) break;
             eye += delta;
             var heights = i <= small ? nearOccluder : occluder;
             if (heights[Index(eye.x,eye.z)] > Max(eye.y,0)) return true;
+        }
+        return false;
+    }
+
+    // A whole terrain/water tile can be behind a much smaller nearby
+    // obstruction. Test the *entire* bundle of rays to its top face.
+    // The cached answer remains conservative for 2 m of camera movement.
+    internal bool HiddenTile(Vector3 eye,Bounds tile)
+    {
+        var top=tile.center;
+        top.y=tile.max.y;
+        var delta=top-eye;
+        float range=Max(Abs(delta.x),Abs(delta.z));
+        if(range<180 || tile.SqrDistance(eye)<180*180) return false;
+        float half=Max(tile.extents.x,tile.extents.z);
+        // The min-height grid extends 16 m in x and z. Reserve 3 m
+        // for nearest-sample rounding and the enclosing terrain triangle.
+        float end=Min(.95f,11/Max(half,1));
+        for(float t=9/range;t<end;t+=8/range)
+        {
+            var point=eye+t*delta;
+            if(occluder[Index(point.x,point.z)]>Max(point.y+2,0)) return true;
         }
         return false;
     }

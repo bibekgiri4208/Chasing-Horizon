@@ -8,6 +8,7 @@ public sealed partial class FreeRoamWorld
     private sealed class MeadowCell
     {
         internal Bounds bounds;
+        internal int shortCount;
         internal readonly List<(Matrix4x4 pose,int form)> tufts = new();
     }
     private readonly List<MeadowCell> meadows = new();
@@ -110,14 +111,16 @@ public sealed partial class FreeRoamWorld
                     cell.bounds.Encapsulate(p);
                     cell.tufts.Add((pose,form));
                 }
-                for(int i=0;i<256;i++)
+                const int rows=18;
+                for(int i=0;i<rows*rows;i++)
                 {
-                    float u=x+2*(i%16+Scatter()), v=z+2*(i/16+Scatter());
+                    float u=x+width*(i%rows+Scatter())/rows, v=z+width*(i/rows+Scatter())/rows;
                     if(island.elevation[Index(u,v)]<2.5f) continue;
                     float patch=PerlinNoise(u*.13f+34,v*.13f+58);
                     if(Scatter()>.22f+.76f*Fade(.24f,.65f,patch)) continue;
                     Place(new Vector3(u,0,v),ShortGrass,360*Scatter(),.74f+.54f*Scatter(),.86f+.45f*Scatter());
                 }
+                cell.shortCount=cell.tufts.Count;
                 // Jittered seed sites grow irregular drifts along a common
                 // aspect. Test each offshoot on its own terrain triangle.
                 for(int i=0;i<64;i++)
@@ -129,7 +132,7 @@ public sealed partial class FreeRoamWorld
                     float field=PerlinNoise(u*.061f+13,v*.061f+7);
                     if(!verge && field<.38f) continue;
                     if(InTown(U(u),V(v)) && Roll()<.62f) continue;
-                    int count=1+FloorToInt(5*Fade(.39f,.74f,field)+(verge?2:0));
+                    int count=1+FloorToInt(6*Fade(.39f,.74f,field)+(verge?2:0));
                     float angle=Roll()*2*PI;
                     bool flowers=Roll()<.085f;
                     for(int j=0;j<count;j++)
@@ -148,17 +151,20 @@ public sealed partial class FreeRoamWorld
         }
     }
 
-    private void DrawGrass(Vector3 eye)
+    private void DrawGrass(Vector3 eye, in CarClearance clearance)
     {
         SubmittedGrass=0;
         float reach=SystemInfo.supportsInstancing ? 34+quality*18 : 18;
         foreach(var cell in meadows)
         {
-            if(cell.bounds.SqrDistance(eye)>reach*reach ||
+            float gap=cell.bounds.SqrDistance(eye);
+            if(gap>reach*reach ||
                 !GeometryUtility.TestPlanesAABB(planes,cell.bounds)) continue;
-            foreach(var (pose,form) in cell.tufts)
+            int first=gap>reach*reach*.54f*.54f ? cell.shortCount : 0;
+            for(int i=first;i<cell.tufts.Count;i++)
             {
-                Vector3 root=pose.GetColumn(3);
+                var (pose,form)=cell.tufts[i];
+                Vector3 root=new(pose.m03,pose.m13,pose.m23);
                 float d=(root-eye).sqrMagnitude;
                 float range=form==ShortGrass ? reach*.54f : reach;
                 if(d>=range*range) continue;
@@ -166,7 +172,12 @@ public sealed partial class FreeRoamWorld
                     planes[2].GetDistanceToPoint(root)<-1.5f || planes[3].GetDistanceToPoint(root)<-1.5f) continue;
                 // Taper height while retaining contact across the slope.
                 var m=pose;
-                m.SetColumn(1,pose.GetColumn(1)*Max(.01f,Fade(range*range,.35f*range*range,d)));
+                if(d>.35f*range*range)
+                {
+                    float taper=Max(.01f,Fade(range*range,.35f*range*range,d));
+                    m.m01*=taper; m.m11*=taper; m.m21*=taper;
+                }
+                if (!clearance.Fit(ref m, grasses[form].reach)) continue;
                 grasses[form].Add(m);
                 SubmittedGrass++;
             }

@@ -1,6 +1,10 @@
 Shader "Chasing Horizon/Island tide"
 {
-    Properties { _Detail ("Water quality", Range(0,3)) = 2 }
+    Properties
+    {
+        _Detail ("Water quality", Range(0,3)) = 2
+        [HideInInspector] _IslandNoise ("Variation", 2D) = "gray" {}
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Geometry+10" "RenderType"="Opaque" }
@@ -15,6 +19,7 @@ Shader "Chasing Horizon/Island tide"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "LandscapeWeather.hlsl"
+            #include "IslandNoise.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float _Detail;
             CBUFFER_END
@@ -73,15 +78,18 @@ Shader "Chasing Horizon/Island tide"
                 float level=i.channel.r+i.world.y;
                 float bank=i.channel.g;
                 float lake=i.channel.b;
+                float range=distance(i.world,_WorldSpaceCameraPos);
+                const half3 ocean=half3(.023,.155,.32);
+                [branch] if(range>=610 && lake==0 && bank>=32) return half4(ocean,1);
                 float2 flow=float2(-.062,.039)*t;
                 float2 swell=p/float2(21,8)+flow;
-                half wash=LandscapeWeatherNoise(swell);
+                half wash=IslandNoise(swell);
                 half3 deep=lerp(half3(.005,.089,.206),half3(.012,.12,.18),lake);
                 half3 shallow=lerp(half3(.029,.634,.543),half3(.065,.41,.315),lake);
                 float3 ray=GetWorldSpaceNormalizeViewDir(i.world);
                 float2 crests=float2(.21*p.x-.14*p.y,.18*p.x+.64*p.y)+flow*4+wash;
                 float fade=1-smoothstep(.36,1.42,length(fwidth(crests)));
-                half ripple=LandscapeWeatherNoise(crests);
+                half ripple=IslandNoise(crests);
                 half3 water=lerp(shallow,deep,smoothstep(0,8,level+.9*wash+.38*ripple));
                 float2 slope=i.wave.xy+float2(wash-.5,ripple-.5)*float2(.15,.22)*fade;
                 float3 normal=normalize(float3(-slope.x,1,-slope.y));
@@ -93,7 +101,7 @@ Shader "Chasing Horizon/Island tide"
                 float marks=wash+fade*(ripple-.5)*.72;
                 [branch] if (_Detail>0)
                 {
-                    half glints=LandscapeWeatherNoise(p*float2(.7,2.8)-flow*5+ripple*1.4);
+                    half glints=IslandNoise(p*float2(.7,2.8)-flow*5+ripple*1.4);
                     marks+=fade*(glints-.5)*.34;
                     water+=half3(.077,.16,.19)*smoothstep(.80,.95,marks);
                     [branch] if (_Detail>1)
@@ -109,8 +117,8 @@ Shader "Chasing Horizon/Island tide"
                     // Residual foam stretches back out with the undertow.
                     // Advect only the texture, keeping the crest on the mesh.
                     float2 drift=p+i.outward*(.74*sin(.93*t+bank*.43)+.53*i.wave.z);
-                    float lace=LandscapeWeatherNoise(drift*1.38+flow*2.6+wash*1.9);
-                    float holes=LandscapeWeatherNoise(drift*.58-flow*3+lace*.56);
+                    float lace=IslandNoise(drift*1.38+flow*2.6+wash*1.9);
+                    float holes=IslandNoise(drift*.58-flow*3+lace*.56);
                     float bubbles=lerp(.48,.61*lace+.39*holes,fade);
                     float front=level+.094*(holes-.5)+.065*(ripple-.5);
                     float lip=1-smoothstep(.01,.108+.15*holes,front);
@@ -125,8 +133,8 @@ Shader "Chasing Horizon/Island tide"
                 }
                 // Remove subpixel glints offshore; air scattering is applied
                 // once, at the same depth as the feet of the distant cliffs.
-                float farWater=smoothstep(110,610,distance(i.world,_WorldSpaceCameraPos));
-                water=lerp(water,half3(.023,.155,.32),farWater*(1-lake));
+                float farWater=smoothstep(110,610,range);
+                water=lerp(water,ocean,farWater*(1-lake));
                 return half4(lerp(water,half3(.76,.94,.97),foam),1);
             }
             ENDHLSL

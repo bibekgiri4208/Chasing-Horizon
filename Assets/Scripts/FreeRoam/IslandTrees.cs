@@ -188,11 +188,14 @@ public sealed partial class FreeRoamWorld
             {
                 var b=tree[i];
                 var parent=tree[b.parent];
+                // At 130 m the thinnest shoots are well below a pixel.
+                // Keep their attached sprays; only the main forks need wood.
+                if(lod==2 && i>5 && b.tips<(species==3 ? 6 : 3)) continue;
                 // Distant wood skips intermediate nodes between forks.
                 if(lod>0 && b.children==1 && i>5 && b.tips<6) continue;
                 if(lod>0 && b.tips<6)
                     while(parent.children==1 && parent.parent>=5) parent=tree[parent.parent];
-                int sides=lod==2 ? (b.tips<3 ? 2 : 3) : lod==1 ? 5 : b.tips>=6 ? 8 : 4;
+                int sides=lod==2 ? (b.tips<7 ? 2 : 3) : lod==1 ? (b.tips<3 ? 3 : 5) : b.tips>=6 ? 8 : 4;
                 Limb(parent.p,b.p,Min(parent.radius,b.radius*1.53f),
                     b.children==0 ? .009f : b.radius,sides);
             }
@@ -206,7 +209,11 @@ public sealed partial class FreeRoamWorld
                 float exposure=InverseLerp(bush ? .5f : 3.7f,bush ? 3.6f : 9.35f,b.p.y)*.68f+.16f;
                 // Fixed orientations and attachment points across all LODs.
                 // Only the closest mesh carries the individual folded leaves.
-                for(int j=0;j<5;j++)
+                // A distant shrub spans only a handful of pixels. Retain
+                // the upper, middle and lower sprays at every tip, widening
+                // them to compensate for the two overlapping inner cards.
+                bool farBush=bush && lod==2;
+                for(int j=0;j<5;j+=farBush ? 2 : 1)
                 {
                     float angle=2.4f*(i+j);
                     var dir=(Radial(angle)+direction*.71f+Up*(.61f-.37f*j)).normalized;
@@ -215,7 +222,7 @@ public sealed partial class FreeRoamWorld
                     var n=(outward+dir*.46f+Up*.38f).normalized;
                     float length=(bush ? 1.57f : 1.28f)+.18f*Sin(2.7f*i+j);
                     var p=b.p-dir*.17f;
-                    Sprig(p,dir*length,side*length*.53f,n,exposure);
+                    Sprig(p,dir*length,side*length*(farBush ? .70f : .53f),n,exposure);
                     if(lod!=0) continue;
                     if(species==2)
                     {
