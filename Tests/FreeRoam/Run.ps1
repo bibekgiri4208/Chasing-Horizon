@@ -7,6 +7,7 @@ param(
     [switch]$Lap,
     [switch]$Water,
     [switch]$Lighting,
+    [switch]$Architecture,
     [switch]$Captures
 )
 $ErrorActionPreference='Stop'
@@ -29,6 +30,9 @@ $argsList="-batchmode -noaudio -nographics -quit -projectPath `"$Destination`" -
 if ($Development) { $argsList+=' --development' }
 $build=Start-Process $Unity -ArgumentList $argsList -Wait -PassThru
 if ($build.ExitCode) { Get-Content "$Destination/build.log" -Tail 50; throw 'Build failed.' }
+if (Select-String -Quiet -Path "$Destination/build.log" -Pattern "Shader error in 'Chasing Horizon/Harbour Joinery'") {
+    throw "Harbour material failed to compile: $Destination/build.log"
+}
 $player="$Destination/IslandPlayer"
 $options='-force-d3d11 -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile Drive.log --drive'
 if ($Audio) { $options+=' --audio' } else { $options+=' -noaudio' }
@@ -36,6 +40,7 @@ if ($Garage) { $options+=' --garage' }
 if ($Lap) { $options+=' --lap' }
 if ($Water) { $options+=' --water' }
 if ($Lighting) { $options+=' --lighting' }
+if ($Architecture) { $options+=' --architecture' }
 if ($Captures) { $options+=' --captures' }
 $process=Start-Process "$player/Island.exe" -WorkingDirectory $player -PassThru -ArgumentList $options
 # The full coastal lap adds about 170 seconds to the ten-car run.

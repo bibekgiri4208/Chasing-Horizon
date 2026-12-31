@@ -6,6 +6,25 @@ two hill climbs and the 1.31 km lakeside circuit. Take the lake bridge to
 the islets or follow the quay to the three piers. **Pause → Map** shows
 the roads, harbour, lighthouse and car heading. North is up.
 
+## Exploring the harbour
+
+[Town overview and street-level screenshots](../Tests/FreeRoam/HarbourTown.jpg)
+
+Drive north from the start for the fish market and ramen shop opposite the
+middle pier. At the next cross street, turn inland and take the first left
+for the timber residence, Mugi Bakery and Minato Hotel. The clock tower marks
+Harbour Hall, one block farther east. To find Sakura Park, take the street
+east from the starting junction and turn left at the fountain block. Follow
+the southern streets past garden cottages and A-frames to the farm stand,
+dairy and barley fields. The garages beside the mountain road mark the turnoff
+to the west pass.
+
+Blue **P** signs mark four public car parks: by the start, north of Harbour
+Hall, in the southern neighbourhood and near the mountain road. Each has a
+central driving aisle, a covered row and ten marked spaces, with 18 spaces
+free across the four sites. Parked vehicles are static. Buildings and ticket
+machines are exterior scenery.
+
 **R / gamepad Select** recovers to a recent supported road position. You can
 drive across fields, beaches and the submerged shelf. The world resets the car
 only below −25 m or beyond ±768 m on either horizontal axis. **Restart** returns to the
@@ -128,6 +147,23 @@ manage it manually. Preview meshes are hidden from the Hierarchy and excluded
 from scene saves. Trees and grass are drawn for the Scene view camera. The preview
 clears before Play mode, when the game generates the driveable version.
 
+### Harbour architecture
+
+Choose **Tools → Chasing Horizon → Free Roam → Review Harbour Architecture**
+in the Free Roam scene to centre the Scene view on Mugi Bakery. The preview
+and the game use the same harbour layout.
+
+[Building and street views](../Tests/FreeRoam/HarbourBenchmarks.jpg) ·
+[Junction and field views](../Tests/FreeRoam/HarbourDetails.jpg)
+
+`Tests/FreeRoam/Run.ps1 -Architecture` builds an isolated player and saves
+views in `IslandPlayer/Island_Data`. It checks all three LODs of each shared
+design for overlapping visible faces from seven directions. It also compares
+16 consecutive frames at eight sites during a slow sideways camera move at
+1080p High. The `*Pan.png` files in `IslandPlayer` mark large
+brightness changes in red for inspection. The checks sample camera views;
+they cannot rule out shimmer at every distance or quality setting.
+
 ## Editing the island
 
 - `Assets/Scripts/FreeRoam/IslandLayout.cs`: traced spline knots in pixels
@@ -151,7 +187,23 @@ clears before Play mode, when the game generates the driveable version.
   world-space pattern on both meshes.
   `SetStone` checks road clearance, spacing and slope for each roadside
   and tidal rock, then sinks its base into the terrain.
-- `IslandLandmarks.cs`: individual harbour buildings, boats, lighthouse,
+- `IslandTown.cs`: positions, orientations and block batches for the harbour.
+  Each lot uses the island illustration coordinates for its centre and
+  metres for its local geometry, with positive Z facing the street.
+  `IslandBuildings.cs` builds the homes, `IslandShops.cs` the shopfronts and
+  promenade, `HarbourSquare.cs` the civic buildings, apartments and park,
+  and `HarbourYards.cs` the carports and farms. `IslandYards.cs` lays out the
+  parking bays and fields. Reserve the forecourt as well as the building to
+  keep lamps and vegetation clear.
+- `HarbourKit.cs` and `HarbourRoofs.cs` build recessed openings, stairs,
+  beams and roof systems. `HarbourReview.cs` places each design with three
+  shared meshes and transforms the garden planting and shade into world space.
+  `HarbourShade.cs` stamps nearby walls, overhangs and columns into one
+  half-metre R8 volume at load time. `HarbourJoinery.shader` samples it along
+  the surface normal and combines it with screen-space occlusion, stepped
+  sunlight and cool sky fill. The volume is independent of camera angle and
+  LOD. The shader keeps the regular lighting on devices without the volume.
+- `IslandLandmarks.cs`: boats, lighthouse,
   rocks and water. Streetlamps follow the local road normal in plan view
   and sit on the sampled terrain. Each pier has a continuous driving surface
   under the boards, with posts, ropes, mooring fittings and cargo along the sides.
@@ -383,7 +435,10 @@ contains measurements, `Drive.log` the player log and `Island_Data` the
 optional screenshots.
 
 Lane probes temporarily enable all road colliders. The straight test seeds
-velocity. Scenic views reposition the car. Hill climbs, descents and a 15 m
+velocity. Town checks sample the parking aisles and all 40 bays, drive the
+Syclone from the highway into the nearest lot, check road clearance and
+verify that planting avoids the plots. `-Captures` includes the market, car park, clock
+square, shops, gardens and farms. Scenic views reposition the car. Hill climbs, descents and a 15 m
 drop check camera height and the car's position in the frame. `-Captures`
 includes `Skerries.png` for close views of the offshore cliffs,
 `HarbourDrift.png` for checking the smoke outline, plus

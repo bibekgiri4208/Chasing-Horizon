@@ -234,6 +234,15 @@ public sealed partial class FreeRoamWorld
                     grove.bounds.Encapsulate(root);
                     grove.trees.Add(plant);
                 }
+                foreach (var p in ParkTrees)
+                {
+                    if(p.x>=x && p.x<x+128 && p.z>=z && p.z<z+128)
+                    {
+                        // The two saplings nearest the lane need smaller crowns.
+                        float room=island.clearance[Index(p.x,p.z)]-1.66f;
+                        GardenPlant(p,Min(5.95f,room/.76f),2,true);
+                    }
+                }
                 foreach (var p in HarbourTrees)
                 {
                     if (p.x<x || p.x>=x+128 || p.z<z || p.z>=z+128) continue;
@@ -265,18 +274,17 @@ public sealed partial class FreeRoamWorld
                         GardenPlant(p,low ? .61f+Scatter()*.82f : 4.6f+Scatter()*3.3f,species);
                     }
                 }
-                void GardenPlant(Vector3 p,float height,int species)
+                void GardenPlant(Vector3 p,float height,int species,bool park=false)
                 {
                     bool bush=species==3;
                     float radius=height*(bush ? .82f : .19f);
-                    if(island.clearance[Index(p.x,p.z)]<1.65f+height*(bush ? 1.55f : .76f) ||
+                    if(height<=0 || island.clearance[Index(p.x,p.z)]<1.65f+height*(bush ? 1.55f : .76f) ||
                         island.SteepestGrade(p.x,p.z,radius)>(bush ? .60f : .50f) ||
                         !ClearOfStones(p,radius+.35f)) return;
                     p.y=island.Ground(p.x,p.z);
                     if(p.y<3.2f) return;
                     float reach=bush ? 2.3f : height*.72f;
-                    foreach(var building in shopWalls)
-                        if(building.SqrDistance(p)<reach*reach) return;
+                    if(InTown(U(p.x),V(p.z)) && OnTownPlot(p,park ? 1.16f : reach*.7f)) return;
                     var plant=new Plant {root=p-Up*height*(bush ? .18f : .022f),height=height,
                         species=species,turn=Quaternion.Euler(0,p.z*31,0)};
                     if(!Reserve(plant)) return;
@@ -320,14 +328,22 @@ public sealed partial class FreeRoamWorld
             trunks.Add(trunk);
         }
     }
+    private static readonly Vector3[] ParkTrees={
+        Point(480.5f,660.6f),Point(480.5f,671.4f),Point(489,660.6f),Point(489,671.4f) };
     private static readonly Vector3[] HarbourTrees = {
-        Point(458,704),Point(474,766),Point(485,777),Point(506,415),
-        Point(524,567),Point(537,608),Point(534,651),Point(520,661),Point(453,562),
-        Point(480,609),Point(480,594),Point(481,573),Point(479,558),Point(500,584),
-        Point(501,605),Point(506,591),Point(499,628),Point(481,638),Point(499,653),
-        Point(536,556),Point(558,566),Point(559,585),Point(524,600),Point(512,611),
-        Point(481,718),Point(461,733),Point(456,753),Point(483,747),Point(505,677),
-        Point(464,529),Point(479,513),Point(533,451),Point(490,406),Point(513,425) };
+        Point(486,407),Point(500,409),Point(526,413),Point(512,415),Point(542,425),
+        Point(464,425),Point(488,429),Point(458,437),Point(518,439),Point(532,439),
+        Point(470,445),Point(464,459),Point(454,473),Point(468,473),Point(460,485),
+        Point(544,485),Point(554,495),Point(482,501),Point(506,513),Point(472,515),
+        Point(492,517),Point(484,529),Point(464,531),Point(538,533),Point(518,547),
+        Point(542,547),Point(500,551),Point(458,559),Point(536,559),Point(530,571),
+        Point(512,571),Point(554,585),Point(470,587),Point(508,589),Point(530,591),
+        Point(546,599),Point(470,607),Point(526,611),Point(512,629),Point(528,635),
+        Point(502,651),Point(542,665),Point(492,665),Point(524,669),Point(504,673),
+        Point(554,695),Point(522,701),Point(490,707),Point(554,711),Point(508,715),
+        Point(538,715),Point(484,721),Point(468,725),Point(528,727),Point(524,741),
+        Point(476,747),Point(458,751),Point(526,755),Point(554,759),Point(514,763),
+        Point(450,763),Point(544,769),Point(480,769),Point(526,769),Point(462,769) };
 
     internal void DrawScenery()
     {
@@ -420,6 +436,7 @@ public sealed partial class FreeRoamWorld
         for (int model = 0; model < ModelCount; model++)
             for (int pass = 0; pass < 3; pass++) models[model, pass].Flush();
         DrawGrass(eye, clearance);
+        DrawHarbourFlowers(eye);
     }
 
 }

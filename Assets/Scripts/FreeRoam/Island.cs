@@ -336,6 +336,16 @@ internal sealed partial class Island
                     4*relief+10*(ribs-.14f)+1.12f*crease,steep);
             }
         RockSpurs(buffer);
+        // The reclaimed blocks share a level foundation with the village streets.
+        // Blend back to the natural banks and foothills beyond the last lots.
+        for(int z=-400;z<=86;z+=Step)
+        for(int x=-470;x<=-300;x+=Step)
+        {
+            int k=Index(x,z);
+            float u=U(x),v=V(z);
+            float pad=Fade(436,447,u)*Fade(570,555,u)*Fade(392,410,v)*Fade(780,761,v);
+            elevation[k]=Lerp(elevation[k],3.83f,pad*Fade(6,16,shore[k]));
+        }
         BakeHorizon();
         BuildOccluder(buffer, nearOccluder, 8/Step);
         BuildOccluder(buffer, occluder, 16/Step);

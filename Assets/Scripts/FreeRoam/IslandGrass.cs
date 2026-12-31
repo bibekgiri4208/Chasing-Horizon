@@ -107,6 +107,7 @@ public sealed partial class FreeRoamWorld
                     if(island.clearance[id]<2.2f || island.elevation[id]<2.5f ||
                         island.shore[id]<5 || island.SteepestGrade(p.x,p.z,.55f)>.63f) return;
                     if(Beach(U(p.x),V(p.z)) && island.elevation[id]<4) return;
+                    if(InTown(U(p.x),V(p.z)) && OnTownPlot(p,.4f)) return;
                     p.y=island.Ground(p.x,p.z)-.069f;
                     var normal=new Vector3(island.Ground(p.x-.5f,p.z)-island.Ground(p.x+.5f,p.z),
                         1,island.Ground(p.x,p.z-.5f)-island.Ground(p.x,p.z+.5f));

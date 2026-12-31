@@ -42,6 +42,7 @@ public sealed partial class FreeRoamWorld
     }
 
     [MenuItem(PreviewMenu + "Rebuild Preview", true)]
+    [MenuItem(PreviewMenu + "Review Harbour Architecture", true)]
     [MenuItem(PreviewMenu + "Frame Island", true)]
     [MenuItem(PreviewMenu + "Frame Harbour", true)]
     [MenuItem(PreviewMenu + "Clear Preview", true)]
@@ -70,6 +71,15 @@ public sealed partial class FreeRoamWorld
                 Mathf.Abs(sceneView.pivot.z) > Island.Radius)) FrameHarbour();
             break;
         }
+    }
+
+    [MenuItem(PreviewMenu + "Review Harbour Architecture")]
+    private static void ReviewArchitecture()
+    {
+        OpenPreview();
+        if(!preview) return;
+        var scene=SceneView.lastActiveSceneView;
+        if(scene) scene.LookAt(Island.Point(461.6f,597.8f,8),Quaternion.Euler(12,105,0),14);
     }
 
     private static void AdvancePreview()

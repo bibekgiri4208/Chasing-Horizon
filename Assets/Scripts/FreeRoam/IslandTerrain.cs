@@ -43,7 +43,7 @@ public sealed partial class FreeRoamWorld
     // motion. Avoid drawing those meshes a second time for the normals buffer.
     private void PrepareDistantMaterials()
     {
-        foreach(var paint in new[]{meadow,verge,cliff,road,broadleaf,cedar,blossom,scrub})
+        foreach(var paint in new[]{meadow,verge,cliff,road,architecture,broadleaf,cedar,blossom,scrub})
         {
             var distant=Local(paint);
             distant.SetShaderPassEnabled("DepthNormals",false);
@@ -243,8 +243,8 @@ public sealed partial class FreeRoamWorld
             if(stone.centre.y>0) Shade(stone.centre,stone.radius*1.8f,.9f);
         foreach(var shop in shopWalls)
             for(float z=shop.min.z;z<=shop.max.z+1;z+=2)
-                for(int side=-1;side<=1;side++)
-                    Shade(new Vector3(shop.center.x+side*3.7f,0,z),4.7f,.84f);
+                for(float x=shop.min.x;x<=shop.max.x+1;x+=2)
+                    Shade(new Vector3(x,0,z),4.2f,.84f);
         // One bilinear field for both sides of the shoulder/terrain seam.
         // Store signed road clearance before the grass ramp, so differently
         // oriented triangles cannot produce different coverage at a crossing.

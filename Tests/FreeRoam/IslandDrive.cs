@@ -37,7 +37,8 @@ public sealed class IslandDrive : MonoBehaviour
     private IEnumerator Start()
     {
         File.WriteAllText("Results.txt", SystemInfo.graphicsDeviceName + " / " + SystemInfo.processorType + "\n");
-        captures = Environment.GetCommandLineArgs().Contains("--captures");
+        bool architecture=Environment.GetCommandLineArgs().Contains("--architecture");
+        captures = architecture || Environment.GetCommandLineArgs().Contains("--captures");
         testAudio = Environment.GetCommandLineArgs().Contains("--audio");
         Log($"Screenshots enabled: {captures}");
         Application.runInBackground = true;
@@ -62,6 +63,12 @@ public sealed class IslandDrive : MonoBehaviour
         if (captures) ScreenCapture.CaptureScreenshot("Courses.png");
         yield return null;
         GarageChoice.Equip(GarageCar.Syclone);
+        void RetainMeshes(UnityEngine.SceneManagement.Scene scene,UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            var island=FindAnyObjectByType<FreeRoamWorld>();
+            if(island) island.retainHarbourMeshes=true;
+        }
+        if(architecture) UnityEngine.SceneManagement.SceneManager.sceneLoaded+=RetainMeshes;
         double start = Time.realtimeSinceStartupAsDouble;
         choice.onClick.Invoke();
         while (!(world = FindAnyObjectByType<FreeRoamWorld>()) || !world.Ready || TrackSceneLoader.IsLoading) yield return null;
@@ -80,6 +87,13 @@ public sealed class IslandDrive : MonoBehaviour
         chase.SetFirstPerson(false);
         var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
         while (MenuSettings.Value(MenuSettings.Option.Overall) != "High") MenuSettings.Step(MenuSettings.Option.Overall, 1);
+        if(architecture)
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded-=RetainMeshes;
+            yield return Architecture(chase);
+            Application.Quit(failed ? 1 : 0);
+            yield break;
+        }
         if (Environment.GetCommandLineArgs().Contains("--lighting"))
         {
             yield return LightingBenchmark();
@@ -159,6 +173,7 @@ public sealed class IslandDrive : MonoBehaviour
             if(Mathf.Abs(world.island.Ground(p.x,p.z)-box.bounds.min.y-.2f)>.01f) floating++;
         }
         Check(lamps>15 && floating==0,$"{lamps} town lamps, {floating} ungrounded");
+        CheckTown();
         int pierErrors=0;
         foreach(int v in new[]{589,655,720})
             for(int u=379;u<=434;u++)
@@ -217,6 +232,18 @@ public sealed class IslandDrive : MonoBehaviour
         Check(obstructions == 0, $"{obstructions} overhead or roadside obstructions");
         Check(wheelPitchStep<1 && steepestTrack<10,$"Climb wheel tracks: maximum pitch {steepestTrack:F2} deg, maximum adjacent pitch change {wheelPitchStep:F2} deg");
         Check(miss == 0 && clipping == 0, $"{probes} lane probes: {miss} contact failures, {clipping} terrain intrusions");
+        var entry=Island.Point(441,667);
+        car.SetRecoveryPose(entry,Quaternion.LookRotation(Vector3.right));
+        car.ResetCar();
+        yield return new WaitForSeconds(.65f);
+        car.Body.linearVelocity=Vector3.right*6;
+        float endTime=Time.time+3;
+        while(car.Body.position.x-entry.x<11 && Time.time<endTime) yield return new WaitForFixedUpdate();
+        Check(car.Body.position.x-entry.x>=11 && car.GroundedFraction==1 &&
+            Physics.Raycast(car.Body.position+Vector3.forward*2+Vector3.up*3,Vector3.down,out var parkingHit,6,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+            parkingHit.collider.name=="Harbour parking",
+            $"Harbour car park arrival: {car.Body.position.x-entry.x:F1} m, support {car.GroundedFraction:P0}");
         var keyboard = InputSystem.AddDevice<Keyboard>();
         Move(441,698);
         for (int i = 0; i < 45; i++) yield return null;
@@ -342,9 +369,22 @@ public sealed class IslandDrive : MonoBehaviour
                 ("Skerries",new Vector3(-751,8,-395),new Vector3(-993,13,-474)),
                 ("Pier",Island.Point(428,655,5.6f),Island.Point(396,655,1.8f)),
                 ("Wharf",Island.Point(404,638,7),Island.Point(392,655,1)),
+                ("Town",Island.Point(391,691,92),Island.Point(487,608,3)),
+                ("FishMarket",Island.Point(440,654,6.3f),Island.Point(447,638,7)),
+                ("Shops",Island.Point(453,617,6.1f),Island.Point(461,601,6.7f)),
+                ("ClockSquare",Island.Point(489,640,7),Island.Point(501,621,10)),
+                ("CarPark",Island.Point(440,667,7.8f),Island.Point(455,667,5)),
+                ("Gardens",Island.Point(449,718,6.4f),Island.Point(457,734,6.8f)),
+                ("Farm",Island.Point(557,684,19),Island.Point(537,710,7)),
+                ("Fields",Island.Point(551,667,17),Island.Point(529,645,6)),
+                ("HighStreet",Island.Point(490,615,6.6f),Island.Point(488,574,7)),
+                ("PassShops",Island.Point(553,504,7),Island.Point(533,498,6)),
                 ("Verge",Island.Point(488.6f,604,5.35f),Island.Point(487.2f,600,3.9f)),
                 ("Junction",Island.Point(492,630,14),Island.Point(490,619))})
             {
+                // Sign streaming follows the vehicle, even with the chase camera off.
+                if(label=="PassShops") Move(567,504);
+                if(label=="Verge") Move(441,680);
                 camera.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
                 yield return new WaitForSeconds(.45f);
                 ScreenCapture.CaptureScreenshot(label+".png");
@@ -646,6 +686,287 @@ public sealed class IslandDrive : MonoBehaviour
         yield return new WaitForSeconds(1);
         Check(!car.IsArcadeDrifting && Mathf.Abs(car.SlipAngle) < 3 && car.GroundedFraction == 1,
             $"{vehicle} drift release: slip {car.SlipAngle:F1}, support {car.GroundedFraction:P0}");
+    }
+
+    // Rasterise the combined mesh from the street, sides, back and above.
+    // Equal depths on overlapping faces are potential z-fighting. Exclude
+    // shared edges and buried joinery by testing triangle interiors and
+    // retaining only the frontmost intersections on each sightline.
+    // Reuse the software depth buffer across designs and detail levels.
+    private sealed class DepthBuffer
+    {
+        internal const int Size=1024;
+        internal readonly int[] other=new int[Size*Size],surface=new int[Size*Size];
+        internal readonly float[] depth=new float[Size*Size];
+        internal readonly bool[] ties=new bool[Size*Size];
+    }
+    private sealed class StudyMesh
+    {
+        internal readonly string name;
+        internal readonly Vector3[] vertices,normals;
+        internal readonly int[] indices;
+        internal readonly Bounds bounds;
+        internal StudyMesh(Mesh mesh)
+        {
+            name=mesh.name; bounds=mesh.bounds;
+            vertices=mesh.vertices; normals=mesh.normals; indices=mesh.triangles;
+        }
+    }
+    private static int DepthTies(StudyMesh mesh,DepthBuffer buffer)
+    {
+        var vertices=mesh.vertices;
+        var normals=mesh.normals;
+        var indices=mesh.indices;
+        const int size=DepthBuffer.Size;
+        var other=buffer.other;
+        var depth=buffer.depth;
+        var surface=buffer.surface;
+        var ties=buffer.ties;
+        float scale=Mathf.Min(40,970/mesh.bounds.size.magnitude);
+        int conflicts=0;
+        foreach(var view in new[]{Vector3.forward,Vector3.back,Vector3.left,Vector3.right,Vector3.up,
+            new Vector3(.62f,.32f,1),new Vector3(-.67f,.56f,1)})
+        {
+            var rotation=Quaternion.Inverse(Quaternion.LookRotation(view,view==Vector3.up ? Vector3.forward : Vector3.up));
+            var centre=mesh.bounds.center;
+            Vector3 Pixel(Vector3 p) => rotation*(p-centre)*scale+new Vector3(512.313f,512.467f,0);
+            Array.Fill(depth,float.NegativeInfinity);
+            Array.Clear(ties,0,ties.Length);
+            for(int i=0;i<indices.Length;i+=3)
+            {
+                int id=indices[i];
+                var a=Pixel(vertices[id]); var b=Pixel(vertices[indices[i+1]]); var c=Pixel(vertices[indices[i+2]]);
+                var lo=Vector3.Min(a,Vector3.Min(b,c)); var hi=Vector3.Max(a,Vector3.Max(b,c));
+                var u=b-a; var v=c-a;
+                float det=u.x*v.y-u.y*v.x;
+                if(Mathf.Abs(det)<.001f) continue;
+                int startX=Mathf.Max(0,Mathf.CeilToInt(lo.x));
+                for(int y=Mathf.Max(0,Mathf.CeilToInt(lo.y));y<=hi.y && y<size;y++)
+                for(int x=startX;x<=hi.x && x<size;x++)
+                {
+                    float s=((x-a.x)*v.y-(y-a.y)*v.x)/det;
+                    float t=((y-a.y)*u.x-(x-a.x)*u.y)/det;
+                    if(s<.0001f || t<.0001f || s+t>.9999f) continue;
+                    float z=a.z+s*u.z+t*v.z;
+                    int k=x+y*size;
+                    if(z>depth[k]+.0002f*scale)
+                    {
+                        depth[k]=z; surface[k]=id; ties[k]=false;
+                    }
+                    else if(Mathf.Abs(z-depth[k])<=.0002f*scale &&
+                        Mathf.Abs(Vector3.Dot(normals[id],normals[surface[k]]))>.99999f)
+                    {
+                        ties[k]=true;
+                        other[k]=id;
+                    }
+                }
+            }
+            int n=0;
+            for(int k=0;k<ties.Length;k++)
+            {
+                if(!ties[k]) continue;
+                if(n++%12==0 && n<121)
+                    Debug.Log($"{mesh.name} overlap {view} near {vertices[surface[k]].ToString("F3")} and {vertices[other[k]].ToString("F3")}");
+            }
+            conflicts+=n;
+        }
+        return conflicts;
+    }
+    // Translate by less than a pixel per frame. On continuous surfaces,
+    // reject large colour changes outside the previous 3x3 neighbourhood.
+    // Silhouettes and thin rails can move across a pixel legitimately.
+    private IEnumerator SlowPan(Camera camera,string label)
+    {
+        Color32[] previous=null;
+        int peak=0;
+        var changes=new Color32[Screen.width*Screen.height];
+        for(int frame=0;frame<16;frame++)
+        {
+            camera.transform.position+=camera.transform.right*.003f;
+            yield return new WaitForEndOfFrame();
+            var shot=ScreenCapture.CaptureScreenshotAsTexture();
+            var current=shot.GetPixels32();
+            int w=shot.width,h=shot.height;
+            Destroy(shot);
+            if(previous!=null)
+            {
+                int spikes=0;
+                for(int y=h/10;y<9*h/10;y+=2)
+                for(int x=w/5;x<4*w/5;x+=2)
+                {
+                    int index=x+y*w;
+                    int Luma(Color32 p)=>(p.r+2*p.g+p.b)/4;
+                    int l=Luma(current[index]);
+                    if(Mathf.Abs(l-Luma(previous[index]))<=32) continue;
+                    int low=255,high=0;
+                    for(int i=-1;i<=1;i++)
+                    for(int j=-1;j<=1;j++)
+                    {
+                        int v=Luma(previous[index+i+j*w]);
+                        low=Mathf.Min(low,v); high=Mathf.Max(high,v);
+                    }
+                    if(l<low-32 || l>high+32)
+                    {
+                        spikes++;
+                        for(int dy=-3;dy<=3;dy++)
+                        for(int dx=-3;dx<=3;dx++)
+                            changes[index+dy*w+dx]=new Color32(255,0,0,255);
+                    }
+                }
+                peak=Mathf.Max(peak,spikes);
+            }
+            previous=current;
+        }
+        var diff=new Texture2D(Screen.width,Screen.height);
+        for(int i=0;i<changes.Length;i++) if(changes[i].a==0) changes[i]=previous[i];
+        diff.SetPixels32(changes);
+        File.WriteAllBytes(label+"Pan.png",diff.EncodeToPNG());
+        Destroy(diff);
+        Check(peak<24,$"{label} slow pan: peak {peak} outlier samples across 15 frame comparisons");
+    }
+    private IEnumerator Architecture(RacingChaseCamera chase)
+    {
+        var groups=world.GetComponentsInChildren<LODGroup>();
+        var designs=groups.GroupBy(g=>g.name).ToArray();
+        Check(new[]{"Residence","Bakery","Hotel","South dairy","Hill granary","Sakura Park","Harbour Hall"}
+            .All(title=>groups.Count(g=>g.name==title)==1) && groups.Count(g=>g.name.StartsWith("AFrame "))==6 &&
+            groups.Count(g=>g.name.EndsWith("carport"))==4 && groups.Count(g=>g.name.StartsWith("Cottage "))>=8,
+            $"Harbour: {groups.Length} plots, {designs.Length} shared designs");
+        var paint=groups[0].GetLODs()[0].renderers[0].sharedMaterial;
+        Check(paint.GetTexture("_Shelter") is Texture3D && paint.shader.isSupported &&
+            groups.All(g=>g.GetLODs().All(l=>l.renderers.Single().sharedMaterial==paint)),"Shared harbour material and 3D contact shade");
+        var studies=new System.Collections.Generic.List<StudyMesh>();
+        foreach(var design in designs)
+        {
+            var group=design.First();
+            var meshes=group.GetLODs().Select(l=>l.renderers.Single().GetComponent<MeshFilter>().sharedMesh).ToArray();
+            var counts=meshes.Select(m=>m.GetIndexCount(0)/3).ToArray();
+            Check(counts.Length==3 && counts[0]>counts[1] && counts[1]>counts[2] &&
+                meshes.All(m=>m.bounds.size.y>1 && m.bounds.size.x<=35) &&
+                design.All(g=>g.GetLODs().Select(l=>l.renderers.Single().GetComponent<MeshFilter>().sharedMesh).SequenceEqual(meshes)),
+                $"{group.name}: {string.Join("/",counts)} triangles");
+            studies.AddRange(meshes.Select(m=>new StudyMesh(m)));
+            foreach(var mesh in meshes) mesh.UploadMeshData(true);
+        }
+        // Read Unity objects on the main thread. Each worker gets a private
+        // raster and a stripe of independent geometry snapshots.
+        int workers=Mathf.Clamp(SystemInfo.processorCount/2,1,6);
+        var samples=new int[studies.Count];
+        var checks=System.Threading.Tasks.Task.Run(()=>System.Threading.Tasks.Parallel.For(0,workers,k=>
+        {
+            var buffer=new DepthBuffer();
+            for(int i=k;i<studies.Count;i+=workers) samples[i]=DepthTies(studies[i],buffer);
+        }));
+        while(!checks.IsCompleted) yield return null;
+        checks.GetAwaiter().GetResult();
+        studies.Clear();
+        for(int i=0;i<designs.Length;i++)
+        {
+            var ties=samples.Skip(i*3).Take(3).ToArray();
+            Check(ties.All(t=>t==0),$"{designs[i].Key} coplanar samples per LOD: {string.Join("/",ties)}");
+        }
+        Move(441,655);
+        chase.enabled=false;
+        var camera=Camera.main;
+        foreach(var (label,v,x,y,z,aim,level,fov) in new[]{
+            ("Residence",610.4f,6f,4.15f,19f,0f,3.67f,36f),
+            ("Gate",610.4f,-6.8f,1.85f,11.6f,-1.8f,2.23f,43f),
+            ("Bakery",597.8f,6.8f,3.15f,20f,0f,4.49f,39f),
+            ("Counter",597.8f,-3.4f,1.8f,11.3f,1.22f,1.98f,41f),
+            ("Hotel",584f,9.3f,6.65f,24.5f,0f,8.08f,48f),
+            ("Lobby",584f,-8.1f,1.9f,14.6f,0f,3.81f,48f),
+            ("QuayBlock",597f,10f,16f,38f,0f,5.8f,46f),
+            ("ServiceLane",597f,-21f,1.84f,12.1f,0f,3.4f,56f)})
+        {
+            var centre=Island.Point(461.6f,v);
+            var eye=centre+Vector3.forward*x+Vector3.up*y+Vector3.left*z;
+            var target=centre+Vector3.forward*aim+Vector3.up*level+Vector3.left*2;
+            camera.fieldOfView=fov;
+            camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
+            yield return new WaitForSeconds(.5f);
+            if(label=="Gate")
+            {
+                // Compare the same framed entrance with and without the
+                // proximity field. The outer corner of the volume is empty.
+                var scale=paint.GetVector("_ShelterScale");
+                paint.SetVector("_ShelterScale",Vector4.zero);
+                yield return new WaitForEndOfFrame();
+                var bare=ScreenCapture.CaptureScreenshotAsTexture();
+                paint.SetVector("_ShelterScale",scale);
+                yield return new WaitForEndOfFrame();
+                var shaded=ScreenCapture.CaptureScreenshotAsTexture();
+                var a=bare.GetPixels32();
+                var b=shaded.GetPixels32();
+                int darker=0;
+                for(int i=0;i<a.Length;i++)
+                    if(a[i].r+a[i].g+a[i].b>b[i].r+b[i].g+b[i].b+18) darker++;
+                Check(darker>a.Length/50,$"Entrance: {100f*darker/a.Length:F1}% of pixels darkened by contact shade");
+                Destroy(bare);
+                Destroy(shaded);
+                yield return null;
+            }
+            ScreenCapture.CaptureScreenshot(label+".png");
+            yield return new WaitForEndOfFrame();
+            if(label is "Residence" or "Bakery" or "Hotel") yield return SlowPan(camera,label);
+        }
+        foreach(var (label,eye,target) in new[]{
+            ("AFrame",Island.Point(445,722,6.65f),Island.Point(459,728,8.19f)),
+            ("Cottage",Island.Point(493,701,6.35f),Island.Point(488,689,7.05f)),
+            ("Park",Island.Point(470,661,8.4f),Island.Point(484,666,5.68f)),
+            ("Fountain",Island.Point(479,668,5.66f),Island.Point(488,666,6.28f)),
+            ("Dairy",Island.Point(549,686,10.3f),Island.Point(539,705,9.58f)),
+            ("Granary",Island.Point(558,639,8.3f),Island.Point(539,646,9.24f)),
+            ("Parking",Island.Point(438,663,9.35f),Island.Point(452,667,5.35f)),
+            ("Arcade",Island.Point(489,586,6.12f),Island.Point(480,594,7.05f)),
+            ("Ramen",Island.Point(441,636,5.92f),Island.Point(449,631,7.59f)),
+            ("Garage",Island.Point(525,506,6.29f),Island.Point(530,494,7.31f)),
+            ("Square",Island.Point(483,614,11.6f),Island.Point(502,623,12.9f)),
+            ("Harbour",Island.Point(410,685,73),Island.Point(488,608,4)),
+            ("Corners",Island.Point(449,617,22),Island.Point(453,620)),
+            ("SquareTurn",Island.Point(492,630,14),Island.Point(490,619)),
+            ("Grain",Island.Point(530,724,6.3f),Island.Point(540,732,4.5f)),
+            ("Blooms",Island.Point(528,749,5.65f),Island.Point(539,751,4.5f))})
+        {
+            if(label=="Garage") Move(518,504);
+            if(label=="Square") Move(441,655);
+            camera.fieldOfView=49;
+            camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
+            yield return new WaitForSeconds(.5f);
+            ScreenCapture.CaptureScreenshot(label+".png");
+            yield return new WaitForEndOfFrame();
+            if(label is "AFrame" or "Cottage" or "Park" or "Dairy" or "Parking") yield return SlowPan(camera,label);
+        }
+        yield return new WaitForSeconds(.65f);
+    }
+
+    private void CheckTown()
+    {
+        var contacts=world.GetComponentsInChildren<BoxCollider>();
+        int Count(string name)=>contacts.Count(c=>c.name==name);
+        Check(Count("Harbour home")>=30 && Count("Farm barn")==2 && Count("Clock tower")==1 &&
+            Count("Harbour apartments")>=4 && Count("Market stand")>=3,"Homes, farms, hall, apartments and markets");
+        Check(world.CheckTownLots(out string placement),placement);
+        int misses=0,free=0,parked=0;
+        foreach(var (u,v,face,reach) in new[]{(452,667,Vector3.left,10.25f),(502,602,Vector3.left,12.5f),
+            (488,737,Vector3.right,10.35f),(541,514,Vector3.forward,9.95f)})
+        {
+            var p=Island.Point(u,v,8);
+            var side=Vector3.Cross(Vector3.up,face);
+            for(int x=-2;x<=2;x++)
+            for(float z=-8;z<reach;z+=.5f)
+                if(!Physics.Raycast(p+side*x+face*z,Vector3.down,out var hit,5) ||
+                    TireEffectSurface.Resolve(hit.collider)!=TireEffectSurface.Kind.Road ||
+                    Mathf.Abs(hit.point.y-4)>.025f) misses++;
+            for(int i=-2;i<=2;i++)
+            for(int s=-1;s<=1;s+=2)
+            {
+                if(!Physics.Raycast(p+side*(s*6)+face*(i*3.14f),Vector3.down,out var bay,5)) misses++;
+                else if(bay.collider.name=="Harbour parking") free++;
+                else if(bay.collider.name=="Parked vehicle") parked++;
+                else misses++;
+            }
+        }
+        Check(misses==0 && free>=12 && parked>=16,$"Parking: {free} open, {parked} parked, {misses} bad bay or aisle probes");
     }
 
     private IEnumerator Slide(Gamepad pad)
@@ -1397,6 +1718,27 @@ public sealed class EngineMeter : MonoBehaviour
 // directly so a regression at the back of the island is covered too.
 public sealed partial class FreeRoamWorld
 {
+    internal bool CheckTownLots(out string report)
+    {
+        float setback=float.PositiveInfinity;
+        foreach(var wall in shopWalls)
+        foreach(var road in island.roads)
+        foreach(var sample in road.path)
+            setback=Mathf.Min(setback,Mathf.Sqrt(wall.SqrDistance(sample.p))-road.half);
+        int intrusions=0;
+        foreach(var grove in groves)
+        foreach(var tree in grove.trees)
+            if(OnTownPlot(tree.root,0)) intrusions++;
+        foreach(var cell in meadows)
+        foreach(var (pose,_) in cell.tufts)
+        {
+            Vector3 root=pose.GetColumn(3);
+            if(Island.InTown(Island.U(root.x),Island.V(root.z)) && OnTownPlot(root,0)) intrusions++;
+        }
+        report=$"Harbour: closest wall {setback:F2} m from a road edge, {intrusions} roots on occupied plots";
+        return setback>.4f && intrusions==0;
+    }
+
     internal bool CheckReflection(int effects)
     {
         var target=water.GetTexture("_ShoreReflection") as RenderTexture;

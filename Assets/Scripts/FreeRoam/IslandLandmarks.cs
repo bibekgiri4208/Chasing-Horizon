@@ -40,21 +40,8 @@ public sealed partial class FreeRoamWorld
     }
     private IEnumerable<int> Landmarks()
     {
-        var m = new AlpineMesh { UsePanelUVs = true };
-        foreach (var (u,v,style) in new[] {
-            (468,580,1),(468,600,4),(469,638,0),(461,668,3),(471,739,2),
-            (483,709,3),(516,708,1),(516,739,4),(511,635,2),(509,565,5),
-            (508,538,3),(542,536,1),(540,514,3),(537,485,4),(506,488,3),
-            (507,446,3),(535,431,1),(476,531,3),
-            (509,580,2),(508,603,4),(469,562,3),(517,551,1),(520,675,5) })
-        {
-            Shop(m, Point(u,v), style);
-            if (m.VertexCount<5400) continue;
-            Bake(m, "Harbour frontage", architecture, 1800, shadows: true);
-            m.UsePanelUVs = true;
-            yield return 0;
-        }
-        Bake(m,"Village shops",architecture,1800,shadows:true);
+        var m = new AlpineMesh();
+        foreach (var step in HarbourTown(m)) yield return step;
         TownLights(m);
         yield return 0;
         var decks=new AlpineMesh();
@@ -97,7 +84,7 @@ public sealed partial class FreeRoamWorld
                 if(Abs(p.y-s.p.y)>.55f || island.clearance[Index(p.x,p.z)]<.12f ||
                     island.SteepestGrade(p.x,p.z,.3f)>.45f) continue;
                 if(p.x<Point(446,0).x && System.Array.Exists(Piers,v=>Abs(V(p.z)-v)<4)) continue;
-                if(bases.Exists(q=>(q-p).sqrMagnitude<17*17) || shopWalls.Exists(w=>w.SqrDistance(p)<4)) continue;
+                if(bases.Exists(q=>(q-p).sqrMagnitude<17*17) || OnTownPlot(p, .5f)) continue;
                 bases.Add(p);
                 next=s.distance+28;
                 var arm=-s.right*side;
@@ -189,80 +176,6 @@ public sealed partial class FreeRoamWorld
                 Tube(trim,fender-Up*1.04f,fender-Up*.12f,.24f,.22f,Charcoal,9);
                 Tube(trim,fender-Up*.54f,fender-Up*.38f,.245f,.245f,Steel,9);
             }
-        }
-    }
-
-    private void Shop(AlpineMesh m, Vector3 p, int style)
-    {
-        bool market = style == 0 || style == 4;
-        float w = style == 0 ? 8 : style == 3 ? 4.4f : 5.8f;
-        float h = style is 1 or 4 or 5 ? 3.5f : 6.5f;
-        Color roof = style is 1 or 3 ? new Color32(139,69,53,255) : new Color32(55,72,86,255);
-        Color siding = style is 1 or 5 ? Timber : style == 4 ? Glass : Ivory;
-        void Box(float x,float y,float z,float dx,float dy,float dz,Color c) =>
-            m.Box(p + new Vector3(x,y,z), East, North, new Vector3(dx,dy,dz), c);
-        Box(0,-.54f,0,8.5f,1.2f,2*w+.4f,Concrete);
-        Box(0,h*.5f,0,8,h,2*w,siding);
-        shopWalls.Add(new Bounds(p + Up*(h*.5f-.5f),new Vector3(8,h+1,2*w)));
-        Solid(p + Up * (h * .5f - .5f),new Vector3(8,h+1,2*w),"Harbour shop");
-        for (int s = -1; s <= 1; s += 2)
-        {
-            var ridge = p + Up * (h + 2.1f);
-            var eave = p + Up * h + East * (s * 4.9f);
-            var end = North * ((w + .74f) * s);
-            m.Quad(eave - end, ridge - end, ridge + end, eave + end, roof);
-            var peak = ridge + North * (w * s);
-            var basePoint = p + Up * h + North * (w * s);
-            m.Triangle(basePoint - East * (4*s), basePoint + East * (4*s), peak, siding);
-            Box(s*4.9f,h-.08f,0,.21f,.24f,2*w+1.5f,Charcoal);
-            // Expose the end grain and the window hoods on the cross streets.
-            for(int floor=0;floor<(h>4 ? 2 : 1);floor++)
-            {
-                float y=1.72f+floor*3.22f;
-                Box(0,y,s*w,2.9f,1.6f,.16f,Timber);
-                Box(0,y,s*(w+.1f),2.7f,1.4f,.06f,Glass);
-                Box(0,y,s*(w+.15f),.09f,1.5f,.05f,Charcoal);
-                Box(0,y+.89f,s*(w+.27f),3.38f,.13f,.62f,roof);
-                Box(0,y-.86f,s*(w+.12f),3.08f,.11f,.33f,Timber);
-                Box(4.02f,y,s*w*.49f,.14f,1.52f,w*.57f,Timber);
-                Box(4.11f,y,s*w*.49f,.06f,1.32f,w*.57f-.17f,Glass);
-                Box(4.16f,y,s*w*.49f,.06f,1.34f,.09f,Charcoal);
-            }
-            Box(0,h-.08f,s*w,8.06f,.22f,.18f,Timber);
-            Box(0,h+.65f,s*w,.76f,.76f,.13f,Timber);
-            Box(0,h+.65f,s*(w+.08f),.57f,.57f,.06f,Indigo);
-            for(int side=-1;side<=1;side+=2)
-            {
-                Box(4*side,h*.5f,s*w,.24f,h,.22f,Timber);
-                var corner=p+Up*h+East*(side*4.9f);
-                m.RibbonBox(ridge+end,corner+end,North,North,.08f,-.16f,.04f,Charcoal,true,true);
-            }
-        }
-        Box(0,h+2.1f,0,.32f,.22f,2*w+1.6f,Charcoal);
-        for (int floor = 0; floor < (h > 4 ? 2 : 1); floor++)
-        {
-            float y = 1.43f + floor * 3.25f;
-            Box(-4.04f,y,0,.15f,2.5f,w*1.78f,Timber);
-            for (int i = -3; i <= 3; i++)
-                Box(-4.14f,y,i*w*.25f,.09f,2.23f,w*.25f-.09f, i == 0 && floor == 0 ? Charcoal : Glass);
-            Box(-4.2f,y+.56f,0,.09f,.09f,w*1.8f,Timber);
-            if (floor == 0) continue;
-            Box(-4.51f,3.45f,0,1.25f,.16f,2*w,Charcoal);
-            Box(-5,4.39f,0,.11f,.11f,2*w,Timber);
-            for (int i = -12; i <= 12; i++) Box(-5,3.93f,i*w/12,.07f,.91f,.06f,Timber);
-        }
-        Color awning = style == 0 ? Indigo : style == 4 ? Vermilion : roof;
-        Box(-4.77f,2.94f,0,1.8f,.18f,2*w+.5f,awning);
-        if (!market) return;
-        for (int i = -5; i <= 5; i++)
-            Box(-5.62f,2.54f,i*w*.18f,.07f,.73f,w*.18f-.05f,awning);
-        Box(-4.7f,3.45f,-w,2.84f,1.12f,.2f,awning);
-        Lettering(p + new Vector3(-4.7f,3.45f,-w-.12f),-North,style == 0 ? "FISH MARKET" : "CAFE",2.58f,.9f);
-        for (int i = 0; i < 7; i++)
-        {
-            float z = w*.39f + i%3 * .82f, y = .24f + i/3 * .41f;
-            Box(-5.17f,y,z,.74f,.39f,.79f,style == 0 ? Glass : Timber);
-            Box(-5.17f,y+.13f,z,.79f,.06f,.82f,Ivory);
         }
     }
 
