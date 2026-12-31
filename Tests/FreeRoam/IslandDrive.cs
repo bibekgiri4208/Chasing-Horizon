@@ -80,8 +80,15 @@ public sealed class IslandDrive : MonoBehaviour
         chase.SetFirstPerson(false);
         var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
         while (MenuSettings.Value(MenuSettings.Option.Overall) != "High") MenuSettings.Step(MenuSettings.Option.Overall, 1);
+        if (Environment.GetCommandLineArgs().Contains("--lighting"))
+        {
+            yield return LightingBenchmark();
+            Application.Quit(failed ? 1 : 0);
+            yield break;
+        }
         var cameraData = Camera.main.GetUniversalAdditionalCameraData();
         Check(cameraData.antialiasing == AntialiasingMode.TemporalAntiAliasing &&
+            cameraData.taaSettings.quality == TemporalAAQuality.High && cameraData.taaSettings.jitterScale>=.85f &&
             cameraData.taaSettings.baseBlendFactor <= .8f && cameraData.taaSettings.contrastAdaptiveSharpening >= .5f,
             "Free Roam TAA uses reduced history and sharpening at native scale");
         Log($"{Screen.width}x{Screen.height} scale {pipeline.renderScale}, {MenuSettings.Value(MenuSettings.Option.AA)}, high, development={Debug.isDebugBuild}");
@@ -94,7 +101,8 @@ public sealed class IslandDrive : MonoBehaviour
             yield break;
         }
         yield return Sample("Harbour", 180);
-        Check(world.rockRelief && world.rockRelief.mipmapCount>1,"Mip-filtered rock relief");
+        Check(world.rockRelief && world.rockRelief.mipmapCount>1 && world.rockRelief.anisoLevel>=8 &&
+            world.cherrySprig.anisoLevel>=4,"Anisotropic mip filtering on rock relief and blossoms");
         var air=world.GetComponent<AlpineAtmosphere>();
         Check(RenderSettings.skybox && RenderSettings.skybox.name=="Pass Sky","Original Pass Sky and clouds");
         Check(air.IsIsland && air.localFogDensity>0 && air.sunShadows && !air.lightweightMist &&
@@ -102,9 +110,15 @@ public sealed class IslandDrive : MonoBehaviour
             world.roadShader.isSupported && world.waterShader.isSupported,"Island road, sea and shadowed volumetric air");
         var ao=VolumeManager.instance.stack.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>();
         var colorGrade=VolumeManager.instance.stack.GetComponent<ColorAdjustments>();
-        Check(ao.IsActive() && ao.intensity>.5f && ao.radius>.4f && ao.falloffDistance==63 &&
-            Mathf.Approximately(colorGrade.saturation.value,1),
-            $"Island grade, ambient occlusion intensity {ao.intensity:F2}, radius {ao.radius:F2}");
+        Check(ao.IsActive() && ao.mode==ScreenSpaceAmbientOcclusionMode.SSAO && !ao.afterOpaque && ao.downsample &&
+            ao.depthSource==ScreenSpaceAmbientOcclusionDepthSource.DepthNormals &&
+            ao.blurQuality==ScreenSpaceAmbientOcclusionBlurQuality.High && ao.directLightingStrength<.2f &&
+            ao.intensity>.5f && ao.radius>.4f && ao.falloffDistance==63,
+            $"Depth-normal SSAO before toon shading: intensity {ao.intensity:F2}, radius {ao.radius:F2}");
+        var bloom=VolumeManager.instance.stack.GetComponent<Bloom>();
+        Check(bloom.IsActive() && bloom.intensity.value<.1f && bloom.threshold.value>1 &&
+            colorGrade.contrast.value is >0 and <10 && Mathf.Abs(colorGrade.saturation.value)<=3 &&
+            Mathf.Abs(colorGrade.postExposure.value)<.1f,"Subtle bloom and balanced island grade");
         var layers=world.GetComponentsInChildren<MeshRenderer>().Where(r=>r.sharedMaterial.shader==world.horizonShader).ToArray();
         Check(world.horizonShader.isSupported && layers.Length==3 && layers.All(r=>
             !r.GetComponent<Collider>() && r.bounds.min.y<0 && r.bounds.max.y>40 &&
@@ -120,8 +134,13 @@ public sealed class IslandDrive : MonoBehaviour
         Check(SystemInfo.supportsInstancing && world.grassMaterial.enableInstancing &&
             world.grassMaterial.shader.isSupported && world.groundShader.isSupported && rooted,
             $"Instanced meadow meshes: {grass} rooted tufts, terrain occlusion");
-        Check(FindObjectsByType<Light>().Any(l=>l.type==LightType.Directional && l.shadows==LightShadows.Soft)
-            && pipeline.supportsSoftShadows, "Soft directional shadows on High");
+        var keyLight=RenderSettings.sun;
+        Check(keyLight && keyLight.color.r>keyLight.color.b && RenderSettings.ambientSkyColor.b>RenderSettings.ambientSkyColor.r &&
+            keyLight.shadows==LightShadows.Soft && pipeline.supportsSoftShadows &&
+            keyLight.GetUniversalAdditionalLightData().softShadowQuality==SoftShadowQuality.High &&
+            pipeline.mainLightShadowmapResolution==3072 && pipeline.shadowCascadeCount==4 &&
+            Mathf.Approximately(pipeline.cascade4Split.x*pipeline.shadowDistance,7.5f),
+            "Warm sun, cool sky and four soft 1536px shadow cascades on High");
         CheckNetwork();
         int probes = 0, miss = 0, clipping = 0, obstructions = 0;
         float wheelPitchStep=0,steepestTrack=0;
@@ -276,6 +295,8 @@ public sealed class IslandDrive : MonoBehaviour
         car.ResetCar();
         yield return Sample("Meadow",200);
         Check(car.GroundedFraction>=.75f && world.SubmittedGrass>0,"Off-road meadow support and grass");
+        Check(world.GrassCasters>0 && world.GrassCasters<world.SubmittedGrass,
+            $"Local grass shadows: {world.GrassCasters}/{world.SubmittedGrass} tufts");
         var thicket = world.BushForDrive();
         car.SetRecoveryPose(thicket, Quaternion.Euler(0, 35, 0));
         car.ResetCar();
@@ -293,7 +314,8 @@ public sealed class IslandDrive : MonoBehaviour
             MenuSettings.Step(MenuSettings.Option.Overall, 1);
             yield return new WaitForSeconds(.4f);
             Check(MenuSettings.Value(MenuSettings.Option.Overall) == "Ultra" && pipeline.renderScale == 1.1f &&
-                cameraData.taaSettings.baseBlendFactor <= .8f, "Ultra 110% Free Roam TAA");
+                cameraData.taaSettings.baseBlendFactor <= .8f && cameraData.taaSettings.quality==TemporalAAQuality.VeryHigh &&
+                pipeline.mainLightShadowmapResolution==4096, "Ultra 110% Free Roam TAA and 4K shadow atlas");
             ScreenCapture.CaptureScreenshot("BushUltra.png");
             yield return null;
             MenuSettings.Step(MenuSettings.Option.Overall, -1);
@@ -362,6 +384,9 @@ public sealed class IslandDrive : MonoBehaviour
         Move(367,241);
         while (MenuSettings.Value(MenuSettings.Option.Overall) != "Low") MenuSettings.Step(MenuSettings.Option.Overall, -1);
         yield return Sample("LowCape", 200);
+        Check(world.GrassCasters==0 && pipeline.shadowCascadeCount==1 && air.localFogDensity==0 &&
+            !VolumeManager.instance.stack.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>().IsActive(),
+            "Low skips grass shadows, local fog and SSAO");
         car.Body.position = Vector3.down * 50;
         yield return new WaitForSeconds(1);
         Check(car.Body.position.y > 0 && car.GroundedFraction > .5f, "Out-of-bounds reset");
@@ -896,6 +921,27 @@ public sealed class IslandDrive : MonoBehaviour
             (a.p.x-p.x)*(a.p.x-p.x)+(a.p.z-p.z)*(a.p.z-p.z)).First();
         car.SetRecoveryPose(s.p, Quaternion.LookRotation(s.forward));
         car.ResetCar();
+    }
+
+    private IEnumerator LightingBenchmark()
+    {
+        // Alternate preset order to reduce warm-up bias. Exclude captures
+        // and wait for camera cuts, exposure and TAA to settle before timing.
+        captures=false;
+        yield return new WaitForSeconds(4);
+        foreach(int direction in new[]{1,-1})
+        {
+            for(int i=0;i<4;i++)
+            {
+                string preset=MenuSettings.Value(MenuSettings.Option.Overall);
+                foreach(var (name,x,z) in new[]{("Market",441,655),("Shore",755,196),("Drift",764,411),("Lake",933,531)})
+                {
+                    Move(x,z);
+                    yield return Sample(preset+" "+name,300);
+                }
+                if(i<3) MenuSettings.Step(MenuSettings.Option.Overall,direction);
+            }
+        }
     }
 
     private IEnumerator Sample(string title, int frames, float driveSeconds = 0)

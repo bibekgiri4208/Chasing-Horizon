@@ -84,12 +84,4 @@ half3 PaintedMeadow(float3 ws, half coverage, half shade, float brush, float2 dx
     return grass*(1-saturate(shade));
 }
 
-half3 MeadowSunlight(float3 ws)
-{
-    float2 p=ws.xz+float2(-1.6,.48)*_Time.y;
-    half cloud=LandscapeCloudLight(ws,_Time.y);
-    half gap=IslandNoise(p*.056+47)*.72+IslandNoise(p*.14)*.28;
-    half sunlight=smoothstep(.32,.62,gap+(cloud-.86)*.72);
-    return lerp(half3(.48,.62,.82),half3(.98,.99,1),sunlight);
-}
 #endif

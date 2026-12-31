@@ -3,6 +3,7 @@ Shader "Chasing Horizon/Island foliage"
     Properties
     {
         _Grass ("Grass", Float) = 1
+        [HideInInspector] _IslandNoise ("Variation", 2D) = "gray" {}
         [HideInInspector] _GroundLight ("Indirect light", 2D) = "black" {}
         [HideInInspector] _LightScale ("Light scale", Float) = 0
         _FoliageShadow ("Shade", Color) = (.12,.26,.2,1)
@@ -48,6 +49,7 @@ Shader "Chasing Horizon/Island foliage"
                 half3 normal:TEXCOORD1;
                 half4 tint:COLOR;
                 half thin:TEXCOORD2;
+                half3 slope:TEXCOORD3;
             };
             Varyings Vert(Attributes v)
             {
@@ -58,6 +60,8 @@ Shader "Chasing Horizon/Island foliage"
                 o.normal=TransformObjectToWorldNormal(v.n);
                 o.tint=half4(SRGBToLinear(v.tint.rgb),v.tint.a);
                 o.thin=_Grass>.5 ? saturate(v.p.y*2.45) : 1-smoothstep(.08,.90,v.panel.y);
+                // Tuft transforms are already aligned with the terrain.
+                o.slope=TransformObjectToWorldDir(float3(0,1,0));
                 return o;
             }
             half4 Frag(Varyings i, FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
@@ -73,11 +77,17 @@ Shader "Chasing Horizon/Island foliage"
                 half3 color=0, transmittance=0;
                 if(_Grass>.5)
                 {
-                    half4 bounce=GroundLight(i.ws,n,sun);
-                    half3 light=half3(.31,.393,.495)*(1-.57*bounce.a)+bounce.rgb*.51+
-                        .59*shadow*(.7+.3*abs(ndl));
-                    color=i.tint.rgb*light*lerp(.39,1.16,i.thin);
-                    transmittance=i.tint.rgb;
+                    half4 bounce=GroundLight(i.ws,i.slope,sun);
+                    half3 fill=IslandFill(i.slope,bounce)*lerp(.22,1,ao.indirectAmbientOcclusion);
+                    half key=MeadowKey(saturate(dot(i.slope,sun.direction)));
+                    key=lerp(key,.22+.46*abs(ndl),.55*i.thin);
+                    half3 light=fill+sun.color*(key*.48*shadow*ao.directAmbientOcclusion);
+                    float2 p=i.ws.xz+float2(.27,.63)*i.ws.y;
+                    half brush=IslandNoise(p*.12+17);
+                    half warmth=smoothstep(.31,.65,IslandNoise(p*.025+brush*.31)*.78+brush*.22);
+                    half3 pigment=i.tint.rgb*lerp(half3(.69,.85,1.03),half3(1.06,1,.88),warmth);
+                    color=pigment*light*lerp(.53,1.09,i.thin);
+                    transmittance=pigment;
                 }
                 else if(abs(i.tint.a-.251)<.003 || abs(i.tint.a-.690)<.003)
                 {
@@ -85,6 +95,7 @@ Shader "Chasing Horizon/Island foliage"
                     color=AlpineFoliageBands(ndl-cover*.48,shadow,_FoliageShadow.rgb,
                         _FoliageMid.rgb,_FoliageLight.rgb);
                     color*=lerp(half3(.48,.57,.66),1,i.thin)*lerp(.78,1.04,saturate(n.y*.5+.5));
+                    color*=lerp(.36,1,ao.indirectAmbientOcclusion);
                     transmittance=_FoliageLight.rgb;
                 }
                 else
@@ -96,11 +107,10 @@ Shader "Chasing Horizon/Island foliage"
                 // Thin-leaf subsurface approximation. Wrapped diffuse light
                 // and a forward lobe decay through dense crown interiors.
                 half3 view=GetWorldSpaceNormalizeViewDir(i.ws);
-                half forward=saturate(dot(-sun.direction,view));
-                half through=saturate(.38-.62*ndl)*(.22+.78*Pow4(forward));
+                half through=LeafTransmission(ndl,sun.direction,view);
                 half transmission=through*i.thin*i.thin*shadow*ao.directAmbientOcclusion;
                 color+=transmittance*min(sun.color,1.5)*half3(.56,.48,.21)*transmission;
-                return half4(color*lerp(.36,1,ao.indirectAmbientOcclusion),1);
+                return half4(color*MeadowSunlight(i.ws),1);
             }
             ENDHLSL
         }

@@ -18,9 +18,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 66f335fb1ffd8684294ad653bf1c7564, type: 3}
   m_Name: ColorAdjustments
   active: 1
-  postExposure: {m_OverrideState: 1, m_Value: -0.04}
-  contrast: {m_OverrideState: 1, m_Value: 9}
-  saturation: {m_OverrideState: 1, m_Value: 1}
+  postExposure: {m_OverrideState: 1, m_Value: -0.075}
+  contrast: {m_OverrideState: 1, m_Value: 7}
+  saturation: {m_OverrideState: 1, m_Value: -2}
 --- !u!114 &11400002
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -28,9 +28,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5182da28fcdc1ac41a47126f0d404cf8, type: 3}
   m_Name: ScreenSpaceAmbientOcclusionVolumeOverride
   active: 1
-  m_Intensity: {m_OverrideState: 1, m_Value: 0.63}
-  m_Radius: {m_OverrideState: 1, m_Value: 0.48}
-  m_DirectLightingStrength: {m_OverrideState: 1, m_Value: 0.24}
+  m_Mode: {m_OverrideState: 1, m_Value: 0}
+  m_Quality: {m_OverrideState: 1, m_Value: 3}
+  m_Downsample: {m_OverrideState: 1, m_Value: 1}
+  m_AfterOpaque: {m_OverrideState: 1, m_Value: 0}
+  m_DepthSource: {m_OverrideState: 1, m_Value: 1}
+  m_BlurQuality: {m_OverrideState: 1, m_Value: 2}
+  m_SampleCount: {m_OverrideState: 1, m_Value: 2}
+  m_Intensity: {m_OverrideState: 1, m_Value: 0.72}
+  m_Radius: {m_OverrideState: 1, m_Value: 0.44}
+  m_DirectLightingStrength: {m_OverrideState: 1, m_Value: 0.13}
   m_FalloffDistance: {m_OverrideState: 1, m_Value: 63}
 --- !u!114 &11400003
 MonoBehaviour:
@@ -39,10 +46,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b2db86121404754db890f4c8dfe81b2, type: 3}
   m_Name: Bloom
   active: 1
-  threshold: {m_OverrideState: 1, m_Value: 1.35}
-  intensity: {m_OverrideState: 1, m_Value: 0.055}
-  scatter: {m_OverrideState: 1, m_Value: 0.38}
-  clamp: {m_OverrideState: 1, m_Value: 5}
+  threshold: {m_OverrideState: 1, m_Value: 1.21}
+  intensity: {m_OverrideState: 1, m_Value: 0.07}
+  scatter: {m_OverrideState: 1, m_Value: 0.32}
+  clamp: {m_OverrideState: 1, m_Value: 4}
 --- !u!114 &11400004
 MonoBehaviour:
   m_ObjectHideFlags: 3

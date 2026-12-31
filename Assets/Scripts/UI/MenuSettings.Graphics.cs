@@ -34,6 +34,9 @@ internal static partial class MenuSettings
     private static Preferences settings;
     private static readonly List<AA> available = new();
     private static UniversalRenderPipelineAsset pipeline;
+    private static Vector3 defaultCascadeSplits;
+    private static float defaultTwoCascadeSplit;
+    private static float defaultCascadeBorder;
     private static RenderPipelineAsset original;
     private static MenuRenderBudget menuBudget;
     private static Camera view;
@@ -55,6 +58,9 @@ internal static partial class MenuSettings
         var source = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         if (!source) return;
         pipeline = Object.Instantiate(source);
+        defaultCascadeSplits = source.cascade4Split;
+        defaultTwoCascadeSplit = source.cascade2Split;
+        defaultCascadeBorder = source.cascadeBorder;
         pipeline.name = source.name + " (player settings)";
         pipeline.hideFlags = HideFlags.HideAndDontSave;
         settings = new Preferences();
@@ -273,7 +279,7 @@ internal static partial class MenuSettings
         QualitySettings.streamingMipmapsActive = level < 3;
     }
 
-    private static void Configure(UniversalRenderPipelineAsset asset)
+    private static void Configure(UniversalRenderPipelineAsset asset, bool island = false)
     {
         int shadow = settings.shadows;
         asset.renderScale = settings.renderPercent / 100f;
@@ -281,13 +287,31 @@ internal static partial class MenuSettings
         asset.shadowDistance = shadow switch { 0 => 0, 1 => 24, 2 => 45, 3 => 75, _ => 100 };
         asset.shadowCascadeCount = Mathf.Max(1, shadow);
         asset.mainLightShadowmapResolution = 512 << Mathf.Max(0, shadow - 1);
+        // This runtime pipeline survives scene changes. Restore the authored
+        // splits when leaving the island, including on return to the garage.
+        asset.cascade4Split = defaultCascadeSplits;
+        asset.cascade2Split = island ? .21f : defaultTwoCascadeSplit;
+        asset.cascadeBorder = defaultCascadeBorder;
+        if (island && shadow >= 2)
+        {
+            asset.cascadeBorder = .16f;
+            if (shadow >= 3)
+            {
+                // Four equal tiles. 1536 per cascade on High is a 50%
+                // resolution gain over its previous 1024-pixel tiles.
+                asset.mainLightShadowmapResolution = Mathf.Min(SystemInfo.maxTextureSize, shadow == 3 ? 3072 : 4096);
+                asset.shadowCascadeCount = 4;
+                asset.cascade4Split = shadow == 3 ? new Vector3(.10f,.24f,.50f) : new Vector3(.075f,.205f,.46f);
+            }
+        }
         asset.additionalLightsShadowmapResolution = shadow >= 4 ? 2048 : 1024;
         asset.maxAdditionalLightsCount = Mathf.Min(4, 1 << Effects);
     }
 
     private static void ApplyQuality()
     {
-        Configure(pipeline);
+        bool island = view && view.gameObject.scene.name == "Free Roam";
+        Configure(pipeline, island);
         if (menuBudget && menuBudget.ActivePipeline)
         {
             Configure(menuBudget.ActivePipeline);
@@ -320,12 +344,15 @@ internal static partial class MenuSettings
             // RCAS reads whole texels. When enlarging the image it would
             // replace the final bilinear resolve with stair-stepped edges.
             taa.contrastAdaptiveSharpening = settings.renderPercent < 100 ? 0f : .35f;
-            if (view.gameObject.scene.name == "Free Roam")
+            if (island)
             {
                 // Fine grass and road paint move quickly across the chase view.
                 // Reject stale samples sooner, especially at silhouette edges.
-                taa.baseBlendFactor = .76f;
-                taa.varianceClampScale = 1f;
+                if (Effects == 3) taa.quality = TemporalAAQuality.VeryHigh;
+                taa.baseBlendFactor = .79f;
+                taa.varianceClampScale = 1.05f;
+                taa.jitterScale = .9f;
+                taa.mipBias = -.1f;
                 if (settings.renderPercent >= 100) taa.contrastAdaptiveSharpening = .5f;
             }
             ResetCameraHistory(view);
@@ -346,6 +373,7 @@ internal static partial class MenuSettings
             if (light.shadows == LightShadows.Soft)
                 light.GetUniversalAdditionalLightData().softShadowQuality = shadow switch
                 {
+                    >= 3 when island && light.type == LightType.Directional => SoftShadowQuality.High,
                     2 => SoftShadowQuality.Low, 3 => SoftShadowQuality.Medium, _ => SoftShadowQuality.UsePipelineSettings
                 };
         }

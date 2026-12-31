@@ -87,11 +87,9 @@ Shader "Chasing Horizon/Island road"
                 half3 white=half3(.88,.844,.736);
                 half3 paint=lerp(white,town ? white : half3(.995,.396,.025),saturate(centre*10));
                 half3 sky=IslandFill(n,GroundLight(i.ws,n,sun));
-                // Replace the constant ambient component in the shared dry pavement.
-                asphalt*=1+(sky-half3(.32,.41,.61))/(half3(.32,.41,.61)+sun.color*shadow*
-                    saturate(dot(n,sun.direction))*lerp(.3,1,TougeSunlight(i.ws))*half3(1.04,.90,.76));
-                half3 light=sky+sun.color*saturate(dot(n,sun.direction))*shadow*lerp(.3,1,TougeSunlight(i.ws))*half3(1.04,.90,.76);
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.p));
+                half3 light=sky*ao.indirectAmbientOcclusion+sun.color*saturate(dot(n,sun.direction))*
+                    shadow*ao.directAmbientOcclusion*lerp(.3,1,TougeSunlight(i.ws))*half3(1.04,.90,.76);
                 float coverage=max(side,centre)*(.76+.19*grain);
                 float2 uv=i.ws.xz*(_TerrainTiling*1.37)+17.3;
                 float2 dx=ddx(uv),dy=ddy(uv);
@@ -100,14 +98,13 @@ Shader "Chasing Horizon/Island road"
                 {
                     half3 gravel=PaintedSample(TEXTURE2D_ARGS(_DirtMap,sampler_DirtMap),uv,dx,dy).rgb;
                     half key=saturate(dot(n,sun.direction));
-                    half band=.24+.36*smoothstep(.23,.28,key)+.4*smoothstep(.62,.68,key);
                     half3 fill=sky*ao.indirectAmbientOcclusion;
-                    half3 lit=fill+sun.color*lerp(key,band,.58)*shadow*.90*ao.directAmbientOcclusion;
+                    half3 lit=fill+sun.color*MeadowKey(key)*shadow*ao.directAmbientOcclusion;
                     half3 pigment=RoadFringe(i.ws,-margin,gravel*half3(.63,.62,.65),edgeGap);
                     asphalt=lerp(asphalt,pigment*lit*MeadowSunlight(i.ws),wear);
                 }
                 [branch] if(coverage>0)
-                    asphalt=lerp(asphalt,paint*light*ao.indirectAmbientOcclusion*(1-ChassisShade(i.ws)),coverage);
+                    asphalt=lerp(asphalt,paint*light*(1-ChassisShade(i.ws)),coverage);
                 return half4(asphalt,1);
             }
             ENDHLSL

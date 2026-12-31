@@ -115,6 +115,7 @@ public sealed partial class FreeRoamWorld
         view = camera;
         foreach (var model in models) model.PreviewCamera(camera);
         foreach (var model in grasses) model.PreviewCamera(camera);
+        foreach (var model in castingGrass) model.PreviewCamera(camera);
         DrawGroves();
     }
 

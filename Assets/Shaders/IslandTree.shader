@@ -76,7 +76,10 @@ Shader "Chasing Horizon/Island tree"
         half4 Normals(V i):SV_Target
         {
             Coverage(i);
-            return half4(SafeNormalize(i.n),0);
+            // Two-sided sprays need camera-facing normals for contact AO.
+            half3 n=SafeNormalize(i.n);
+            if(i.tag.x>.1 && dot(n,GetWorldSpaceViewDir(i.ws))<0) n=-n;
+            return half4(n,0);
         }
         ENDHLSL
         Pass
@@ -121,11 +124,14 @@ Shader "Chasing Horizon/Island tree"
                 diffuse=lerp(diffuse,petal,marks.g);
                 fill=lerp(fill,lerp(half3(.23,.039,.115),half3(.43,.116,.212),exposure),marks.g);
                 half3 view=GetWorldSpaceNormalizeViewDir(i.ws);
-                half through=saturate(-facing)*(.12+.52*Pow4(saturate(dot(-sun.direction,view))));
+                half through=LeafTransmission(facing,sun.direction,view)*exposure;
+                half3 transmitted=lerp(half3(.63,.83,.21),half3(1,.54,.68),marks.g);
                 fill=fill*half3(.82,.91,1.06)+bounce.rgb*diffuse*(.39-.29*n.y);
-                half3 color=fill*ambient+direct*diffuse*(key*(.41+.39*lit)+through*exposure);
+                half3 color=fill*lerp(ambient,1,.16*exposure)+direct*
+                    (diffuse*key*(.41+.39*lit)+transmitted*through*(.17+.21*marks.r));
                 half3 tint=lerp(half3(.76,.93,1.04),half3(1.22,1.07,.83),i.tag.z);
                 color*=lerp(tint,lerp(half3(.95,.78,.94),half3(1.06,1.22,1.14),i.tag.z),marks.g);
+                color*=1+half3(.18,.055,-.11)*(exposure-.5)*(1-marks.g);
                 color*=lerp(.72,1,exposure)*(.45+.93*marks.r);
                 color=lerp(color,half3(1,.56,.09)*(.35*ambient+.65*direct),marks.b);
                 return half4(color,1);

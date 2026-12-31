@@ -6,6 +6,7 @@ param(
     [switch]$Audio,
     [switch]$Lap,
     [switch]$Water,
+    [switch]$Lighting,
     [switch]$Captures
 )
 $ErrorActionPreference='Stop'
@@ -34,6 +35,7 @@ if ($Audio) { $options+=' --audio' } else { $options+=' -noaudio' }
 if ($Garage) { $options+=' --garage' }
 if ($Lap) { $options+=' --lap' }
 if ($Water) { $options+=' --water' }
+if ($Lighting) { $options+=' --lighting' }
 if ($Captures) { $options+=' --captures' }
 $process=Start-Process "$player/Island.exe" -WorkingDirectory $player -PassThru -ArgumentList $options
 # The full coastal lap adds about 170 seconds to the ten-car run.

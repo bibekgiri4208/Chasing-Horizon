@@ -183,14 +183,17 @@ clears before Play mode, when the game generates the driveable version.
   mainland rock relief on exposed limestone. Both respond to the sun. These
   islands are scenery beyond the playable area and have no colliders.
 - The original `Pass Sky` and ocean share the depth-aware `AlpineAtmosphere`
-  pass with the distant hills. Marine haze starts at 32 m. Low banks drift
+  pass with the distant hills. Marine haze starts at 26 m. Low banks drift
   in the direction of the cloud shadows. On High, `IslandAir.hlsl` combines
-  the 24-step distant volume with up to 16 samples of nearby air from 3 to
+  the 24-step distant volume with up to 12 samples of nearby air from 3 to
   54 m. The main light's shadow map determines where sunbeams pass through
   trees. Both layers use one half-resolution buffer and one depth-aware
   composite. `Assets/Settings/Island Afternoon.asset`
   controls contrast, saturation, bloom and screen-space contact occlusion
-  (0.48 m radius on High) separately from the menu and Touge.
+  (0.44 m radius on High) separately from the menu and Touge. The island
+  computes SSAO at half resolution on High and Ultra, using depth normals
+  and a bilateral filter. The toon shaders apply most of the occlusion to
+  the ambient light, keeping direct highlights readable.
 - `IslandTerrain.cs`: 144 tiles cover a 1,536 m square with a 2 m grid on land. Streaming
   reuses the visible meshes for collision with up to 190 m of lookahead.
   Deep seabed tiles render only near a low or submerged camera and retain
@@ -210,6 +213,10 @@ clears before Play mode, when the game generates the driveable version.
   blades and optional flowers. Four shared meshes cover 228,994 tufts.
   Each 32 m cell is culled by distance and camera frustum. Nearby instances
   are batched by form and taper towards the draw limit (34–88 m by Effects).
+- `MenuSettings.Graphics.cs`: Free Roam uses four directional shadow
+  cascades with 1536 px tiles on High and 2048 px tiles on Ultra. The
+  closest cascade covers 7.5 m on both settings. The runtime pipeline
+  restores the original splits and fade when leaving the island.
 - `Assets/Shaders/IslandGround.shader`: `IslandMeadow.hlsl` uses Touge's
   painted grass, three offset samples per cell, texture scale, gravel edges
   and moving sunlight. Fine grass contrast tapers over 40–180 m. Steep
@@ -218,8 +225,10 @@ clears before Play mode, when the game generates the driveable version.
   Terrain and foliage support URP screen-space ambient occlusion and
   directional soft shadows. `IslandFoliage.shader` approximates subsurface
   scattering with wrapped transmission and forward scattering, attenuated
-  by crown density, blade height and cast shadows. Grass receives shadows;
-  individual blades skip shadow casting.
+  by crown density, blade height and cast shadows. Blades follow the slope,
+  colour patches and cloud shadows of the ground. Nearby grass casts shadows
+  within 16 m on High Effects and 24 m on Ultra Effects with soft shadows
+  enabled. Both batches use the same four meshes.
 - `IslandTrees.cs`: space colonization grows twelve reusable trees and four
   shrubs with different trunk lengths, crown profiles and lean. Each bud
   attracts its nearest branch until a shoot reaches it. The number of tips
@@ -256,6 +265,32 @@ clears before Play mode, when the game generates the driveable version.
 - `IslandChart.cs`: pause map drawn from the road and terrain samples.
 
 ## Windows validation
+
+### Lighting and shadows
+
+[Gameplay captures](../Tests/FreeRoam/Lighting.jpg)
+
+Run `Tests/FreeRoam/Run.ps1 -Lighting` to time the market, shore, mountain
+and lake views on all four presets. Each view settles for 0.6 seconds
+before recording 300 frames. The second pass reverses preset order.
+The benchmark disables captures and reports frame times and GPU timings
+in the validation player's `Results.txt`. Both builds used the same
+benchmark, a four-second warm-up, 1920×1080 output, the original render
+scale for each preset, Direct3D 11, an RTX 3060 Laptop GPU and an i7-12700H.
+
+| Mean frame time, 2,400 frames per preset | Before lighting changes | Updated |
+| --- | ---: | ---: |
+| Low | 1.61 ms | 1.48 ms |
+| Medium | 2.09 ms | 1.91 ms |
+| High | 4.26 ms | 3.92 ms |
+| Ultra | 5.68 ms | 4.85 ms |
+
+In a separate 336 m coastal drive on High without captures, average FPS
+went from 233.0 to 252.1. Median / p95 / p99 frame times went from
+4.19 / 4.96 / 5.72 ms to 3.88 / 4.53 / 5.09 ms. Each run had one frame
+over 8.33 ms. Results vary by hardware and run.
+
+### Earlier vegetation and full-lap tests
 
 [Gameplay screenshots](../Tests/FreeRoam/Headland.jpg) ·
 [Side views and offshore islands](../Tests/FreeRoam/Islands.jpg) ·

@@ -182,10 +182,9 @@ Shader "Chasing Horizon/Island ground"
                 [branch] if(fade<1) shadow=lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(i.ws)),1,fade);
                 half key=saturate(dot(sun.direction,n));
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));
-                half band=.24+.36*smoothstep(.23,.28,key)+.40*smoothstep(.62,.68,key);
                 half4 bounce=GroundLight(i.ws,n,sun);
                 half3 fill=IslandFill(n,bounce)*ao.indirectAmbientOcclusion;
-                half3 light=fill+sun.color*lerp(key,band,.58)*shadow*.90*ao.directAmbientOcclusion;
+                half3 light=fill+sun.color*MeadowKey(key)*shadow*ao.directAmbientOcclusion;
                 light*=lerp(_ShadowTint.rgb,half3(1,1,1),saturate(key*shadow+.24));
                 light*=MeadowSunlight(i.ws);
                 half3 cliffLight=fill+sun.color*.36*shadow*ao.directAmbientOcclusion*(.54*key+.46*smoothstep(.22,.52,key));

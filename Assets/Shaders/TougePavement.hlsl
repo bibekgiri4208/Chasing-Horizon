@@ -147,9 +147,15 @@ half3 TougePavement(V i, half3 normal, Light sun, half shadow)
     half cloud = TougeSunlight(i.ws);
     half direct = saturate(dot(n,sun.direction)) * shadow;
     direct *= lerp(.30h,1,cloud);
-    half3 fill = half3(.32h,.41h,.61h);
-    half3 lit = fill + sun.color * direct*half3(1.04h,.90h,.76h);
     AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.p));
+    #if defined(CH_ISLAND_LIGHT)
+        // Preserve the sunlit toon band and highlights at contact edges.
+        half3 fill = IslandFill(normal,GroundLight(i.ws,normal,sun))*ao.indirectAmbientOcclusion;
+        direct *= ao.directAmbientOcclusion;
+    #else
+        half3 fill = half3(.32h,.41h,.61h);
+    #endif
+    half3 lit = fill + sun.color * direct*half3(1.04h,.90h,.76h);
     half3 view = GetWorldSpaceNormalizeViewDir(i.ws);
     half grazing = 1-saturate(dot(n,view));
     half3 sky = half3(.015h,.024h,.038h)*Pow4(grazing);
@@ -159,7 +165,10 @@ half3 TougePavement(V i, half3 normal, Light sun, half shadow)
     half3 surface = WetPavement(pigment*lit + sky + sheen, i.ws, normal, GetNormalizedScreenSpaceUV(i.p));
     surface = MoonPalette(surface) + NightSpots(i.ws,n,GetNormalizedScreenSpaceUV(i.p),
         pigment, _CHWeather.z * _CHWetDetail.x);
-    return surface * ao.indirectAmbientOcclusion * (1-ChassisShade(i.ws));
+    #if !defined(CH_ISLAND_LIGHT)
+        surface *= ao.indirectAmbientOcclusion;
+    #endif
+    return surface * (1-ChassisShade(i.ws));
 }
 
 #endif

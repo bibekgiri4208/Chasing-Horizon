@@ -20,9 +20,9 @@ RenderSettings:
   m_FogDensity: 0.0009
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.59, g: 0.74, b: 0.96, a: 1}
-  m_AmbientEquatorColor: {r: 0.49, g: 0.59, b: 0.69, a: 1}
-  m_AmbientGroundColor: {r: 0.49, g: 0.45, b: 0.33, a: 1}
+  m_AmbientSkyColor: {r: 0.575, g: 0.737, b: 0.98, a: 1}
+  m_AmbientEquatorColor: {r: 0.472, g: 0.586, b: 0.73, a: 1}
+  m_AmbientGroundColor: {r: 0.475, g: 0.447, b: 0.374, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -512,25 +512,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlpineAtmosphere
   hazeColor: {r: 0.546, g: 0.766, b: 0.972, a: 1}
-  hazeDensity: 0.00032
+  hazeDensity: 0.000365
   hazeHeight: 183
   maximumDistance: 6200
   mistColor: {r: 0.656, g: 0.817, b: 0.937, a: 1}
-  mistDensity: 0.00034
+  mistDensity: 0.00037
   mistBaseHeight: 1.6
   mistHeight: 16
   mistDistance: 1780
   noiseRepeatDistance: 3540
-  patchiness: 0.94
+  patchiness: 0.81
   wind: {x: 1.6, y: -0.48}
-  clearDistance: 32
-  nearFadeDistance: 146
-  sunScattering: 0.24
+  clearDistance: 26
+  nearFadeDistance: 122
+  sunScattering: 0.21
   valleySunShafts: 0.44
   ridgeMist: 0.76
-  localFogDensity: 0.00052
-  shaftStrength: 0.84
-  shaftColor: {r: 1, g: 0.88, b: 0.66, a: 1}
+  localFogDensity: 0.00066
+  shaftStrength: 0.94
+  shaftColor: {r: 1, g: 0.921, b: 0.795, a: 1}
   shaftSlope: {x: 0, y: 0}
   sunOpenings: []
   lightweightMist: 0
@@ -1365,8 +1365,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.946, b: 0.863, a: 1}
-  m_Intensity: 2.45
+  m_Color: {r: 1, g: 0.928, b: 0.818, a: 1}
+  m_Intensity: 2.56
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1375,9 +1375,9 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.95
-    m_Bias: 0.02
-    m_NormalBias: 0.12
+    m_Strength: 0.92
+    m_Bias: 0.045
+    m_NormalBias: 0.16
     m_NearPlane: 0.2
     m_CullingMatrixOverride:
       e00: 1

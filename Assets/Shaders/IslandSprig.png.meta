@@ -10,7 +10,7 @@ TextureImporter:
   textureSettings:
     serializedVersion: 2
     filterMode: 2
-    aniso: 2
+    aniso: 4
     wrapU: 1
     wrapV: 1
   maxTextureSize: 512

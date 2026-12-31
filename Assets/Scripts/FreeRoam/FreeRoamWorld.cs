@@ -24,6 +24,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     private Camera view;
     private ArcadeCarController driver;
     private AlpineAtmosphere air;
+    private float localFogDensity;
     private readonly List<Object> owned = new();
     private PhysicsMaterial smooth;
     private Material road, meadow, verge, cliff, architecture, water, props, scrub, cedar, blossom;
@@ -115,7 +116,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         new System.Random(18891).NextBytes(seeds);
         lattice.SetPixelData(seeds,0);
         lattice.Apply(false,true);
-        foreach(var material in new[]{meadow,verge,cliff,road,water})
+        foreach(var material in new[]{meadow,verge,cliff,road,water,grass})
             material.SetTexture("_IslandNoise",lattice);
         smooth = Own(new PhysicsMaterial("Island guardrail")
         {
@@ -161,6 +162,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     {
         view = Camera.main;
         air = GetComponent<AlpineAtmosphere>();
+        localFogDensity = air.localFogDensity;
         driver = FindAnyObjectByType<ArcadeCarController>();
         driver.enabled = false;
         driver.Body.isKinematic = true;
@@ -226,7 +228,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         air.lightweightMist = quality < 2;
         air.sunShadows = quality >= 2;
         air.raySteps = quality == 3 ? 32 : 24;
-        air.localFogDensity = quality>0 ? .00052f : 0;
+        air.localFogDensity = localFogDensity * (quality switch { 0 => 0f, 1 => .62f, _ => 1f });
         water.SetFloat("_Detail", quality);
         meadow.SetFloat("_Detail",quality);
         verge.SetFloat("_Detail",quality);

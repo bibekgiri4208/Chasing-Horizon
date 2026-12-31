@@ -20,7 +20,10 @@ half4 IslandAir(Varyings input) : SV_Target
     float jitter=frac(52.9829189*frac(dot(input.positionCS.xy,float2(.06711056,.00583715))));
     // More samples for the long shafts crossing the road, fewer for
     // nearby surfaces. Keep the jitter fixed under a stationary camera.
-    int steps=min(16,2+(int)(limit*.27));
+    // Spend the full sample budget only where breaks in the canopy are
+    // prominent. Medium uses unshadowed mist and needs fewer samples.
+    int budget=_SunShadows>.5 ? min(16,_RaySteps>>1) : 6;
+    int steps=min(budget,2+(int)(limit*.27));
     float stepSize=(limit-3)/steps;
     float lit=0, optical=0;
     [loop] for(int j=0;j<steps;j++)
@@ -40,7 +43,7 @@ half4 IslandAir(Varyings input) : SV_Target
     half3 ambient=_MistColor.rgb*(.19*(1-transmission));
     // Broad forward lobe plus a narrow sunward peak. Occluded intervals
     // receive ambient light only, so there is no glow across the car.
-    float phase=.18+.74*mu*mu+2.7*Pow4(Pow4(mu));
+    float phase=.12+.97*mu*mu+1.85*Pow4(Pow4(mu));
     half3 beam=sun.color*_ShaftColor.rgb*(_LocalAir.y*phase*lit*tau*smoothstep(.05,.35,sun.direction.y));
     return half4(ambient+beam+farAir.rgb*transmission,farAir.a*transmission);
 }

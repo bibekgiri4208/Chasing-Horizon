@@ -14,7 +14,9 @@ public sealed partial class FreeRoamWorld
     private readonly List<MeadowCell> meadows = new();
     private const int ShortGrass=3;
     private readonly TreeDraw[] grasses = new TreeDraw[4];
+    private readonly TreeDraw[] castingGrass = new TreeDraw[4];
     internal int SubmittedGrass { get; private set; }
+    internal int GrassCasters { get; private set; }
 
     // Shape grammar: patch -> central fan + smaller side fans;
     // fan -> bent blades + optional flowering stem. Expand the forms
@@ -83,7 +85,10 @@ public sealed partial class FreeRoamWorld
     private IEnumerable<int> Meadows()
     {
         for(int i=0;i<grasses.Length;i++)
+        {
             grasses[i]=new TreeDraw(view,GrassForm(i),grass,false);
+            castingGrass[i]=new TreeDraw(view,grasses[i].mesh,grass,true);
+        }
         var rng = new System.Random(418);
         var low = new System.Random(748);
         float Scatter() => (float)low.NextDouble();
@@ -153,7 +158,11 @@ public sealed partial class FreeRoamWorld
 
     private void DrawGrass(Vector3 eye, in CarClearance clearance)
     {
-        SubmittedGrass=0;
+        SubmittedGrass=GrassCasters=0;
+        // Share each mesh between two batches. Only nearby blades cover
+        // enough shadow texels to cast a stable silhouette.
+        var sun=RenderSettings.sun;
+        float castRange=quality>=2 && sun && sun.shadows==LightShadows.Soft ? (quality==3 ? 24 : 16) : 0;
         float reach=SystemInfo.supportsInstancing ? 34+quality*18 : 18;
         foreach(var cell in meadows)
         {
@@ -178,10 +187,13 @@ public sealed partial class FreeRoamWorld
                     m.m01*=taper; m.m11*=taper; m.m21*=taper;
                 }
                 if (!clearance.Fit(ref m, grasses[form].reach)) continue;
-                grasses[form].Add(m);
+                bool cast=d<castRange*castRange;
+                if(cast) GrassCasters++;
+                (cast ? castingGrass : grasses)[form].Add(m);
                 SubmittedGrass++;
             }
         }
         foreach(var model in grasses) model.Flush();
+        foreach(var model in castingGrass) model.Flush();
     }
 }
