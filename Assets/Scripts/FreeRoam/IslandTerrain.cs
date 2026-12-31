@@ -251,6 +251,10 @@ public sealed partial class FreeRoamWorld
         var field=Own(new Texture2D(N,N,TextureFormat.RGBA32,false,true) {
             name="Island roadside soil",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp });
         var soil=new Color32[N*N];
+        // Deep cells use an 8 m mesh over a 2 m texture. Unwritten texels
+        // must mean flat ground away from roads. Zero would decode as a
+        // slope of (-1,-1) with full road influence between mesh vertices.
+        System.Array.Fill(soil,new Color32(128,128,0,255));
         foreach(var tile in land)
         {
             var mesh=tile.shell;

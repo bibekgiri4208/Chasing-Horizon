@@ -137,7 +137,9 @@ Shader "Chasing Horizon/Island ground"
                     float coverage=i.mask.a;
                     float outside=i.mask.a*1.58;
                     half variation=i.mask.r;
-                    if(_Verge>.5 || coverage<1)
+                    // Perspective interpolation can round a solid 255 mask
+                    // just below one. Keep those pixels out of the verge path.
+                    if(_Verge>.5 || coverage<254.5/255.0)
                     {
                         float4 soil=SAMPLE_TEXTURE2D_LOD(_Soil,sampler_Soil,i.ws.xz*_SoilUV.x+_SoilUV.y,0);
                         float gap=soil.a*10-4;

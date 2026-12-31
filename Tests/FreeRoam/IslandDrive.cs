@@ -97,6 +97,7 @@ public sealed class IslandDrive : MonoBehaviour
             Check(world.CheckPlanting(out string planting), planting);
             yield return CheckShore(chase);
             yield return WaterTests();
+            yield return CheckSeabed(chase);
             Application.Quit(failed ? 1 : 0);
             yield break;
         }
@@ -1073,6 +1074,57 @@ public sealed class IslandDrive : MonoBehaviour
         Check(mean.b>mean.r+.12f && mean.g>mean.r+.12f,$"Underwater blue-green visibility {mean}");
         camera.SetPositionAndRotation(original,rotation);
         Check(world.WaterView(camera.position).x==0,"Camera clears underwater tint above the tide");
+        chase.enabled=true;
+    }
+
+    private IEnumerator CheckSeabed(RacingChaseCamera chase)
+    {
+        var camera=Camera.main.transform;
+        var end=new WaitForEndOfFrame();
+        var p=new Vector3(-704,0,460);
+        p.y=world.island.Ground(p.x,p.z);
+        car.SetRecoveryPose(p,Quaternion.Euler(0,-35,0));
+        car.ResetCar();
+        yield return new WaitForSeconds(1);
+        chase.enabled=false;
+        var focus=car.transform.position+Vector3.up*.75f;
+        Check(car.GroundedFraction==1 && p.y<-11,"Truck grounded on the deep seabed");
+        foreach(var preset in new[]{"High","Ultra"})
+        {
+            if(preset=="Ultra") MenuSettings.Step(MenuSettings.Option.Overall,1);
+            var offset=preset=="High" ? new Vector3(0,3.6f,-5.3f) : new Vector3(0,2.1f,-3.1f);
+            camera.SetPositionAndRotation(focus+offset,Quaternion.Euler(34,0,0));
+            yield return new WaitForSeconds(.45f);
+            Check(world.WaterView(camera.position).x==1,$"{preset} camera fully submerged");
+            // Look at bare sand to the left of the truck. Compare adjacent
+            // scanlines and subsequent frames during a live camera move.
+            int stripes=0,flashes=0,samples=0;
+            Texture2D previous=null;
+            for(int i=0;i<16;i++)
+            {
+                camera.position=focus+offset+new Vector3(.016f,.003f,.021f)*i;
+                yield return end;
+                var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                if(i==0 && captures) File.WriteAllBytes("Seabed"+preset+".png",frame.EncodeToPNG());
+                if(previous)
+                {
+                    for(int y=frame.height/6;y<frame.height*2/3;y++)
+                    for(int x=frame.width/20;x<frame.width/4;x+=12)
+                    {
+                        float r=frame.GetPixel(x,y).r;
+                        if(Mathf.Abs(r-frame.GetPixel(x,y+1).r)>6f/255) stripes++;
+                        if(Mathf.Abs(r-previous.GetPixel(x,y).r)>8f/255) flashes++;
+                        samples++;
+                    }
+                    Destroy(previous);
+                }
+                previous=frame;
+            }
+            Destroy(previous);
+            Check(stripes<samples*.005f && flashes<samples*.005f,
+                $"{preset} moving underwater: {stripes} scanline jumps, {flashes} flashes in {samples} samples");
+        }
+        MenuSettings.Step(MenuSettings.Option.Overall,-1);
         chase.enabled=true;
     }
 

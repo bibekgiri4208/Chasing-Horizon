@@ -68,6 +68,7 @@ cuts independently of the engine note's gradual fade.
 ## Driving through water
 
 [Whitecaps, waterline and underwater view](../Tests/FreeRoam/Tide.jpg) ·
+[Deep seabed before and after](../Tests/FreeRoam/Seabed.png) ·
 [Harbour water and trees](../Tests/FreeRoam/Harbour.jpg) ·
 [Wake and spray captures](../Tests/FreeRoam/Water.jpg) ·
 [Water test results](../Tests/FreeRoam/Water.txt)
@@ -367,6 +368,9 @@ It checks tree placement and bounds, then switches Effects levels to verify
 the reflection target changes resolution and is released on Medium.
 It samples consecutive frames of a paused swell for flicker, dives under
 the pier to check the rendered colour and verifies that the tint clears.
+It also puts the truck on the 12 m deep seabed and moves the camera for
+16 frames on High and Ultra, checking the sand beside the truck for
+horizontal stripes and abrupt changes between frames.
 `-Captures` adds whitecaps, the waterline, an underwater view, harbour
 surf, shallows, moorings, trees, idle ripples,
 a splash, the lake turn, two views of the wake and the interaction texture.
