@@ -347,6 +347,7 @@ public sealed partial class FreeRoamWorld
 
     internal void DrawScenery()
     {
+        UpdateHarbourLevels();
         CullTerrain(view.transform.position);
         using (Trees.Auto()) DrawGroves();
         ReflectShore();

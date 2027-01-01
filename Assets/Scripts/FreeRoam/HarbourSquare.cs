@@ -123,8 +123,25 @@ public sealed partial class FreeRoamWorld
                     if(!hotel && i>0)
                     {
                         Box(bay,0,-.043f,.73f,width/3-.06f,.218f,1.65f,Porcelain);
-                        Rail(bay.Offset(0,.07f,1.49f),width/3-.21f,.98f,Marine,.19f);
-                        Box(bay,width/6-.119f,1.04f,.694f,.14f,2.12f,1.39f,Stone);
+                        // Close the two outside corners. From the road the open
+                        // ends exposed thin slices of sky through the last bars.
+                        float inset=j==0 ? 0 : .68f;
+                        Rail(bay.Offset(-j*inset*.5f,.07f,1.49f),width/3-.21f-inset,.98f,Marine,.19f);
+                        if(j!=0)
+                        {
+                            float corner=j*(width/6-.42f);
+                            Box(bay,corner,.541f,1.49f,.703f,.97f,.113f,Marine);
+                            Box(bay,corner,1.049f,1.49f,.714f,.078f,.139f,SteelBlue);
+                        }
+                        if(j<0)
+                        {
+                            Box(bay,-width/6+.116f,.544f,.714f,.117f,.982f,1.45f,Marine);
+                            Box(bay,-width/6+.116f,1.051f,.705f,.153f,.078f,1.467f,SteelBlue);
+                        }
+                        var divider=Turn(bay.Offset(width/6-.119f,0,.694f),1);
+                        Box(divider,0,.39f,0,1.39f,.67f,.14f,Porcelain);
+                        Slats(divider.Offset(0,.71f,0),1.38f,1.36f,.16f,Chestnut);
+                        Box(divider,0,2.09f,0,1.43f,.082f,.17f,SteelBlue);
                     }
                 }
                 if(i>0)
@@ -146,9 +163,14 @@ public sealed partial class FreeRoamWorld
             for(int s=-1;s<=1;s+=2)
             {
                 Column(front.Offset(s*2.63f,0,2.09f),2.77f);
-                Bench(front.Offset(s*5.35f,-.012f,1.92f),3.34f);
+                var seat=front.Offset(s*5.21f,0,1.92f);
+                Bench(seat,3.05f);
+                Box(seat,0,.76f,-.36f,3.04f,.26f,.095f,Cedar);
+                for(int k=-1;k<=1;k+=2)
+                    Box(seat,k*1.09f,.62f,-.41f,.068f,.59f,.085f,SteelBlue);
+                Trough(front.Offset(s*5.26f,0,.76f),4.39f);
+                Trough(Turn(front.Offset(s*7.29f,0,2.23f),s),2.13f);
             }
-            Box(front,0,-.112f,2.49f,16.61f,.21f,5.01f,Stone);
         }
 
         internal void Hall()

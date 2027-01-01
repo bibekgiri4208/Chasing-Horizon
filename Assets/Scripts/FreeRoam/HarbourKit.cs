@@ -8,10 +8,11 @@ public sealed partial class FreeRoamWorld
     private sealed partial class HarbourKit
     {
         private readonly int lod;
+        private readonly float plotScale;
         private bool Near => lod==0;
         private bool Detail => lod<2;
         private readonly AlpineMesh m=new() { UsePanelUVs=true };
-        internal HarbourKit(int lod) { this.lod=lod; }
+        internal HarbourKit(int lod,float scale=1) { this.lod=lod; plotScale=scale; }
         private Lot Root => new(m,Vector3.zero,North);
         private static Lot Turn(Lot f,int side) => new(f.mesh,f.centre,f.right*side);
 
@@ -28,9 +29,13 @@ public sealed partial class FreeRoamWorld
 
         private static Color32 Tone(Color32 c,float factor) =>
             new((byte)Min(255,c.r*factor),(byte)Min(255,c.g*factor),(byte)Min(255,c.b*factor),c.a);
+        // A second bank of finishes (224–239) shares the same mesh layout,
+        // contact field, instanced material and outline pass.
+        private bool painted;
         private void Finish(int start,Color32 c)
         {
-            if(c.a!=255) m.SetPanelFinish(start,c.a);
+            if(painted) m.SetPanelFinish(start,(byte)(c.a-16));
+            else if(c.a!=255) m.SetPanelFinish(start,c.a);
         }
         private void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 finish)
         {
@@ -87,19 +92,23 @@ public sealed partial class FreeRoamWorld
         private void Rail(Lot f,float length,float height,Color32 paint,float spacing=.16f)
         {
             Box(f,0,height,0,length+.07f,.075f,.105f,paint);
-            Box(f,0,.13f,0,length,.05f,.06f,paint);
+            // A continuous kick plate closes the narrow gaps against the
+            // bright balcony floor. Stop each baluster inside both rails.
+            Box(f,0,.079f,0,length+.031f,.172f,.094f,paint);
             int bays=CeilToInt(length/1.48f);
-            int n=Near ? CeilToInt(length/bays/spacing) : Detail ? 3 : 1;
+            // Keep the rhythm of verticals locked between street and middle
+            // distance. Changing the pitch makes every bar jump at once.
+            int n=Detail ? CeilToInt(length/bays/spacing) : 1;
             for(int i=0;i<=bays*n;i++)
             {
-                float width=i%n==0 ? .075f : .032f;
-                Box(f,length*((float)i/(bays*n)-.5f),height*.5f,0,width,height,width,paint);
+                float width=i%n==0 ? .075f : Min(.046f,spacing*.32f);
+                Box(f,length*((float)i/(bays*n)-.5f),height*.5f+.07f,0,width,height-.174f,width,paint);
             }
         }
         private void Slats(Lot f,float w,float h,float pitch,Color32 c,float depth=.09f)
         {
             if(!Detail) { Face(f,0,h*.5f,0,w,h,c); return; }
-            int n=Max(2,RoundToInt(w/(Near ? pitch : pitch*2)));
+            int n=Max(2,RoundToInt(w/pitch));
             for(int i=0;i<n;i++)
                 Box(f,w*((i+.5f)/n-.5f),h*.5f,0,.48f*w/n,h,depth,Tone(c,.96f+.045f*Sin(i*13)));
         }
@@ -145,7 +154,9 @@ public sealed partial class FreeRoamWorld
                 Box(f,i*pitch-w*.5f,h*.5f,.044f,i==0 || i==lights ? .105f : .058f,h-.14f,.1f,trim);
             Box(f,0,.05f,.053f,w+.034f,.085f,.11f,trim);
             Box(f,0,h-.057f,.053f,w+.034f,.099f,.11f,trim);
-            Box(f,0,h*.78f,.032f,w-.03f,.059f,.097f,trim);
+            // The narrowest chalet has no space for a separate transom.
+            float head=door ? Max(1.58f/plotScale,h*.72f) : h*.78f;
+            if(head<h-.17f) Box(f,0,head,.032f,w-.03f,.059f,.097f,trim);
             if(!door) return;
             Box(f,0,.225f,.032f,w-.025f,.34f,.079f,trim);
             for(int s=-1;s<=1;s+=2)

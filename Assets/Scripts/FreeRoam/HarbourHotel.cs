@@ -26,9 +26,13 @@ public sealed partial class FreeRoamWorld
                 var drop=Up*thick;
                 Tri(mid,p,q,color);
                 Tri(mid-drop,q-drop,p-drop,Tone(color,.9f));
-                Quad(p,q,q-drop,p-drop,color);
+                // End the fascia in a flush band. A raised strip here left a
+                // sliver of bright slab visible underneath as the car moved.
+                var seam=Up*(thick*.71f);
+                Quad(p,q,q-seam,p-seam,color);
+                Quad(p-seam,q-seam,q-drop,p-drop,Marine);
                 var delta=q-p;
-                if(!Detail) return;
+                if(!Detail || !railing) return;
                 var left=Outward(p); var right=Outward(q);
                 void Strip(float y,float width,float height,Color32 paint)
                 {
@@ -40,8 +44,6 @@ public sealed partial class FreeRoamWorld
                     Quad(u-l,v-r,v-r+h,u-l+h,paint);
                     Quad(u+l+h,v+r+h,v+r,u+l,paint);
                 }
-                Strip(.058f-thick,.047f,.069f,Marine);
-                if(!railing) return;
                 var cap=Up*1.05f;
                 Strip(1.05f,.077f,.075f,Brass);
                 if(solid)
@@ -50,12 +52,12 @@ public sealed partial class FreeRoamWorld
                     return;
                 }
                 Strip(.11f,.12f,.23f,Marine);
-                int n=Max(1,CeilToInt(delta.magnitude/(Near ? .207f : .48f)));
+                int n=Max(1,CeilToInt(delta.magnitude/.207f));
                 for(int j=0;j<=n;j++)
                 {
                     var post=p+delta*((float)j/n);
-                    float r=j%6==0 ? .067f : .044f;
-                    m.Box(post+cap*.49f,f.right,f.front,new Vector3(r,1.03f,r),SteelBlue);
+                    float r=j%6==0 ? .067f : .05f;
+                    m.Box(post+cap*.59f,f.right,f.front,new Vector3(r,.822f,r),SteelBlue);
                 }
             }
             for(int s=-1;s<=1;s+=2)
@@ -157,15 +159,21 @@ public sealed partial class FreeRoamWorld
         }
         private void Column(Lot f,float h)
         {
-            Round(f.At(0,.12f,0),f.At(0,h-.09f,0),.21f,.176f,Porcelain,12);
+            // A single fluted shaft keeps the light and dark facets joined.
+            // Separate thin rods used to flash across the shaft's outline.
+            if(!Near) Round(f.At(0,.12f,0),f.At(0,h-.09f,0),.21f,.176f,Porcelain,12);
+            else
+            {
+                Vector3 Point(int index,bool upper)
+                {
+                    float radius=(upper ? .176f : .21f)+(index%2==0 ? .009f : -.006f);
+                    return f.At(0,upper ? h-.09f : .12f,0)+Radial((index%24)*PI/12)*radius;
+                }
+                for(int j=0;j<24;j++)
+                    Quad(Point(j,false),Point(j,true),Point(j+1,true),Point(j+1,false),Porcelain);
+            }
             Round(f.centre,f.At(0,.255f,0),.27f,.27f,Basalt,12);
             Round(f.At(0,h-.28f,0),f.At(0,h,0),.178f,.36f,Brass,12);
-            if(!Near) return;
-            for(int i=0;i<12;i++)
-            {
-                var r=Radial(i*PI/6);
-                Round(f.centre+r*.206f,f.At(0,h-.219f,0)+r*.174f,.022f,.022f,Lime,4,false);
-            }
         }
         private void SunDisc(Lot f)
         {

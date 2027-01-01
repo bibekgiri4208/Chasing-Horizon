@@ -165,14 +165,21 @@ public sealed class IslandDrive : MonoBehaviour
         foreach (var c in boxes) c.enabled = true;
         Physics.SyncTransforms();
         int lamps=0, floating=0;
+        float lampClearance=float.PositiveInfinity;
         foreach(var box in world.GetComponentsInChildren<BoxCollider>())
         {
             if(box.name!="Town streetlamp") continue;
             var p=box.bounds.center;
             lamps++;
             if(Mathf.Abs(world.island.Ground(p.x,p.z)-box.bounds.min.y-.2f)>.01f) floating++;
+            foreach(var route in world.island.roads)
+            foreach(var sample in route.path)
+            {
+                p.y=sample.p.y;
+                lampClearance=Mathf.Min(lampClearance,Vector3.Distance(p,sample.p)-route.half-.33f);
+            }
         }
-        Check(lamps>15 && floating==0,$"{lamps} town lamps, {floating} ungrounded");
+        Check(lamps>15 && floating==0 && lampClearance>1,$"{lamps} town lamps, {floating} ungrounded, minimum {lampClearance:F2} m from road edge");
         CheckTown();
         int pierErrors=0;
         foreach(int v in new[]{589,655,720})
@@ -827,6 +834,22 @@ public sealed class IslandDrive : MonoBehaviour
     private IEnumerator Architecture(RacingChaseCamera chase)
     {
         var groups=world.GetComponentsInChildren<LODGroup>();
+        foreach(var (height,near,far) in new[]{(.36f,0,1),(.126f,1,2)})
+        {
+            int a=FreeRoamWorld.HarbourLevel(height*1.2f,-1);
+            int b=FreeRoamWorld.HarbourLevel(height*.8f,-1);
+            bool steady=true;
+            for(int i=0;i<60;i++)
+            {
+                float h=height*(1+.055f*Mathf.Sin(i*1.4f));
+                a=FreeRoamWorld.HarbourLevel(h,a);
+                b=FreeRoamWorld.HarbourLevel(h,b);
+                steady&=a==near && b==far;
+            }
+            Check(steady && FreeRoamWorld.HarbourLevel(height*.8f,a)==far &&
+                FreeRoamWorld.HarbourLevel(height*1.2f,b)==near && FreeRoamWorld.HarbourLevel(.01f,a)==-1,
+                $"Harbour LOD {near}/{far} stable around switch and released at distance");
+        }
         var designs=groups.GroupBy(g=>g.name).ToArray();
         Check(new[]{"Residence","Bakery","Hotel","South dairy","Hill granary","Sakura Park","Harbour Hall"}
             .All(title=>groups.Count(g=>g.name==title)==1) && groups.Count(g=>g.name.StartsWith("AFrame "))==6 &&
@@ -835,6 +858,11 @@ public sealed class IslandDrive : MonoBehaviour
         var paint=groups[0].GetLODs()[0].renderers[0].sharedMaterial;
         Check(paint.GetTexture("_Shelter") is Texture3D && paint.shader.isSupported &&
             groups.All(g=>g.GetLODs().All(l=>l.renderers.Single().sharedMaterial==paint)),"Shared harbour material and 3D contact shade");
+        var ink=Resources.Load<Material>("HarbourInk");
+        Check(ink && ink.shader.isSupported && groups.All(g=>g.GetLODs().Take(2).All(l=>
+            l.renderers.Single().sharedMaterials.SequenceEqual(new[]{paint,ink}) &&
+            l.renderers.Single().GetComponent<MeshFilter>().sharedMesh.HasVertexAttribute(VertexAttribute.TexCoord1))),
+            "Near and middle levels share a welded silhouette outline");
         var studies=new System.Collections.Generic.List<StudyMesh>();
         foreach(var design in designs)
         {
@@ -865,13 +893,51 @@ public sealed class IslandDrive : MonoBehaviour
             var ties=samples.Skip(i*3).Take(3).ToArray();
             Check(ties.All(t=>t==0),$"{designs[i].Key} coplanar samples per LOD: {string.Join("/",ties)}");
         }
-        Move(441,655);
         chase.enabled=false;
         var camera=Camera.main;
+        // Frame the actual player car in its lane. Keep poses in island metres
+        // so changes in building dimensions don't move the camera or the car.
+        Check(CarInkRegion.Measure(car.transform,out var body),"Player car has measurable bodywork");
+        var vehicle=Vector3.Scale(body.size,car.transform.lossyScale);
+        Log("Player car width/height/length (m): "+vehicle.ToString("F2"));
+        var garage=groups.Single(g=>g.name=="HORIZON AUTO").transform;
+        var wall=world.GetComponentsInChildren<BoxCollider>().Single(b=>b.name==garage.name);
+        float frontage=garage.TransformVector(Vector3.right*11.4f).magnitude;
+        Check(Mathf.Abs(wall.size.x-frontage)<.01f && frontage>vehicle.z*2.6f && frontage<vehicle.z*3.3f,
+            $"Workshop wall and collision span {frontage:F2} m, {frontage/vehicle.z:F2} car lengths");
+        foreach(var (building,height) in new[]{("Residence",2.57f),("Bakery",2.85f),("HORIZON AUTO",2.8f)})
+        {
+            var entrance=groups.Single(g=>g.name==building).transform;
+            float opening=entrance.TransformVector(Vector3.up*height).magnitude;
+            Check(opening>vehicle.y*1.85f && opening<vehicle.y*2.35f,
+                $"{building} entrance {opening:F2} m, {opening/vehicle.y:F2} cab heights");
+        }
+        foreach(var (label,x,z,outward) in new[]{
+            ("ScaleBakery",452f,597.8f,Vector3.left),
+            ("ScaleHome",452f,610.4f,Vector3.left),
+            ("ScaleFlats",490f,564f,Vector3.left),
+            ("ScaleWorkshop",530f,504f,Vector3.back)})
+        {
+            var lane=Island.Point(x,z);
+            var along=Vector3.Cross(outward,Vector3.up);
+            car.SetRecoveryPose(lane-outward*1.26f,Quaternion.LookRotation(along));
+            car.ResetCar();
+            var eye=lane+outward*8.4f+Vector3.up*1.78f-along*4.6f;
+            var target=lane-outward*5.3f+Vector3.up*2.39f;
+            camera.fieldOfView=40;
+            camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
+            yield return new WaitForSeconds(.85f);
+            Check(car.GroundedFraction==1,$"{label} on the road");
+            ScreenCapture.CaptureScreenshot(label+".png");
+            yield return new WaitForEndOfFrame();
+        }
+        Move(441,655);
         foreach(var (label,v,x,y,z,aim,level,fov) in new[]{
             ("Residence",610.4f,6f,4.15f,19f,0f,3.67f,36f),
             ("Gate",610.4f,-6.8f,1.85f,11.6f,-1.8f,2.23f,43f),
             ("Bakery",597.8f,6.8f,3.15f,20f,0f,4.49f,39f),
+            ("BakeryLane",597.8f,11f,1.58f,13.5f,0f,4.15f,53f),
+            ("Bakehouse",597.8f,4.8f,1.6f,9.4f,2.6f,1.92f,38f),
             ("Counter",597.8f,-3.4f,1.8f,11.3f,1.22f,1.98f,41f),
             ("Hotel",584f,9.3f,6.65f,24.5f,0f,8.08f,48f),
             ("Lobby",584f,-8.1f,1.9f,14.6f,0f,3.81f,48f),
@@ -907,7 +973,8 @@ public sealed class IslandDrive : MonoBehaviour
             }
             ScreenCapture.CaptureScreenshot(label+".png");
             yield return new WaitForEndOfFrame();
-            if(label is "Residence" or "Bakery" or "Hotel") yield return SlowPan(camera,label);
+            if(label is "Residence" or "Bakery" or "BakeryLane" or "Bakehouse" or "Hotel")
+                yield return SlowPan(camera,label);
         }
         foreach(var (label,eye,target) in new[]{
             ("AFrame",Island.Point(445,722,6.65f),Island.Point(459,728,8.19f)),
@@ -923,6 +990,13 @@ public sealed class IslandDrive : MonoBehaviour
             ("Square",Island.Point(483,614,11.6f),Island.Point(502,623,12.9f)),
             ("Harbour",Island.Point(410,685,73),Island.Point(488,608,4)),
             ("Corners",Island.Point(449,617,22),Island.Point(453,620)),
+            ("PassTurns",Island.Point(497,502,23),Island.Point(513,512)),
+            ("PassRoad",Island.Point(504,525,5.65f),Island.Point(518,523,5.85f)),
+            ("Flats",Island.Point(490,551,11.25f),Island.Point(497,565,5.41f)),
+            ("ShopsWalk",Island.Point(490,560,5.66f),Island.Point(497,572,6.06f)),
+            ("PassLot",Island.Point(530,498,18),Island.Point(541,514,4)),
+            ("SouthTurns",Island.Point(481,699,30),Island.Point(496,687,4)),
+            ("PierTurns",Island.Point(459,686,27),Island.Point(441,692,4)),
             ("SquareTurn",Island.Point(492,630,14),Island.Point(490,619)),
             ("Grain",Island.Point(530,724,6.3f),Island.Point(540,732,4.5f)),
             ("Blooms",Island.Point(528,749,5.65f),Island.Point(539,751,4.5f))})
@@ -934,7 +1008,8 @@ public sealed class IslandDrive : MonoBehaviour
             yield return new WaitForSeconds(.5f);
             ScreenCapture.CaptureScreenshot(label+".png");
             yield return new WaitForEndOfFrame();
-            if(label is "AFrame" or "Cottage" or "Park" or "Dairy" or "Parking") yield return SlowPan(camera,label);
+            if(label is "AFrame" or "Cottage" or "Park" or "Dairy" or "Parking" or "ShopsWalk" or "Flats" or "Arcade")
+                yield return SlowPan(camera,label);
         }
         yield return new WaitForSeconds(.65f);
     }
@@ -946,7 +1021,54 @@ public sealed class IslandDrive : MonoBehaviour
         Check(Count("Harbour home")>=30 && Count("Farm barn")==2 && Count("Clock tower")==1 &&
             Count("Harbour apartments")>=4 && Count("Market stand")>=3,"Homes, farms, hall, apartments and markets");
         Check(world.CheckTownLots(out string placement),placement);
-        int misses=0,free=0,parked=0;
+        // Cross both the old apron seam and the gap between the apartments
+        // and workshop. The entire route should be one flush, paved walk.
+        int pavementMisses=0;
+        void Walk(float u,float v)
+        {
+            if(!Physics.Raycast(Island.Point(u,v,4.3f),Vector3.down,out var hit,.42f) ||
+                hit.collider.name!="Shopping street pavement" || Mathf.Abs(hit.point.y-4)>.01f)
+                pavementMisses++;
+        }
+        for(float v=559;v<585;v+=.125f) Walk(492.65f,v);
+        for(float u=492.65f;u<496.42f;u+=.125f) Walk(u,564);
+        Check(pavementMisses==0,$"Apartment to cycle shop: {pavementMisses} steps or gaps across and along the footway");
+        int cornerSamples=0,holes=0;
+        float largestOffset=0;
+        foreach(var road in world.island.roads)
+        {
+            if(road.kind!=Island.Route.Village) continue;
+            for(int k=1;k<road.path.Count;k++)
+            {
+                var a=road.path[k-1]; var b=road.path[k];
+                if(!a.junction && !b.junction) continue;
+                for(int i=-6;i<=6;i++)
+                for(int j=0;j<4;j++)
+                {
+                    var p=Vector3.Lerp(a.At(i*.425f),b.At(i*.425f),(j+.5f)/4);
+                    cornerSamples++;
+                    if(Physics.Raycast(p+Vector3.up*.15f,Vector3.down,out var h,.2f) &&
+                        (h.collider.name=="Harbour turns" || h.collider.name.StartsWith("Coast road")))
+                    {
+                        // At the north and south joins the highway rises away
+                        // from the village datum. Use the lane probe tolerance.
+                        float offset=Mathf.Abs(h.point.y-p.y);
+                        largestOffset=Mathf.Max(largestOffset,offset);
+                        if(offset<(Island.InTown(Island.U(p.x),Island.V(p.z)) && Island.V(p.z)>410 ? .01f : .04f)) continue;
+                    }
+                    if(++holes<=8) Log($"Bad turn at {Island.U(p.x):F2},{Island.V(p.z):F2}: {h.collider}");
+                }
+            }
+        }
+        Check(holes==0 && cornerSamples>1000,$"Harbour junctions: {holes} gaps or intrusions in {cornerSamples} asphalt probes, peak offset {largestOffset*1000:F1} mm");
+        // The verge shader reserves green for beach sand. White outer
+        // vertices previously left bright wedges on otherwise sound turns.
+        var turnVerge=world.GetComponentsInChildren<MeshCollider>()
+            .Single(c=>c.name=="Harbour turn verges").sharedMesh.colors32;
+        Check(turnVerge.Length>0 && turnVerge.All(c=>c.g==0 && c.b==0) &&
+            turnVerge.Any(c=>c.a==0) && turnVerge.Any(c=>c.a==255),
+            "Town corners use the gravel shoulder gradient without beach paint");
+        int misses=0,free=0;
         foreach(var (u,v,face,reach) in new[]{(452,667,Vector3.left,10.25f),(502,602,Vector3.left,12.5f),
             (488,737,Vector3.right,10.35f),(541,514,Vector3.forward,9.95f)})
         {
@@ -960,13 +1082,13 @@ public sealed class IslandDrive : MonoBehaviour
             for(int i=-2;i<=2;i++)
             for(int s=-1;s<=1;s+=2)
             {
-                if(!Physics.Raycast(p+side*(s*6)+face*(i*3.14f),Vector3.down,out var bay,5)) misses++;
-                else if(bay.collider.name=="Harbour parking") free++;
-                else if(bay.collider.name=="Parked vehicle") parked++;
+                var centre=p+side*(s*5.89f)+face*(i*3.14f);
+                if(Physics.Raycast(centre,Vector3.down,out var bay,5) && bay.collider.name=="Harbour parking" &&
+                    !Physics.CheckBox(centre-Vector3.up*2.92f,new Vector3(2.22f,.95f,1.12f),Quaternion.LookRotation(face))) free++;
                 else misses++;
             }
         }
-        Check(misses==0 && free>=12 && parked>=16,$"Parking: {free} open, {parked} parked, {misses} bad bay or aisle probes");
+        Check(misses==0 && free==40 && Count("Parked vehicle")==0,$"Parking: {free} open, {misses} bad bay or aisle probes");
     }
 
     private IEnumerator Slide(Gamepad pad)
@@ -1721,6 +1843,18 @@ public sealed partial class FreeRoamWorld
     internal bool CheckTownLots(out string report)
     {
         float setback=float.PositiveInfinity;
+        int conflicts=0;
+        // The tower intersects its own hall, as do the stacked storeys of
+        // the hotel. Compare walls belonging to different plot centres.
+        var plots=GetComponentsInChildren<LODGroup>().Select(g=>g.transform.position).ToArray();
+        var owners=shopWalls.Select(w=>{
+            var c=w.center;
+            c.y=4;
+            return plots.OrderBy(p=>(p-c).sqrMagnitude).First();
+        }).ToArray();
+        for(int i=0;i<shopWalls.Count;i++)
+        for(int j=0;j<i;j++)
+            if(owners[i]!=owners[j] && shopWalls[i].Intersects(shopWalls[j])) conflicts++;
         foreach(var wall in shopWalls)
         foreach(var road in island.roads)
         foreach(var sample in road.path)
@@ -1735,8 +1869,8 @@ public sealed partial class FreeRoamWorld
             Vector3 root=pose.GetColumn(3);
             if(Island.InTown(Island.U(root.x),Island.V(root.z)) && OnTownPlot(root,0)) intrusions++;
         }
-        report=$"Harbour: closest wall {setback:F2} m from a road edge, {intrusions} roots on occupied plots";
-        return setback>.4f && intrusions==0;
+        report=$"Harbour: closest wall {setback:F2} m from a road edge, {conflicts} intersecting buildings, {intrusions} roots on occupied plots";
+        return setback>.4f && conflicts==0 && intrusions==0;
     }
 
     internal bool CheckReflection(int effects)

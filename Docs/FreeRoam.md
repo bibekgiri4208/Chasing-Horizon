@@ -21,9 +21,10 @@ to the west pass.
 
 Blue **P** signs mark four public car parks: by the start, north of Harbour
 Hall, in the southern neighbourhood and near the mountain road. Each has a
-central driving aisle, a covered row and ten marked spaces, with 18 spaces
-free across the four sites. Parked vehicles are static. Buildings and ticket
-machines are exterior scenery.
+central driving aisle, a covered row and ten empty spaces. To place vehicles,
+use the carport's local coordinates: the two rows are at X = ±5.89 m, with
+Z = −6.28, −3.14, 0, 3.14 and 6.28 m. The asphalt is at local Y = 0.
+The seven-metre aisle runs along Z. Buildings and ticket machines are exterior scenery.
 
 **R / gamepad Select** recovers to a recent supported road position. You can
 drive across fields, beaches and the submerged shelf. The world resets the car
@@ -153,13 +154,19 @@ Choose **Tools → Chasing Horizon → Free Roam → Review Harbour Architecture
 in the Free Roam scene to centre the Scene view on Mugi Bakery. The preview
 and the game use the same harbour layout.
 
+[Building scale beside the Syclone, before and after](../Tests/FreeRoam/HarbourScale.jpg) ·
+[Mugi Bakery before and after, including the driving view](../Tests/FreeRoam/MugiBakery.jpg) ·
+[Apartment walk, pass junction and parking](../Tests/FreeRoam/HarbourStreets.jpg) ·
 [Building and street views](../Tests/FreeRoam/HarbourBenchmarks.jpg) ·
 [Junction and field views](../Tests/FreeRoam/HarbourDetails.jpg)
 
 `Tests/FreeRoam/Run.ps1 -Architecture` builds an isolated player and saves
-views in `IslandPlayer/Island_Data`. It checks all three LODs of each shared
+views in `IslandPlayer/Island_Data`. `ScaleHome`, `ScaleBakery`, `ScaleFlats`
+and `ScaleWorkshop` use fixed camera positions with the player car in the lane.
+The test compares entrance heights and the workshop's collision width with
+the vehicle's rendered dimensions. It checks all three LODs of each shared
 design for overlapping visible faces from seven directions. It also compares
-16 consecutive frames at eight sites during a slow sideways camera move at
+16 consecutive frames from thirteen viewpoints during a slow sideways camera move at
 1080p High. The `*Pan.png` files in `IslandPlayer` mark large
 brightness changes in red for inspection. The checks sample camera views;
 they cannot rule out shimmer at every distance or quality setting.
@@ -180,16 +187,25 @@ they cannot rule out shimmer at every distance or quality setting.
   roads, terrain and plants. Moving objects do not contribute to this field.
 - `IslandRoads.cs`: pavement, shoulders, centre paint, barriers and bridge.
   Four strips across each climb limit twisting in pitched hairpins.
-  Town corners widen near connecting streets. `IslandRoad.shader` draws
+  Town junctions replace the inner half of each approaching lane with a
+  shared corner surface. Asphalt, edge paint and gravel follow the same
+  curve, and touching centre dashes are omitted. `IslandRoad.shader` draws
   the lane markings on the road itself and filters them over each pixel.
-  Intersections interrupt paint independently on each side. `RoadFringe`
+  `RoadFringe`
   in `IslandMeadow.hlsl` blends worn asphalt into gravel with the same
   world-space pattern on both meshes.
   `SetStone` checks road clearance, spacing and slope for each roadside
   and tidal rock, then sinks its base into the terrain.
 - `IslandTown.cs`: positions, orientations and block batches for the harbour.
-  Each lot uses the island illustration coordinates for its centre and
-  metres for its local geometry, with positive Z facing the street.
+  Each lot uses island illustration coordinates for its centre, with positive
+  local Z facing the street. Buildings use 76% scale for homes, apartments
+  and the hotel, 72% for shops and workshops, and 80% for the hall and farms.
+  The Syclone measures 2.79 m long and 0.95 m high in game. The residence and
+  bakery entrances, including transoms, are about twice its height. Signs,
+  colliders, contact shade and planting follow the model scale. Keep the
+  road edge, public parking bays and plot reservations in island metres.
+  `ShoppingWalks` joins adjacent frontages into continuous paved rows
+  between the thresholds and the sampled road edge.
   `IslandBuildings.cs` builds the homes, `IslandShops.cs` the shopfronts and
   promenade, `HarbourSquare.cs` the civic buildings, apartments and park,
   and `HarbourYards.cs` the carports and farms. `IslandYards.cs` lays out the
@@ -203,6 +219,19 @@ they cannot rule out shimmer at every distance or quality setting.
   the surface normal and combines it with screen-space occlusion, stepped
   sunlight and cool sky fill. The volume is independent of camera angle and
   LOD. The shader keeps the regular lighting on devices without the volume.
+  World-space grain, plaster washes and staggered stone courses continue
+  across panels. The two closest LODs use `HarbourInk` and welded extrusion
+  normals for silhouettes, while retaining flat normals for the lighting.
+  Rail and screen spacing stays fixed across these levels. During play,
+  `UpdateHarbourLevels` uses the chase camera's final position, vertical field
+  of view and quality bias. A 10% margin on either side of each transition
+  prevents repeated mesh changes when the camera moves around a threshold.
+- `HarbourBakery.cs` opts into a second set of finishes on the same material
+  after building the shared sidewalk. Only Mugi uses the Touge paddock's
+  three light bands, brickwork, painted siding and layered window reflections.
+  The serving window is open: the lamps, shelves and bread are part of the
+  generated mesh. `BakeryLane.png` and `Bakehouse.png` show the view from
+  the street and the counter in the architecture run.
 - `IslandLandmarks.cs`: boats, lighthouse,
   rocks and water. Streetlamps follow the local road normal in plan view
   and sit on the sampled terrain. Each pier has a continuous driving surface
@@ -434,8 +463,10 @@ and muted audio. The default output is
 contains measurements, `Drive.log` the player log and `Island_Data` the
 optional screenshots.
 
-Lane probes temporarily enable all road colliders. The straight test seeds
-velocity. Town checks sample the parking aisles and all 40 bays, drive the
+Lane probes temporarily enable all road colliders. At village junctions,
+additional probes sample the asphalt across each approach, and the apartment
+footway is checked in both directions. The straight test seeds velocity.
+Town checks sample the parking aisles and clearance in all 40 bays, drive the
 Syclone from the highway into the nearest lot, check road clearance and
 verify that planting avoids the plots. `-Captures` includes the market, car park, clock
 square, shops, gardens and farms. Scenic views reposition the car. Hill climbs, descents and a 15 m

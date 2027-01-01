@@ -10,6 +10,7 @@ public sealed partial class FreeRoamWorld
         bool chalet=type==House.AFrame, cottage=type==House.Cottage;
         float width=chalet ? 8.9f : cottage ? 8.4f : 9.4f;
         townPlots.Add(l.Offset(0,0,1.6f).Area(10.75f,8,11.6f));
+        l=l.Scaled(HomeScale);
         Place(l,$"{type} {style}",kit=>kit.Home(type,style));
         Approach(l,2.15f,chalet || cottage ? 6.82f : 7.38f,-.005f);
         if(type==House.Modern) Approach(l.Offset(-2.91f,0,0),3.59f,7.57f,.039f);
@@ -31,21 +32,25 @@ public sealed partial class FreeRoamWorld
     private void Apartments(Lot l,int floors,Color wall,string sign=null)
     {
         townPlots.Add(l.Offset(0,0,1.62f).Area(16.8f,16,13.2f));
+        l=l.Scaled(HomeScale);
+        frontages.Add((l.Offset(0,0,3.3f),15.7f));
         Place(l,sign ?? $"Apartments {floors} {ColorUtility.ToHtmlStringRGB(wall)}",
             kit=>kit.Flats(floors,wall,sign!=null));
         TownSolid(l.Offset(0,0,-.85f),15.6f,floors*3.12f,8.3f,"Harbour apartments",true);
         TownSolid(l.Offset(0,0,4.47f),4.25f,.36f,2.34f,"Entrance steps");
-        if(sign!=null) Lettering(l.At(0,2.97f,6.16f),l.front,sign,4.7f,.49f);
+        if(sign!=null) BuildingSign(l.Offset(0,2.97f,6.16f),sign,4.7f,.49f);
     }
 
     private void ClockHall(Lot l)
     {
         townPlots.Add(l.Offset(0,0,2).Area(19,19,15));
+        l=l.Scaled(LandmarkScale);
+        frontages.Add((l.Offset(0,0,5.5f),18.4f));
         Place(l,"Harbour Hall",kit=>kit.Hall());
         TownSolid(l,18,6.58f,11,"Harbour hall",true);
         TownSolid(l.Offset(0,0,3.8f),5.35f,14,5.35f,"Clock tower",true);
         TownSolid(l.Offset(0,0,7.21f),5.7f,.47f,1.58f,"Entrance steps");
-        Lettering(l.At(0,3.61f,8.186f),l.front,"HARBOUR HALL",5.12f,.56f);
+        BuildingSign(l.Offset(0,3.61f,8.186f),"HARBOUR HALL",5.12f,.56f);
     }
 
     private sealed partial class HarbourKit

@@ -70,7 +70,19 @@ public sealed partial class FreeRoamWorld
     private static readonly int[] Piers={589,655,720};
     private void TownLights(AlpineMesh m)
     {
+        m.UsePanelUVs=true;
         var bases=new List<Vector3>();
+        bool Corner(Vector3 p)
+        {
+            if((p-Point(506,524)).sqrMagnitude<16*16) return true;
+            foreach(var street in island.roads)
+            foreach(var q in street.path)
+            {
+                float radius=street.half+(q.junction ? 3.12f : 1.45f);
+                if((p-q.p).sqrMagnitude<radius*radius) return true;
+            }
+            return false;
+        }
         foreach(var route in island.roads)
         {
             if(route.kind!=Route.Highway && route.kind!=Route.Village) continue;
@@ -79,30 +91,54 @@ public sealed partial class FreeRoamWorld
             {
                 if(s.distance<next || s.junction || !InTown(U(s.p.x),V(s.p.z))) continue;
                 int side=route.kind==Route.Highway || bases.Count%2==0 ? -1 : 1;
-                var p=s.At((route.half+1.22f)*side);
+                var p=s.At((route.half+1.73f)*side);
                 p.y=island.Ground(p.x,p.z);
                 if(Abs(p.y-s.p.y)>.55f || island.clearance[Index(p.x,p.z)]<.12f ||
                     island.SteepestGrade(p.x,p.z,.3f)>.45f) continue;
                 if(p.x<Point(446,0).x && System.Array.Exists(Piers,v=>Abs(V(p.z)-v)<4)) continue;
-                if(bases.Exists(q=>(q-p).sqrMagnitude<17*17) || OnTownPlot(p, .5f)) continue;
+                if(bases.Exists(q=>(q-p).sqrMagnitude<20*20) || OnTownPlot(p,.68f) || Corner(p)) continue;
                 bases.Add(p);
                 next=s.distance+28;
                 var arm=-s.right*side;
                 var across=Vector3.Cross(Up,arm);
                 Solid(p+Up*2.4f,new Vector3(.29f,5.2f,.29f),"Town streetlamp");
-                Tube(m,p-Up*.36f,p+Up*.18f,.32f,.27f,Concrete,8);
-                Tube(m,p+Up*.17f,p+Up*.87f,.185f,.15f,Indigo,8);
-                Tube(m,p+Up*.85f,p+Up*5.42f,.103f,.072f,Charcoal,8);
-                Tube(m,p+Up*.76f,p+Up*.84f,.16f,.16f,Ivory,8);
-                var top=p+Up*5.36f;
-                var head=top+arm*2.08f+Up*.32f;
-                m.RibbonBox(top,head,across,across,.067f,-.07f,.07f,Charcoal,true,true);
-                m.RibbonBox(top-Up*.63f,top+arm*.92f+Up*.14f,across,across,.04f,-.04f,.04f,Steel,true,true);
-                m.Box(head,across,arm,new Vector3(.46f,.16f,1.05f),Indigo);
-                m.Box(head-Up*.11f,across,arm,new Vector3(.39f,.09f,.91f),Ivory);
+                Color bronze=new Color32(191,139,77,255),enamel=new Color32(30,69,73,255);
+                int first=m.VertexCount;
+                void Lathe(Vector3 at,float low,float high,float a,float b,Color c)=>
+                    Tube(m,at+Up*low,at+Up*high,a,b,c,12);
+                Lathe(p,-.31f,.12f,.33f,.29f,Concrete);
+                Lathe(p,.12f,.19f,.29f,.21f,Charcoal);
+                Lathe(p,.19f,.72f,.21f,.15f,enamel);
+                Lathe(p,.72f,.81f,.16f,.16f,bronze);
+                Lathe(p,.81f,1.04f,.15f,.095f,enamel);
+                Lathe(p,1.04f,4.95f,.095f,.068f,Charcoal);
+                Lathe(p,4.74f,4.84f,.096f,.096f,bronze);
+                // Sweep a continuous swan neck. Both ends are vertical so
+                // the last ring fits the turned socket of the pendant.
+                var spring=p+Up*4.95f;
+                Vector3 Ring(int i,int j)
+                {
+                    float angle=i*PI/18,theta=j*PI/4;
+                    var radial=Up*Sin(angle)-arm*Cos(angle);
+                    return spring+arm*.91f+radial*(.91f+.068f*Cos(theta))+across*(.068f*Sin(theta));
+                }
+                for(int i=0;i<18;i++)
+                for(int j=0;j<8;j++)
+                    m.Quad(Ring(i,j),Ring(i+1,j),Ring(i+1,j+1),Ring(i,j+1),Charcoal);
+                var head=spring+arm*1.82f;
+                Lathe(head,-.06f,.21f,.129f,.1f,bronze);
+                Lathe(head,-.24f,-.06f,.43f,.13f,enamel);
+                Lathe(head,-.29f,-.24f,.44f,.43f,bronze);
+                Lathe(head,-.315f,-.29f,.24f,.44f,Charcoal);
+                Lathe(head,-.63f,-.57f,.001f,.177f,enamel);
+                m.SetPanelFinish(first,250);
+                first=m.VertexCount;
+                Lathe(head,-.57f,-.49f,.166f,.224f,Ivory);
+                Lathe(head,-.49f,-.315f,.224f,.24f,Ivory);
+                m.SetPanelFinish(first,249);
             }
         }
-        Bake(m,"Town lanterns",props,640,shadows:true);
+        Bake(m,"Town lanterns",joinery,640,shadows:true);
     }
 
     private void Pier(AlpineMesh deck,AlpineMesh trim,int v)

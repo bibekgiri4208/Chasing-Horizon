@@ -10,13 +10,14 @@ public sealed partial class FreeRoamWorld
         bool garage=type==ShopType.Workshop;
         float apron=depth<4 ? 2 : 3.6f;
         townPlots.Add(l.Offset(0,0,apron*.5f).Area(12.4f,8,depth*2+apron));
-        Place(l,title,kit=>kit.Business(type,paint,depth,apron));
-        if(garage) Approach(l.Offset(1.2f,0,0),9.02f,depth+apron-.035f,-.002f);
+        l=l.Scaled(ShopScale);
+        frontages.Add((l.Offset(0,0,depth),11.8f));
+        Place(l,title,kit=>kit.Business(type,paint,depth));
         bool stall=type is ShopType.Market or ShopType.Florist;
         TownSolid(l,11.4f,garage ? 5 : stall ? 4.15f : 7,depth*2,title,true);
         float projection=type==ShopType.Noodles ? 1.31f : 0;
-        Lettering(l.At(garage ? 1.2f : 0,garage ? 4.39f : 3.63f,depth+.363f+projection),
-            l.front,title,garage ? 7.62f : 6.19f,.573f);
+        BuildingSign(l.Offset(garage ? 1.2f : 0,garage ? 4.39f : 3.63f,depth+.363f+projection),
+            title,garage ? 7.62f : 6.19f,.573f);
         if(type==ShopType.Cafe)
             for(int s=-1;s<=1;s+=2)
                 TownSolid(l.Offset(3.52f*s,0,depth+2.31f),2.24f,.86f,1,"Cafe terrace");
@@ -27,7 +28,11 @@ public sealed partial class FreeRoamWorld
     {
         townPlots.Add(l.Area(35,1,3));
         Place(l,"Pier walk",kit=>kit.Promenade());
-        for(int i=-2;i<=2;i++) TownSolid(l.Offset(i*7,0,0),5,.72f,.75f,"Quay bench");
+        for(int i=-2;i<=2;i++)
+        {
+            TownSolid(l.Offset(i*7-.71f,0,0).Scaled(HomeScale),2.82f,1,.75f,"Quay bench");
+            TownSolid(l.Offset(i*7+1.98f,0,0),1.44f,.43f,.61f,"Quay planter");
+        }
     }
 
     private sealed partial class HarbourKit
@@ -37,11 +42,11 @@ public sealed partial class FreeRoamWorld
             Box(Root,0,-.14f,0,35,.28f,3,Stone);
             for(int i=-2;i<=2;i++)
             {
-                var f=Root.Offset(i*7,0,0);
-                Bench(f.Offset(-.71f,-.014f,0),2.82f);
-                Trough(f.Offset(1.98f,-.015f,0),1.38f);
-                for(int s=-1;s<=1;s+=2) Box(f,-.71f+s,.71f,-.31f,.085f,.73f,.093f,Ink);
-                if(Detail) for(int j=0;j<3;j++) Box(f,-.71f,.67f+.164f*j,-.26f,2.8f,.141f,.078f,Cedar);
+                var f=Root.Offset(i*7-.71f,0,0).Scaled(HomeScale);
+                Bench(f.Offset(0,-.014f,0),2.82f);
+                Trough(Root.Offset(i*7+1.98f,-.015f,0),1.38f);
+                for(int s=-1;s<=1;s+=2) Box(f,s,.71f,-.31f,.085f,.73f,.093f,Ink);
+                if(Detail) for(int j=0;j<3;j++) Box(f,0,.67f+.164f*j,-.26f,2.8f,.141f,.078f,Cedar);
             }
             if(Near) for(int i=-17;i<=17;i++) Box(Root,i,.01f,1.34f,.986f,.08f,.29f,Paver);
         }
@@ -97,11 +102,10 @@ public sealed partial class FreeRoamWorld
                 Box(bay,i*1.85f,3.805f,.92f,1.32f,.054f,.14f,Milk);
         }
 
-        internal void Business(ShopType type,Color32 paint,float depth,float apron)
+        internal void Business(ShopType type,Color32 paint,float depth)
         {
             var f=Root.Offset(0,0,depth);
             bool dining=type==ShopType.Noodles,office=type==ShopType.Office;
-            Box(f,0,-.116f,apron*.5f-.025f,12.39f,.246f,apron+.05f,Paver);
             if(type==ShopType.Workshop)
             {
                 MotorWorks(f,depth,paint);

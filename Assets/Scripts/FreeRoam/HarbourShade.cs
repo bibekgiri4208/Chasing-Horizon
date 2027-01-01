@@ -56,7 +56,7 @@ public sealed partial class FreeRoamWorld
         internal readonly List<(Bounds bounds,float weight)> shade=new();
         private void Shelter(Lot f,float w,float h,float d,float weight)
         {
-            if(Near) shade.Add((new Bounds(f.centre,f.front.x==0 ? new Vector3(w,h,d) : new Vector3(d,h,w)),weight));
+            if(Near) shade.Add((new Bounds(f.centre,(f.front.x==0 ? new Vector3(w,h,d) : new Vector3(d,h,w))*f.scale),weight));
         }
     }
 }

@@ -91,6 +91,23 @@ public sealed partial class FreeRoamWorld
             // Cantilevers spring from behind the wheel stops, leaving the
             // full aisle and all ten bays open at ground level.
             var paint=quay ? Marine : SteelBlue;
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int j=0;j<=5;j++)
+                {
+                    float z=(j-2.5f)*3.14f;
+                    var line=Root.Offset(5.99f*side,.009f,z);
+                    Quad(line.At(-2.5f,0,-.052f),line.At(-2.5f,0,.052f),
+                        line.At(2.5f,0,.052f),line.At(2.5f,0,-.052f),Porcelain);
+                    if(j==5 || !Detail) continue;
+                    var stop=Root.Offset(8.22f*side,0,z+1.57f);
+                    Box(stop,0,.069f,0,.238f,.144f,1.72f,Basalt);
+                    for(int k=-1;k<=1;k+=2)
+                        Box(stop,0,.085f,k*.56f,.251f,.129f,.24f,Saffron);
+                }
+                Trough(Root.Offset(side*6.84f,0,8.4f),3.39f);
+                Trough(Root.Offset(side*5.12f,0,-8.39f),6.2f);
+            }
             for(int i=-2;i<=2;i++)
             {
                 float z=i*3.14f;
