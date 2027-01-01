@@ -37,11 +37,10 @@ public sealed class RacingChaseCamera : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float accelerationMovement = 0.45f;
     [Header("Sense of speed")]
     [SerializeField, Range(30f, 100f)] private float baseFieldOfView = 60f;
+    [Tooltip("Free Roam uses this fixed chase FOV at all speeds. Other races widen from Base to Fast.")]
     [SerializeField, Range(30f, 110f)] private float fastFieldOfView = 68f;
     [SerializeField, Min(1f)] private float fullEffectSpeed = 90f;
     [SerializeField, Min(0f)] private float extraDistanceAtSpeed = 0.35f;
-    [SerializeField, Range(0f, 1f)] private float speedVibration = .72f;
-    [SerializeField, Range(0f, 1f)] private float speedBlur = .85f;
     [Header("Obstacles")]
     [SerializeField] private LayerMask obstacleLayers = ~0;
     [SerializeField, Min(0.05f)] private float collisionRadius = 0.25f;
@@ -88,7 +87,6 @@ public sealed class RacingChaseCamera : MonoBehaviour
     public ArcadeCarController Target => target;
     public bool IsFreeLooking => freeLook;
     public bool IsFirstPerson => cockpit && cockpit.IsConfigured && !freeLook;
-    internal Vector4 SpeedExposure { get; private set; }
 
     private void Awake()
     {
@@ -264,7 +262,6 @@ public sealed class RacingChaseCamera : MonoBehaviour
 
     private void OnDisable()
     {
-        SpeedExposure = Vector4.zero;
         LeaveCockpit();
         ReleaseCursor();
         freeLook = false;
@@ -273,7 +270,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
 
     public void SnapToTarget()
     {
-        SpeedExposure = Vector4.zero;
+        modeTransitionRemaining = 0f;
         if (target == null)
             return;
         if (view == null)
@@ -296,7 +293,6 @@ public sealed class RacingChaseCamera : MonoBehaviour
         yaw = GetTargetYaw();
         orbitYaw = yaw;
         orbitPitch = Mathf.Clamp(Mathf.Atan2(height - lookHeight, distance) * Mathf.Rad2Deg, minimumOrbitPitch, maximumOrbitPitch);
-        modeTransitionRemaining = 0f;
         heading = Quaternion.Euler(0f, yaw, 0f);
         yawVelocity = bank = accelerationOffset = armVelocity = 0f;
         followPosition = target.transform.position;
@@ -307,38 +303,11 @@ public sealed class RacingChaseCamera : MonoBehaviour
         armLength = Vector3.Distance(CollisionOrigin(), desiredPosition);
         transform.position = AvoidObstacles(desiredPosition, 0f, true);
         transform.rotation = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
-        view.fieldOfView = Mathf.Lerp(baseFieldOfView, fastFieldOfView, SpeedEffect());
+        view.fieldOfView = ChaseFieldOfView();
         initialized = true;
     }
 
-    private void LateUpdate()
-    {
-        UpdateCamera(Time.deltaTime);
-        SpeedExposure = Vector4.zero;
-        if (!target || !target.FreeRoam || !target.Body || freeLook || Time.deltaTime <= 0f) return;
-        var velocity = target.Body.linearVelocity;
-        velocity.y = 0;
-        float speed = velocity.magnitude;
-        float strength = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(75, 190, speed * 3.6f));
-        if (strength <= 0) return;
-
-        // A short, frame-rate independent exposure for passing scenery.
-        // Project the actual travel direction so the streaks follow a slide.
-        var travel = transform.InverseTransformDirection(velocity / speed);
-        float focus = .5f / Mathf.Tan(.5f * view.fieldOfView * Mathf.Deg2Rad);
-        SpeedExposure = new Vector4(focus * travel.x / view.aspect, focus * travel.y,
-            travel.z, strength * speedBlur);
-
-        // Each pose is rebuilt by the chase or cockpit camera. Keep vibration
-        // out of the tracking springs, collision probe and the car's physics.
-        float t = (float)(Time.timeAsDouble % 100) * (2f * Mathf.PI);
-        float shake = strength * speedVibration * motionStrength * (IsFirstPerson ? .55f : 1f)
-            * Mathf.Lerp(.28f, 1f, target.GroundedFraction);
-        transform.localRotation *= Quaternion.Euler(shake * new Vector3(
-            .17f * Mathf.Sin(8.51f*t) + .083f * Mathf.Sin(13.73f*t),
-            .094f * Mathf.Sin(6.37f*t) + .052f * Mathf.Sin(11.11f*t),
-            .13f * Mathf.Sin(5.29f*t)));
-    }
+    private void LateUpdate() => UpdateCamera(Time.deltaTime);
 
     private void UpdateCamera(float dt)
     {
@@ -355,32 +324,30 @@ public sealed class RacingChaseCamera : MonoBehaviour
             return;
         }
 
+        Vector3 planarVelocity = target.Body == null ? Vector3.zero
+            : Vector3.ProjectOnPlane(target.Body.linearVelocity, Vector3.up);
+        UpdateDriftFraming(planarVelocity, dt);
+        float headingSmoothTime = Mathf.Lerp(yawSmoothTime, driftYawSmoothTime, driftBlend);
+        yaw = freeLook ? orbitYaw : Mathf.SmoothDampAngle(yaw, GetTargetYaw(), ref yawVelocity, headingSmoothTime, Mathf.Infinity, dt);
+        heading = Quaternion.Euler(0f, yaw, 0f);
+        if (target.FreeRoam)
+        {
+            UpdateIslandChase(dt);
+            return;
+        }
+
         // A damped anchor absorbs bumps, while a separate yaw spring lets the
         // car rotate within the frame instead of dragging the camera rigidly.
         Vector3 carPosition = target.transform.position;
-        Vector3 planarVelocity = target.Body == null ? Vector3.zero
-            : Vector3.ProjectOnPlane(target.Body.linearVelocity, Vector3.up);
         // Compensate steady travel so damping doesn't leave the camera tens of
         // metres behind at race speed. Changes in velocity still have inertia.
         carPosition += planarVelocity * positionSmoothTime;
         float yVelocity = followVelocity.y;
         float y = Mathf.SmoothDamp(followPosition.y, carPosition.y, ref yVelocity, verticalSmoothTime, Mathf.Infinity, dt);
-        if (target.FreeRoam)
-        {
-            // Filter centimetres of suspension travel only. Follow the rendered
-            // car directly in flight, with no spring velocity left on landing.
-            float travel = .04f * target.GroundedFraction;
-            y = Mathf.Clamp(y, carPosition.y - travel, carPosition.y + travel);
-            if (travel == 0f) yVelocity = 0f;
-        }
         followPosition = Vector3.SmoothDamp(followPosition, carPosition, ref followVelocity,
             positionSmoothTime, Mathf.Infinity, dt);
         followPosition.y = y;
         followVelocity.y = yVelocity;
-        UpdateDriftFraming(planarVelocity, dt);
-        float headingSmoothTime = Mathf.Lerp(yawSmoothTime, driftYawSmoothTime, driftBlend);
-        yaw = freeLook ? orbitYaw : Mathf.SmoothDampAngle(yaw, GetTargetYaw(), ref yawVelocity, headingSmoothTime, Mathf.Infinity, dt);
-        heading = Quaternion.Euler(0f, yaw, 0f);
         float blend = 1f - Mathf.Exp(-4f * dt);
         speedEffect = Mathf.Lerp(speedEffect, SpeedEffect(), blend);
         float support = Mathf.Clamp01(target.GroundedFraction * 2f);
@@ -408,26 +375,44 @@ public sealed class RacingChaseCamera : MonoBehaviour
         {
             smoothLookPoint = Vector3.SmoothDamp(smoothLookPoint, lookPoint + planarVelocity * lookSmoothTime,
                 ref lookVelocity, lookSmoothTime, Mathf.Infinity, dt);
-            if (target.FreeRoam)
-            {
-                // Share the height anchor so the camera and aim cannot lag by
-                // different amounts. Tilt gently with the road, never the fall.
-                Vector3 lead = lookPoint - CollisionOrigin();
-                float rise = -Vector3.Dot(target.FreeRoam.RoadNormal, lead);
-                roadAim = Mathf.Lerp(roadAim, Mathf.Clamp(.65f * rise, -.35f, .35f), 1f - Mathf.Exp(-7f * dt));
-                smoothLookPoint.y = followPosition.y + lookHeight + roadAim;
-                lookVelocity.y = 0f;
-            }
         }
+        ApplyChasePose(desiredPosition, dt);
+    }
+
+    private void UpdateIslandChase(float dt)
+    {
+        // One pivot for the boom and the aim. Using separate velocity-led
+        // springs here changed the viewing angle on throttle and braking.
+        var anchor = target.transform.position;
+        float travel = .04f * target.GroundedFraction;
+        float y = Mathf.SmoothDamp(followPosition.y, anchor.y, ref followVelocity.y,
+            verticalSmoothTime, Mathf.Infinity, dt);
+        if (travel == 0) followVelocity.y = 0;
+        followPosition = anchor;
+        followPosition.y = Mathf.Clamp(y, anchor.y - travel, anchor.y + travel);
+
+        // Only the grade changes the pitch. Ignore acceleration and steering.
+        float grade = -Vector3.Dot(target.FreeRoam.RoadNormal, heading * Vector3.forward);
+        roadAim = Mathf.Lerp(roadAim, Mathf.Clamp(.65f * grade * lookAhead, -.22f, .22f),
+            1f - Mathf.Exp(-5f * dt));
+        GetFraming(out var desiredPosition, out smoothLookPoint);
+        ApplyChasePose(desiredPosition, dt);
+    }
+
+    private float ChaseFieldOfView() => target.FreeRoam ? fastFieldOfView :
+        Mathf.Lerp(baseFieldOfView, fastFieldOfView, speedEffect);
+
+    private void ApplyChasePose(Vector3 desiredPosition, float dt)
+    {
         float transition = modeTransitionRemaining > 0f ? 1f - Mathf.Exp(-12f * dt) : 1f;
         modeTransitionRemaining = Mathf.Max(0f, modeTransitionRemaining - dt);
         desiredPosition = Vector3.Lerp(transform.position, desiredPosition, transition);
         transform.position = AvoidObstacles(desiredPosition, dt, false);
         Quaternion rotation = Quaternion.LookRotation(smoothLookPoint - transform.position, Vector3.up);
-        if (!freeLook)
+        if (!freeLook && !target.FreeRoam)
             rotation *= Quaternion.Euler(pitch, 0f, bank);
         transform.rotation = Quaternion.Slerp(transform.rotation, rotation, transition);
-        view.fieldOfView = Mathf.Lerp(baseFieldOfView, fastFieldOfView, speedEffect);
+        view.fieldOfView = ChaseFieldOfView();
     }
 
     private float GetTargetYaw()
@@ -439,12 +424,17 @@ public sealed class RacingChaseCamera : MonoBehaviour
         Vector3 velocity = Vector3.ProjectOnPlane(target.Body.linearVelocity, Vector3.up);
         // Do not swing the camera around to the front when reversing. At large
         // drift angles keep enough of the nose's heading to show the whole car.
-        if (Vector3.Dot(velocity, forward) < 1f)
+        float forwardSpeed = Vector3.Dot(velocity, forward);
+        if (forwardSpeed < 1f)
             return carYaw;
         float travelYaw = Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg;
         float offset = Mathf.Clamp(Mathf.DeltaAngle(carYaw, travelYaw), -70f, 70f);
         float influence = Mathf.Lerp(velocityHeadingInfluence, driftHeadingInfluence, driftBlend);
-        return carYaw + offset * influence * Mathf.InverseLerp(3f, 15f, velocity.magnitude);
+        float blend = Mathf.InverseLerp(3f, 15f, velocity.magnitude);
+        // Fade through sideways travel instead of snapping to the nose
+        // when a slide crosses the reverse threshold.
+        if (target.FreeRoam) blend *= Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1, 6, forwardSpeed));
+        return carYaw + offset * influence * blend;
     }
 
     private void UpdateDriftFraming(Vector3 velocity, float dt)
@@ -471,7 +461,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
     {
         if (freeLook)
         {
-            float range = distance + extraDistanceAtSpeed * speedEffect;
+            float range = target.FreeRoam ? distance : distance + extraDistanceAtSpeed * speedEffect;
             float radius = Mathf.Sqrt(range * range + (height - lookHeight) * (height - lookHeight));
             position = followPosition + Vector3.up * lookHeight
                 + Quaternion.Euler(orbitPitch, orbitYaw, 0f) * (Vector3.back * radius);
@@ -479,6 +469,12 @@ public sealed class RacingChaseCamera : MonoBehaviour
             return;
         }
         Vector3 forward = heading * Vector3.forward;
+        if (target.FreeRoam)
+        {
+            position = followPosition + Vector3.up * height - forward * distance;
+            lookPoint = followPosition + Vector3.up * (lookHeight + roadAim) + forward * lookAhead;
+            return;
+        }
         position = followPosition + Vector3.up * (height - accelerationOffset * 0.12f)
             - forward * (distance + extraDistanceAtSpeed * speedEffect + accelerationOffset + driftBlend * driftExtraDistance)
             + heading * Vector3.right * (driftSide * driftSideOffset * motionStrength);

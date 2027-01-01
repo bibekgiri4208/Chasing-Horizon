@@ -8,29 +8,30 @@ public sealed class ExhaustAfterfire : MonoBehaviour
     [SerializeField] private Vector3[] outlets;
     private Vector3[] outletDirections;
     [SerializeField] private Material glow;
+    [SerializeField] private AudioClip shiftCrack, liftPop;
+    [SerializeField, Range(0, 1)] private float volume = .64f;
 
     private ArcadeCarController car;
     private CarEngineAudio engineAudio;
+    private AudioSource sound;
     private ParticleSystem sparks;
     private FlamePacket[] flames;
     private Mesh flameMesh;
     private MaterialPropertyBlock flameProperties;
     private Light spill;
     private const int SparkLimit = 48;
-    private const float DetonationFeedInterval = .075f;
     private static readonly int FlameMode = Shader.PropertyToID("_FlameMode");
     private static readonly int FlameShape = Shader.PropertyToID("_FlameShape");
     private static readonly int BurstAge = Shader.PropertyToID("_BurstAge");
     private static readonly int BurstAxis = Shader.PropertyToID("_BurstAxis");
     private readonly ParticleSystem.Particle[] live = new ParticleSystem.Particle[SparkLimit];
     private readonly System.Random random = new System.Random();
-    private float delay;
-    private float flameFeedDelay;
-    private int revision;
-    private int detonationSequence;
-    private bool wasHandbraking;
-    private bool feedingDetonation;
+    private enum Ignition { None, Upshift, Lift }
+    private Ignition pending;
+    private float loadedTime, liftWindow, delay, cooldown, intensity, effectTime;
+    private int revision, previousGear;
     private int nextPacket;
+    internal bool HandlingLift => pending == Ignition.Lift;
 
     private sealed class FlamePacket
     {
@@ -67,73 +68,130 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         {
             revision = car.ResetRevision;
             TryGetComponent(out engineAudio);
+#if UNITY_EDITOR
+            // Compile on load: the asynchronous placeholder draws the full
+            // unscaled quad over the chase view during the first ignition.
+            if (glow && Application.isPlaying && !UnityEditor.ShaderUtil.IsPassCompiled(glow, 0))
+                UnityEditor.ShaderUtil.CompilePass(glow, 0, true);
+#endif
         }
     }
 
-    private void LateUpdate()
+    // Sample the pedal after the driver and before CarEngineAudio decides
+    // whether to play its quieter, audio-only overrun.
+    private void Update()
     {
         if (!car.isActiveAndEnabled || revision != car.ResetRevision)
         {
             revision = car.ResetRevision;
-            Clear();
+            if (previousGear != 0 || effectTime > 0) Clear();
             return;
         }
+        if (Time.deltaTime <= 0f || !glow || outlets == null || outlets.Length == 0) return;
         float dt = Time.deltaTime;
-        if (dt <= 0f) return;
-        bool handbraking = car.IsHandbraking;
-        bool pressed = handbraking && !wasHandbraking;
-        wasHandbraking = handbraking;
-        if (!glow || outlets == null || outlets.Length == 0) return;
+        cooldown = Mathf.Max(0, cooldown - dt);
+        int gear = car.Gear;
+        bool upshift = car.IsShifting && previousGear > 0 && gear > previousGear;
+        previousGear = gear;
+        if (car.IsHandbraking || car.IsEngineUnloaded || car.IsBurningOut || gear <= 0 ||
+            car.ForwardSpeedKmh < 14f || car.GroundedFraction < .75f || (car.Water?.Immersion ?? 0) > .3f)
+        {
+            Disarm();
+            return;
+        }
 
-        float remaining = engineAudio ? engineAudio.HandbrakeDetonationRemaining : 0f;
-        float opacity = 1f;
-        if (remaining > 0f)
+        float pedal = car.AcceleratorPedal;
+        float rpm = car.EngineRpm / car.RedlineRpm;
+        if (pending != Ignition.None)
+        {
+            bool cancelled = HandlingLift
+                ? pedal > .25f || car.IsShifting || rpm < .55f
+                : !car.IsShifting;
+            if (cancelled)
+                Disarm();
+            else delay -= dt;
+            return;
+        }
+
+        // A short spell at high cylinder load stands in for a hot exhaust.
+        // Retain it briefly across the torque cut or a fast analog lift.
+        if (!car.IsShifting && pedal >= .72f && car.EngineLoad >= .6f && rpm >= .55f)
+        {
+            loadedTime = Mathf.Min(.20f, loadedTime + Mathf.Min(dt, .05f));
+            if (loadedTime >= .20f)
+            {
+                liftWindow = .14f;
+                intensity = car.EngineLoad * Mathf.InverseLerp(.50f, .94f, rpm);
+            }
+            return;
+        }
+        loadedTime = 0;
+        liftWindow = Mathf.Max(0, liftWindow - dt);
+        if (liftWindow <= 0 || cooldown > 0) return;
+        if (upshift && pedal >= .8f && rpm >= .80f)
+            pending = Ignition.Upshift;
+        else if (!car.IsShifting && pedal <= .12f && rpm >= .62f)
+            pending = Ignition.Lift;
+        else return;
+        delay = HandlingLift ? .055f : .035f;
+        liftWindow = 0;
+    }
+
+    private void Disarm()
+    {
+        loadedTime = liftWindow = delay = 0;
+        pending = Ignition.None;
+    }
+
+    private void LateUpdate()
+    {
+        if (Time.deltaTime <= 0 || !car.isActiveAndEnabled) return;
+        // The shell has settled for this frame. Ignite once, at the actual
+        // exhaust mouths, with one sound regardless of the number of pipes.
+        if (pending != Ignition.None && delay <= 0 && (HandlingLift || car.ShiftTorque < .7f))
         {
             if (flames == null) CreateEffects();
-            feedingDetonation = true;
-            float rev = Mathf.InverseLerp(1800f, 6200f, car.EngineRpm);
-            flameFeedDelay -= Time.unscaledDeltaTime;
-            if (engineAudio.HandbrakeDetonationSequence != detonationSequence)
-            {
-                detonationSequence = engineAudio.HandbrakeDetonationSequence;
-                for (int i = 0; i < outlets.Length; i++) Burst(i, rev);
-                flameFeedDelay = DetonationFeedInterval;
-            }
-            else if (flameFeedDelay <= 0f && remaining > .02f)
-            {
-                for (int i = 0; i < outlets.Length; i++) Burst(i, rev, sustain: true);
-                flameFeedDelay = DetonationFeedInterval;
-            }
-            opacity = Mathf.SmoothStep(0f, 1f, remaining / .075f);
-            delay = .21f; // Leave a gap before ordinary held-throttle rev bursts resume.
+            nextPacket = 0;
+            for (int i = 0; i < outlets.Length; i++) Burst(i, intensity, HandlingLift);
+            PlaySound(HandlingLift ? liftPop : shiftCrack);
+            cooldown = .55f;
+            effectTime = .38f;
+            Disarm();
         }
-        else
+        if (effectTime <= 0) return;
+        UpdateFlames(Time.deltaTime, Mathf.Lerp(.72f, 1f, intensity));
+        LightEmbers();
+        effectTime -= Time.deltaTime;
+        if (effectTime <= 0)
         {
-            if (feedingDetonation)
-            {
-                feedingDetonation = false;
-                ClearFlames();
-            }
-            if (handbraking)
-            {
-                delay -= dt;
-                if (pressed || (car.DriveInput > .08f && delay <= 0f))
-                {
-                    if (flames == null) CreateEffects();
-                    float rev = Mathf.InverseLerp(1800f, 6200f, car.EngineRpm);
-                    for (int i = 0; i < outlets.Length; i++) Burst(i, rev);
-                    delay = Range(.21f, .34f) * Mathf.Lerp(1f, .66f, rev);
-                }
-            }
-            else delay = 0f;
+            ClearFlames();
+            spill.enabled = false;
         }
-        if (flames != null) UpdateFlames(remaining > 0f ? Time.unscaledDeltaTime : dt, opacity);
-        if (spill) LightEmbers();
+    }
+
+    private void PlaySound(AudioClip clip)
+    {
+        if (!clip || !engineAudio || (!car.FreeRoam && !engineAudio.isActiveAndEnabled)) return;
+        if (!sound)
+        {
+            sound = Child("Exhaust afterfire").AddComponent<AudioSource>();
+            sound.playOnAwake = false;
+            sound.dopplerLevel = 0;
+            sound.bypassReverbZones = true;
+            sound.maxDistance = 80;
+        }
+        Vector3 centre = Vector3.zero;
+        foreach (var outlet in outlets) centre += outlet;
+        sound.transform.position = car.BodyMountPoint(centre / outlets.Length);
+        engineAudio.ConfigureAfterfire(sound, volume * Mathf.Lerp(.62f, 1f, intensity));
+        sound.pitch = Range(.94f, 1.05f);
+        sound.clip = clip;
+        sound.Play();
     }
 
     private float Range(float lo, float hi) => Mathf.Lerp(lo, hi, (float)random.NextDouble());
 
-    private void Burst(int index, float rev, bool sustain = false)
+    private void Burst(int index, float rev, bool lift)
     {
         Vector3 direction = outletDirections != null && index < outletDirections.Length &&
             outletDirections[index].sqrMagnitude > .001f ? outletDirections[index].normalized : Vector3.back;
@@ -143,23 +201,23 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         Vector3 jet = car.RenderedBodyRotation * direction;
         Vector3 up = car.RenderedBodyRotation * Vector3.up;
         Vector3 fanAxis = Vector3.Cross(jet, up).normalized;
-        // Only the ignition has the violet pilot and sparks. Feed fresh hot
-        // tongues during the clip so the plume keeps moving and curling.
-        if (!sustain) SpawnFlame(outlet, mouth, carry, jet, up, 0f, .056f, .145f, 1.25f, true);
-        float strength = Mathf.Lerp(1f, 1.17f, rev);
-        int tongues = Mathf.CeilToInt((sustain ? 2 : 4) * MenuSettings.Emission);
+        // Split the pulse across the fitted tips so neighbouring outlets
+        // don't merge into one solid flare in the close chase view.
+        float share = 1f / Mathf.Sqrt(1f + .36f * (outlets.Length - 1));
+        float strength = Mathf.Lerp(.58f, 1f, rev) * (lift ? .82f : 1f) * share;
+        SpawnFlame(outlet, mouth, carry, jet, up, 0f, .045f, .145f * strength, 1.25f, true);
+        int tongues = Mathf.CeilToInt((lift ? 2 : 4) * MenuSettings.Emission);
         for (int i = 0; i < tongues; i++)
         {
-            float fan = i == 0 ? Range(-.35f, .35f) : (i % 2 == 0 ? 1f : -1f) * Range(.8f, 1.75f);
+            float fan = i == 0 ? Range(-.25f, .25f) : (i % 2 == 0 ? 1f : -1f) * Range(.5f, 1.15f);
             Vector3 push = jet * (Range(3.3f, 4.6f) - i * .40f) + fanAxis * fan
                 + up * Range(-.15f, 1.45f);
-            float stagger = (sustain ? 0f : .026f) + i * .018f;
+            float stagger = .012f + i * .012f;
             // Start each delayed tongue near the moving mouth, then advect it in world space.
             SpawnFlame(outlet, mouth + carry * stagger + jet * .045f, carry, push * strength, up,
-                stagger, Range(.125f, .158f), Range(.23f, .31f) * strength, Range(1.2f, 1.56f), false);
+                stagger, Range(.085f, .125f), Range(.18f, .24f) * strength, Range(1.2f, 1.56f), false);
         }
-        if (sustain) return;
-        int sparkCount = Mathf.RoundToInt(6 * MenuSettings.Emission);
+        int sparkCount = Mathf.RoundToInt(5 * strength * MenuSettings.Emission);
         for (int i = 0; i < sparkCount; i++)
             sparks.Emit(new ParticleSystem.EmitParams {
                 position = mouth + jet * Range(.045f, .09f),
@@ -235,7 +293,8 @@ public sealed class ExhaustAfterfire : MonoBehaviour
         };
         flameProperties = new MaterialPropertyBlock();
         flameProperties.SetFloat(FlameMode, 1f);
-        flames = new FlamePacket[outlets.Length * 10];
+        // One pilot and up to four tongues; cooldown exceeds their lifetimes.
+        flames = new FlamePacket[outlets.Length * 5];
         for (int i = 0; i < flames.Length; i++)
         {
             var card = Child("Exhaust flame packet " + (i + 1));
@@ -318,10 +377,10 @@ public sealed class ExhaustAfterfire : MonoBehaviour
 
     private void Clear()
     {
-        delay = 0f;
-        flameFeedDelay = 0f;
-        wasHandbraking = false;
-        feedingDetonation = false;
+        Disarm();
+        previousGear = 0;
+        cooldown = effectTime = 0;
+        if (sound) sound.Stop();
         nextPacket = 0;
         ClearFlames();
         if (sparks) sparks.Clear();
@@ -348,10 +407,12 @@ public sealed class ExhaustAfterfire : MonoBehaviour
             foreach (var flame in flames)
                 if (flame.renderer) Destroy(flame.renderer.gameObject);
         if (flameMesh) Destroy(flameMesh);
+        if (sound) Destroy(sound.gameObject);
         if (sparks) Destroy(sparks.gameObject);
         if (spill) Destroy(spill.gameObject);
         flames = null;
         flameMesh = null;
+        sound = null;
         sparks = null;
         spill = null;
         nextPacket = 0;

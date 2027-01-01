@@ -34,7 +34,15 @@ bank, idle and effects; the old serialized references are preserved.
   Other profiles have one quieter high-RPM overrun transient with a cooldown.
   Nothing fires periodically at idle. Renewed throttle, shifts, loss of contact,
   reset or disabling the car cancels pending overrun events.
-- Existing handbrake detonation/afterfire and tire scrub/squeal remain intact.
+- `ExhaustAfterfire` handles visible ignition for the garage cars, including
+  Free Roam. A loaded pull above 55% of redline for at least 0.2 s primes
+  the effect. A hard upshift above 80% of redline produces a short crack
+  during the torque cut. A quick lift above 62% produces a smaller flame
+  and a lower double pop. The handbrake cancels pending ignition. There
+  is no flame on idle, stationary revs, downshifts or steady throttle.
+  The sound plays once for all outlets and replaces the quieter profile
+  overrun on that lift. `Tools/EngineAudio/build_afterfire.ps1` regenerates
+  the two original 48 kHz mono PCM clips in `Assets/Audio`.
 - Pause freezes all audio sources; reset clears pressure/queued one-shots;
   disabling stops voices; destruction frees generated legacy loop copies.
 

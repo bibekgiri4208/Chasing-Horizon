@@ -82,6 +82,15 @@ public sealed class CarCockpit : MonoBehaviour
 
     private void MoveHead(ArcadeCarController car, Camera view, float dt)
     {
+        if (car.FreeRoam)
+        {
+            // Suspension and road grade still move the chassis. Keep the
+            // visual clutch spring and simulated head bob out of this view.
+            car.AlignCockpitToChassis(seat, eye);
+            view.transform.SetPositionAndRotation(seat.position, seat.rotation * Quaternion.Euler(pitch, 0, 0));
+            view.fieldOfView = fieldOfView;
+            return;
+        }
         // Only carry relative motion between frames. The seat already follows
         // suspension travel, banked roads, resets and floating-origin shifts.
         float pace = Mathf.SmoothStep(0, 1, car.SpeedKmh / 95f);

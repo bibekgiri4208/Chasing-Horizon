@@ -9,6 +9,7 @@ namespace ChasingHorizon.Drag
         [Range(0, 1)] public float master = .75f;
         [Range(0, 1)] public float exhaust = .90f, intake = .72f, turbo = .65f;
         public bool flutter = true;
+        [System.NonSerialized] public bool freeRoam;
         [Header("Supercharged HEMI V8 mix")]
         [Range(0, 1)] public float hemiExhaust = .86f, hemiIntake = .52f, supercharger = .82f;
         [Header("Tyres and wind")]
@@ -40,7 +41,7 @@ namespace ChasingHorizon.Drag
         private LiveEngine CreateEngine(int rate)
         {
             var road = SilentBatch ? null : new RoadNoise(rate, ReadLoop(tyreScrub), ReadLoop(tyreSqueal));
-            return new LiveEngine(rate, model, road);
+            return new LiveEngine(rate, model, road, freeRoam);
         }
 
         // Both garage tyre loops are mono PCM. Copy them once on the main

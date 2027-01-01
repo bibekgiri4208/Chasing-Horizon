@@ -391,6 +391,13 @@ public sealed class ArcadeCarController : MonoBehaviour
     private Quaternion BodyTilt => carBody.localRotation * Quaternion.Inverse(bodyRestRotation);
     internal Quaternion RenderedBodyRotation => transform.rotation * BodyTilt;
 
+    internal void AlignCockpitToChassis(Transform seat, Vector3 eye)
+    {
+        // Keep the interior and eye together as the external shell pitches.
+        Vector3 origin = bodyRestPosition + bodyRestRotation * Vector3.Scale(eye, carBody.localScale);
+        seat.SetPositionAndRotation(transform.TransformPoint(origin), transform.rotation * bodyRestRotation);
+    }
+
     internal Vector3 BodyMountPoint(Vector3 restPoint) =>
         transform.TransformPoint(carBody.localPosition + BodyTilt * (restPoint - bodyRestPosition));
 
@@ -559,15 +566,11 @@ public sealed class ArcadeCarController : MonoBehaviour
         UpdateArcadeDrift(grounded, groundNormal, surfaceVelocity, dt);
         if (FreeRoam)
         {
-            // Keep the same drift entry, direction transfers and recovery as
-            // the other courses. Only one controller applies forces per tick.
-            bool drifting = driftBlend > 0f;
-            FreeRoam.Step(groundNormal, surfaceVelocity, dt, drifting, rearSlipSpeed);
+            FreeRoam.Step(groundNormal, surfaceVelocity, dt, driftBlend, rearSlipSpeed);
             ForwardSpeedKmh = FreeRoam.ForwardSpeed * 3.6f;
             smoothThrottle = FreeRoam.Powertrain.Pedal;
             IsBraking = FreeRoam.Powertrain.Brake > 0f;
             UpdateRearSlip(dt);
-            if (drifting) ApplyDriving(groundNormal, surfaceVelocity, grounded, dt);
         }
         else
         {
@@ -745,7 +748,6 @@ public sealed class ArcadeCarController : MonoBehaviour
             // from abruptly braking the car. Never add throttle to reach the target.
             float tightness = Mathf.SmoothStep(0f, 1f, Mathf.Abs(currentSteering)) * driftBlend;
             float pace = Mathf.Lerp(topSpeed, Mathf.Min(tightDriftSpeed, topSpeed), tightness) / 3.6f;
-            if (FreeRoam) pace = Mathf.Lerp(TopSpeedKmh / 3.6f, pace, driftBlend);
             float paceAcceleration = (pace - planarVelocity.magnitude) / 0.8f - gravityAlongRoad;
             driveAcceleration = Mathf.Min(driveAcceleration, Mathf.Max(-driftSpeedScrub, paceAcceleration));
         }
@@ -778,9 +780,6 @@ public sealed class ArcadeCarController : MonoBehaviour
             float speed = planarVelocity.magnitude;
             float noseAngle = -Mathf.Atan2(lateralSpeed, forwardSpeed);
             float pathYawRange = yawLimit * driftPathTurnScale * Mathf.Clamp01(forwardSpeed / 4f);
-            // Above the prefab's normal speed range keep the nose and the
-            // path on the same cornering limit, even at full steering lock.
-            if (FreeRoam) pathYawRange = Mathf.Min(pathYawRange, maxCorneringAcceleration / speed);
             float pathYaw = currentSteering * pathYawRange;
             float steerMagnitude = Mathf.Abs(currentSteering);
             float desiredAngle = Mathf.Lerp(driftMaximumAngle * 0.4f, driftMaximumAngle, steerMagnitude);
@@ -817,6 +816,17 @@ public sealed class ArcadeCarController : MonoBehaviour
             float yawAccelerationLimit = assisted && driftTransferring ? 6f : 12f;
             body.AddTorque(normal * Mathf.Clamp(yawAcceleration, -yawAccelerationLimit, yawAccelerationLimit), ForceMode.Acceleration);
         }
+    }
+
+    internal float IslandDriftAngle(float steer, float nose, float yawRange, ref float pathYaw, float dt)
+    {
+        // The driver can trim the rear angle with throttle during a slide.
+        float angle = driftMaximumAngle * Mathf.Lerp(.42f, 1, Mathf.Abs(steer));
+        angle *= Mathf.Lerp(.55f, 1, Mathf.Clamp01(FreeRoam.Powertrain.Pedal));
+        if (handbrake) angle += 15f;
+        angle *= Mathf.Sign(steer) * Mathf.SmoothStep(0, 1, Mathf.Abs(steer) / .2f);
+        UpdateDriftTransfer(ref angle, ref pathYaw, nose, yawRange, dt);
+        return angle * Mathf.Deg2Rad;
     }
 
     private void UpdateDriftTransfer(ref float desiredAngle, ref float pathYaw, float noseAngle, float pathYawRange, float dt)
@@ -1104,8 +1114,7 @@ public sealed class ArcadeCarController : MonoBehaviour
             return;
         }
 
-        // Measured acceleration, not pedal/steering animation: squat under real
-        // propulsion, dive when braking, lean outward in a corner. In flight the
+        // Squat under propulsion, dive when braking, lean outward in a corner. In flight the
         // mesh settles to neutral while the Rigidbody owns the jump's attitude.
         float support = GroundedFraction * bodyLean;
         float longitudinal = LocalAcceleration.z;
@@ -1125,8 +1134,16 @@ public sealed class ArcadeCarController : MonoBehaviour
         // Keep a little squat/dive while the load is held, with a stronger,
         // spring-damped response when accelerating, braking or releasing load.
         float pitchLoad = longitudinal - sustainedAcceleration * (1f - bodySustainedPitch);
+        float pitchTarget = Mathf.Clamp(-pitchLoad * bodyPitchPerAcceleration, -bodyMaxPitch, bodyMaxPitch);
+        if (FreeRoam)
+        {
+            // The shell also feels the initial clutch release before the
+            // filtered road acceleration catches up. Retain wheel-arch limits.
+            float release = FreeRoam.Powertrain.ShiftRelease;
+            pitchTarget = Mathf.Lerp(pitchTarget, Mathf.Sign(release) * bodyMaxPitch, Mathf.Abs(release));
+        }
         Vector3 target = new Vector3(
-            Mathf.Clamp(-pitchLoad * bodyPitchPerAcceleration, -bodyMaxPitch, bodyMaxPitch),
+            pitchTarget,
             Mathf.Clamp(-LocalAcceleration.y * bodyHeavePerAcceleration, -bodyMaxHeave, 0f),
             Mathf.Clamp(LocalAcceleration.x * bodyRollPerAcceleration, -bodyMaxRoll, bodyMaxRoll)) * support;
 

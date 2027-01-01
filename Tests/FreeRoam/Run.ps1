@@ -62,8 +62,9 @@ if ($Architecture) { $options+=' --architecture' }
 if ($Markings) { $options+=' --markings' }
 if ($Captures) { $options+=' --captures' }
 $process=Start-Process "$player/Island.exe" -WorkingDirectory $player -PassThru -ArgumentList $options
-# The full coastal lap adds about 170 seconds to the ten-car run.
-$timeoutSeconds = if ($Lap -and $Garage) { 720 } else { 510 }
+# Allow for ten scene reloads, full stops and the optional audio/capture work.
+$timeoutSeconds = if ($Garage) { 630 } else { 510 }
+if ($Lap -and $Garage) { $timeoutSeconds += 170 }
 if (!$process.WaitForExit($timeoutSeconds * 1000)) { $process.Kill(); throw "Player timed out: $player/Drive.log" }
 Get-Content "$player/Results.txt"
 if ($process.ExitCode) { throw "Driving validation failed: $player/Drive.log" }

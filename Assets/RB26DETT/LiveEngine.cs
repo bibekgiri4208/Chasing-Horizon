@@ -11,15 +11,17 @@ namespace RB26DETT
         internal volatile float Rpm = 900, Boost, Shaft, TurboThrottle = -1;
         internal volatile bool Shifting, Cut;
         internal bool UseBenchTurbos => TurboThrottle >= 0;
+        internal bool FreeRoam { get; }
 
         public string ProfileName => controls.Profile.Name;
         public float CurrentRpm => synth.CurrentRpm;
         public float CurrentTurboRelease => synth.TurboReleaseLevel;
         public RoadNoise Road { get; }
 
-        public LiveEngine(int sampleRate, Model model = Model.TwinTurboSix, RoadNoise road = null)
+        public LiveEngine(int sampleRate, Model model = Model.TwinTurboSix, RoadNoise road = null, bool freeRoam = false)
         {
             Road = road;
+            FreeRoam = freeRoam;
             controls.Profile = model switch
             {
                 Model.TwinTurboSix => controls.Six,
@@ -31,6 +33,17 @@ namespace RB26DETT
                 Model.FlatSix => controls.Gt3,
                 _ => throw new System.ArgumentOutOfRangeException(nameof(model))
             };
+            if (freeRoam)
+            {
+                // The chase position hears the outlet more directly than the
+                // valve train. Reduce ringing and retain cylinder variation.
+                var profile = controls.Profile;
+                profile.Mechanical *= .64f;
+                profile.Combustion *= .82f;
+                profile.Reflection *= .72f;
+                profile.Variation *= 1.32f;
+                profile.Edge *= .87f;
+            }
             Rpm = controls.Profile.Idle;
             synth = new EngineSynth(sampleRate, controls, this);
         }

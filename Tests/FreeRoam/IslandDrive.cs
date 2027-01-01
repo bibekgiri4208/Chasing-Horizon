@@ -21,7 +21,7 @@ public sealed class IslandDrive : MonoBehaviour
     private bool captures;
     private bool testAudio;
     private bool measuring;
-    private void LateUpdate() { if (testAudio) AudioListener.volume = measuring ? .01f : 0; }
+    private void LateUpdate() { if (testAudio) AudioListener.volume = measuring ? EngineMeter.TestGain : 0; }
     private static void Log(string s) => File.AppendAllText("Results.txt", s + "\n");
     private void Check(bool ok, string text) { Log((ok ? "PASS " : "FAIL ") + text); failed |= !ok; }
 
@@ -98,6 +98,8 @@ public sealed class IslandDrive : MonoBehaviour
         while (MenuSettings.Value(MenuSettings.Option.Overall) != "High") MenuSettings.Step(MenuSettings.Option.Overall, 1);
         if(Environment.GetCommandLineArgs().Contains("--markings"))
         {
+            yield return CheckSpeedView(chase);
+            yield return ShiftDrive();
             yield return RoadMarkings(chase);
             MenuSettings.Step(MenuSettings.Option.Overall,1);
             yield return RoadMarkings(chase);
@@ -550,24 +552,46 @@ public sealed class IslandDrive : MonoBehaviour
         float start = Time.fixedTime, support = 1, peak = 0, rise = 0;
         float height = car.Body.position.y, first = 0, second = 0, fourth = 0;
         float intoSecond = 0, intoThird = 0, lastShift = 0;
-        float previousSpeed = car.Body.linearVelocity.z, previousAccel = 0, maxStep = 0, shiftStep = 0;
+        float previousSpeed = car.Body.linearVelocity.z, previousAccel = 0, maxStep = 0;
+        float beforeCut = 0, duringCut = float.MaxValue, afterCut = 0;
         float previousRpm = car.EngineRpm, plateau = 0, longestPlateau = 0, openingRpm = 0;
         float renderedError = 0, shiftRelease = 0;
         float firstShift = 0, cutSeconds = 0, shiftSeconds = 0;
-        bool twinTurbo = testAudio && vehicle is GarageCar.RedCoupe or GarageCar.Skyline;
-        if (testAudio) BeginAudio();
+        bool twinTurbo = vehicle is GarageCar.RedCoupe or GarageCar.Skyline;
+        bool turbo = twinTurbo || vehicle is GarageCar.LancerEvo or GarageCar.Peugeot;
+        int flashes = 0;
+        bool lit = false, matched = true;
+        MeshRenderer pilot = null;
+        AudioSource ignition = null;
+        if (testAudio) BeginAudio(captures);
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
         while (Time.fixedTime - start < 20)
         {
             yield return tick;
             float elapsed = Time.fixedTime - start;
+            if (!pilot)
+            {
+                var packet = car.transform.Find("Exhaust flame packet 1");
+                if (packet)
+                {
+                    pilot = packet.GetComponent<MeshRenderer>();
+                    ignition = car.transform.Find("Exhaust afterfire")?.GetComponent<AudioSource>();
+                }
+            }
+            if (pilot && pilot.enabled && !lit)
+            {
+                flashes++;
+                matched &= car.IsShifting && car.Gear == flashes + 1 && ignition && ignition.clip &&
+                    ignition.clip.name == "Afterfire Shift" && (!testAudio || ignition.isPlaying);
+            }
+            lit = pilot && pilot.enabled;
             if (car.Gear == 2 && intoSecond == 0) intoSecond = car.ForwardSpeedKmh;
             if (car.Gear == 3 && intoThird == 0) intoThird = car.ForwardSpeedKmh;
             if (car.IsShifting) lastShift = elapsed;
-            if (twinTurbo && car.IsShifting)
+            if (car.IsShifting)
             {
-                shiftRelease = Mathf.Max(shiftRelease, engine.RenderedTurboRelease);
-                if (car.Gear == 2)
+                if (testAudio) shiftRelease = Mathf.Max(shiftRelease, engine.RenderedTurboRelease);
+                if (twinTurbo && car.Gear == 2)
                 {
                     if (shiftSeconds == 0) firstShift = car.EngineRpm;
                     shiftSeconds += Time.fixedDeltaTime;
@@ -584,7 +608,9 @@ public sealed class IslandDrive : MonoBehaviour
             float accel = (speed - previousSpeed) / dt;
             float step = Mathf.Abs(accel - previousAccel);
             maxStep = Mathf.Max(maxStep, step);
-            if (elapsed > 1.25f) shiftStep = Mathf.Max(shiftStep, step);
+            if (car.Gear == 1) beforeCut = accel;
+            else if (car.Gear == 2 && car.IsShifting) duringCut = Mathf.Min(duringCut, accel);
+            else if (car.Gear == 2 && elapsed > lastShift + .3f) afterCut = Mathf.Max(afterCut, accel);
             previousSpeed = speed;
             previousAccel = accel;
             if (elapsed <= .5f) openingRpm = car.EngineRpm;
@@ -601,8 +627,8 @@ public sealed class IslandDrive : MonoBehaviour
             // Give the compressors time to recover before the lift-off check.
             if (car.ForwardSpeedKmh >= 165 && elapsed > lastShift + 1) break;
         }
-        Check(first > 3 && first < 12 && second > 11 && second < 26 && fourth > 28 &&
-            fourth < 55 && peak < 4.6f && support == 1 && rise < .05f,
+        Check(first > 4 && first < 16 && second > 12 && second < 32 && fourth > 30 &&
+            fourth < 63 && peak < 4.6f && support == 1 && rise < .05f,
             $"{vehicle} W launch 1/2/4s: {first:F1}/{second:F1}/{fourth:F1} km/h, " +
             $"peak {peak:F2} m/s^2, min support {support:P0}, rise {rise:F3}m");
         var spec = DragRace.FactoryDrive(vehicle);
@@ -615,8 +641,8 @@ public sealed class IslandDrive : MonoBehaviour
             Mathf.Abs(car.TopSpeedKmh - expectedSpeed(spec.ratios.Length) * spec.redline / shiftRpm) < .1f,
             $"{vehicle} still accelerating at {car.ForwardSpeedKmh:F1} km/h in gear {car.Gear}, " +
             $"top-gear redline {car.TopSpeedKmh:F1} km/h");
-        Check(maxStep < .25f && shiftStep < .08f && car.Gear >= 2,
-            $"{vehicle} largest acceleration change {maxStep:F3} m/s^2 per tick, after 1.25s {shiftStep:F3}");
+        Check(maxStep < 1 && duringCut > 0 && duringCut < .72f*Mathf.Min(beforeCut,afterCut),
+            $"{vehicle} first shift acceleration {beforeCut:F2}/{duringCut:F2}/{afterCut:F2} m/s^2, max step {maxStep:F3}");
         if (twinTurbo)
             Check(Mathf.Abs(firstShift - 7600) < 100 && Mathf.Abs(shiftSeconds - .27f) < .021f &&
                 Mathf.Abs(cutSeconds - .27f * .72f) < .021f,
@@ -628,16 +654,26 @@ public sealed class IslandDrive : MonoBehaviour
         float powered = testAudio ? meter.recentRms : 0;
         float beforeLift = car.EngineRpm;
         int gearAtLift = car.Gear;
+        Check(matched && flashes == gearAtLift - 1 && flashes >= 2 && !lit,
+            $"{vehicle} afterfire: {flashes} separate upshift flashes with matching shift audio");
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-        yield return new WaitForSeconds(.28f);
+        float liftStart = Time.time;
+        bool liftFlash = false;
+        while (Time.time - liftStart < .28f)
+        {
+            yield return null;
+            if (pilot && pilot.enabled && ignition && ignition.clip && ignition.clip.name == "Afterfire Lift")
+                liftFlash |= !testAudio || ignition.isPlaying;
+        }
+        Check(liftFlash && !pilot.enabled, $"{vehicle} afterfire: brief lift flash with separate overrun audio");
         float afterLift = car.EngineRpm;
         float level = testAudio ? meter.recentRms / Mathf.Max(powered, .00001f) : 1;
         var powertrain = car.FreeRoam.Powertrain;
         Check(car.Gear == gearAtLift && afterLift > beforeLift * .90f && car.DriveAcceleration < .1f &&
-            powertrain.SoundThrottle > .38f && powertrain.SoundThrottle < .65f &&
-            level > .35f, $"{vehicle} lift: gear {gearAtLift}->{car.Gear}, RPM {beforeLift:F0}->{afterLift:F0}, " +
+            powertrain.SoundThrottle < .06f && powertrain.SoundLoad < .05f &&
+            level > .05f && (!testAudio || level < .9f), $"{vehicle} lift: gear {gearAtLift}->{car.Gear}, RPM {beforeLift:F0}->{afterLift:F0}, " +
             $"drive {car.DriveAcceleration:F2}, relative audio {level:P0}");
-        if (twinTurbo)
+        if (testAudio && turbo)
         {
             // The short shift release ends by 195 ms. A boosted lift should
             // still be fluttering well beyond that point.
@@ -652,10 +688,16 @@ public sealed class IslandDrive : MonoBehaviour
                 $"{vehicle} Shift + Flutter: shift {shiftRelease:F3}, lift at 280-560 ms {flutter:F3}");
             yield return new WaitForSeconds(.52f);
         }
-        else yield return new WaitForSeconds(.8f);
+        else
+        {
+            if (testAudio) Check(shiftRelease == 0 && engine.RenderedTurboRelease == 0,
+                $"{vehicle} no turbo release on a non-turbo engine");
+            yield return new WaitForSeconds(.8f);
+        }
         Check(car.Gear == gearAtLift && car.EngineRpm < afterLift && car.EngineRpm > beforeLift * .75f &&
             powertrain.SoundThrottle < .12f,
             $"{vehicle} coast: gear {car.Gear}, RPM {car.EngineRpm:F0}");
+        Check(pilot && !pilot.enabled && ignition && !ignition.isPlaying, $"{vehicle} afterfire clears on coast");
         if (testAudio) CheckAudio(vehicle, true);
 
         // Measure the actual path, since turning the nose alone can leave
@@ -694,6 +736,36 @@ public sealed class IslandDrive : MonoBehaviour
                 $"{vehicle} {kmh} turn gear {gear}, path at .32/1.25s {initial:F1}/{angle:F1} deg, " +
                 $"exit {exit:F1} km/h, peak/end slip {slip:F1}/{car.SlipAngle:F1}, min support {support:P0}");
         }
+        // Stop on the same flat road, measuring the actual progression from a
+        // half trigger to a full emergency stop and the body's forward pitch.
+        car.SetRecoveryPose(origin, Quaternion.identity);
+        car.ResetCar();
+        yield return new WaitForSeconds(.6f);
+        car.Body.linearVelocity = Vector3.forward * (100 / 3.6f);
+        yield return new WaitForSeconds(1.25f);
+        car.Body.linearVelocity = Vector3.forward * (100 / 3.6f);
+        float brakeStart = car.Body.position.z;
+        InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = .5f });
+        yield return new WaitForSeconds(.45f);
+        float partial = -car.LocalAcceleration.z;
+        InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1 });
+        float full = 0, dive = 0;
+        start = Time.fixedTime;
+        support = 1;
+        while (car.Body.linearVelocity.z > .2f && Time.fixedTime - start < 3)
+        {
+            yield return tick;
+            full = Mathf.Max(full, -car.LocalAcceleration.z);
+            float pitch = (Quaternion.Inverse(car.transform.rotation) * car.RenderedBodyRotation).eulerAngles.x;
+            dive = Mathf.Max(dive, Mathf.DeltaAngle(0, pitch));
+            support = Mathf.Min(support, car.GroundedFraction);
+        }
+        float distance = car.Body.position.z - brakeStart;
+        Check(partial > 3 && partial < 7 && full > 10 && full < 12 && dive > .4f && dive <= 1.65f &&
+            distance > 37 && distance < 46 && car.SpeedKmh < 2 && car.Gear > 0 && support == 1,
+            $"{vehicle} braking from 100: half/full {partial:F1}/{full:F1} m/s^2, dive {dive:F2} deg, " +
+            $"{distance:F1} m to {car.SpeedKmh:F1} km/h, support {support:P0}");
+        InputSystem.QueueStateEvent(pad, new GamepadState());
         yield return DriftTransfer(vehicle, keyboard, origin, 13);
         if (vehicle == GarageCar.Syclone)
             yield return DriftTransfer(vehicle, keyboard, origin, 31);
@@ -924,18 +996,225 @@ public sealed class IslandDrive : MonoBehaviour
             Check(wheels==4 && error<.012f,$"Footway at {point:F1}: {wheels} tyres, max error {error*1000:F1} mm");
         }
     }
+    private IEnumerator CheckSpeedView(RacingChaseCamera chase)
+    {
+        var camera=chase.GetComponent<Camera>();
+        var frame=new WaitForEndOfFrame();
+        string preset=MenuSettings.Value(MenuSettings.Option.Overall);
+        Move(441,698);
+        yield return new WaitForSeconds(.9f);
+        yield return frame;
+        var resting=camera.transform.rotation;
+        float fov=camera.fieldOfView;
+        float Range()=>Vector3.ProjectOnPlane(camera.transform.position-car.transform.position,Vector3.up).magnitude;
+        float range=Range(),maxRange=0,maxAngle=0,maxLens=0;
+        foreach(float speed in new[]{60f,90f,135f,70f})
+        {
+            // Match the actual road heading so the velocity step adds no slip.
+            car.Body.linearVelocity=car.transform.forward*(speed/3.6f);
+            float end=Time.time+.45f;
+            do
+            {
+                yield return frame;
+                var change=Quaternion.Inverse(resting)*camera.transform.rotation;
+                float sine=new Vector3(change.x,change.y,change.z).magnitude;
+                maxAngle=Mathf.Max(maxAngle,2*Mathf.Atan2(sine,Mathf.Abs(change.w))*Mathf.Rad2Deg);
+                maxRange=Mathf.Max(maxRange,Mathf.Abs(range-Range()));
+                maxLens=Mathf.Max(maxLens,Mathf.Abs(fov-camera.fieldOfView));
+            } while(Time.time<end);
+        }
+        Check(maxAngle<.05f && maxLens<.01f && maxRange<.015f,
+            $"Straight chase peak changes: pitch/yaw/roll {maxAngle:F2} deg, FOV {maxLens:F2} deg, distance {maxRange:F3} m");
+
+        // Compare adjacent TAA frames at the same physics step.
+        // A tiny positive time scale still runs the chase and render passes.
+        Move(441,680);
+        yield return new WaitForSeconds(.9f);
+        yield return frame;
+        Time.timeScale=.00001f;
+        car.Body.linearVelocity=Vector3.forward*25;
+        for(int i=0;i<28;i++) yield return frame;
+        var moving=ScreenCapture.CaptureScreenshotAsTexture();
+        Time.timeScale=0;
+        yield return frame;
+        var clear=ScreenCapture.CaptureScreenshotAsTexture();
+        Time.timeScale=1;
+        var a=moving.GetPixels32();
+        var b=clear.GetPixels32();
+        int w=moving.width,h=moving.height;
+        Destroy(moving);
+        Destroy(clear);
+        // Compare horizontal edge detail along the roadside and at the aim point.
+        float Detail(Color32[] pixels,int left,int right)
+        {
+            double sum=0;
+            for(int y=h/4;y<3*h/5;y++)
+            for(int x=left;x<right;x++)
+            {
+                int k=y*w+x;
+                float delta=pixels[k].g-pixels[k+1].g;
+                sum+=delta*delta;
+            }
+            return (float)Math.Sqrt(sum);
+        }
+        float sides=(Detail(a,0,w/4)+Detail(a,3*w/4,w-1))/(Detail(b,0,w/4)+Detail(b,3*w/4,w-1));
+        float centre=Detail(a,9*w/20,11*w/20)/Detail(b,9*w/20,11*w/20);
+        Check(Mathf.Abs(sides-1)<.05f && Mathf.Abs(centre-1)<.05f,
+            $"{preset} 90 km/h edge detail vs paused: sides {sides:P1}, centre {centre:P1}");
+        chase.SetFreeLook(true);
+        yield return frame;
+        Check(chase.IsFreeLooking,"Free look at speed");
+        chase.SetFreeLook(false);
+        chase.SetFirstPerson(true);
+        yield return frame;
+        float cockpitLens=camera.fieldOfView;
+        Quaternion relative=Quaternion.Inverse(car.transform.rotation)*camera.transform.rotation;
+        Vector3 eye=car.transform.InverseTransformPoint(camera.transform.position);
+        car.Body.linearVelocity=Vector3.forward*10;
+        float finish=Time.time+.4f;
+        bool steady=true;
+        do
+        {
+            yield return frame;
+            steady &= camera.fieldOfView==cockpitLens &&
+                Quaternion.Angle(relative,Quaternion.Inverse(car.transform.rotation)*camera.transform.rotation)<.08f &&
+                Vector3.Distance(eye,car.transform.InverseTransformPoint(camera.transform.position))<.002f;
+        } while (Time.time<finish);
+        Check(chase.IsFirstPerson && steady,"Stable cockpit position, orientation and FOV on deceleration");
+        chase.SetFirstPerson(false);
+    }
+
+    private IEnumerator ShiftDrive()
+    {
+        // Seed only the rolling start. Use real pedal input, gearbox timing,
+        // suspension and chase camera for the rest of the quay straight.
+        void StartOnQuay()
+        {
+            car.SetRecoveryPose(Island.Point(441,712),Quaternion.Euler(0,1,0));
+            car.ResetCar();
+        }
+        StartOnQuay();
+        yield return new WaitForSeconds(.9f);
+        var camera=Camera.main;
+        var frame=new WaitForEndOfFrame();
+        var pad=InputSystem.AddDevice<Gamepad>();
+        pad.MakeCurrent();
+        var held = new GamepadState { rightTrigger = 1 }.WithButton(GamepadButton.East);
+        float revEnd = Time.time + 1.1f;
+        do
+        {
+            InputSystem.QueueStateEvent(pad, held);
+            yield return frame;
+        } while (Time.time < revEnd);
+        Check(car.IsHandbraking && car.IsEngineUnloaded && car.EngineRpm > .8f * car.RedlineRpm &&
+            !car.transform.Find("Exhaust flame packet 1") && !car.transform.Find("Exhaust afterfire"),
+            $"No afterfire from a stationary handbrake rev: {car.EngineRpm:F0} rpm, handbrake {car.IsHandbraking}");
+        InputSystem.QueueStateEvent(pad, new GamepadState());
+        StartOnQuay();
+        yield return new WaitForSeconds(.6f);
+        car.Body.linearVelocity=car.transform.forward*13;
+        InputSystem.QueueStateEvent(pad,new GamepadState {rightTrigger=1});
+        yield return new WaitForSeconds(.65f);
+        bool loaded=car.EngineLoad>.8f && car.EngineRpm>.62f*car.RedlineRpm;
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.East));
+        yield return new WaitForSeconds(.45f);
+        Check(loaded && car.IsHandbraking && !car.transform.Find("Exhaust flame packet 1") &&
+            !car.transform.Find("Exhaust afterfire"), "Handbrake cancels a loaded high-RPM lift");
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        StartOnQuay();
+        yield return new WaitForSeconds(.9f);
+        float lens=camera.fieldOfView,basePitch=camera.transform.eulerAngles.x;
+        float ShellPitch()=>Mathf.DeltaAngle(0,(Quaternion.Inverse(car.transform.rotation)*car.RenderedBodyRotation).eulerAngles.x);
+        car.Body.linearVelocity=car.transform.forward*14;
+        InputSystem.QueueStateEvent(pad,new GamepadState {rightTrigger=1});
+        float start=Time.time,shiftTime=-1,before=0,cut=-10,pickup=10,maxPitchChange=0;
+        int shifts=0;
+        bool stable=true;
+#if UNITY_EDITOR
+        float captureAt = -1;
+#endif
+        try
+        {
+            do
+            {
+                yield return frame;
+#if UNITY_EDITOR
+                if (captureAt < 0 && car.IsShifting && car.transform.Find("Exhaust flame packet 1") is Transform pilot &&
+                    pilot.GetComponent<MeshRenderer>().enabled)
+                    captureAt = Time.time + .05f;
+                if (captureAt > 0 && Time.time >= captureAt)
+                {
+                    ScreenCapture.CaptureScreenshot("Afterfire.png");
+                    captureAt = float.PositiveInfinity;
+                }
+#endif
+                if(car.AcceleratorPedal<.99f) InputSystem.QueueStateEvent(pad,new GamepadState {rightTrigger=1});
+                stable &= camera.fieldOfView==lens && car.GroundedFraction==1;
+                float pitch=ShellPitch();
+                if(shiftTime<0)
+                {
+                    if(!car.IsShifting) before=pitch;
+                    else shiftTime=Time.time;
+                }
+                if(shiftTime>=0)
+                {
+                    maxPitchChange=Mathf.Max(maxPitchChange,Mathf.Abs(Mathf.DeltaAngle(basePitch,camera.transform.eulerAngles.x)));
+                    if(car.IsShifting)
+                        cut=Mathf.Max(cut,pitch);
+                    else
+                        pickup=Mathf.Min(pickup,pitch);
+                    if(Time.time-shiftTime>.65f)
+                    {
+                        shifts++;
+                        Check(cut-before>.45f && cut-pickup>.45f && maxPitchChange<.05f,
+                            $"Shift {car.Gear-1}->{car.Gear}: shell {before:F2}/{cut:F2}/{pickup:F2} deg, camera change {maxPitchChange:F2} deg");
+                        shiftTime=-1;
+                        cut=-10;
+                        pickup=10;
+                        maxPitchChange=0;
+                    }
+                }
+            } while(Time.time-start<6.5f && car.Gear<=3);
+            Check(stable && shifts>=(car.FreeRoam.Powertrain.Spec.IsTwinTurboSix ? 2 : 1),
+                $"Loaded upshifts: {shifts}, exit {car.SpeedKmh:F1} km/h, wheel support and fixed {lens:F1} deg lens");
+            // Start another straight with room for a braking downshift.
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            Move(441,698);
+            yield return new WaitForSeconds(.9f);
+            car.Body.linearVelocity=Vector3.forward*23;
+            InputSystem.QueueStateEvent(pad,new GamepadState {rightTrigger=1});
+            yield return new WaitForSeconds(.9f);
+            InputSystem.QueueStateEvent(pad,new GamepadState {leftTrigger=1});
+            float timeout=Time.time+3;
+            while(car.Gear>1 && Time.time<timeout) yield return frame;
+            float front=ShellPitch(),minPitch=front;
+            basePitch=camera.transform.eulerAngles.x;
+            maxPitchChange=0;
+            while(car.IsShifting && Time.time<timeout)
+            {
+                yield return frame;
+                minPitch=Mathf.Min(minPitch,ShellPitch());
+                maxPitchChange=Mathf.Max(maxPitchChange,Mathf.Abs(Mathf.DeltaAngle(basePitch,camera.transform.eulerAngles.x)));
+            }
+            Check(car.Gear==1 && maxPitchChange<.05f && front-minPitch>.25f,
+                $"Downshift on braking: shell {front:F2}->{minPitch:F2} deg, camera change {maxPitchChange:F2} deg");
+        }
+        finally { InputSystem.RemoveDevice(pad); }
+    }
     private IEnumerator RoadMarkings(RacingChaseCamera chase)
     {
         var camera=Camera.main;
         string preset=MenuSettings.Value(MenuSettings.Option.Overall);
         chase.enabled=false;
-        camera.fieldOfView=55;
         var end=new WaitForEndOfFrame();
         // Frame the actual paint at grazing angles. Keep the car out of the
         // view and let TAA settle after each cut. Measure the centre strip
         // separately from the buildings, sky and animated sea.
         Move(441,698);
         yield return new WaitForSeconds(.6f);
+        // Move calls SnapToTarget even with the chase disabled. Restore the
+        // original 60 degree reference lens after the reset for matched crops.
+        camera.fieldOfView=60;
         Time.timeScale=0;
         foreach(var (name,eye,aim,w,h) in new[]{
             ("Bays",Island.Point(428,670,6.75f),Island.Point(452,667),520,44),
@@ -1298,19 +1577,42 @@ public sealed class IslandDrive : MonoBehaviour
 
     private IEnumerator Slide(Gamepad pad)
     {
-        car.SetRecoveryPose(Island.Start, Quaternion.identity);
+        // Leave room for the arc to finish in the cross street at spawn.
+        car.SetRecoveryPose(Island.Start - Vector3.forward * 12, Quaternion.identity);
         car.ResetCar();
         yield return new WaitForSeconds(.6f);
         car.Body.linearVelocity = Vector3.forward * 13;
         var turn = new GamepadState { leftStick = new Vector2(.72f, 0) };
         InputSystem.QueueStateEvent(pad, turn.WithButton(GamepadButton.East));
-        yield return new WaitForSeconds(.34f);
+        bool quiet = true;
+        float release = Time.time + .34f;
+        while (Time.time < release)
+        {
+            yield return null;
+            var pilot = car.transform.Find("Exhaust flame packet 1");
+            var sound = car.transform.Find("Exhaust afterfire");
+            quiet &= (!pilot || !pilot.GetComponent<MeshRenderer>().enabled) &&
+                (!sound || !sound.GetComponent<AudioSource>().isPlaying);
+        }
+        Check(quiet, "No exhaust flash or ignition sound on handbrake entry");
         float slip = Mathf.Abs(car.SlipAngle);
         Check(car.IsHandbraking && car.IsArcadeDrifting && car.IsEngineUnloaded &&
             car.FrontWheelAngle < 0, $"Handbrake drift: slip {slip:F1}, countersteer {car.FrontWheelAngle:F1} degrees");
         turn.rightTrigger = 1;
         InputSystem.QueueStateEvent(pad, turn);
-        yield return new WaitForSeconds(.5f);
+        var view=Camera.main;
+        var frame=new WaitForEndOfFrame();
+        float lens=view.fieldOfView,maxDrift=0,maxRoll=0;
+        float end=Time.time+.5f;
+        do
+        {
+            yield return frame;
+            var centre=view.WorldToViewportPoint(car.transform.position+Vector3.up*.5f);
+            maxDrift=Mathf.Max(maxDrift,Mathf.Abs(centre.x-.5f));
+            maxRoll=Mathf.Max(maxRoll,Mathf.Abs(Mathf.DeltaAngle(0,view.transform.eulerAngles.z)));
+        } while(Time.time<end);
+        Check(view.fieldOfView==lens && maxDrift<.015f && maxRoll<.1f,
+            $"Drift chase: horizontal offset {maxDrift:P2}, roll {maxRoll:F2} deg, FOV {view.fieldOfView:F1}");
         Check(car.IsArcadeDrifting && TireSmoke.HasVisibleParticles, "Harbour drift emits road smoke");
         if (captures)
         {
@@ -1363,12 +1665,13 @@ public sealed class IslandDrive : MonoBehaviour
         CheckAudio(vehicle, false);
     }
 
-    private void BeginAudio()
+    private void BeginAudio(bool record = false)
     {
         // Zero listener gain also zeros the filter input. Use a low gain and
         // clear each buffer after measuring it in the final filter instead.
         engine = car.GetComponentInChildren<DragEngineAudio>();
         meter = engine.gameObject.AddComponent<EngineMeter>();
+        if (record) meter.Record(AudioSettings.outputSampleRate);
         measuring = true;
     }
 
@@ -1378,8 +1681,9 @@ public sealed class IslandDrive : MonoBehaviour
         AudioListener.volume = 0;
         float rpm = engine.RenderedRpm;
         bool follows = Mathf.Abs(rpm - car.EngineRpm) < (accelerating ? 650 : 10);
-        Check(meter.buffers >= 5 && meter.rms > .0001f && meter.rms < 1 && follows && (!accelerating || rpm > 1800),
-            $"{vehicle} engine output RMS {meter.rms:F4}, audio {rpm:F0} vs crank {car.EngineRpm:F0} rpm, {meter.buffers} buffers");
+        Check(meter.buffers >= 5 && meter.rms > .0001f && meter.peak < 1 && follows && (!accelerating || rpm > 1800),
+            $"{vehicle} engine output RMS {meter.rms:F4}, peak {meter.peak:F3}, audio {rpm:F0} vs crank {car.EngineRpm:F0} rpm, {meter.buffers} buffers");
+        if(captures && accelerating) meter.Save(vehicle+"Drive.wav");
         Destroy(meter);
     }
 
@@ -2038,6 +2342,7 @@ public sealed class IslandDrive : MonoBehaviour
     private IEnumerator EditorSamples()
     {
         Application.runInBackground=true;
+        InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         foreach(var device in InputSystem.devices)
             if(device is Keyboard or Gamepad) InputSystem.DisableDevice(device,keepSendingEvents:true);
         while(!(world=FindAnyObjectByType<FreeRoamWorld>()) || !world.Ready) yield return null;
@@ -2066,13 +2371,13 @@ public sealed class IslandDrive : MonoBehaviour
         yield return Sample("Quay drive",1200,2.4f);
         if(Environment.GetCommandLineArgs().Contains("--markings"))
         {
+            var chase=Camera.main.GetComponent<RacingChaseCamera>();
+            yield return CheckSpeedView(chase);
+            yield return ShiftDrive();
             Move(441,698);
             yield return new WaitForSeconds(.9f);
-            var chase=Camera.main.GetComponent<RacingChaseCamera>();
-            Check(chase.SpeedExposure==Vector4.zero,"No blur at rest");
             car.Body.linearVelocity=Vector3.forward*55;
             yield return new WaitForSeconds(.45f);
-            Check(chase.SpeedExposure.w>.5f,"High speed exposure active");
             ScreenCapture.CaptureScreenshot("Speed.png");
             yield return new WaitForEndOfFrame();
             yield return RoadMarkings(chase);
@@ -2099,20 +2404,61 @@ public sealed class IslandDrive : MonoBehaviour
 #endif
 }
 
-// Last filter in the chain, after DragEngineAudio and before listener gain.
+// Last filter in the chain. Undo the test's low listener gain for telemetry
+// and sample export. The measured buffer is cleared before playback.
 public sealed class EngineMeter : MonoBehaviour
 {
+    internal const float TestGain = .01f;
     internal volatile float rms;
+    internal volatile float peak;
     internal volatile float recentRms;
     internal volatile int buffers;
     private double energy;
     private int samples;
+    private int rate;
+    private volatile int recorded;
+    private volatile short[] mono;
+    internal void Record(int sampleRate)
+    {
+        rate=sampleRate;
+        mono=new short[rate*24];
+    }
+    internal void Save(string path)
+    {
+        // Write the completed prefix on the main thread.
+        int count=recorded;
+        using var w=new BinaryWriter(File.Create(path));
+        w.Write("RIFF".ToCharArray()); w.Write(36+count*2);
+        w.Write("WAVEfmt ".ToCharArray()); w.Write(16); w.Write((short)1); w.Write((short)1);
+        w.Write(rate); w.Write(rate*2); w.Write((short)2); w.Write((short)16);
+        w.Write("data".ToCharArray()); w.Write(count*2);
+        for(int i=0;i<count;i++) w.Write(mono[i]);
+    }
     private void OnAudioFilterRead(float[] data, int channels)
     {
         // Average across firing cycles. At idle a single buffer can fall
         // between the exhaust pulses of a four-cylinder engine.
         double block = 0;
-        foreach (float x in data) block += x * x;
+        float high=peak;
+        foreach (float value in data)
+        {
+            float x=value/TestGain;
+            block += x*x;
+            high=Math.Max(high,Math.Abs(x));
+        }
+        peak=high;
+        var dest=mono;
+        if(dest!=null)
+        {
+            int pos=recorded;
+            for(int i=0;i<data.Length && pos<dest.Length;i+=channels)
+            {
+                float sample=0;
+                for(int c=0;c<channels;c++) sample+=data[i+c];
+                dest[pos++]=(short)(Math.Max(-1f, Math.Min(1f, sample/(channels*TestGain)))*32767);
+            }
+            recorded=pos;
+        }
         // About 100 ms of recent output at the player's normal buffer size.
         recentRms = (float)Math.Sqrt(.8 * recentRms * recentRms + .2 * block / data.Length);
         energy += block;

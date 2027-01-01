@@ -39,29 +39,33 @@ brakes, and holding the brake for a moment after stopping selects reverse.
 Press the accelerator to brake out of reverse and pull away. Steer with
 **A/D** or the **left stick**. The arrow keys also work.
 
-You can keep the accelerator down while steering. Holding a sharp turn
-at speed eases the car down to a more manageable pace. Holding both pedals
-gives priority to braking.
+You can keep the accelerator down while steering. Small stick movements
+give finer corrections at speed. Tight turns and tyre slip scrub speed.
+The brake trigger controls pressure; a full key press builds pressure over
+about 0.11 s. Heavy braking leaves less grip for cornering. Holding both
+pedals gives priority to braking.
 
 **To drift**, steer above 16 km/h and tap **Space / B / Circle**. Let go of
 the handbrake and keep steering under power to hold the slide. Steer the
 other way to link turns. Straighten up or lift off the accelerator to regain
-grip. Free Roam uses the garage cars' arcade drift assist, including automatic
-countersteer. On pavement, the smoke has a thicker black outline for visibility
+grip. Use less throttle to reduce the slide angle. The same steering and
+drive forces apply throughout a slide, with the garage car's automatic
+countersteer and direction transfer. On pavement, the smoke has a thicker black outline for visibility
 in motion. Grass and gravel keep their own off-road effects.
 
-The chase camera aims along the road on hills. Its height follows the car
-through jumps and drops, with up to 4 cm of smoothing for suspension motion
-on the ground. Camera collision avoidance still takes priority.
+The Free Roam chase camera uses **Fast Field Of View** (68°) at all speeds.
+The camera and aim point share a pivot so accelerating and braking keep
+the same framing. The scene places the camera 2.9 m behind the car and
+1.1 m above its origin. The view follows road grade and turns smoothly
+with the car, blending towards the direction of travel in a slide.
+It follows jumps and drops with up to 4 cm of suspension smoothing on
+the ground. Obstacle avoidance can still shorten the camera arm.
+The cockpit keeps its own fixed field of view. Its dashboard and eye
+follow the chassis together, so the exterior body spring and simulated
+head movement do not shake the view.
 
-Above 75 km/h, a small vibration and directional motion blur build up
-smoothly to 190 km/h. The blur follows the car's travel direction, including
-during a slide. The centre of the screen, nearby bodywork and distant skyline
-stay sharp. Free look and pause suspend the effect. `Speed Vibration` and
-`Speed Blur` on `RacingChaseCamera` control the two strengths independently.
-Cockpit vibration is 55% of chase vibration.
-The blur requires post-processing. It reuses the atmosphere depth texture
-and shares the existing sharpening pass on Ultra.
+Free Roam has no speed-dependent motion blur or camera shake. Gear changes
+move the car body independently of the chase camera.
 
 In `Free Roam.unity`, **Garage Car Selection → Free Roam Car Controller**
 sets forward and reverse acceleration, hill assist,
@@ -78,21 +82,27 @@ garage chassis's suspension, wheel contacts, body motion, input and recovery.
 Each car keeps its own idle, redline, final drive and saved engine upgrade.
 Forward speed depends on top-gear ratio, final drive, tyre size and redline.
 At full throttle the Skyline shifts into second at about 69 km/h, third
-at 112 km/h and fourth at 156 km/h. The throttle eases in from rest,
-and engine RPM rises from idle as the clutch engages. Gear changes soften
-the engine note while the car keeps accelerating smoothly. RPM, load, boost
-and rear wheel slip drive the Drag Race synthesizer.
-Lifting off the accelerator holds the gear while the engine note fades.
-The gearbox can still downshift as the car slows or upshift to protect the
-engine at redline. The audio fade adds no drive force.
-The Red Coupe and Skyline use the twin-turbo inline-six with **Shift + Flutter**.
-They use the RB26DETT test bench's two compressor models, default 65% roller
-load, throttle cut, rev matching and downshift blip. The car supplies RPM
-and gear changes. At full throttle they shift at 7,600 RPM, closing the throttle for
-the first 72% of a 270 ms upshift. Road acceleration stays continuous.
-Under boost, an upshift produces a short release and a quick lift produces
-longer compressor flutter. The valve responds to pedal releases and shift
-cuts independently of the engine note's gradual fade.
+at 112 km/h and fourth at 156 km/h. RPM rises as the clutch takes up.
+Torque, boost, gearing, mass and tyre radius shape acceleration within
+an arcade driving range. Each upshift briefly reduces pull and eases it
+back in. The rear rises during the cut and squats on engagement, within
+the existing wheel-arch limits. Lifting off holds the gear while the
+engine brakes the car. The gearbox can downshift as speed falls or
+upshift to protect the engine at redline.
+
+The Free Roam mix emphasizes exhaust pulses, varies successive firings
+and reduces mechanical noise and sustained compressor whine. The mixer
+follows the car's RPM, throttle, load, shaft speed and boost. Intake sound
+decays on lift without adding drive force. The Red Coupe and Skyline retain
+the RB26DETT shift timings and downshift blip. At full throttle they shift
+at 7,600 RPM, closing the throttle for the first 72% of a 270 ms upshift.
+Under boost this produces a short release. A sudden lift gives longer
+compressor flutter.
+
+After a hard pull, a high-RPM upshift or a quick lift can produce a brief
+exhaust flame. A shift has a [short crack](../Assets/Audio/Afterfire%20Shift.wav);
+a lift has a [lower pop](../Assets/Audio/Afterfire%20Lift.wav). The handbrake
+cancels pending ignition, including when the driver lifts to enter a drift.
 
 ## Driving through water
 
@@ -437,7 +447,37 @@ project contains the timings. The Game view and editor UI contribute to
 these frame times. Editor layout, other open windows and GPU power limits
 can change the results.
 
-#### Speed effects, paving and contact shade
+#### Chase framing and clarity
+
+`-Markings` checks camera orientation, distance and field of view through
+speed changes on the straight. It compares roadside and central edge detail
+at 90 km/h with the next paused frame at the same physics step. A separate
+gamepad drive checks that the body moves through upshifts and a braking
+downshift while the camera pitch stays steady. The cockpit check measures
+the eye and viewing angle relative to the chassis during deceleration.
+
+With the revised controller and camera, both straight-line checks measured
+0.00° rotation and FOV change. Distance varied by 2 mm in Play Mode and
+3 mm in the player. No camera pitch change was measured during shifts.
+
+| 1080p, TAA | Harbour FPS | Quay drive FPS | Quay p95 frame time |
+| --- | ---: | ---: | ---: |
+| Play Mode, D3D12, Ultra 110%, Skyline | 133.0 | 123.2 | 9.59 ms |
+| Standalone, D3D11, High 100%, Syclone | 230.2 | 219.6 | 5.36 ms |
+
+These are separate runs on the RTX 3060 Laptop GPU and i7-12700H. The
+standalone timing run disabled audio and captures. On the editor quay
+drive 87 of 296 frames exceeded the 8.33 ms budget for 120 Hz.
+
+In the separate `-Garage -Audio -Captures` run, all ten cars passed
+launch, shifts, lift-off, braking, turns and linked drifts. The Skyline's
+acceleration before, during and after its first upshift was 3.79, 1.13 and
+3.65 m/s². The braking test starts at 100 km/h, applies half pressure for
+0.45 s and then full pressure. The cars stopped within 41.0–41.9 m with
+all four wheels supported. Audio checks measure RPM tracking, peaks,
+levels and turbo release. Judging the tone requires listening.
+
+#### Earlier speed effects, paving and contact shade
 
 Unity 6000.7.0f1, Direct3D 12, RTX 3060 Laptop GPU and i7-12700H.
 The baseline includes the road paint fix. The last two runs include the
@@ -629,8 +669,10 @@ widebody spawn, suspension, chase target, engine selection and full-throttle
 launch for each garage car. It also checks the change in travel direction
 under full throttle on a flat test surface at 100 km/h (keyboard) and
 135 km/h (gamepad), the first two upshift speeds, acceleration past
-165 km/h, and sustained
-drifts, direction changes and grip recovery. `-Audio` enables the mixer and checks audio
-output and RPM at idle and, with `-Garage`, during acceleration and lift-off. A test
-filter silences the engine after measuring its output. Use
+165 km/h, the reduction in acceleration on the first upshift, braking from
+100 km/h, sustained drifts, direction changes and grip recovery. `-Audio`
+checks mixer output and RPM at idle and, with `-Garage`, during acceleration
+and lift-off. A test filter silences the engine after measuring its output.
+Add `-Captures` to `-Garage -Audio` to save each car's launch, shifts and
+lift-off as a mono `<car>Drive.wav` in `IslandPlayer`. Use
 `-Development` to enable additional Unity profiler counters.

@@ -44,6 +44,7 @@ namespace RB26DETT
 
         private readonly Controls input;
         private readonly LiveEngine live;
+        private readonly bool freeRoam;
         private EngineProfile engine;
         private float profileFade = 1f, profileGain = 1f, separation;
         private readonly BenchGearbox gearbox = new BenchGearbox();
@@ -91,6 +92,7 @@ namespace RB26DETT
         public EngineSynth(int sampleRate, Controls controls, LiveEngine live = null)
         {
             this.live = live;
+            freeRoam = live != null && live.FreeRoam;
             input = controls;
             rate = 2f * sampleRate;
             dt = ControlPeriod / rate;
@@ -209,14 +211,24 @@ namespace RB26DETT
 
             bool running = input.Running;
             BenchMode mode = running ? input.Mode : BenchMode.Neutral;
-            load = Smooth(load, input.Load, dt / 0.070f);
+            load = Smooth(load, input.Load, dt / (freeRoam ? .032f : .070f));
             bool hold = mode == BenchMode.RpmHold;
             if (live == null) AdvanceBench(running, mode, hold);
             else
             {
                 // Interpolate between vehicle samples without running the roller,
                 // its shift scheduler, idle drift or a second crank simulation.
-                if (live.UseBenchTurbos)
+                if (freeRoam)
+                {
+                    // Only the audio crank varies between firings. Keep the
+                    // mean pitch coupled to the wheels through shifts and lift.
+                    speedDrift += (driftTarget - speedDrift) * (dt / .045f);
+                    float flutterRpm = speedDrift * (.32f - .23f * speed) * (1 - .65f * load);
+                    float target = live.Rpm + Math.Max(-8f, Math.Min(8f, flutterRpm));
+                    rpm = Smooth(rpm, Math.Min(engine.Redline, target), dt / .014f);
+                    pedal = Smooth(pedal, input.Throttle, dt / .012f);
+                }
+                else if (live.UseBenchTurbos)
                 {
                     // Follow the roller's crank response through the shift.
                     rpm += dt * Math.Max(-19000f, Math.Min(14000f, (live.Rpm - rpm) * 34f));
@@ -345,8 +357,8 @@ namespace RB26DETT
 
         private void AdvanceTurbos(bool running)
         {
-            // Free Roam's RB26 uses the bench's two rotors and pressure
-            // response. The valve can close faster than the exhaust fades.
+            // The test bench can supply the valve separately. Free Roam
+            // supplies actual shaft speed and pressure from the drivetrain.
             bool benchTurbos = live != null && live.UseBenchTurbos;
             valvePedal = benchTurbos ? Smooth(valvePedal, live.TurboThrottle, dt / .022f) : pedal;
             float shaft, targetBoost;
@@ -368,8 +380,8 @@ namespace RB26DETT
             {
                 bool external = live != null && !benchTurbos;
                 float drive = external ? live.Shaft : Ramp((rpm - 1200f) / 3000f) * effort;
-                spoolA = Smooth(spoolA, drive, dt / (drive > spoolA ? 0.29f : 0.52f));
-                spoolB = Smooth(spoolB, drive, dt / (drive > spoolB ? 0.33f : 0.57f));
+                spoolA = Smooth(spoolA, drive, dt / (freeRoam ? .018f : drive > spoolA ? 0.29f : 0.52f));
+                spoolB = Smooth(spoolB, drive, dt / (freeRoam ? .024f : drive > spoolB ? 0.33f : 0.57f));
                 shaft = external ? live.Shaft : 0.5f * (spoolA + spoolB);
                 targetBoost = 0.86f * shaft * (0.45f + 0.55f * valvePedal) * valvePedal;
                 compressorA.Tune(940f + 2120f * spoolA, 58f, rate);
@@ -628,6 +640,9 @@ namespace RB26DETT
                 bankSide = separation * (0.44f * difference + 0.42f * rumble);
             }
             float wave = pipe - exhaustDC.Tick(pipe, dcCut);
+            // Break up the repeated exhaust pulse with flow noise from the
+            // same manifold. Keep the quieter closed-throttle coast distinct.
+            if (freeRoam) wave += turbulenceWave * (.25f + .64f * effort);
             float note = 0.71f * wave + 0.76f * silencer.Tick(wave) + 0.49f * body.Tick(wave)
                 + (0.19f + 0.34f * effort) * collector.Tick(wave);
             if (itb)
@@ -712,6 +727,12 @@ namespace RB26DETT
                     boostSide = 0.08f * chargerGain * (whistleA - whistleB);
                 }
                 releaseGain = Smooth(releaseGain, engine.ReleaseFx ? 1f : 0f, gainStep);
+                if (freeRoam)
+                {
+                    // Keep the valve release distinct from the steady whistle.
+                    boostSound *= .63f;
+                    boostSide *= .63f;
+                }
                 boostSound += chargerGain * releaseGain * turboRelease.Tick(wind, hiss);
             }
             else if (engine.Supercharged)
@@ -724,6 +745,12 @@ namespace RB26DETT
             master = Smooth(master, input.Master, gainStep);
             float exhaust = note * exhaustGain * 0.66f;
             float intake = induction * intakeGain * 0.40f;
+            if (freeRoam)
+            {
+                exhaust *= 1.12f;
+                intake *= .56f + .36f * effort;
+                if (engine.Supercharged) boostSound *= .69f;
+            }
             if (itb)
             {
                 stackGain = Smooth(stackGain, engine.Stacks, gainStep);

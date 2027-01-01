@@ -58,19 +58,10 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
         if (pass.waterView.x>0 || (!atmosphere.IsIsland && atmosphere.localFogDensity > 0 && MenuSettings.Effects > 0))
             renderer.EnqueuePass(localAir);
         if (atmosphere.IsIsland && data.cameraData.cameraType == CameraType.Game &&
-            data.cameraData.postProcessEnabled && data.cameraData.resolveFinalTarget)
-        {
-            bool sharpen = data.cameraData.antialiasing == AntialiasingMode.TemporalAntiAliasing &&
-                data.cameraData.renderScale > 1f;
-            var exposure = pass.waterView.x <= 0 && data.cameraData.camera.TryGetComponent<RacingChaseCamera>(out var chase)
-                ? chase.SpeedExposure : Vector4.zero;
-            if (sharpen || exposure.w > 0)
-            {
-                islandSharpen.sharpen = sharpen;
-                islandSharpen.exposure = exposure;
-                renderer.EnqueuePass(islandSharpen);
-            }
-        }
+            data.cameraData.postProcessEnabled && data.cameraData.resolveFinalTarget &&
+            data.cameraData.antialiasing == AntialiasingMode.TemporalAntiAliasing &&
+            data.cameraData.renderScale > 1f)
+            renderer.EnqueuePass(islandSharpen);
     }
 
     protected override void Dispose(bool disposing)
@@ -85,14 +76,10 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
     private sealed class IslandSharpenPass : ScriptableRenderPass
     {
         private readonly Material material;
-        internal bool sharpen;
-        internal Vector4 exposure;
         private sealed class PassData
         {
-            internal TextureHandle source, depth;
+            internal TextureHandle source;
             internal Material material;
-            internal Vector4 exposure;
-            internal bool sharpen;
         }
 
         internal IslandSharpenPass(Material material)
@@ -114,23 +101,12 @@ public sealed class AlpineAtmosphereFeature : ScriptableRendererFeature
             {
                 data.material = material;
                 data.source = source;
-                data.sharpen = sharpen;
-                data.depth = frame.GetOrCreate<AirFrame>().depth;
-                data.exposure = data.depth.IsValid() ? exposure : Vector4.zero;
-                if (data.exposure.w > 0) builder.UseTexture(data.depth);
                 builder.UseTexture(source);
                 builder.SetRenderAttachment(output, 0, AccessFlags.Write);
                 builder.AllowGlobalStateModification(true);
                 builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) =>
                 {
-                    if (d.sharpen) FSRUtils.SetRcasConstantsLinear(ctx.cmd, .86f);
-                    d.material.SetFloat("_IslandSharpen", d.sharpen ? 1 : 0);
-                    d.material.SetVector("_SpeedExposure", d.exposure);
-                    if (d.exposure.w > 0)
-                    {
-                        RTHandle depth = d.depth;
-                        d.material.SetTexture("_AirSceneDepth", depth.rt);
-                    }
+                    FSRUtils.SetRcasConstantsLinear(ctx.cmd, .86f);
                     Blitter.BlitTexture(ctx.cmd, d.source, new Vector4(1, 1, 0, 0), d.material, 7);
                 });
             }

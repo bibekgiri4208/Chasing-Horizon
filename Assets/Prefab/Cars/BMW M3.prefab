@@ -1564,8 +1564,6 @@ MonoBehaviour:
   tailpipeLoop: {fileID: 8300000, guid: e0d5a90fa591416caa8e71101a5bebf3, type: 3}
   tailpipeSampleRpm: 3000
   tailpipeVolume: 0.42
-  handbrakeDetonation: {fileID: 8300000, guid: 7e5ddcb036fb4fa43a34f6b116cf39ab, type: 3}
-  handbrakeDetonationVolume: 0.56
   masterVolume: 0.85
   chatterVolume: 0.22
   whineVolume: 0.035
@@ -1653,6 +1651,9 @@ MonoBehaviour:
   - {x: -0.29, y: 0.164, z: -1.398}
   - {x: 0.29, y: 0.164, z: -1.398}
   glow: {fileID: 2100000, guid: cb2c84bd7424401da50da3347dfcd025, type: 2}
+  shiftCrack: {fileID: 8300000, guid: c6793114a2324da3a611d528beec2c12, type: 3}
+  liftPop: {fileID: 8300000, guid: f34b7ea2d1254bba8305871d5cb66642, type: 3}
+  volume: 0.64
 --- !u!114 &6556964012770400662
 MonoBehaviour:
   m_ObjectHideFlags: 0

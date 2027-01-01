@@ -43,9 +43,6 @@ public sealed class CarEngineAudio : MonoBehaviour
     [SerializeField] private AudioClip tailpipeLoop;
     [SerializeField, Min(500f)] private float tailpipeSampleRpm = 3000f;
     [SerializeField, Range(0f, 1f)] private float tailpipeVolume = .38f;
-    [Tooltip("One full exhaust pop per handbrake press in a moving drift.")]
-    [SerializeField] private AudioClip handbrakeDetonation;
-    [SerializeField, Range(0f, 1f)] private float handbrakeDetonationVolume = .56f;
 
     [Header("Mix")]
     [SerializeField, Range(0f, 1f)] private float masterVolume = 0.85f;
@@ -89,10 +86,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     private AudioSource scrubSource;
     private AudioSource squealSource;
     private AudioSource tailpipeSource;
-    private AudioSource handbrakeDetonationSource;
-    private bool handbrakeDetonationPlayed;
-    internal float HandbrakeDetonationRemaining { get; private set; }
-    internal int HandbrakeDetonationSequence { get; private set; }
+    private ExhaustAfterfire afterfire;
     private readonly AudioLowPassFilter[] exhaustFilters = new AudioLowPassFilter[3];
     private float exhaustOpening, poweredSlide, shiftCut;
     private bool releaseArmed;
@@ -135,6 +129,7 @@ public sealed class CarEngineAudio : MonoBehaviour
     private void Awake()
     {
         car = GetComponent<ArcadeCarController>();
+        TryGetComponent(out afterfire);
         if (car.FreeRoam)
         {
             car.FreeRoam.CreateAudio(tireScrubLoop, tireSquealLoop);
@@ -172,8 +167,6 @@ public sealed class CarEngineAudio : MonoBehaviour
             // This loop is authored with an integral number of firing cycles.
             // Crossfading away samples would detune it against the engine bank.
             tailpipeSource = CreateSource("Tailpipe pulse", tailpipeLoop, true, false);
-        if (handbrakeDetonation != null)
-            handbrakeDetonationSource = CreateSource("Drift handbrake detonation", handbrakeDetonation, false);
         idleSource = CreateSource("Race idle", idleLoop, true, !profiled);
         idleFilter = idleSource.gameObject.AddComponent<AudioHighPassFilter>();
         idleFilter.cutoffFrequency = idleHighPassHz;
@@ -239,21 +232,28 @@ public sealed class CarEngineAudio : MonoBehaviour
         return source;
     }
 
+    internal void ConfigureAfterfire(AudioSource source, float gain)
+    {
+        ApplySpatialMixTo(source);
+        source.volume = masterVolume * gain;
+    }
+
+    private void ApplySpatialMixTo(AudioSource source)
+    {
+        // Keep the player's motor attached to the car while the camera moves.
+        source.spatialBlend = playerCarMix ? 1f - playerDirectMix : spatialBlend;
+        source.minDistance = playerCarMix ? Mathf.Max(1f, playerFullVolumeRadius) : 5f;
+        source.priority = playerCarMix ? 32 : 64;
+        source.bypassListenerEffects = playerCarMix;
+    }
+
     private void ApplySpatialMix()
     {
         if (spatialMixInitialized && appliedPlayerMix == playerCarMix && appliedDirectMix == playerDirectMix
             && appliedWorldBlend == spatialBlend && appliedRadius == playerFullVolumeRadius && appliedEmitterOffset == engineEmitterOffset)
             return;
 
-        foreach (AudioSource source in sources)
-        {
-            // A close, centred direct component keeps the player's motor attached
-            // to the on-screen car while camera lag/orbit affects only the 3D share.
-            source.spatialBlend = playerCarMix ? 1f - playerDirectMix : spatialBlend;
-            source.minDistance = playerCarMix ? Mathf.Max(1f, playerFullVolumeRadius) : 5f;
-            source.priority = playerCarMix ? 32 : 64;
-            source.bypassListenerEffects = playerCarMix;
-        }
+        foreach (AudioSource source in sources) ApplySpatialMixTo(source);
         foreach (AudioSource source in engine)
             source.transform.localPosition = engineEmitterOffset;
         foreach (AudioSource source in coast)
@@ -268,8 +268,6 @@ public sealed class CarEngineAudio : MonoBehaviour
         if (scrubSource != null) scrubSource.transform.localPosition = new Vector3(0f, .1f, -.75f);
         if (squealSource != null) squealSource.transform.localPosition = new Vector3(0f, .1f, -.75f);
         if (tailpipeSource != null) tailpipeSource.transform.localPosition = new Vector3(.35f, .15f, -1.1f);
-        if (handbrakeDetonationSource != null)
-            handbrakeDetonationSource.transform.localPosition = new Vector3(.35f, .15f, -1.1f);
         appliedPlayerMix = playerCarMix;
         appliedDirectMix = playerDirectMix;
         appliedWorldBlend = spatialBlend;
@@ -376,9 +374,6 @@ public sealed class CarEngineAudio : MonoBehaviour
             source.volume = 0f;
         chatterSource.Stop();
         if (popSource != null) popSource.Stop();
-        if (handbrakeDetonationSource != null) handbrakeDetonationSource.Stop();
-        handbrakeDetonationPlayed = false;
-        HandbrakeDetonationRemaining = 0f;
     }
 
     private void Update()
@@ -410,7 +405,6 @@ public sealed class CarEngineAudio : MonoBehaviour
     {
         if (car.ResetRevision != resetRevision)
             ResetSoundState();
-        UpdateHandbrakeDetonation();
         float load = car.EngineLoad;
         float demand = car.IsBraking && !car.IsBurningOut ? 0f : Mathf.Abs(car.DriveInput);
         float speed = Mathf.Abs(car.ForwardSpeedKmh);
@@ -609,7 +603,7 @@ public sealed class CarEngineAudio : MonoBehaviour
 
     private void UpdateProfileEffects(float demand, float load, float speed, float dt)
     {
-        bool loaded = !car.IsEngineUnloaded && car.GroundedFraction > .5f && speed > 5f;
+        bool loaded = !car.IsHandbraking && !car.IsEngineUnloaded && car.GroundedFraction > .5f && speed > 5f;
         popCooldown = Mathf.Max(0f, popCooldown - dt);
         bool hasPressure = engineProfile.turbocharged && Boost > .24f;
         if (loaded && demand > .65f && audioLoad > .4f && Rpm > 3300f)
@@ -623,7 +617,10 @@ public sealed class CarEngineAudio : MonoBehaviour
             chatterSource.PlayOneShot(chatter, Boost * (upshift ? .55f : 1f));
             chatterCooldown = Mathf.Max(.35f, chatter.length * .65f);
         }
-        if (loaded && lift && !car.IsShifting && speed > 12f && Rpm > 3800f && popCooldown <= 0f)
+        // The larger flame has its own ignition sound. Keep the quieter
+        // profile overrun for lifts that don't ignite a visible burst.
+        if (loaded && lift && !car.IsShifting && speed > 12f && Rpm > 3800f && popCooldown <= 0f
+            && !(afterfire && afterfire.HandlingLift))
         {
             bool canPop = !engineProfile.antiLag || hasPressure;
             if (canPop)
@@ -681,28 +678,6 @@ public sealed class CarEngineAudio : MonoBehaviour
         previousGear = Gear;
     }
 
-    private void UpdateHandbrakeDetonation()
-    {
-        if (handbrakeDetonationSource == null) return;
-        // One-shots run in real time, but Track pauses their AudioSources.
-        HandbrakeDetonationRemaining = Mathf.Max(0f, HandbrakeDetonationRemaining - Time.unscaledDeltaTime);
-        if (!car.IsHandbraking)
-        {
-            handbrakeDetonationPlayed = false;
-            return;
-        }
-        if (handbrakeDetonationPlayed || !car.IsArcadeDrifting || car.SpeedKmh < 5f || car.GroundedFraction < .5f)
-            return;
-
-        // Rearm on release without interrupting the clip. A new press can
-        // play another one-shot without restarting the previous one.
-        handbrakeDetonationPlayed = true;
-        handbrakeDetonationSource.volume = masterVolume * handbrakeDetonationVolume;
-        handbrakeDetonationSource.PlayOneShot(handbrakeDetonationSource.clip);
-        HandbrakeDetonationRemaining = handbrakeDetonationSource.clip.length / handbrakeDetonationSource.pitch;
-        HandbrakeDetonationSequence++;
-    }
-
     private static float Follow(float current, float target, float rate, float dt)
         => Mathf.Lerp(current, target, 1f - Mathf.Exp(-rate * dt));
 
@@ -724,7 +699,6 @@ public sealed class CarEngineAudio : MonoBehaviour
         pendingPops = 0;
         releaseArmed = false;
         Boost = 0f;
-        HandbrakeDetonationRemaining = 0f;
         started = paused = false;
     }
 
