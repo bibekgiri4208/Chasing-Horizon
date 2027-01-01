@@ -24,6 +24,7 @@ public sealed partial class FreeRoamWorld
     private sealed class Grove
     {
         internal Bounds bounds;
+        internal float radius;
         internal bool hidden;
         internal readonly List<Plant> trees = new();
         internal Matrix4x4[] poses;
@@ -314,6 +315,7 @@ public sealed partial class FreeRoamWorld
                         grove.silhouettes[i]=new Bounds(mid,2*size);
                         grove.bounds.Encapsulate(grove.silhouettes[i]);
                     }
+                    grove.radius=grove.bounds.extents.magnitude;
                     groves.Add(grove);
                 }
                 Progress = .79f + .16f * (z + Radius) / (2 * Radius);
@@ -396,19 +398,37 @@ public sealed partial class FreeRoamWorld
         float slope=(alongX ? delta.z : delta.x)/Abs(depth);
         int side=(alongX ? 0 : 2)+(depth<0 ? 1 : 0);
         var candidates=wallSectors[side*Sectors+Sector(slope)];
+        float bottom=height*(radius > height ? .65f : .04f);
         foreach (var wall in candidates)
         {
             var centre = wall.center;
-            var half = wall.extents;
             float t = (alongX ? centre.x-eye.x : centre.z-eye.z)/depth;
             if (t <= 0 || t >= 1) continue;
+            var half = wall.extents;
             float spread = t*radius + .1f;
-            var crossing = eye + delta*t - centre;
-            if (Abs(crossing.x)+spread < half.x && Abs(crossing.z)+spread < half.z &&
-                crossing.y - t*height*(radius > height ? .65f : .04f) > -half.y &&
-                crossing.y + t*height < half.y) return true;
+            // Most candidates miss on the lateral axis. Reject those before
+            // projecting the trunk base and crown onto the wall.
+            if(alongX)
+            {
+                if(Abs(eye.z+delta.z*t-centre.z)+spread>=half.z ||
+                   Abs(eye.x+delta.x*t-centre.x)+spread>=half.x) continue;
+            }
+            else if(Abs(eye.x+delta.x*t-centre.x)+spread>=half.x ||
+                    Abs(eye.z+delta.z*t-centre.z)+spread>=half.z) continue;
+            float y=eye.y+delta.y*t-centre.y;
+            if(y-t*bottom > -half.y && y+t*height < half.y) return true;
         }
         return false;
+    }
+
+    // The enclosing sphere covers every tree LOD. Keep individual tests
+    // for intersecting groves and nearby trees with projected shadows.
+    private bool InsideView(Grove grove)
+    {
+        var centre=grove.bounds.center;
+        foreach(var plane in planes)
+            if(plane.GetDistanceToPoint(centre)<=grove.radius) return false;
+        return true;
     }
 
     private void DrawGroves()
@@ -431,6 +451,7 @@ public sealed partial class FreeRoamWorld
             if(perspective && grove.hidden) continue;
             float gap = grove.bounds.SqrDistance(eye);
             if (gap > 130*130 && !GeometryUtility.TestPlanesAABB(planes, grove.bounds)) continue;
+            bool inside=gap>130*130 && InsideView(grove);
             for(int index=0;index<grove.trees.Count;index++)
             {
                 var plant=grove.trees[index];
@@ -449,7 +470,7 @@ public sealed partial class FreeRoamWorld
                     projected.center+=cast*(plant.height+3);
                     bounds.Encapsulate(projected);
                 }
-                if (!GeometryUtility.TestPlanesAABB(planes,bounds)) continue;
+                if (!inside && !GeometryUtility.TestPlanesAABB(planes,bounds)) continue;
                 float extent = plant.height * (bush ? 1.65f : .78f);
                 if (perspective && d > 130 * 130 &&
                     (grove.visibility[index].Occluded(island,eye,bounds) ||

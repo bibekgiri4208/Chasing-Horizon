@@ -7,7 +7,6 @@ public sealed partial class FreeRoamWorld
     {
         internal void Residence()
         {
-            Street(16,5.91f,corner:true);
             var baseOfHouse=Root.Offset(-1.14f,0,2.22f);
             Plinth(baseOfHouse,10.25f,7.1f,.54f);
             var ground=baseOfHouse.Offset(0,.54f,0);
@@ -17,11 +16,11 @@ public sealed partial class FreeRoamWorld
             var inner=Opening(entry,3.29f,2.92f,2.45f,0,2.57f,1.08f,Chestnut);
             Glaze(inner,2.45f,2.57f,4,Oak,true);
             Slats(inner.Offset(0,.39f,.13f),2.32f,1.51f,.11f,Chestnut);
-            Box(entry,0,-.082f,1.057f,3.29f,.152f,1.948f,Basalt);
+            Slab(entry,0,-.082f,1.057f,3.29f,.152f,1.948f,Basalt);
             Steps(entry.Offset(0,-.54f,2.03f),2.45f,.54f,3);
             for(int s=-1;s<=1;s+=2)
             {
-                Box(entry,s*1.42f,1.41f,1.76f,.2f,2.82f,.2f,Chestnut);
+                Slab(entry,s*1.42f,1.41f,1.76f,.2f,2.82f,.2f,Chestnut);
                 Box(entry,s*1.42f,.18f,1.76f,.29f,.36f,.29f,Stone);
                 Box(entry,s*1.42f,2.66f,1.76f,.43f,.15f,.41f,Oak);
                 Box(entry,s*1.42f,2.77f,.9f,.18f,.18f,2.4f,Walnut);
@@ -39,7 +38,7 @@ public sealed partial class FreeRoamWorld
             for(int j=0;j<=3;j++)
             {
                 float x=2.32f*(j-1.5f);
-                Box(deck,x,1.25f,1.24f,.145f,3.34f,.145f,Chestnut);
+                Slab(deck,x,1.25f,1.24f,.145f,3.34f,.145f,Chestnut);
                 Box(deck,x,-.29f,1.24f,.22f,.44f,.22f,Basalt);
                 Box(deck,x,2.56f,.78f,.125f,.184f,1.52f,Chestnut);
                 if(Detail) Beam(deck.At(x,2.12f,1.24f),deck.At(x,2.58f,.75f),deck.right,.092f,.109f,Walnut);
@@ -71,12 +70,13 @@ public sealed partial class FreeRoamWorld
             Drain(upper,3.91f,2.85f,1.245f);
 
             // Gate, gravel drive and a clipped garden along the pavement.
-            Box(Root,.34f,.074f,5.27f,7.42f,.086f,3.44f,Laurel);
-            Box(Root,-6.89f,.074f,5.27f,2.14f,.086f,3.44f,Laurel);
-            Box(Root,5.94f,-.022f,.92f,3.61f,.29f,11.98f,Stone);
+            Slab(Root,.34f,.074f,5.27f,7.42f,.086f,3.44f,Laurel);
+            Slab(Root,-6.89f,.074f,5.27f,2.14f,.086f,3.44f,Laurel);
+            Slab(Root,5.94f,-.022f,.92f,3.61f,.29f,11.98f,Stone);
             for(int s=-1;s<=1;s+=2) Box(Root,5.94f+1.31f*s,.131f,3.37f,.072f,.014f,5.1f,Porcelain);
-            Box(Root,5.94f,.215f,1.19f,1.93f,.18f,.22f,Basalt);
+            Slab(Root,5.94f,.215f,1.19f,1.93f,.18f,.22f,Basalt);
             for(int j=0;j<4;j++) Box(Root,-4.62f,.101f,5.44f+j*.429f,2.21f,.103f,.398f,Paver);
+            Support(Root.Offset(-4.62f,.051f,6.0835f),2.21f,.203f,1.685f);
             GardenWall(Root.Offset(.38f,0,6.71f),6.94f);
             GardenWall(Root.Offset(-6.79f,0,6.71f),1.92f);
             Box(Root,-3.04f,1.13f,6.96f,.52f,.36f,.26f,Ember);

@@ -12,6 +12,9 @@ public sealed partial class FreeRoamWorld
         internal readonly List<(Matrix4x4 pose,int form)> tufts = new();
     }
     private readonly List<MeadowCell> meadows = new();
+    private readonly List<MeadowCell> nearbyMeadows = new();
+    private Vector3 meadowEye;
+    private float meadowReach;
     private const int ShortGrass=3;
     private readonly TreeDraw[] grasses = new TreeDraw[4];
     private readonly TreeDraw[] castingGrass = new TreeDraw[4];
@@ -165,7 +168,18 @@ public sealed partial class FreeRoamWorld
         var sun=RenderSettings.sun;
         float castRange=quality>=2 && sun && sun.shadows==LightShadows.Soft ? (quality==3 ? 24 : 16) : 0;
         float reach=SystemInfo.supportsInstancing ? 34+quality*18 : 18;
-        foreach(var cell in meadows)
+        // The shortlist includes an extra 16 m in every direction. Recheck
+        // exact distances every frame, including after camera cuts.
+        const float margin=16;
+        if(meadowReach!=reach || (eye-meadowEye).sqrMagnitude>=margin*margin)
+        {
+            meadowEye=eye;
+            meadowReach=reach;
+            nearbyMeadows.Clear();
+            foreach(var cell in meadows)
+                if(cell.bounds.SqrDistance(eye)<=(reach+margin)*(reach+margin)) nearbyMeadows.Add(cell);
+        }
+        foreach(var cell in nearbyMeadows)
         {
             float gap=cell.bounds.SqrDistance(eye);
             if(gap>reach*reach ||

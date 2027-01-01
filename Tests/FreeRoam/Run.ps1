@@ -8,6 +8,7 @@ param(
     [switch]$Water,
     [switch]$Lighting,
     [switch]$PlayMode,
+    [switch]$Markings,
     [switch]$Architecture,
     [switch]$Captures
 )
@@ -32,6 +33,7 @@ if ($PlayMode) {
     # standalone player have different rendering and frame pacing costs.
     if (Test-Path "$Destination/Results.txt") { Remove-Item "$Destination/Results.txt" }
     $argsList="-projectPath `"$Destination`" -executeMethod IslandDrive.EditorDrive -logFile `"$Destination/editor-drive.log`" --editor-drive"
+    if ($Markings) { $argsList+=' --markings' }
     $editor=Start-Process $Unity -ArgumentList $argsList -PassThru
     if (!$editor.WaitForExit(240000)) { $editor.Kill(); throw "Editor timed out: $Destination/editor-drive.log" }
     if (Test-Path "$Destination/Results.txt") { Get-Content "$Destination/Results.txt" }
@@ -46,8 +48,8 @@ $argsList="-batchmode -noaudio -nographics -quit -projectPath `"$Destination`" -
 if ($Development) { $argsList+=' --development' }
 $build=Start-Process $Unity -ArgumentList $argsList -Wait -PassThru
 if ($build.ExitCode) { Get-Content "$Destination/build.log" -Tail 50; throw 'Build failed.' }
-if (Select-String -Quiet -Path "$Destination/build.log" -Pattern "Shader error in 'Chasing Horizon/Harbour Joinery'") {
-    throw "Harbour material failed to compile: $Destination/build.log"
+if (Select-String -Quiet -Path "$Destination/build.log" -Pattern "Shader error in '(Hidden/)?Chasing Horizon/(Harbour Joinery|Island road|Alpine Atmosphere)'") {
+    throw "Harbour, road or camera shader failed to compile: $Destination/build.log"
 }
 $player="$Destination/IslandPlayer"
 $options='-force-d3d11 -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile Drive.log --drive'
@@ -57,6 +59,7 @@ if ($Lap) { $options+=' --lap' }
 if ($Water) { $options+=' --water' }
 if ($Lighting) { $options+=' --lighting' }
 if ($Architecture) { $options+=' --architecture' }
+if ($Markings) { $options+=' --markings' }
 if ($Captures) { $options+=' --captures' }
 $process=Start-Process "$player/Island.exe" -WorkingDirectory $player -PassThru -ArgumentList $options
 # The full coastal lap adds about 170 seconds to the ten-car run.

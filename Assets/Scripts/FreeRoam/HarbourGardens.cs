@@ -9,41 +9,6 @@ public sealed partial class FreeRoamWorld
         private static readonly Color32 Laurel=new(75,125,67,251), Tea=new(136,167,66,251),
             Petal=new(245,124,123,251);
         internal readonly List<Matrix4x4> flowers=new();
-        private void Street(float width,float drive=100,bool corner=false)
-        {
-            // The sidewalk shares the building's mesh but must keep its full
-            // street dimensions. Undo the plot transform about the paving top.
-            float inv=1/plotScale;
-            var street=Root.Scaled(inv,QuayLevel);
-            Box(street,0,-.111f,.72f,width-.014f,.32f,12.42f,Stone);
-            float cut=corner ? .83f : 0;
-            Box(street,cut*.5f,-.092f,8.14f,width-.028f-cut,.35f,2.41f,Basalt);
-            if(!Detail) return;
-            int n=RoundToInt(width/.78f);
-            float pitch=width/n;
-            float start=6.98f*plotScale;
-            int rows=RoundToInt((9.04f-start)/.686f);
-            float depth=(9.04f-start)/rows;
-            for(int i=0;i<n;i++)
-            {
-                float x=pitch*(i+.5f)-width*.5f;
-                bool ramp=Abs(x-drive*plotScale)<1.52f*plotScale;
-                for(int j=0;j<rows;j++)
-                    Box(street,x,.09f,start+(j+.5f)*depth,pitch-.012f,.058f,depth-.012f,
-                        Tone(Paver,.987f+.023f*Sin(13*i+67*j)));
-                if(corner && i==0)
-                {
-                    Beam(street.At(-width*.5f,.084f,8.81f),street.At(-width*.5f+pitch,.084f,9.104f),
-                        Up,.078f*inv,.205f*inv,Stone);
-                    continue;
-                }
-                Box(street,x,ramp ? .035f : .087f,9.104f,pitch-.01f,.085f,.221f,Stone);
-                Box(street,x,.019f,9.27f,pitch-.007f,.041f,.14f,Basalt);
-                if(!Near || i%7!=2) continue;
-                for(int k=-5;k<=5;k++)
-                    Box(street,x+k*.049f,.048f,9.27f,.022f,.017f,.133f,SteelBlue);
-            }
-        }
         private void GardenWall(Lot f,float length)
         {
             Box(f,0,.376f,0,length,.69f,.31f,Stone);
@@ -96,6 +61,7 @@ public sealed partial class FreeRoamWorld
         }
         private void Trough(Lot f,float length)
         {
+            Support(f.Offset(0,.22f,0),length+.06f,.44f,.61f);
             Box(f,0,.2f,0,length,.4f,.54f,Copper);
             Box(f,0,.396f,0,length+.06f,.094f,.61f,Chestnut);
             Box(f,0,.451f,0,length-.07f,.04f,.47f,Laurel);

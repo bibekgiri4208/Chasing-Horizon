@@ -97,7 +97,8 @@ public sealed partial class FreeRoamWorld
             for(int s=-1;s<=1;s+=2)
             {
                 var a=PointAt(s,t); var b=PointAt(s,u);
-                approaches.Quad(a,b,PointAt(s,u,.12f),PointAt(s,t,.12f),Slate);
+                if(s<0) approaches.Quad(a,b,PointAt(s,u,.12f),PointAt(s,t,.12f),Slate);
+                else approaches.Quad(b,a,PointAt(s,t,.12f),PointAt(s,u,.12f),Slate);
                 approaches.Quad(a-Up*.31f,b-Up*.31f,b,a,Slate);
             }
         }
@@ -250,6 +251,7 @@ public sealed partial class FreeRoamWorld
         Home(At(529,414,North),House.AFrame,4);
         Block("Mountain road services");
         Bake(asphalt,"Harbour parking",road,1500,TireEffectSurface.Kind.Road);
+        Bake(townSupport,"Harbour steps and foundations",null,0,TireEffectSurface.Kind.Road);
         ShoppingWalks();
         approaches.SetPanelFinish(0,247);
         Bake(approaches,"Harbour approaches",joinery,750,TireEffectSurface.Kind.Road);
@@ -286,7 +288,12 @@ public sealed partial class FreeRoamWorld
                     p.y=island.Ground(p.x,p.z)-.026f;
                     return p;
                 }
+                // The visible finish is two-sided; suspension rays only hit
+                // front faces. Wind every slope towards the sky.
+                if(Vector3.Cross(direction,b-a).y<0) (a,b)=(b,a);
+                int first=paving.VertexCount;
                 paving.Quad(a,Toe(a),Toe(b),b,new Color32(119,121,97,255));
+                paving.SetPanelFinish(first,247);
             }
             for(int i=0;i<=count;i++)
             {
@@ -295,7 +302,10 @@ public sealed partial class FreeRoamWorld
                 // Bound the forecourt at the end of a short service lane.
                 edge=Min(edge,10);
                 float inset=Min(x-start,end-x);
-                float turn=1.22f-Sqrt(Max(0,1.22f*1.22f-Pow(Max(0,1.22f-inset),2)));
+                // Leave room for the entire 56 cm kerb even at the rounded
+                // ends. Otherwise the last flag folds back over the gutter.
+                const float radius=.76f;
+                float turn=radius-Sqrt(Max(0,radius*radius-Pow(Max(0,radius-inset),2)));
                 float z=edge-1.94f;
                 foreach(var (door,width) in entries)
                 {
@@ -303,28 +313,27 @@ public sealed partial class FreeRoamWorld
                     float rear=Vector3.Dot(door.centre-path.centre,facing)-.08f;
                     z=Min(z,Lerp(rear,edge-1.94f,Fade(-.21f,2.3f,gap)));
                 }
-                var a=path.At(x,.002f,z+turn*.55f);
+                var a=path.At(x,.002f,Min(z+turn*.55f,edge-turn-.68f));
                 var b=path.At(x,.002f,edge-.03f-turn);
+                var lip=Up*.002f;
                 if(i>0)
                 {
-                    var drop=Up*.29f;
+                    int first=paving.VertexCount;
                     var band=facing*.34f;
                     var trim=facing*.56f;
                     paving.Quad(back,front-trim,b-trim,a,StoneTint);
                     paving.Quad(front-trim,front-band,b-band,b-trim,new Color32(122,108,93,255));
                     Border(back,a,-facing);
-                    // A charcoal gutter and a bevelled granite lip share the
-                    // same sampled outline as the last course of paving.
-                    var c=front-facing*.11f; var d=b-facing*.11f;
-                    paving.Quad(front-band,c,d,b-band,i%3==0 ? Concrete : new Color32(189,185,168,255));
-                    paving.Quad(c,c-Up*.035f,d-Up*.035f,d,Slate);
-                    paving.Quad(c-Up*.035f,front-Up*.035f,b-Up*.035f,d-Up*.035f,Slate);
-                    paving.Quad(front-Up*.035f,front-drop,b-drop,b-Up*.035f,Slate);
-                    if(i%19==7 && inset>1.4f)
-                    {
-                        var drain=new Lot(paving,(c+d)*.5f+facing*.055f-Up*.022f,facing);
-                        for(int k=-3;k<=3;k++) drain.Box(k*.047f,0,0,.022f,.015f,.103f,Charcoal);
-                    }
+                    paving.SetPanelFinish(first,247);
+                    // One gently sloped face over the gravel shoulder. Keep
+                    // the 11 cm channel and drain slots inside its footprint
+                    // so their edges can be filtered at shallow angles.
+                    int kerb=paving.VertexCount;
+                    paving.Quad(front-band,front-lip,b-lip,b-band,i%3==0 ? Concrete : new Color32(189,185,168,255));
+                    paving.SetPanelFinish(kerb,(byte)(i%19==7 && inset>1.4f ? 216 : 215));
+                    int face=paving.VertexCount;
+                    paving.Quad(front-lip,front-Up*.29f,b-Up*.29f,b-lip,new Color32(144,138,127,255));
+                    paving.SetPanelFinish(face,247);
                 }
                 if(i%10==0) occupied=new Bounds(a,Vector3.one*.4f);
                 occupied.Encapsulate(a);
@@ -334,7 +343,12 @@ public sealed partial class FreeRoamWorld
                     occupied.Expand(.45f);
                     townPlots.Add(occupied);
                 }
-                if(i==0 || i==count) Border(a,b,path.right*(i==0 ? -1 : 1));
+                if(i==0 || i==count)
+                {
+                    var outward=path.right*(i==0 ? -1 : 1);
+                    Border(a,b-facing*.34f,outward);
+                    Border(b-facing*.34f,b-lip,outward);
+                }
                 back=a; front=b;
             }
         }
@@ -357,7 +371,6 @@ public sealed partial class FreeRoamWorld
             }
             Row(entries);
         }
-        paving.SetPanelFinish(0,247);
         Bake(paving,"Shopping street pavement",joinery,1000,TireEffectSurface.Kind.Road);
     }
 }

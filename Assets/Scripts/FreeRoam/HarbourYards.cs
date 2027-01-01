@@ -14,7 +14,7 @@ public sealed partial class FreeRoamWorld
             Plinth(barn,11,13,.18f);
             Returns(f,11,5.57f,13,wall,Porcelain,4);
             var door=Opening(f,11,5.57f,6.49f,0,4.74f,.46f,wall);
-            Box(barn,0,-.029f,1.5f,7.18f,.27f,3,Stone);
+            Slab(barn,0,-.029f,1.5f,7.18f,.27f,3,Stone);
             Box(f,0,4.91f,.08f,10.52f,.141f,.18f,SteelBlue);
             for(int s=-1;s<=1;s+=2)
             {
@@ -93,15 +93,13 @@ public sealed partial class FreeRoamWorld
             var paint=quay ? Marine : SteelBlue;
             for(int side=-1;side<=1;side+=2)
             {
-                for(int j=0;j<=5;j++)
+                // IslandRoad shades the dividers on the parking surface itself.
+                if(Detail) for(int j=0;j<5;j++)
                 {
-                    float z=(j-2.5f)*3.14f;
-                    var line=Root.Offset(5.99f*side,.009f,z);
-                    Quad(line.At(-2.5f,0,-.052f),line.At(-2.5f,0,.052f),
-                        line.At(2.5f,0,.052f),line.At(2.5f,0,-.052f),Porcelain);
-                    if(j==5 || !Detail) continue;
-                    var stop=Root.Offset(8.22f*side,0,z+1.57f);
-                    Box(stop,0,.069f,0,.238f,.144f,1.72f,Basalt);
+                    // Keep both the stop and its yellow caps clear of the
+                    // reserved 4.44 m car envelope ending at 8.11 m.
+                    var stop=Root.Offset(8.28f*side,0,(j-2)*3.14f);
+                    Slab(stop,0,.069f,0,.238f,.144f,1.72f,Basalt);
                     for(int k=-1;k<=1;k+=2)
                         Box(stop,0,.085f,k*.56f,.251f,.129f,.24f,Saffron);
                 }

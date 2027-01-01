@@ -39,7 +39,8 @@ public sealed partial class FreeRoamWorld
     {
         internal void Promenade()
         {
-            Box(Root,0,-.14f,0,35,.28f,3,Stone);
+            Slab(Root,0,-.14f,0,35,.28f,3,Stone);
+            Support(Root.Offset(0,.01f,1.34f),35,.08f,.29f);
             for(int i=-2;i<=2;i++)
             {
                 var f=Root.Offset(i*7-.71f,0,0).Scaled(HomeScale);
@@ -83,6 +84,7 @@ public sealed partial class FreeRoamWorld
                 if(Detail)
                 {
                     var pile=bay.Offset(s*4.06f,0,.92f);
+                    Support(pile.Offset(0,.5f,0),.81f,1,.81f);
                     for(int j=0;j<4;j++)
                     {
                         Round(pile.At(0,.04f+j*.243f,0),pile.At(0,.27f+j*.243f,0),.424f,.424f,Ink,12);
@@ -167,7 +169,7 @@ public sealed partial class FreeRoamWorld
                 }
                 for(int s=-1;s<=1;s+=2)
                 {
-                    Box(f,s*5.46f,1.47f,1.34f,.182f,2.95f,.182f,Chestnut);
+                    Slab(f,s*5.46f,1.47f,1.34f,.182f,2.95f,.182f,Chestnut);
                     if(Detail) for(int j=0;j<3;j++) Lantern(f.Offset(s*(2.91f+j*.91f),2.15f,1.22f),.281f,j==1 ? Milk : Ember);
                 }
                 return;

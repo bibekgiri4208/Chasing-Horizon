@@ -58,18 +58,21 @@ Shader "Chasing Horizon/Harbour Joinery"
             }
             // World dimensions keep courses continuous across openings, adjacent
             // lots and all three levels of detail. Fade mortar below pixel size.
-            half Courses(float2 uv,float2 footprint,float joint)
+            half Courses(float2 uv,float2 footprint,float joint,bool stagger=true)
             {
-                uv.x+=.5*fmod(abs(floor(uv.y)),2);
+                if(stagger) uv.x+=.5*fmod(abs(floor(uv.y)),2);
                 float2 edge=abs(frac(uv)-.5);
-                // Integrate both sides of each joint over one pixel. A thin
-                // line loses coverage as it recedes instead of pulsing to full
-                // contrast each time its centre crosses a sample.
                 float2 dist=.5-edge;
-                float2 grout=saturate((joint-dist)/footprint+.5)-saturate((-joint-dist)/footprint+.5);
+                // Filter each axis separately. A grazing view can still
+                // resolve the long joints when the cross joints have merged.
+                float2 r=footprint*.93;
+                float2 grout=smoothstep(-r,r,dist+joint)-smoothstep(-r,r,dist-joint);
+                float2 visible=1-smoothstep(.13,.54,footprint);
+                if(stagger) visible.x*=visible.y;
+                grout=lerp(2*joint,grout,visible);
                 half seed=frac(dot(frac(floor(uv)*float2(.754877,.56984)),float2(17.13,31.71)));
-                half filter=1-smoothstep(.13,.68,max(footprint.x,footprint.y));
-                return 1+filter*(.21*(seed-.5)-.43*max(grout.x,grout.y));
+                float2 interior=smoothstep(0,footprint,dist)*visible;
+                return 1+.21*(seed-.5)*interior.x*interior.y-.43*max(grout.x,grout.y);
             }
             // A pane reflects a common horizon across all the mullions.
             // Linen on the room side shifts behind the glass as the eye moves.
@@ -220,9 +223,12 @@ Shader "Chasing Horizon/Harbour Joinery"
                 float3 probe=(i.ws+n*.58+float3(0,.17,0)-_ShelterOrigin.xyz)*_ShelterScale.xyz;
                 half enclosed=SAMPLE_TEXTURE3D_LOD(_Shelter,sampler_Shelter,probe,0).r;
                 half contact=1-saturate((enclosed-.12)*1.14);
-                half ambient=lerp(.37,1.,contact)*lerp(.18,1.,ao.indirectAmbientOcclusion);
-                half penumbra=min(.46,.17+.48*fwidth(shadow));
-                half keyBand=lerp(shadow,smoothstep(.45-penumbra,.45+penumbra,shadow),.84);
+                // The shelter field covers deep recesses; reserve most of
+                // the screen-space contact contrast for open faces and paths.
+                half ambient=lerp(.38,1.,contact)*lerp(1.,ao.indirectAmbientOcclusion,.62+.33*contact);
+                // Preserve the sun's filtered penumbra at eaves and columns.
+                half penumbra=min(.49,.31+.42*fwidth(shadow));
+                half keyBand=lerp(shadow,smoothstep(.49-penumbra,.49+penumbra,shadow),.47);
                 half cloud=LandscapeCloudLight(i.ws,_Time.y);
                 half3 base=i.color.rgb;
                 float2 d=max(fwidth(i.panel),.00001);
@@ -256,7 +262,7 @@ Shader "Chasing Horizon/Harbour Joinery"
                     form=lerp(form,half3(1.23,1.14,.98),smoothstep(.42,.50,ndl));
                     half3 cel=lerp(half3(.32,.37,.53),form,keyBand);
                     cel*=lerp(half3(.66,.76,.92),1,smoothstep(.58,1.,cloud));
-                    cel*=lerp(.56,1.,ambient);
+                    cel*=lerp(.53,1.,ambient)*lerp(1.,ao.directAmbientOcclusion,keyBand);
                     half3 paint=PaintedSurface(surface,base,cel,uv,fw,n,view,i.panel,d,keyBand,wash,fleck,ink);
                     paint*=lerp(.11,1.,saturate(key.color*.9));
                     return half4(lerp(paint,half3(.017,.013,.038)+paint*.09,ink*.87),1);
@@ -267,7 +273,8 @@ Shader "Chasing Horizon/Harbour Joinery"
                 half3 direct=half3(1.04,.87,.63)*lerp(saturate(ndl),band,.86)*keyBand*ao.directAmbientOcclusion;
                 half3 light=sky*ambient+direct*cloud*lerp(.68,1.,contact);
                 // Warm pavement bounce into the cool shadow band.
-                light+=half3(.085,.045,.023)*(1-saturate(n.y))*ambient*saturate((9-i.ws.y)*.19);
+                half bounce=(1-saturate(n.y))*ambient*saturate((9-i.ws.y)*.19);
+                light+=half3(.118,.074,.042)*bounce*lerp(.63,1.,cloud);
                 light*=lerp(.08,1.,saturate(key.color*.9));
                 half3 result=base*light;
                 [branch] if(finish==223)
@@ -295,6 +302,36 @@ Shader "Chasing Horizon/Harbour Joinery"
                     half stain=1-smoothstep(4.15,5.65,i.ws.y+wash*.49);
                     half stroke=LandscapeWeatherNoise(uv*float2(3,1.7))-.5;
                     result*=1+half3(.17,.22,.27)*wash+.105*stroke+.16*fleck-stain*half3(.14,.18,.21);
+                    ink=0;
+                }
+                if(finish==218) // continuous square-cut quay flags
+                {
+                    float2 pitch=float2(.68,.78);
+                    half flags=Courses(uv/pitch,fw/pitch,.017,false);
+                    result*=(1+1.24*(flags-1))*(1+.18*wash+.15*fleck);
+                    ink=0;
+                }
+                if(finish==217 || finish==216 || finish==215) // gutter and drain slots
+                {
+                    half shade=1;
+                    if(finish!=215)
+                    {
+                        float t=finish==217 ? uv.y*20 : i.panel.x*3.5;
+                        float slot=abs(frac(t)-.5);
+                        float aa=finish==217 ? fw.y*14 : d.x*2.45;
+                        half cover=1-smoothstep(.21-aa,.21+aa,slot);
+                        cover=lerp(cover,.42,smoothstep(.2,.55,aa));
+                        half grate=1-smoothstep(.28-fw.y,.28+fw.y,abs(frac(uv.y/5.5)-.5)*5.5);
+                        shade-=.69*(finish==217 ? grate : 1)*cover;
+                    }
+                    if(finish==217) result*=shade;
+                    else
+                    {
+                        float aa=max(.044,d.y);
+                        half channel=smoothstep(.353-aa,.353+aa,i.panel.y);
+                        result=lerp(result,half3(.145,.153,.141)*light*shade,channel);
+                        result*=1+.18*wash+.16*fleck;
+                    }
                     ink=0;
                 }
                 if(finish==248 || finish==247)

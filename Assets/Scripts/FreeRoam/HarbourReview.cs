@@ -13,6 +13,20 @@ public sealed partial class FreeRoamWorld
 
     private sealed partial class HarbourKit
     {
+        // Keep these in design space so all instances and LODs use the
+        // same support. Only intentional obstacles and load-bearing faces.
+        internal readonly List<Bounds> supports=new();
+        private void Support(Lot f,float width,float height,float depth)
+        {
+            if(!Near) return;
+            var size=f.front.x==0 ? new Vector3(width,height,depth) : new Vector3(depth,height,width);
+            supports.Add(new Bounds(f.centre,size*f.scale));
+        }
+        private void Slab(Lot f,float x,float y,float z,float w,float h,float d,Color32 finish)
+        {
+            Box(f,x,y,z,w,h,d,finish);
+            Support(f.Offset(x,y,z),w,h,d);
+        }
         internal Mesh Build(string title,bool outlined=false)
         {
             if(outlined) m.PreparePropInk();
@@ -27,8 +41,10 @@ public sealed partial class FreeRoamWorld
         internal readonly Mesh[] meshes=new Mesh[3];
         internal List<(Bounds bounds,float weight)> shade;
         internal List<Matrix4x4> flowers;
+        internal List<Bounds> supports;
     }
     private readonly Dictionary<string,Design> designs=new();
+    private readonly AlpineMesh townSupport=new();
     private const float NearHeight=.36f, MiddleHeight=.126f;
     private sealed class BuildingView
     {
@@ -104,6 +120,7 @@ public sealed partial class FreeRoamWorld
                 if(i!=0) continue;
                 design.shade=kit.shade;
                 design.flowers=kit.flowers;
+                design.supports=kit.supports;
             }
         }
         var root=Child(title);
@@ -129,6 +146,9 @@ public sealed partial class FreeRoamWorld
         group.SetLODs(levels);
         group.RecalculateBounds();
         var pose=root.transform.localToWorldMatrix;
+        if(Application.isPlaying)
+            foreach(var b in design.supports)
+                townSupport.Box(pose.MultiplyPoint3x4(b.center),plot.right,plot.front,b.size*plot.scale,Color.white);
         if(Application.isPlaying)
             buildings.Add(new BuildingView { group=group,renderers=renderers,bounds=envelope,
                 size=group.size*plot.scale,centre=pose.MultiplyPoint3x4(group.localReferencePoint) });
@@ -170,7 +190,6 @@ public sealed partial class FreeRoamWorld
                 TownSolid(plot.Offset(-.14f,3.84f,-1.44f),7.62f,2.84f,5.32f,title,true);
                 TownSolid(plot.Offset(.38f,0,6.71f),6.94f,1.29f,.31f,"Garden wall");
                 TownSolid(plot.Offset(-6.79f,0,6.71f),1.92f,1.29f,.31f,"Garden wall");
-                TownSolid(plot.Offset(-1.14f,0,2.89f),10.24f,.55f,1.34f,"Veranda");
             }
             else if(title=="Bakery")
             {
@@ -185,23 +204,48 @@ public sealed partial class FreeRoamWorld
                 TownSolid(plot.Offset(0,0,-1.37f),16.65f,4.26f,7.96f,title,true);
                 TownSolid(plot.Offset(-2.31f,4.32f,-1.49f),11.52f,9.18f,7.2f,title,true);
                 TownSolid(plot.Offset(5.94f,4.27f,-1.165f),4.95f,11.93f,7.81f,title,true);
-                TownSolid(plot.Offset(0,0,4.32f),6.87f,.39f,3.48f,"Lobby steps");
                 BuildingSign(plot.Offset(5.25f,9.84f,3.23f),"H\nO\nT\nE\nL",1.1f,7.08f);
                 BuildingSign(plot.Offset(0,3.415f,6.968f),"M I N A T O",3.66f,.38f);
             }
-            // Keep one drivable plane under the paving joints, sloping down
-            // over the kerb cut. It stops at the existing road's outer edge.
-            void Span(float z,float y,float end,float h)
+            // One visible, collidable surface across all three plots. Recessed
+            // joints live in the material, never in the suspension ray path.
+            void Span(float z,float y,float end,float h,Color32 tint,byte finish=247)
             {
                 float a=width*.5f;
-                float cut=title=="Residence" && end>9 ? 1.1f : 0;
-                walk.Quad(street.At(-a,y,z),street.At(-a+cut,h,end),street.At(a,h,end),street.At(a,y,z),StoneTint);
+                float Left(float depth)=>-a+(title=="Residence" ? Mathf.Max(0,depth-8.25f) : 0);
+                int first=walk.VertexCount;
+                walk.Quad(street.At(Left(z),y,z),street.At(Left(end),h,end),street.At(a,h,end),street.At(a,y,z),tint);
+                walk.SetPanelFinish(first,finish);
+                // Close the two exposed ends, including the clipped corner.
+                if(title=="Bakery") return;
+                var p=street.At(title=="Hotel" ? a : Left(z),y,z);
+                var q=street.At(title=="Hotel" ? a : Left(end),h,end);
+                if(title=="Residence") (p,q)=(q,p);
+                walk.Quad(p,q,q-Up*.34f,p-Up*.34f,Slate);
             }
-            Span(-5.5f,-.17f,-4,.093f);
-            Span(-4,.093f,8.73f,.102f);
-            Span(8.73f,.102f,9.35f,-.017f);
+            var paving=new Color32(203,195,175,255);
+            Span(-5.5f,-.18f,-4,.068f,StoneTint);
+            if(title=="Residence")
+            {
+                Span(-4,.068f,5.34f,.068f,StoneTint);
+                Span(5.34f,.068f,5.61f,QuayLevel,paving);
+                float x=width*.5f;
+                walk.Quad(street.At(x,QuayLevel,1.3f),street.At(x,.068f,-4),
+                    street.At(x,.068f,5.34f),street.At(x,QuayLevel,5.61f),Slate);
+            }
+            else
+            {
+                Span(-4,.068f,1.3f,QuayLevel,StoneTint);
+                bool bakery=title=="Bakery";
+                Span(1.3f,QuayLevel,5.61f,QuayLevel,bakery ? new Color32(191,174,162,255) : paving,
+                    (byte)(bakery ? 231 : 247));
+            }
+            Span(5.61f,QuayLevel,8.25f,QuayLevel,paving,218);
+            Span(8.25f,QuayLevel,8.75f,QuayLevel,paving,218);
+            Span(8.75f,QuayLevel,8.93f,.097f,new Color32(163,146,129,255));
+            Span(8.93f,.097f,9.17f,.032f,Concrete);
+            Span(9.17f,.032f,9.35f,0,Slate,217);
         }
-        walk.SetPanelFinish(0,248);
         Bake(walk,"Quay pavement",joinery,1000,TireEffectSurface.Kind.Road);
         cropDraw=new TreeDraw[2,2];
         for(int kind=0;kind<2;kind++)

@@ -11,7 +11,10 @@ public sealed partial class FreeRoamWorld
         townPlots.Add(l.Offset(0,0,1).Area(9.8f,1,17.34f));
         townPlots.Add(l.Area(19,1,4.32f));
         TownSolid(l,3.61f,.74f,3.61f,"Fountain");
-        TownSolid(l.Offset(0,0,-5.89f),6,.42f,4.1f,"Park pavilion",true);
+        TownSolid(l.Offset(0,0,-5.89f),6.22f,.4465f,4.26f,"Park pavilion",true);
+        for(int i=0;i<32;i++)
+            townSupport.Triangle(l.At(0,.018f,0),l.At(0,.018f,0)+Radial((i+1)*PI/16)*3.93f,
+                l.At(0,.018f,0)+Radial(i*PI/16)*3.93f,Color.white);
         for(int s=-1;s<=1;s+=2)
         {
             TownSolid(l.Offset(s*2.61f,0,-4.21f),.28f,3.39f,.28f,"Pavilion post");
@@ -26,8 +29,9 @@ public sealed partial class FreeRoamWorld
         {
             // Four alleys meet a circular two-tier fountain. Slightly raised
             // stone lips follow each ring, with an inset water surface.
-            Box(Root,0,-.109f,5.91f,3.43f,.207f,7.64f,Paver);
-            Box(Root,0,-.134f,0,18.95f,.201f,3.84f,Stone);
+            Slab(Root,0,-.109f,5.91f,3.43f,.207f,7.64f,Paver);
+            Slab(Root,0,-.134f,0,18.95f,.201f,3.84f,Stone);
+            Support(Root.Offset(0,-.05f,6.819f),3.213f,.13f,5.697f);
             Round(Root.At(0,-.24f,0),Root.At(0,.018f,0),3.98f,3.93f,Paver,32);
             Round(Root.At(0,.011f,0),Root.At(0,.24f,0),2.15f,2.07f,Basalt,24);
             Shelter(Root.Offset(0,.32f,0),3.18f,.63f,3.18f,.72f);
@@ -156,7 +160,7 @@ public sealed partial class FreeRoamWorld
                 Box(row,-3.67f,5.73f,-4.1f,4.58f,.201f,4.54f,SteelBlue);
                 if(Detail) Slats(row.Offset(-3.67f,3.51f,-1.93f),3.76f,1.89f,.177f,Chestnut);
             }
-            Box(front,0,.13f,1.21f,4.33f,.451f,2.4f,Paver);
+            Slab(front,0,.13f,1.21f,4.33f,.451f,2.4f,Paver);
             Steps(front.Offset(0,0,2.44f),4.39f,.36f,2);
             Terrace(front.Offset(0,3.13f,-.08f),5.96f,2.89f,.54f,.423f,Marine,false);
             if(hotel) Box(front,0,2.97f,2.746f,4.94f,.667f,.172f,Marine);
@@ -186,7 +190,7 @@ public sealed partial class FreeRoamWorld
                     Bay(row.Offset(s*(4.2f+3.2f*j),0,0),3.2f,3.09f,2.36f,.51f,2.69f,3,Lime,Marine);
             }
             Roof(Root.Offset(0,6.62f,0),19.24f,12.46f,3.01f,4.47f,Zinc,false);
-            Box(f,0,.088f,1.18f,18.18f,.6f,2.41f,Stone);
+            Slab(f,0,.088f,1.18f,18.18f,.6f,2.41f,Stone);
             Box(f,0,3.32f,1.09f,18.44f,.35f,2.75f,Marine);
             for(int s=-1;s<=1;s+=2)
                 for(int i=0;i<3;i++) Column(f.Offset(s*(3.17f+i*2.75f),.38f,1.92f),2.79f);
@@ -197,7 +201,7 @@ public sealed partial class FreeRoamWorld
             Bay(tower.Offset(0,.47f,0),5.35f,3.24f,3.56f,0,2.82f,5,Chestnut,Oak,true);
             Bay(tower.Offset(0,3.71f,0),5.35f,5.49f,3.05f,.68f,4.37f,4,Copper,Porcelain);
             Face(tower,0,11.6f,0,5.35f,4.8f,Copper);
-            Box(tower,0,.31f,.75f,5.76f,.315f,1.62f,Paver);
+            Slab(tower,0,.31f,.75f,5.76f,.315f,1.62f,Paver);
             Steps(tower.Offset(0,0,1.58f),5.75f,.46f,3);
             Fascia(tower.Offset(0,3.61f,1.35f),5.7f,Marine);
             Box(tower,0,9.19f,-2.67f,5.78f,.41f,5.78f,Porcelain);

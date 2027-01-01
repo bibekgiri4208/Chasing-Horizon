@@ -11,7 +11,11 @@ public sealed partial class FreeRoamWorld
     private void Parking(Lot l,AlpineMesh asphalt,bool quay)
     {
         townPlots.Add(l.Area(18.4f,2,18.4f));
-        asphalt.Quad(l.At(-9,0,-9),l.At(-9,0,9),l.At(9,0,9),l.At(9,0,-9),Color.clear);
+        // On an apron (alpha zero), green tags the marked rectangle. Local
+        // metres keep the bay lines aligned with the stops in every rotation.
+        // The entry below remains unmarked.
+        asphalt.Quad(l.At(-9,0,-9),l.At(-9,0,9),l.At(9,0,9),l.At(9,0,-9),new Color(0,1,0,0));
+        asphalt.SetLastQuadUV(-9*Vector2.one,9*Vector2.one);
         townPlots.Add(l.Offset(0,0,10).Area(9.1f,1,5));
         Vector3 Mouth(int s,float t)
         {
@@ -52,7 +56,7 @@ public sealed partial class FreeRoamWorld
         townPlots.Add(l.Offset(0,0,1.5f).Area(19,11,16));
         l=l.Scaled(LandmarkScale);
         Place(l,dairy ? "South dairy" : "Hill granary",kit=>kit.Farm(dairy));
-        Approach(l.Offset(-2.85f,0,0),5.68f,9.42f,.088f,13);
+        Approach(l.Offset(-2.85f,0,0),5.68f,9.5f,.106f,13);
         TownSolid(l.Offset(-2.85f,0,0),11,5.75f,13,"Farm barn",true);
         TownSolid(l.Offset(6,0,-3),4.11f,10,4.11f,"Grain silo",true);
         TownSolid(l.Offset(5.92f,0,3.54f),4.36f,1.93f,2.36f,"Hay bales");

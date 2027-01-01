@@ -40,6 +40,8 @@ public sealed class RacingChaseCamera : MonoBehaviour
     [SerializeField, Range(30f, 110f)] private float fastFieldOfView = 68f;
     [SerializeField, Min(1f)] private float fullEffectSpeed = 90f;
     [SerializeField, Min(0f)] private float extraDistanceAtSpeed = 0.35f;
+    [SerializeField, Range(0f, 1f)] private float speedVibration = .72f;
+    [SerializeField, Range(0f, 1f)] private float speedBlur = .85f;
     [Header("Obstacles")]
     [SerializeField] private LayerMask obstacleLayers = ~0;
     [SerializeField, Min(0.05f)] private float collisionRadius = 0.25f;
@@ -86,6 +88,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
     public ArcadeCarController Target => target;
     public bool IsFreeLooking => freeLook;
     public bool IsFirstPerson => cockpit && cockpit.IsConfigured && !freeLook;
+    internal Vector4 SpeedExposure { get; private set; }
 
     private void Awake()
     {
@@ -261,6 +264,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
 
     private void OnDisable()
     {
+        SpeedExposure = Vector4.zero;
         LeaveCockpit();
         ReleaseCursor();
         freeLook = false;
@@ -269,6 +273,7 @@ public sealed class RacingChaseCamera : MonoBehaviour
 
     public void SnapToTarget()
     {
+        SpeedExposure = Vector4.zero;
         if (target == null)
             return;
         if (view == null)
@@ -309,6 +314,30 @@ public sealed class RacingChaseCamera : MonoBehaviour
     private void LateUpdate()
     {
         UpdateCamera(Time.deltaTime);
+        SpeedExposure = Vector4.zero;
+        if (!target || !target.FreeRoam || !target.Body || freeLook || Time.deltaTime <= 0f) return;
+        var velocity = target.Body.linearVelocity;
+        velocity.y = 0;
+        float speed = velocity.magnitude;
+        float strength = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(75, 190, speed * 3.6f));
+        if (strength <= 0) return;
+
+        // A short, frame-rate independent exposure for passing scenery.
+        // Project the actual travel direction so the streaks follow a slide.
+        var travel = transform.InverseTransformDirection(velocity / speed);
+        float focus = .5f / Mathf.Tan(.5f * view.fieldOfView * Mathf.Deg2Rad);
+        SpeedExposure = new Vector4(focus * travel.x / view.aspect, focus * travel.y,
+            travel.z, strength * speedBlur);
+
+        // Each pose is rebuilt by the chase or cockpit camera. Keep vibration
+        // out of the tracking springs, collision probe and the car's physics.
+        float t = (float)(Time.timeAsDouble % 100) * (2f * Mathf.PI);
+        float shake = strength * speedVibration * motionStrength * (IsFirstPerson ? .55f : 1f)
+            * Mathf.Lerp(.28f, 1f, target.GroundedFraction);
+        transform.localRotation *= Quaternion.Euler(shake * new Vector3(
+            .17f * Mathf.Sin(8.51f*t) + .083f * Mathf.Sin(13.73f*t),
+            .094f * Mathf.Sin(6.37f*t) + .052f * Mathf.Sin(11.11f*t),
+            .13f * Mathf.Sin(5.29f*t)));
     }
 
     private void UpdateCamera(float dt)

@@ -230,6 +230,10 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         air.raySteps = quality == 3 ? 32 : 24;
         air.localFogDensity = localFogDensity * (quality switch { 0 => 0f, 1 => .62f, _ => 1f });
         water.SetFloat("_Detail", quality);
+        // URP's Very High TAA reconstructs the pixel centre itself.
+        float centrePaint=quality==3 ? 0 : 1;
+        road.SetFloat("_CentrePaint",centrePaint);
+        distantMaterials[road].SetFloat("_CentrePaint",centrePaint);
         meadow.SetFloat("_Detail",quality);
         verge.SetFloat("_Detail",quality);
         cliff.SetFloat("_Detail",quality);

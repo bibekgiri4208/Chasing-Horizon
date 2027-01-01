@@ -54,6 +54,15 @@ The chase camera aims along the road on hills. Its height follows the car
 through jumps and drops, with up to 4 cm of smoothing for suspension motion
 on the ground. Camera collision avoidance still takes priority.
 
+Above 75 km/h, a small vibration and directional motion blur build up
+smoothly to 190 km/h. The blur follows the car's travel direction, including
+during a slide. The centre of the screen, nearby bodywork and distant skyline
+stay sharp. Free look and pause suspend the effect. `Speed Vibration` and
+`Speed Blur` on `RacingChaseCamera` control the two strengths independently.
+Cockpit vibration is 55% of chase vibration.
+The blur requires post-processing. It reuses the atmosphere depth texture
+and shares the existing sharpening pass on Ultra.
+
 In `Free Roam.unity`, **Garage Car Selection → Free Roam Car Controller**
 sets forward and reverse acceleration, hill assist,
 braking, steering response and high-speed turn rate. Reverse engages after
@@ -139,6 +148,34 @@ resizes the image to the display. With TAA enabled, Free Roam applies
 contrast-adaptive sharpening before this resize because URP disables its
 final sharpening when downsampling.
 
+[Paving and road paint comparison](../Tests/FreeRoam/HarbourPaving.png) ·
+[High-speed Skyline capture](../Tests/FreeRoam/HarbourSpeed.jpg)
+
+`Tests/FreeRoam/Run.ps1 -Markings` captures the quay car park, quay
+and shopping street pavements, a side view across the highway and the
+view down the shopping street at 1080p High and Ultra.
+`-PlayMode -Markings` runs the Ultra views in the editor
+after the driving benchmark. Each camera settles for 24 frames before the
+test measures frame-to-frame brightness changes in a strip through the
+surface, first stationary and then moving 5 mm sideways and 3 mm up per frame.
+The moving values include real image motion. Compare the same view and
+preset between runs. Frames and `Results.txt` are written in `IslandPlayer`
+for the Windows player and in the validation project root for Play Mode.
+Red pixels in `*Fixed.png` and `*Moving.png` changed by more than 16
+brightness levels at least once over 24 comparisons.
+
+| Ultra moving view | RMS brightness change before → after | Changes over 16 before → after |
+| --- | ---: | ---: |
+| Quay paving, Play Mode | 10.32 → 1.51 | 5,304 → 1 |
+| Parking, Windows player | 5.12 → 3.38 | 13,687 → 3,829 |
+| Across highway, Windows player | 2.02 → 1.63 | 21 → 12 |
+| Down shopping street, Windows player | 2.11 → 2.01 | 30 → 66 |
+
+The editor baseline already included the road paint changes. The player
+baseline used the original markings. In the last view, large changes
+remained concentrated around the distant right kerb and background.
+Stationary quay paving went from 9.69 to 0.84 RMS in Play Mode.
+
 ## Scene view
 
 Open `Assets/Scenes/Free Roam.unity`. Under **Tools → Chasing Horizon →
@@ -192,7 +229,11 @@ they cannot rule out shimmer at every distance or quality setting.
   Town junctions replace the inner half of each approaching lane with a
   shared corner surface. Asphalt, edge paint and gravel follow the same
   curve, and touching centre dashes are omitted. `IslandRoad.shader` draws
-  the lane markings on the road itself and filters them over each pixel.
+  the lane markings on the road itself. It integrates both edges with a
+  quadratic B-spline filter using the projected width across the stroke.
+  Dashes blend towards their average coverage as their spacing approaches
+  two pixels. High TAA uses pixel-centred paint coordinates; Ultra's Very
+  High TAA already reconstructs the pixel centre.
   `RoadFringe`
   in `IslandMeadow.hlsl` blends worn asphalt into gravel with the same
   world-space pattern on both meshes.
@@ -211,11 +252,22 @@ they cannot rule out shimmer at every distance or quality setting.
   `IslandBuildings.cs` builds the homes, `IslandShops.cs` the shopfronts and
   promenade, `HarbourSquare.cs` the civic buildings, apartments and park,
   and `HarbourYards.cs` the carports and farms. `IslandYards.cs` lays out the
-  parking bays and fields. Reserve the forecourt as well as the building to
+  parking bays and fields. Each 18 m square parking surface carries local
+  metre coordinates and a green flag with zero alpha. The road shader
+  draws two rows of six dividers at 3.14 m intervals. Keep them aligned
+  with the wheel stops in `HarbourYards.cs`. The entry apron stays clear.
+  Reserve the forecourt as well as the building to
   keep lamps and vegetation clear.
 - `HarbourKit.cs` and `HarbourRoofs.cs` build recessed openings, stairs,
   beams and roof systems. `HarbourReview.cs` places each design with three
   shared meshes and transforms the garden planting and shade into world space.
+  The quay walk has one visible mesh shared with its collider. The joints and
+  drain slots are filtered in the shader. `HarbourKit.Slab` records a solid
+  matching a model box. `Support` fits continuous collision under grouped
+  elements such as stepping stones. `Place` transforms these once per plot
+  into a single collision mesh independent of visual LOD. The architecture
+  test probes the heights of steps, drives and paths, then settles the car
+  on the quay and promenade and measures all four rendered tyre contacts.
   `HarbourShade.cs` stamps nearby walls, overhangs and columns into one
   half-metre R8 volume at load time. `HarbourJoinery.shader` samples it along
   the surface normal and combines it with screen-space occlusion, stepped
@@ -229,11 +281,11 @@ they cannot rule out shimmer at every distance or quality setting.
   of view and quality bias. A 10% margin on either side of each transition
   prevents repeated mesh changes when the camera moves around a threshold.
   `AlpineMesh.FinishPanels` shares matching corners after computing the ink
-  normals. The vertex count across the shared designs is 1,748,175 for
-  2,424,093 indices. Beyond the reach of both ink and screen-space occlusion,
+  normals. The vertex count across the shared designs is 1,721,919 for
+  2,384,709 indices. Beyond the reach of both ink and screen-space occlusion,
   a shared material skips the normals pass and keeps the colour and shadow passes.
-- `HarbourBakery.cs` opts into a second set of finishes on the same material
-  after building the shared sidewalk. Only Mugi uses the Touge paddock's
+- `HarbourBakery.cs` opts into a second set of finishes on the same material.
+  Only Mugi uses the Touge paddock's
   three light bands, brickwork, painted siding and layered window reflections.
   The serving window is open: the lamps, shelves and bread are part of the
   generated mesh. `BakeryLane.png` and `Bakehouse.png` show the view from
@@ -285,7 +337,7 @@ they cannot rule out shimmer at every distance or quality setting.
   trees. Both layers use one half-resolution buffer and one depth-aware
   composite. `Assets/Settings/Island Afternoon.asset`
   controls contrast, saturation, bloom and screen-space contact occlusion
-  (0.44 m radius on High) separately from the menu and Touge. The island
+  (0.50 m radius on High and Ultra) separately from the menu and Touge. The island
   computes SSAO at half resolution on High and Ultra, using depth normals
   and a bilateral filter. The toon shaders apply most of the occlusion to
   the ambient light, keeping direct highlights readable.
@@ -337,7 +389,10 @@ they cannot rule out shimmer at every distance or quality setting.
   the canopy. Additional planting avoids the harbour, road verges and
   exposed shore. The renderer stores each plant's transform and the combined
   bounds of its three meshes, and reuses ridge visibility for up to 1.5 m
-  of camera motion.
+  of camera motion. A distant grove entirely inside the camera frustum
+  skips individual frustum tests. `IslandGrass.cs` keeps a list of meadow
+  cells within the draw range plus 16 m. It refreshes the list after 16 m
+  of camera travel or a range change and checks exact distances every frame.
   Grass and shrubs shrink around their roots as the car approaches, keeping
   leaves and blades outside the body and cockpit. The original placement
   returns as the car passes. Trunk colliders and full-size trees are unaffected.
@@ -381,6 +436,35 @@ and a 2.4-second drive along the quay. `Results.txt` in the validation
 project contains the timings. The Game view and editor UI contribute to
 these frame times. Editor layout, other open windows and GPU power limits
 can change the results.
+
+#### Speed effects, paving and contact shade
+
+Unity 6000.7.0f1, Direct3D 12, RTX 3060 Laptop GPU and i7-12700H.
+The baseline includes the road paint fix. The last two runs include the
+new camera effects, paving, colliders, lighting and vegetation changes.
+
+| Play Mode view | Baseline FPS | Final FPS, two runs |
+| --- | ---: | ---: |
+| Harbour | 143.8 | 142.5 / 138.8 |
+| Market | 137.6 | 140.3 / 134.0 |
+| Village | 157.0 | 154.7 / 154.5 |
+| Cape | 168.5 | 166.5 / 170.9 |
+| Harbour return | 140.9 | 141.2 / 141.6 |
+| Quay drive | 136.2 | 132.7 / 132.2 |
+
+Quay drive GPU time was 5.91 ms before and 5.81 / 5.90 ms after.
+The final runs had 95th-percentile frame times of 8.72 / 8.77 ms;
+71 of 637 frames exceeded the 8.33 ms budget for 120 Hz. Harbour
+vegetation CPU time fell from 0.81 to 0.68 ms with the same 405 plants.
+The separate Direct3D 11 High player averaged 218.3 FPS at the harbour
+and 214.7 FPS on the quay drive.
+
+All 3,286 surface probes passed. The maximum tyre height error after
+settling on the quay and promenade was 0.2 mm for both the Skyline in
+Play Mode and the Syclone in the player. These are two static placements.
+The driving test separately checks wheel support at speed.
+
+#### Earlier timber and rendering changes
 
 Two pairs of runs on Unity 6000.7.0f1, Direct3D 12, RTX 3060 Laptop GPU
 and i7-12700H gave the following averages in FPS. Each cell lists the two

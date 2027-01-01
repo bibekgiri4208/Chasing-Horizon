@@ -9,6 +9,7 @@ Shader "Chasing Horizon/Island road"
         _TerrainTiling ("Ground tiling", Float) = .2
         [HideInInspector] _GroundLight ("Indirect light", 2D) = "black" {}
         [HideInInspector] _LightScale ("Light scale", Float) = 0
+        [HideInInspector] _CentrePaint ("Centre filtered markings", Float) = 1
     }
     SubShader
     {
@@ -33,7 +34,7 @@ Shader "Chasing Horizon/Island road"
             TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
             TEXTURE2D(_MeadowMap); SAMPLER(sampler_MeadowMap);
             CBUFFER_START(UnityPerMaterial)
-                float _TerrainTiling, _LightScale;
+                float _TerrainTiling, _LightScale, _CentrePaint;
             CBUFFER_END
             #include "IslandMeadow.hlsl"
             #include "IslandLight.hlsl"
@@ -55,11 +56,25 @@ Shader "Chasing Horizon/Island road"
             half TougeSunlight(float3 ws) { return saturate((MeadowSunlight(ws).r-.48)*2); }
             #include "TougePavement.hlsl"
 
-            // Fractional pixel coverage survives when both edges fall in one pixel.
-            float Stripe(float x,float radius,float footprint)
+            // Integral of a quadratic B-spline at the two paint edges. Its
+            // translated weights sum to one, so even a hairline keeps its
+            // brightness as it moves from one row of pixels to the next.
+            float Stripe(float x,float radius,float pixel)
             {
-                float d=.5*footprint;
-                return saturate((min(x+d,radius)-max(x-d,-radius))/footprint);
+                float2 edge=(x+float2(radius,-radius))/pixel;
+                float2 outer=max(0,1.5-abs(edge));
+                float2 inner=max(0,outer-1);
+                float2 tail=(outer*outer*outer-3*inner*inner*inner)/6;
+                float2 area=lerp(tail,1-tail,step(0,edge));
+                return area.x-area.y;
+            }
+            float RepeatedStripe(float x,float pitch,float radius,float pixel)
+            {
+                float offset=(frac(x/pitch)-.5)*pitch;
+                float mark=Stripe(offset,radius,pixel);
+                // At grazing angles several repeats can occupy one pixel.
+                // Converge to the painted fraction before the pattern aliases.
+                return lerp(mark,2*radius/pitch,smoothstep(.18,.5,pixel/pitch));
             }
             half4 Frag(V i):SV_Target
             {
@@ -70,19 +85,53 @@ Shader "Chasing Horizon/Island road"
                 half3 n=normalize(i.n);
                 half3 asphalt=TougePavement(i,n,sun,shadow);
                 bool cap=i.color.a<.01;
+                bool parking=cap && i.color.g>.5;
                 float width=cap ? 2.65 : 5*i.color.a;
-                float x=cap ? width*i.color.r : i.uv.x;
-                float margin=width-abs(x);
-                float footprint=max(.014,1.22*fwidth(x));
-                float edgeGap=cap ? 1 : (x<0 ? i.color.r : i.color.g);
-                float side=Stripe(margin-.265,.062,footprint)*smoothstep(.288,.328,edgeGap);
-                float centre=Stripe(x,.068,footprint)*smoothstep(.32,.39,i.color.b);
+                float2 p=i.uv;
+                if(cap && !parking) p.x=width*i.color.r;
+                // Take derivatives before folding at the centre or repeating
+                // the dashes. Use the projected width normal to each edge.
+                float2 dxPaint=ddx(p),dyPaint=ddy(p);
+                float2 pixel=max(.0001,sqrt(dxPaint*dxPaint+dyPaint*dyPaint));
+                // High TAA takes a single jittered centre sample. Resolve the
+                // analytic paint at pixel centres. Very High already recentres
+                // the scene with its own weighted 3x3 reconstruction.
+                float2 shift=-.5*UNITY_MATRIX_P._m02_m12*_ScaledScreenParams.xy;
+                #if UNITY_UV_STARTS_AT_TOP
+                    shift.y=-shift.y;
+                #endif
+                shift*=all(abs(shift)<.501) ? _CentrePaint : 0;
+                p+=dxPaint*shift.x+dyPaint*shift.y;
+                float margin=parking ? 2.65 : width-abs(p.x);
+                float edgeGap=1;
                 bool town=width<2.9 || (i.ws.x<-300 && i.ws.z<93.75 && i.ws.z>-412.5);
-                float span=width<2.9 ? 5.5 : 8;
-                float dash=Stripe((frac(i.uv.y/span)-.5)*span,.255*span,max(.03,fwidth(i.uv.y)));
-                centre*=town ? dash : 1;
+                float side,centre=0;
+                [branch] if(parking)
+                {
+                    // Two rows of six 104 mm dividers, each five metres long.
+                    side=Stripe(abs(p.x)-5.99,2.5,pixel.x)*RepeatedStripe(p.y,3.14,.052,pixel.y);
+                }
+                else
+                {
+                    // The opening masks are interpolated along the road.
+                    // Keep their endpoints in phase with the filtered paint.
+                    float3 dxMask=ddx(i.color.rgb),dyMask=ddy(i.color.rgb);
+                    float3 mask=saturate(i.color.rgb+dxMask*shift.x+dyMask*shift.y);
+                    float3 feathering=.85*(abs(dxMask)+abs(dyMask));
+                    if(!cap) edgeGap=p.x<0 ? mask.r : mask.g;
+                    // At two to four pixels across, sharpening can accentuate
+                    // the stair steps along a receding line. Spread only its
+                    // edges, retaining full contrast on the wide foreground.
+                    float across=pixel.x*(1+.42*smoothstep(.019,.049,pixel.x));
+                    float feather=clamp(p.x<0 ? feathering.r : feathering.g,.02,.308);
+                    side=Stripe(margin-.265,.062,across)*smoothstep(.308-feather,.308+feather,edgeGap);
+                    float end=clamp(feathering.b,.035,.355);
+                    centre=Stripe(p.x,.068,across)*smoothstep(.355-end,.355+end,mask.b);
+                    float span=width<2.9 ? 5.5 : 8;
+                    if(town) centre*=RepeatedStripe(p.y,span,.255*span,pixel.y);
+                }
                 float grain=MeadowNoise(i.ws.xz*3.4);
-                float rub=1-smoothstep(.09,.37+footprint,abs(abs(x)-.78));
+                float rub=1-smoothstep(.09,.37+pixel.x,abs(abs(p.x)-.78));
                 asphalt*=1-.105*rub*i.color.b*(.52+grain);
                 half3 white=half3(.88,.844,.736);
                 half3 paint=lerp(white,town ? white : half3(.995,.396,.025),saturate(centre*10));

@@ -13,7 +13,6 @@ public sealed partial class FreeRoamWorld
 
         internal void Bakery()
         {
-            Street(15.5f);
             painted=true;
             // Tall bakehouse with an exposed gable truss and upper hayloft.
             var high=Root.Offset(2.89f,0,3.35f);
@@ -64,14 +63,14 @@ public sealed partial class FreeRoamWorld
             var door=tea.Offset(1.7f,0,0);
             Bay(door,3.07f,3.72f,2.45f,0,2.85f,4,Firebrick,Enamel,true);
             Bay(tea.Offset(-1.535f,0,0),3.4f,3.72f,2.86f,.38f,2.83f,3,Firebrick,Casement);
-            Box(door,0,-.079f,.46f,3.12f,.167f,.96f,Paver);
+            Slab(door,0,-.079f,.46f,3.12f,.167f,.96f,Paver);
             Steps(door.Offset(0,-.25f,.94f),3.2f,.24f,2);
             Roof(wing.Offset(0,4.03f,-3.11f),7.65f,9.07f,1.42f,2.26f,BlueSlate,false);
             Drain(wing,-3.32f,4.03f,1.43f);
             for(int s=-1;s<=1;s+=2)
             {
-                Box(wing,3.13f*s,2.08f,1.13f,.16f,3.91f,.17f,Casement);
-                Box(wing,3.13f*s,.449f,1.13f,.38f,.72f,.38f,Firebrick);
+                Slab(wing,3.13f*s,2.08f,1.13f,.16f,3.91f,.17f,Casement);
+                Slab(wing,3.13f*s,.449f,1.13f,.38f,.72f,.38f,Firebrick);
                 Box(wing,3.13f*s,.833f,1.13f,.436f,.095f,.436f,Casement);
             }
             Box(wing,0,3.81f,1.13f,6.67f,.19f,.23f,Casement);
@@ -94,7 +93,6 @@ public sealed partial class FreeRoamWorld
             Trough(Root.Offset(-5.34f,.12f,6.54f),2.27f);
             Trough(Root.Offset(6.08f,.12f,6.54f),2.14f);
             // Terracotta border runs between the two flower beds.
-            Box(Root,0,.076f,4.42f,15.49f,.081f,5.1f,new Color32(191,174,162,247));
             if(Detail)
                 Box(Root,.34f,.114f,6.55f,9.28f,.023f,.343f,Firebrick);
         }

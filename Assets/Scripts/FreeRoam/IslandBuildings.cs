@@ -12,18 +12,14 @@ public sealed partial class FreeRoamWorld
         townPlots.Add(l.Offset(0,0,1.6f).Area(10.75f,8,11.6f));
         l=l.Scaled(HomeScale);
         Place(l,$"{type} {style}",kit=>kit.Home(type,style));
-        Approach(l,2.15f,chalet || cottage ? 6.82f : 7.38f,-.005f);
-        if(type==House.Modern) Approach(l.Offset(-2.91f,0,0),3.59f,7.57f,.039f);
+        Approach(l,2.15f,chalet || cottage ? 6.82f : 7.403f,chalet || cottage ? -.005f : .0185f);
+        if(type==House.Modern) Approach(l.Offset(-2.91f,0,0),3.59f,7.645f,.0525f);
         TownSolid(l,width,chalet ? 1 : cottage ? 3.62f : 6.5f,8,"Harbour home",true);
         if(chalet)
         {
             TownSolid(l.Offset(0,1,0),6.85f,2.6f,8,"Cabin loft");
             TownSolid(l.Offset(0,3.6f,0),3.85f,2.9f,8,"Cabin ridge");
         }
-        if(chalet || cottage)
-            TownSolid(l.Offset(0,0,4.89f),7.52f,.46f,1.78f,"Veranda");
-        else
-            TownSolid(l.Offset(0,0,4.77f),2.58f,.34f,1.54f,"Entrance steps");
         if(type!=House.Modern)
             TownSolid(l.Offset(-3.29f,0,7),3.34f,1.3f,.36f,"Garden wall");
         TownSolid(l.Offset(3.29f,0,7),3.34f,1.3f,.36f,"Garden wall");
@@ -37,7 +33,6 @@ public sealed partial class FreeRoamWorld
         Place(l,sign ?? $"Apartments {floors} {ColorUtility.ToHtmlStringRGB(wall)}",
             kit=>kit.Flats(floors,wall,sign!=null));
         TownSolid(l.Offset(0,0,-.85f),15.6f,floors*3.12f,8.3f,"Harbour apartments",true);
-        TownSolid(l.Offset(0,0,4.47f),4.25f,.36f,2.34f,"Entrance steps");
         if(sign!=null) BuildingSign(l.Offset(0,2.97f,6.16f),sign,4.7f,.49f);
     }
 
@@ -49,7 +44,6 @@ public sealed partial class FreeRoamWorld
         Place(l,"Harbour Hall",kit=>kit.Hall());
         TownSolid(l,18,6.58f,11,"Harbour hall",true);
         TownSolid(l.Offset(0,0,3.8f),5.35f,14,5.35f,"Clock tower",true);
-        TownSolid(l.Offset(0,0,7.21f),5.7f,.47f,1.58f,"Entrance steps");
         BuildingSign(l.Offset(0,3.61f,8.186f),"HARBOUR HALL",5.12f,.56f);
     }
 
@@ -171,7 +165,7 @@ public sealed partial class FreeRoamWorld
             {
                 if(type==House.AFrame) Chalet(roof,style%2==0);
                 else Cottage(wall,roof,style%2==0);
-                Box(Root,0,.22f,4.91f,7.64f,.43f,1.81f,Walnut);
+                Slab(Root,0,.22f,4.91f,7.64f,.43f,1.81f,Walnut);
                 PorchBoards(Root.Offset(0,.483f,4.02f),7.72f,1.8f);
                 Steps(Root.Offset(0,0,5.85f),2.59f,.47f,3);
                 for(int s=-1;s<=1;s+=2)
@@ -184,7 +178,7 @@ public sealed partial class FreeRoamWorld
                 Plinth(Root.Offset(0,0,4),9.4f,8,.34f);
                 Returns(f,9.4f,3.07f,8,wall,Walnut);
                 Bay(f,2.24f,3.07f,1.76f,0,2.55f,3,Chestnut,Oak,true);
-                Box(f,0,-.14f,.55f,2.46f,.29f,1.11f,Stone);
+                Slab(f,0,-.14f,.55f,2.46f,.29f,1.11f,Stone);
                 Steps(Root.Offset(0,0,5.13f),2.56f,.34f,2);
                 for(int s=-1;s<=1;s+=2)
                 {
@@ -192,7 +186,7 @@ public sealed partial class FreeRoamWorld
                     if(modern && s<0)
                     {
                         Shutter(bay,3.58f,3.07f,3.13f,2.61f,roof);
-                        Box(bay,0,-.39f,1.8f,3.59f,.205f,3.69f,Stone);
+                        Slab(bay,0,-.39f,1.8f,3.59f,.205f,3.69f,Stone);
                     }
                     else Bay(bay,3.58f,3.07f,2.87f,.42f,2.54f,4,wall,Chestnut);
                 }
@@ -229,6 +223,7 @@ public sealed partial class FreeRoamWorld
                     Rail(Turn(upper.Offset(s*(w*.5f-.14f),.019f,deck*.5f),s),
                         deck-.19f,1.01f,modern ? SteelBlue : Chestnut,.18f);
                 for(int i=0;i<4;i++) Box(Root,0,-.093f,5.98f+i*.41f,2.18f,.223f,.386f,Paver);
+                Support(Root.Offset(0,-.093f,6.595f),2.18f,.223f,1.616f);
             }
             for(int s=modern ? 1 : -1;s<=1;s+=2)
             {

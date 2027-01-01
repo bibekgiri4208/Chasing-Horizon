@@ -96,6 +96,14 @@ public sealed class IslandDrive : MonoBehaviour
         chase.SetFirstPerson(false);
         var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
         while (MenuSettings.Value(MenuSettings.Option.Overall) != "High") MenuSettings.Step(MenuSettings.Option.Overall, 1);
+        if(Environment.GetCommandLineArgs().Contains("--markings"))
+        {
+            yield return RoadMarkings(chase);
+            MenuSettings.Step(MenuSettings.Option.Overall,1);
+            yield return RoadMarkings(chase);
+            Application.Quit(failed ? 1 : 0);
+            yield break;
+        }
         if(architecture)
         {
             UnityEngine.SceneManagement.SceneManager.sceneLoaded-=RetainMeshes;
@@ -853,8 +861,145 @@ public sealed class IslandDrive : MonoBehaviour
         Destroy(diff);
         Check(peak<24,$"{label} slow pan: peak {peak} outlier samples across 15 frame comparisons");
     }
+    private IEnumerator CheckFootways()
+    {
+        int probes=0,misses=0;
+        void Probe(Vector3 p,string name)
+        {
+            probes++;
+            if(!Physics.Raycast(p+Vector3.up*.09f,Vector3.down,out var hit,.14f) ||
+                hit.collider.name!=name || Mathf.Abs(p.y-hit.point.y)>.003f ||
+                TireEffectSurface.Resolve(hit.collider)!=TireEffectSurface.Kind.Road)
+            {
+                if(++misses<=4) Log($"Missing support at {p:F3}: {hit.collider} {hit.point:F3}");
+            }
+        }
+        var bakery=Island.Point(461.6f,597.8f);
+        var promenade=Island.Point(447.5f,600);
+        const string support="Harbour steps and foundations";
+        var shopping=world.GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="Shopping street pavement").sharedMesh;
+        var corners=shopping.vertices;
+        var faces=shopping.triangles;
+        int folded=0;
+        for(int i=0;i<faces.Length;i+=3)
+        {
+            var a=corners[faces[i]];
+            var b=corners[faces[i+1]];
+            var c=corners[faces[i+2]];
+            if(Vector3.Cross(b-a,c-a).y<-.00001f) folded++;
+        }
+        Check(folded==0,$"Shopping pavement: {folded} downward faces in {faces.Length/3} triangles");
+        for(float x=-22.73f;x<24.8f;x+=.07f)
+            foreach(float z in new[]{5.81f,6.57f,7.38f,8.48f})
+                Probe(bakery+new Vector3(-z,.116f,x),"Quay pavement");
+        for(float x=-17.4f;x<17.4f;x+=.08f)
+            Probe(promenade+new Vector3(.91f,0,x),support);
+        for(float x=-8.9f;x<9;x+=.08f)
+            if(Mathf.Abs(x)>4) Probe(Island.Point(484,666)+new Vector3(0,-.0335f,x),support);
+        foreach(var (name,x,y,z) in new[]{
+            ("Bakery",-1.87f,.2545f,2.91f),("Hotel",0f,.389f,4.32f),
+            ("Hotel",0f,.26f,6.60f),("Residence",5.94f,.123f,4.2f),
+            ("Residence",-4.62f,.1525f,5.44f),("South dairy",-2.85f,.106f,8f)})
+        {
+            var root=world.GetComponentsInChildren<LODGroup>().Single(g=>g.name==name).transform;
+            Probe(root.TransformPoint(x,y,z),support);
+        }
+        Check(misses==0,$"Harbour paths, steps and aprons: {misses} misses in {probes} probes");
+        foreach(var (point,heading) in new[]{
+            (bakery+new Vector3(-7.25f,.116f,0),Vector3.forward),
+            (promenade-Vector3.forward*3.06f,Vector3.left)})
+        {
+            car.SetRecoveryPose(point,Quaternion.LookRotation(heading));
+            car.ResetCar();
+            yield return new WaitForSeconds(.95f);
+            yield return new WaitForEndOfFrame();
+            int wheels=0;
+            float error=0;
+            for(int k=0;k<4;k++)
+                if(car.TryGetWheelVisualContact(k,out var tyre,out _))
+                {
+                    wheels++;
+                    error=Mathf.Max(error,Mathf.Abs(tyre.y-point.y));
+                }
+            Check(wheels==4 && error<.012f,$"Footway at {point:F1}: {wheels} tyres, max error {error*1000:F1} mm");
+        }
+    }
+    private IEnumerator RoadMarkings(RacingChaseCamera chase)
+    {
+        var camera=Camera.main;
+        string preset=MenuSettings.Value(MenuSettings.Option.Overall);
+        chase.enabled=false;
+        camera.fieldOfView=55;
+        var end=new WaitForEndOfFrame();
+        // Frame the actual paint at grazing angles. Keep the car out of the
+        // view and let TAA settle after each cut. Measure the centre strip
+        // separately from the buildings, sky and animated sea.
+        Move(441,698);
+        yield return new WaitForSeconds(.6f);
+        Time.timeScale=0;
+        foreach(var (name,eye,aim,w,h) in new[]{
+            ("Bays",Island.Point(428,670,6.75f),Island.Point(452,667),520,44),
+            ("Pavers",Island.Point(452,615,5.45f),Island.Point(455.8f,598,4.12f),124,22),
+            ("Walk",Island.Point(490,609,5.6f),Island.Point(486.6f,594),104,18),
+            ("Across",Island.Point(415,666,7.4f),Island.Point(441,666),440,24),
+            ("Lanes",Island.Point(489,614,5.85f),Island.Point(490,580),116,38)})
+        {
+            string label=preset+name;
+            camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye));
+            MenuSettings.ResetCameraHistory(camera);
+            for(int i=0;i<24;i++) yield return end;
+            var crop=new Texture2D(w,h,TextureFormat.RGB24,false);
+            var rect=new Rect((Screen.width-w)/2,(Screen.height-h)/2,w,h);
+            for(int pass=0;pass<2;pass++)
+            {
+                int[] last=new int[w*h];
+                var changed=new bool[w*h];
+                double energy=0;
+                int spikes=0,peak=0;
+                for(int frame=0;frame<=24;frame++)
+                {
+                    if(pass==1) camera.transform.position+=camera.transform.right*.005f+Vector3.up*.003f;
+                    yield return end;
+                    if(frame==0 && pass==0)
+                    {
+                        var image=ScreenCapture.CaptureScreenshotAsTexture();
+                        File.WriteAllBytes(label+".png",image.EncodeToPNG());
+                        Destroy(image);
+                    }
+                    crop.ReadPixels(rect,0,0,false);
+                    var pixels=crop.GetPixels32();
+                    for(int k=0;k<pixels.Length;k++)
+                    {
+                        var c=pixels[k];
+                        int value=(c.r+2*c.g+c.b)/4;
+                        int change=Math.Abs(value-last[k]);
+                        last[k]=value;
+                        if(frame==0) continue;
+                        energy+=change*change;
+                        if(change>16) { changed[k]=true; spikes++; }
+                        peak=Math.Max(peak,change);
+                    }
+                }
+                double rms=Math.Sqrt(energy/(24*w*h));
+                // Red marks pixels exceeding the same threshold as the
+                // count below, overlaid on the final frame of this pass.
+                var overlay=crop.GetPixels32();
+                for(int k=0;k<overlay.Length;k++)
+                    if(changed[k]) overlay[k]=new Color32(255,0,0,255);
+                crop.SetPixels32(overlay);
+                File.WriteAllBytes($"{label}{(pass==0 ? "Fixed" : "Moving")}.png",crop.EncodeToPNG());
+                Log($"{label} {(pass==0 ? "fixed" : "moving")}: RMS {rms:F2}, changes >16: {spikes}, peak {peak}");
+                if(name=="Pavers") Check(rms<3.5 && spikes<400,"Quay paving stable at driving height");
+                if(name=="Bays") Check(spikes<9500,"Parking dividers stable at shallow angle");
+            }
+            Destroy(crop);
+        }
+        Time.timeScale=1;
+        chase.enabled=true;
+    }
     private IEnumerator Architecture(RacingChaseCamera chase)
     {
+        yield return CheckFootways();
         var groups=world.GetComponentsInChildren<LODGroup>();
         foreach(var (height,near,far) in new[]{(.36f,0,1),(.126f,1,2)})
         {
@@ -1113,12 +1258,25 @@ public sealed class IslandDrive : MonoBehaviour
         Check(turnVerge.Length>0 && turnVerge.All(c=>c.g==0 && c.b==0) &&
             turnVerge.Any(c=>c.a==0) && turnVerge.Any(c=>c.a==255),
             "Town corners use the gravel shoulder gradient without beach paint");
-        int misses=0,free=0;
+        var parking=world.GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="Harbour parking").sharedMesh;
+        var vertices=parking.vertices;
+        var masks=parking.colors32;
+        var metres=parking.uv;
+        int misses=0,free=0,marked=0;
         foreach(var (u,v,face,reach) in new[]{(452,667,Vector3.left,10.25f),(502,602,Vector3.left,12.5f),
             (488,737,Vector3.right,10.35f),(541,514,Vector3.forward,9.95f)})
         {
             var p=Island.Point(u,v,8);
             var side=Vector3.Cross(Vector3.up,face);
+            int corners=0;
+            for(int k=0;k<vertices.Length;k++)
+            {
+                if(masks[k].g!=255 || masks[k].a!=0) continue;
+                var expected=Island.Point(u,v)+side*metres[k].x+face*metres[k].y;
+                if((expected-vertices[k]).sqrMagnitude<.00001f &&
+                    Mathf.Abs(metres[k].x)==9 && Mathf.Abs(metres[k].y)==9) corners++;
+            }
+            if(corners==6) marked++;
             for(int x=-2;x<=2;x++)
             for(float z=-8;z<reach;z+=.5f)
                 if(!Physics.Raycast(p+side*x+face*z,Vector3.down,out var hit,5) ||
@@ -1134,6 +1292,8 @@ public sealed class IslandDrive : MonoBehaviour
             }
         }
         Check(misses==0 && free==40 && Count("Parked vehicle")==0,$"Parking: {free} open, {misses} bad bay or aisle probes");
+        Check(marked==4 && masks.Count(c=>c.g==255)==24,
+            $"Parking paint: {marked} correctly oriented lots with unmarked entries");
     }
 
     private IEnumerator Slide(Gamepad pad)
@@ -1904,6 +2064,20 @@ public sealed class IslandDrive : MonoBehaviour
         yield return new WaitForSeconds(.85f);
         car.Body.linearVelocity=Vector3.forward*38;
         yield return Sample("Quay drive",1200,2.4f);
+        if(Environment.GetCommandLineArgs().Contains("--markings"))
+        {
+            Move(441,698);
+            yield return new WaitForSeconds(.9f);
+            var chase=Camera.main.GetComponent<RacingChaseCamera>();
+            Check(chase.SpeedExposure==Vector4.zero,"No blur at rest");
+            car.Body.linearVelocity=Vector3.forward*55;
+            yield return new WaitForSeconds(.45f);
+            Check(chase.SpeedExposure.w>.5f,"High speed exposure active");
+            ScreenCapture.CaptureScreenshot("Speed.png");
+            yield return new WaitForEndOfFrame();
+            yield return RoadMarkings(chase);
+            yield return CheckFootways();
+        }
     }
 
     public static void Build()

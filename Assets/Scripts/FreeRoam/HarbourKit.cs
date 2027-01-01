@@ -18,9 +18,13 @@ public sealed partial class FreeRoamWorld
 
         private void PorchBoards(Lot origin,float width,float depth)
         {
+            Support(origin.Offset(0,-.12f,depth*.5f),width,.24f,depth);
             if(!Detail)
             {
-                Box(origin,0,-.032f,depth*.5f,width,.064f,depth,Cedar);
+                // The simplified board's vertical back face would coincide
+                // with the wall. Start on the projecting sill, clear of both
+                // the facade and the return, and keep the front edge fixed.
+                Box(origin,0,-.032f,depth*.5f+.009f,width,.064f,depth-.018f,Cedar);
                 return;
             }
             // Close the ends below the bevels against the veranda base.
@@ -227,6 +231,7 @@ public sealed partial class FreeRoamWorld
                 float y=rise*(1-(float)i/count);
                 Box(f,0,y*.5f-.08f,.34f*i+.17f,width,y+.06f,.333f,Stone);
                 Box(f,0,y-.029f,.34f*i+.19f,width+.05f,.058f,.36f,Paver);
+                Support(f.Offset(0,y*.5f-.05f,.34f*i+.19f),width+.05f,y+.1f,.36f);
             }
         }
     }

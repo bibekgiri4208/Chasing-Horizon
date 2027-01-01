@@ -35,9 +35,9 @@ MonoBehaviour:
   m_DepthSource: {m_OverrideState: 1, m_Value: 1}
   m_BlurQuality: {m_OverrideState: 1, m_Value: 2}
   m_SampleCount: {m_OverrideState: 1, m_Value: 2}
-  m_Intensity: {m_OverrideState: 1, m_Value: 0.72}
-  m_Radius: {m_OverrideState: 1, m_Value: 0.44}
-  m_DirectLightingStrength: {m_OverrideState: 1, m_Value: 0.13}
+  m_Intensity: {m_OverrideState: 1, m_Value: 0.82}
+  m_Radius: {m_OverrideState: 1, m_Value: 0.5}
+  m_DirectLightingStrength: {m_OverrideState: 1, m_Value: 0.16}
   m_FalloffDistance: {m_OverrideState: 1, m_Value: 63}
 --- !u!114 &11400003
 MonoBehaviour:

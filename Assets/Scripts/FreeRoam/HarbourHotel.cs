@@ -80,7 +80,6 @@ public sealed partial class FreeRoamWorld
 
         internal void Hotel()
         {
-            Street(19);
             var lobby=Root.Offset(0,0,2.61f);
             Plinth(lobby,16.65f,7.96f,.39f);
             var hall=lobby.Offset(0,.39f,0);
@@ -94,9 +93,8 @@ public sealed partial class FreeRoamWorld
                 Column(hall.Offset(8.03f*s,0,.93f),3.64f);
                 Bench(lobby.Offset(s*6.59f,.118f,3.44f),3.68f);
             }
-            Box(lobby,0,.214f,1.71f,6.87f,.35f,3.48f,Stone);
+            Slab(lobby,0,.214f,1.71f,6.87f,.35f,3.48f,Stone);
             Steps(lobby.Offset(0,0,3.46f),6.93f,.39f,3);
-            Box(Root,0,.075f,4.42f,18.94f,.083f,5.14f,Paver);
             Terrace(lobby.Offset(0,3.66f,-.09f),7.63f,4.41f,.93f,.49f,Marine,false);
             if(Detail)
             {
@@ -151,6 +149,7 @@ public sealed partial class FreeRoamWorld
         }
         private void Bench(Lot f,float length)
         {
+            Support(f.Offset(0,.2575f,0),length,.515f,.715f);
             Shelter(f.Offset(0,.32f,0),length,.38f,.66f,.42f);
             for(int s=-1;s<=1;s+=2)
                 Box(f,s*length*.36f,.22f,0,.36f,.44f,.64f,Stone);
@@ -159,6 +158,7 @@ public sealed partial class FreeRoamWorld
         }
         private void Column(Lot f,float h)
         {
+            Support(f.Offset(0,h*.5f,0),.39f,h,.39f);
             // A single fluted shaft keeps the light and dark facets joined.
             // Separate thin rods used to flash across the shaft's outline.
             if(!Near) Round(f.At(0,.12f,0),f.At(0,h-.09f,0),.21f,.176f,Porcelain,12);

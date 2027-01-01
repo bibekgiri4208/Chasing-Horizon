@@ -496,7 +496,7 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
         }
         Pass
         {
-            Name "Island TAA sharpening"
+            Name "Island camera finish"
             HLSLPROGRAM
             #pragma target 4.5
             #pragma vertex Vert
@@ -505,10 +505,38 @@ Shader "Hidden/Chasing Horizon/Alpine Atmosphere"
             #define FSR_INPUT_SAMPLER sampler_LinearClamp
             #define FSR_ENABLE_ALPHA 1
             #include "Packages/com.unity.render-pipelines.core/Runtime/PostProcessing/Shaders/FSRCommon.hlsl"
+            float _IslandSharpen;
+            float4 _SpeedExposure;
             half4 Sharpen(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                return ApplyRCAS(uint2(input.positionCS.xy));
+                float2 uv=input.texcoord;
+                half4 colour;
+                [branch] if(_IslandSharpen>0) colour=ApplyRCAS(uint2(input.positionCS.xy));
+                else colour=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv,0);
+                if(_SpeedExposure.w<=0) return colour;
+
+                // Keep the aim point, cockpit and chase car sharp. Integrate
+                // only nearby scenery, using the existing opaque depth resolve.
+                float2 offset=uv-.5;
+                float edge=smoothstep(.046,.24,dot(offset,offset));
+                if(edge<=0) return colour;
+                float z=LinearEyeDepth(AirDepth(uv),_ZBufferParams);
+                float weight=edge*smoothstep(4.7,6.2,z)*(1-smoothstep(25,60,z));
+                if(weight<=0) return colour;
+                float2 sideways=_SpeedExposure.xy;
+                #if UNITY_UV_STARTS_AT_TOP
+                    sideways.y=-sideways.y;
+                #endif
+                float2 stepUV=(offset*_SpeedExposure.z-sideways)*(_SpeedExposure.w*.033/max(z,7));
+                half3 taps=0;
+                [unroll] for(int k=1;k<=3;k++)
+                {
+                    taps+=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv+k*stepUV,0).rgb;
+                    taps+=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv-k*stepUV,0).rgb;
+                }
+                colour.rgb=lerp(colour.rgb,taps/6,weight*.84*saturate(_SpeedExposure.w*3));
+                return colour;
             }
             ENDHLSL
         }
