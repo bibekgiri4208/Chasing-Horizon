@@ -35,8 +35,7 @@ public sealed partial class FreeRoamWorld
             var deck=ground.Offset(1.645f,0,0);
             for(int i=-1;i<=1;i++) Bay(deck.Offset(i*2.32f,0,0),2.32f,2.92f,2.14f,.035f,2.48f,3,Lime,Chestnut);
             Box(deck,0,-.09f,.7f,6.98f,.17f,1.42f,Walnut);
-            if(Near)
-                for(int i=0;i<10;i++) Box(deck,0,.006f,.071f+i*.14f,6.96f,.036f,.133f,Tone(Cedar,.98f+.05f*Sin(i*23)));
+            PorchBoards(deck.Offset(0,.024f,0),6.96f,1.4f);
             for(int j=0;j<=3;j++)
             {
                 float x=2.32f*(j-1.5f);

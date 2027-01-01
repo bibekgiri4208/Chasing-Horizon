@@ -11,6 +11,63 @@ public sealed partial class FreeRoamWorld
     private readonly UniversalRenderPipeline.SingleCameraRequest reflection = new();
     private static float Tide(float t) => .202f*Sin(.213f*t)+.092f*Sin(.349f*t+1.3f);
 
+    // IslandTide fades the planar term to zero at 120 m. Keep a coarse
+    // occupancy mask of the actual water triangles, including shallow surf.
+    private const int PatchSize=8, PatchCount=2*Radius/PatchSize;
+    private readonly bool[] waterPatches=new bool[PatchCount*PatchCount];
+    private bool CanSeeReflection(Vector3 eye,float tide,out float left,out float right)
+    {
+        const float reach=120;
+        left=-1; right=1;
+        if(Max(Abs(eye.x),Abs(eye.z))>=Radius-reach-1 || eye.y<=island.Ground(eye.x,eye.z)) return true;
+        // A drive parallel to the quay often only samples one edge of the
+        // mirror. Bound that interval in clip space. Leave the render target,
+        // projection, texture coordinates and pixel density untouched.
+        var forward=Vector3.Reflect(view.transform.forward,Up);
+        var across=Vector3.Reflect(view.transform.right,Up);
+        float fov=Tan(view.fieldOfView*.5f*Deg2Rad)*view.aspect;
+        float RadiusAlong(Vector3 axis)=>4*(Abs(axis.x)+Abs(axis.z))+2*Abs(axis.y);
+        float dx=RadiusAlong(across),dz=RadiusAlong(forward);
+        var reflectedEye=eye;
+        reflectedEye.y=2*tide-eye.y;
+        left=1; right=-1;
+        int x0=FloorToInt((eye.x+Radius-reach)/PatchSize), x1=FloorToInt((eye.x+Radius+reach)/PatchSize);
+        int z0=FloorToInt((eye.z+Radius-reach)/PatchSize), z1=FloorToInt((eye.z+Radius+reach)/PatchSize);
+        for(int z=z0;z<=z1;z++)
+        for(int x=x0;x<=x1;x++)
+        {
+            if(!waterPatches[z*PatchCount+x]) continue;
+            // Include maximum displacement, plus a metre around the edges
+            // for projection jitter. Never reject from a centre ray alone.
+            var centre=new Vector3((x+.5f)*PatchSize-Radius,0,(z+.5f)*PatchSize-Radius);
+            var patch=new Bounds(centre,new Vector3(PatchSize+2,4,PatchSize+2));
+            if(patch.SqrDistance(eye)>reach*reach || !GeometryUtility.TestPlanesAABB(planes,patch)) continue;
+            if(island.HiddenWater(eye,centre)) continue;
+            var delta=centre-reflectedEye;
+            float depth=Vector3.Dot(delta,forward);
+            if(depth-dz<12)
+            {
+                left=-1; right=1;
+                return true;
+            }
+            float lateral=Vector3.Dot(delta,across);
+            float lo=lateral-dx,hi=lateral+dx;
+            // Guard both sides for the distorted wave lookup and mip taps.
+            const float guard=.36f;
+            left=Min(left,lo/((lo<0 ? depth-dz : depth+dz)*fov)-guard);
+            right=Max(right,hi/((hi>0 ? depth-dz : depth+dz)*fov)+guard);
+            if(left<=-1 && right>=1)
+            {
+                left=-1; right=1;
+                return true;
+            }
+        }
+        left=Max(-1,left); right=Min(1,right);
+        if(left>=right) return false;
+        if(right-left<.08f) { left=-1; right=1; }
+        return true;
+    }
+
     private void ReleaseReflection()
     {
         if (!reflection.destination) return;
@@ -29,7 +86,7 @@ public sealed partial class FreeRoamWorld
         float plane = Tide(Time.time)*(island.lake[k] ? .09f : 1);
         float weight = Fade(105,70,Abs(island.shore[k]))*Fade(.12f,.7f,eye.y-plane);
         if (quality<2 || weight<=0 || !view.isActiveAndEnabled ||
-            !GeometryUtility.TestPlanesAABB(planes,new Bounds(new Vector3(eye.x,plane,eye.z),new Vector3(240,3,240))))
+            !CanSeeReflection(eye,plane,out float left,out float right))
         {
             water.SetFloat("_ReflectionWeight",0);
             if (quality<2) ReleaseReflection();
@@ -69,7 +126,10 @@ public sealed partial class FreeRoamWorld
         mirror.transform.SetPositionAndRotation(eye,rotation);
         mirror.ResetProjectionMatrix();
         var matrix = mirror.worldToCameraMatrix;
-        mirror.cullingMatrix = mirror.projectionMatrix*matrix;
+        var cull=mirror.projectionMatrix;
+        cull.m00*=2/(right-left);
+        cull.m02=(right+left)/(right-left);
+        mirror.cullingMatrix=cull*matrix;
         var normal = matrix.MultiplyVector(Up);
         var point = matrix.MultiplyPoint(Up*(plane+.025f));
         mirror.projectionMatrix = mirror.CalculateObliqueMatrix(

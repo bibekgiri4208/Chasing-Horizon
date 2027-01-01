@@ -100,6 +100,20 @@ internal sealed partial class Island
         return false;
     }
 
+    // The 8 m minimum-height filter covers every ray to an 8 m water
+    // patch, with 4 m spare for grid rounding and the terrain triangle.
+    internal bool HiddenWater(Vector3 eye,Vector3 centre)
+    {
+        Vector3 to=centre+Vector3.up*2-eye;
+        int steps=CeilToInt(Max(Abs(to.x),Abs(to.z))/4);
+        for(int i=1;i<steps;i++)
+        {
+            var p=eye+to*((float)i/steps);
+            if(nearOccluder[Index(p.x,p.z)]>p.y+.1f) return true;
+        }
+        return false;
+    }
+
     // A whole terrain/water tile can be behind a much smaller nearby
     // obstruction. Test the *entire* bundle of rays to its top face.
     // The cached answer remains conservative for 2 m of camera movement.

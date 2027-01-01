@@ -353,17 +353,54 @@ public sealed partial class FreeRoamWorld
         ReflectShore();
     }
 
-    // Near the quay, the first row of buildings hides much of the hillside.
+    // Index each wall's central X and Z cross sections by their direction
+    // from the camera. The major axis fixes the side; the minor/major slope
+    // is always in [-1,1]. A tree only tests walls along its own sightline.
+    private const int Sectors=16;
+    private readonly List<Bounds>[] wallSectors=new List<Bounds>[Sectors*4];
+    private Vector3 wallEye;
+    private static int Sector(float slope) => Clamp((int)((slope+1)*(Sectors*.5f)),0,Sectors-1);
+    private void IndexWalls(Vector3 eye)
+    {
+        if(wallSectors[0]!=null && eye.Equals(wallEye)) return;
+        wallEye=eye;
+        for(int i=0;i<wallSectors.Length;i++)
+        {
+            wallSectors[i]??=new List<Bounds>(12);
+            wallSectors[i].Clear();
+        }
+        foreach(var wall in shopWalls)
+        {
+            var offset=wall.center-eye;
+            Add(wall,0,offset.x,offset.z,wall.extents.z);
+            Add(wall,2,offset.z,offset.x,wall.extents.x);
+        }
+        void Add(Bounds wall,int axis,float depth,float lateral,float half)
+        {
+            float distance=Abs(depth);
+            if(distance==0 || Abs(lateral)>distance+half) return;
+            int start=(axis+(depth<0 ? 1 : 0))*Sectors;
+            int last=start+Sector((lateral+half)/distance);
+            for(int i=start+Sector((lateral-half)/distance);i<=last;i++) wallSectors[i].Add(wall);
+        }
+    }
+
     // Only reject a tree if its entire projected cross-section passes through
     // the solid shop body. Avoid relying on roof, balcony or awning geometry.
     private bool BehindShop(Vector3 eye, Vector3 root, float radius, float height)
     {
         var delta = root - eye;
-        foreach (var wall in shopWalls)
+        bool alongX=Abs(delta.x)>Abs(delta.z);
+        float depth=alongX ? delta.x : delta.z;
+        if(depth==0) return false;
+        float slope=(alongX ? delta.z : delta.x)/Abs(depth);
+        int side=(alongX ? 0 : 2)+(depth<0 ? 1 : 0);
+        var candidates=wallSectors[side*Sectors+Sector(slope)];
+        foreach (var wall in candidates)
         {
             var centre = wall.center;
             var half = wall.extents;
-            float t = Abs(delta.x) > Abs(delta.z) ? (centre.x-eye.x)/delta.x : (centre.z-eye.z)/delta.z;
+            float t = (alongX ? centre.x-eye.x : centre.z-eye.z)/depth;
             if (t <= 0 || t >= 1) continue;
             float spread = t*radius + .1f;
             var crossing = eye + delta*t - centre;
@@ -385,6 +422,7 @@ public sealed partial class FreeRoamWorld
         // Include off-screen crowns if the sun projects them into view.
         var cast=-light/Max(.15f,light.y);
         bool harbour = InTown(U(eye.x),V(eye.z)) && eye.y < 12;
+        if(harbour && perspective) IndexWalls(eye);
         bool refresh = (eye - lastTrunks).sqrMagnitude > 36;
         int colliders = 0;
         SubmittedTrees = HiddenTrees = 0;

@@ -654,6 +654,41 @@ public sealed class AlpineMesh
             outlineNormals[i] = sums[vertices[i]].normalized;
     }
 
+    // Final upload for generated panels. Keep six corners during authoring
+    // (per-triangle UVs and weighted ink normals), then index shared diagonal
+    // corners only when *all* vertex data matches. Reuse before writing again.
+    internal Mesh FinishPanels(string name)
+    {
+        if(!UsePanelUVs || hasFlowUV) return ToMesh(name);
+        int count=0;
+        bool Same(int a,int b) => vertices[a].Equals(vertices[b]) && normals[a].Equals(normals[b]) &&
+            colors[a].Equals(colors[b]) && uv[a].Equals(uv[b]) &&
+            (!hasOutlineNormals || outlineNormals[a].Equals(outlineNormals[b]));
+        void Copy(int i)
+        {
+            vertices[count]=vertices[i]; normals[count]=normals[i];
+            colors[count]=colors[i]; uv[count]=uv[i];
+            if(hasOutlineNormals) outlineNormals[count]=outlineNormals[i];
+            triangles[i]=count++;
+        }
+        for(int i=0;i<vertices.Count;)
+        {
+            bool quad=i+5<vertices.Count && Same(i,i+3) && Same(i+2,i+4);
+            Copy(i); Copy(i+1); Copy(i+2);
+            if(quad)
+            {
+                triangles[i+3]=triangles[i]; triangles[i+4]=triangles[i+2];
+                Copy(i+5);
+            }
+            i+=quad ? 6 : 3;
+        }
+        int tail=vertices.Count-count;
+        vertices.RemoveRange(count,tail); normals.RemoveRange(count,tail);
+        colors.RemoveRange(count,tail); uv.RemoveRange(count,tail);
+        if(hasOutlineNormals) outlineNormals.RemoveRange(count,tail);
+        return ToMesh(name);
+    }
+
     public Mesh ToMesh(string name)
     {
         if (vertices.Count == 0) return null;

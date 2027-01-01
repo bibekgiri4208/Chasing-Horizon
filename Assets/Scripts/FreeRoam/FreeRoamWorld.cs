@@ -132,7 +132,7 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
     {
         if (data.VertexCount == 0) return;
         if (!Application.isPlaying && !paint) { data.Reuse(default); return; }
-        var mesh = Own(data.ToMesh(title));
+        var mesh = Own(paint && paint==joinery ? data.FinishPanels(title) : data.ToMesh(title));
         var go = Child(title);
         if (paint && paint == water) go.layer = WaterLayer;
         MeshRenderer r = null;
@@ -150,8 +150,8 @@ public sealed partial class FreeRoamWorld : MonoBehaviour
         {
             c = go.AddComponent<MeshCollider>();
             c.sharedMesh = mesh;
-            if (!paint) c.sharedMaterial = smooth;
-            else go.AddComponent<TireEffectSurface>().surface = surface;
+            if (surface!=TireEffectSurface.Kind.None) go.AddComponent<TireEffectSurface>().surface = surface;
+            else if (!paint) c.sharedMaterial = smooth;
         }
         else mesh.UploadMeshData(true);
         staticBatches.Add(new Batch(r, c, range));

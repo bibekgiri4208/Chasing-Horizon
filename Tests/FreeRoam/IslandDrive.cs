@@ -28,7 +28,8 @@ public sealed class IslandDrive : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Run()
     {
-        if (!Environment.GetCommandLineArgs().Contains("--drive")) return;
+        var args=Environment.GetCommandLineArgs();
+        if (!args.Contains("--drive") && !args.Contains("--editor-drive")) return;
         var go = new GameObject("Drive validation");
         DontDestroyOnLoad(go);
         go.AddComponent<IslandDrive>();
@@ -37,6 +38,14 @@ public sealed class IslandDrive : MonoBehaviour
     private IEnumerator Start()
     {
         File.WriteAllText("Results.txt", SystemInfo.graphicsDeviceName + " / " + SystemInfo.processorType + "\n");
+#if UNITY_EDITOR
+        if(Environment.GetCommandLineArgs().Contains("--editor-drive"))
+        {
+            yield return EditorSamples();
+            UnityEditor.EditorApplication.Exit(failed ? 1 : 0);
+            yield break;
+        }
+#endif
         bool architecture=Environment.GetCommandLineArgs().Contains("--architecture");
         captures = architecture || Environment.GetCommandLineArgs().Contains("--captures");
         testAudio = Environment.GetCommandLineArgs().Contains("--audio");
@@ -187,6 +196,19 @@ public sealed class IslandDrive : MonoBehaviour
                 if(!Physics.Raycast(Island.Point(u,v,6),Vector3.down,out var surface,6) ||
                     surface.collider.name!="Pier deck") pierErrors++;
         Check(pierErrors==0,$"Pier centre lines: {pierErrors} missing or obstructed samples");
+        foreach(int v in new[]{589,655,720})
+        {
+            int misses=0;
+            for(float u=378.25f;u<434;u+=.125f)
+            for(int s=-1;s<=1;s+=2)
+            {
+                var ray=Island.Point(u,v,6)+Vector3.forward*(s*.62f);
+                if(!Physics.Raycast(ray,Vector3.down,out var hit,6) || hit.collider.name!="Pier deck" ||
+                    hit.normal.y<.99f || hit.collider.GetComponent<TireEffectSurface>().surface!=TireEffectSurface.Kind.Road)
+                    misses++;
+            }
+            Check(misses==0,$"Pier {v}: {misses} wheel lane defects");
+        }
         using (var trace=new StreamWriter("Roads.csv"))
         foreach(var route in world.island.roads)
         {
@@ -782,14 +804,14 @@ public sealed class IslandDrive : MonoBehaviour
     // Translate by less than a pixel per frame. On continuous surfaces,
     // reject large colour changes outside the previous 3x3 neighbourhood.
     // Silhouettes and thin rails can move across a pixel legitimately.
-    private IEnumerator SlowPan(Camera camera,string label)
+    private IEnumerator SlowPan(Camera camera,string label,float travel=.003f)
     {
         Color32[] previous=null;
         int peak=0;
         var changes=new Color32[Screen.width*Screen.height];
         for(int frame=0;frame<16;frame++)
         {
-            camera.transform.position+=camera.transform.right*.003f;
+            camera.transform.position+=camera.transform.right*travel;
             yield return new WaitForEndOfFrame();
             var shot=ScreenCapture.CaptureScreenshotAsTexture();
             var current=shot.GetPixels32();
@@ -855,12 +877,18 @@ public sealed class IslandDrive : MonoBehaviour
             .All(title=>groups.Count(g=>g.name==title)==1) && groups.Count(g=>g.name.StartsWith("AFrame "))==6 &&
             groups.Count(g=>g.name.EndsWith("carport"))==4 && groups.Count(g=>g.name.StartsWith("Cottage "))>=8,
             $"Harbour: {groups.Length} plots, {designs.Length} shared designs");
-        var paint=groups[0].GetLODs()[0].renderers[0].sharedMaterial;
+        var paint=world.PanelPaint(false);
+        var distant=world.PanelPaint(true);
         Check(paint.GetTexture("_Shelter") is Texture3D && paint.shader.isSupported &&
-            groups.All(g=>g.GetLODs().All(l=>l.renderers.Single().sharedMaterial==paint)),"Shared harbour material and 3D contact shade");
+            distant.shader==paint.shader && distant.GetTexture("_Shelter")==paint.GetTexture("_Shelter") &&
+            !distant.GetShaderPassEnabled("DepthNormals") && groups.All(g=>g.GetLODs().All(l=>
+            l.renderers.Single().sharedMaterial==paint || l.renderers.Single().sharedMaterial==distant)),
+            "Shared harbour material and 3D contact shade, distant normals skipped");
         var ink=Resources.Load<Material>("HarbourInk");
         Check(ink && ink.shader.isSupported && groups.All(g=>g.GetLODs().Take(2).All(l=>
-            l.renderers.Single().sharedMaterials.SequenceEqual(new[]{paint,ink}) &&
+            (l.renderers.Single().sharedMaterial==distant ?
+                l.renderers.Single().bounds.SqrDistance(Camera.main.transform.position)>78*78 :
+                l.renderers.Single().sharedMaterials.SequenceEqual(new[]{paint,ink})) &&
             l.renderers.Single().GetComponent<MeshFilter>().sharedMesh.HasVertexAttribute(VertexAttribute.TexCoord1))),
             "Near and middle levels share a welded silhouette outline");
         var studies=new System.Collections.Generic.List<StudyMesh>();
@@ -876,6 +904,8 @@ public sealed class IslandDrive : MonoBehaviour
             studies.AddRange(meshes.Select(m=>new StudyMesh(m)));
             foreach(var mesh in meshes) mesh.UploadMeshData(true);
         }
+        int corners=studies.Sum(m=>m.indices.Length),vertices=studies.Sum(m=>m.vertices.Length);
+        Check(vertices<corners*.85f,$"Shared harbour panel corners: {vertices} vertices for {corners} indices");
         // Read Unity objects on the main thread. Each worker gets a private
         // raster and a stripe of independent geometry snapshots.
         int workers=Mathf.Clamp(SystemInfo.processorCount/2,1,6);
@@ -997,6 +1027,11 @@ public sealed class IslandDrive : MonoBehaviour
             ("PassLot",Island.Point(530,498,18),Island.Point(541,514,4)),
             ("SouthTurns",Island.Point(481,699,30),Island.Point(496,687,4)),
             ("PierTurns",Island.Point(459,686,27),Island.Point(441,692,4)),
+            ("PierDrive",Island.Point(425,655,4.62f),Island.Point(407,655,1.18f)),
+            ("PierBoards",Island.Point(392,655.9f,2.74f),Island.Point(389,654.2f,1.47f)),
+            ("PierBraces",Island.Point(404,646,1.01f),Island.Point(412,655,1.31f)),
+            ("PierEnd",Island.Point(386,655,3.28f),Island.Point(378,655,1.67f)),
+            ("Veranda",Island.Point(458.1f,612.25f,5.33f),Island.Point(459.7f,610.4f,4.59f)),
             ("SquareTurn",Island.Point(492,630,14),Island.Point(490,619)),
             ("Grain",Island.Point(530,724,6.3f),Island.Point(540,732,4.5f)),
             ("Blooms",Island.Point(528,749,5.65f),Island.Point(539,751,4.5f))})
@@ -1010,6 +1045,15 @@ public sealed class IslandDrive : MonoBehaviour
             yield return new WaitForEndOfFrame();
             if(label is "AFrame" or "Cottage" or "Park" or "Dairy" or "Parking" or "ShopsWalk" or "Flats" or "Arcade")
                 yield return SlowPan(camera,label);
+            // Keep close-ups below a pixel per frame, even across the first
+            // board. Freeze the sea so moving whitecaps don't trigger a spike.
+            if(label is "Veranda" or "PierBoards" or "PierDrive")
+            {
+                float speed=Time.timeScale;
+                Time.timeScale=0;
+                yield return SlowPan(camera,label,label=="PierDrive" ? .002f : .00055f);
+                Time.timeScale=speed;
+            }
         }
         yield return new WaitForSeconds(.65f);
     }
@@ -1021,6 +1065,7 @@ public sealed class IslandDrive : MonoBehaviour
         Check(Count("Harbour home")>=30 && Count("Farm barn")==2 && Count("Clock tower")==1 &&
             Count("Harbour apartments")>=4 && Count("Market stand")>=3,"Homes, farms, hall, apartments and markets");
         Check(world.CheckTownLots(out string placement),placement);
+        Check(world.CheckWallSectors(out string sightlines),sightlines);
         // Cross both the old apron seam and the gap between the apartments
         // and workshop. The entire route should be one flush, paved walk.
         int pavementMisses=0;
@@ -1447,6 +1492,8 @@ public sealed class IslandDrive : MonoBehaviour
             ("Shallows",Island.Point(428,633,3.8f),Island.Point(424,636,0)),
             ("Moorings",Island.Point(402,640,2.1f),Island.Point(397,651,.9f)),
             ("Waterline",Island.Point(426,642,2.5f),Island.Point(430,640,0)),
+            ("QuayNorth",Island.Point(441,657,6),Island.Point(441,625,3)),
+            ("QuaySouth",Island.Point(441,637,6),Island.Point(441,669,3)),
             ("HarbourTrees",Island.Point(472,606,6),Island.Point(481,598,8))})
         {
             camera.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
@@ -1461,7 +1508,10 @@ public sealed class IslandDrive : MonoBehaviour
                         $"Planar reflection at {MenuSettings.Value(MenuSettings.Option.Effects)} effects");
                 }
             }
-            if (!captures) break;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Check(world.CheckMirrorCoverage(out string coverage),label+": "+coverage);
+            if (!captures) continue;
             yield return new WaitForSeconds(.55f);
             ScreenCapture.CaptureScreenshot(label+".png");
             yield return null;
@@ -1793,6 +1843,69 @@ public sealed class IslandDrive : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void EditorVehicle()
+    {
+        if(!Environment.GetCommandLineArgs().Contains("--editor-drive") ||
+            Application.companyName!="HorizonValidation" || Application.productName!="IslandEditorQA") return;
+        PlayerPrefs.SetInt("Garage.BodyKit.Skyline",1);
+        PlayerPrefs.SetInt("Garage.Wheels.Skyline",7);
+        PlayerPrefs.SetInt("Garage.Engine.Skyline",1);
+        GarageChoice.Equip(GarageCar.Skyline);
+    }
+
+    public static void EditorDrive()
+    {
+        UnityEditor.PlayerSettings.companyName="HorizonValidation";
+        UnityEditor.PlayerSettings.productName="IslandEditorQA";
+        UnityEditor.PlayerSettings.enableFrameTimingStats=true;
+        UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/Free Roam.unity");
+        FreeRoamWorld.CheckDeckPreview(StartEditorDrive);
+    }
+
+    private static void StartEditorDrive()
+    {
+        var type=typeof(UnityEditor.EditorWindow).Assembly.GetType("UnityEditor.GameView");
+        var game=UnityEditor.EditorWindow.GetWindow(type);
+        game.Focus();
+        game.maximized=true;
+        var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public;
+        type.GetProperty("selectedSizeIndex",flags).SetValue(game,3); // 1920 x 1080
+        type.GetField("m_Stats",flags)?.SetValue(game,true);
+        UnityEditor.EditorApplication.EnterPlaymode();
+    }
+
+    private IEnumerator EditorSamples()
+    {
+        Application.runInBackground=true;
+        foreach(var device in InputSystem.devices)
+            if(device is Keyboard or Gamepad) InputSystem.DisableDevice(device,keepSendingEvents:true);
+        while(!(world=FindAnyObjectByType<FreeRoamWorld>()) || !world.Ready) yield return null;
+        car=FindAnyObjectByType<ArcadeCarController>();
+        var pipeline=(UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+        Log($"Editor {Application.unityVersion} {SystemInfo.graphicsDeviceType} Play Mode, {car.name}, " +
+            $"{Screen.width}x{Screen.height}, {MenuSettings.Value(MenuSettings.Option.Overall)}, " +
+            $"{MenuSettings.Value(MenuSettings.Option.AA)}, scale {pipeline.renderScale}, " +
+            $"VSync {QualitySettings.vSyncCount}, limit {Application.targetFrameRate}");
+        Check(Screen.width==1920 && Screen.height==1080 && MenuSettings.Value(MenuSettings.Option.Overall)=="Ultra" &&
+            Mathf.Abs(pipeline.renderScale-1.1f)<.001f && MenuSettings.Value(MenuSettings.Option.AA)=="TAA" &&
+            QualitySettings.vSyncCount==0 && Application.targetFrameRate==-1 && GarageChoice.Selected==GarageCar.Skyline,
+            "Full HD Ultra editor settings, uncapped Skyline drive");
+        yield return new WaitForSeconds(4);
+        yield return Sample("Harbour",480);
+        foreach(var (title,x,z) in new[]{("Market",441,655),("Village",490,620),("Cape",367,241)})
+        {
+            Move(x,z);
+            yield return Sample(title,360);
+        }
+        Move(441,680);
+        yield return Sample("Harbour return",480);
+        Move(441,698);
+        yield return new WaitForSeconds(.85f);
+        car.Body.linearVelocity=Vector3.forward*38;
+        yield return Sample("Quay drive",1200,2.4f);
+    }
+
     public static void Build()
     {
         // Limit the disposable project's build callbacks to the two scenes under test.
@@ -1840,6 +1953,99 @@ public sealed class EngineMeter : MonoBehaviour
 // directly so a regression at the back of the island is covered too.
 public sealed partial class FreeRoamWorld
 {
+#if UNITY_EDITOR
+    internal static void CheckDeckPreview(Action start)
+    {
+        // Exercise the edit-mode path before entering Play Mode. It must
+        // retain the timber meshes without generating the driving colliders.
+        OpenPreview();
+        UnityEditor.EditorApplication.update+=CheckPreview;
+        void CheckPreview()
+        {
+            if(building!=null) return;
+            UnityEditor.EditorApplication.update-=CheckPreview;
+            var meshes=preview ? preview.GetComponentsInChildren<MeshFilter>() : null;
+            bool valid=preview && preview.GetComponentsInChildren<Collider>().Length==0 &&
+                Piers.All(v=>meshes.Any(m=>m.name=="Wharf fittings "+v && m.sharedMesh &&
+                    m.GetComponent<MeshRenderer>().sharedMaterial==preview.joinery));
+            ClearPreview();
+            if(!valid)
+            {
+                Debug.LogError("Incomplete pier preview or unexpected collision.");
+                UnityEditor.EditorApplication.Exit(1);
+                return;
+            }
+            Debug.Log("PASS Harbour preview: all three timber piers, no colliders");
+            start();
+        }
+    }
+#endif
+    internal Material PanelPaint(bool distant) => distant ? remotePanels[0] : joinery;
+    internal bool CheckWallSectors(out string report)
+    {
+        int rays=0,blocked=0,errors=0;
+        foreach(var eye in new[]{Island.Point(441,680,6),Island.Point(441,655,6),
+            Island.Point(490,620,5),Island.Point(490,707,5.8f),Island.Point(518,536,7)})
+        {
+            IndexWalls(eye);
+            foreach(var grove in groves)
+            foreach(var plant in grove.trees)
+            {
+                var delta=plant.root-eye;
+                if(delta.sqrMagnitude<=130*130) continue;
+                float height=plant.height, radius=height*(plant.species==3 ? 1.65f : .78f);
+                // Reference: the full wall scan used before indexing.
+                bool hidden=false;
+                foreach(var wall in shopWalls)
+                {
+                    var centre=wall.center;
+                    float t=Mathf.Abs(delta.x)>Mathf.Abs(delta.z) ? (centre.x-eye.x)/delta.x : (centre.z-eye.z)/delta.z;
+                    if(t<=0 || t>=1) continue;
+                    var crossing=eye+delta*t-centre;
+                    float spread=t*radius+.1f;
+                    var half=wall.extents;
+                    if(Mathf.Abs(crossing.x)+spread<half.x && Mathf.Abs(crossing.z)+spread<half.z &&
+                        crossing.y-t*height*(radius>height ? .65f : .04f)>-half.y && crossing.y+t*height<half.y)
+                    { hidden=true; break; }
+                }
+                rays++;
+                if(hidden) blocked++;
+                if(BehindShop(eye,plant.root,radius,height)!=hidden) errors++;
+            }
+        }
+        report=$"Tree sightlines: {rays} checked, {blocked} blocked, {errors} differences from full scan";
+        return errors==0 && blocked>0;
+    }
+
+    // Project visible points on the displaced water through the actual
+    // mirror matrix, independent of the coarse water occupancy grid.
+    internal bool CheckMirrorCoverage(out string report)
+    {
+        int visible=0,missed=0;
+        var eye=view.transform.position;
+        bool active=water.GetFloat("_ReflectionWeight")>0;
+        var projection=water.GetMatrix("_ReflectionVP");
+        for(int x=-118;x<=118;x+=2)
+        for(int z=-118;z<=118;z+=2)
+        {
+            if(x*x+z*z>118*118) continue;
+            var p=new Vector3(eye.x+x,0,eye.z+z);
+            if(!WaterLevel(p,out float level)) continue;
+            p.y=level;
+            var screen=view.WorldToViewportPoint(p);
+            if(screen.z<=0 || screen.x<0 || screen.x>1 || screen.y<0 || screen.y>1) continue;
+            var delta=p-eye;
+            if(-delta.normalized.y<=.036f || Physics.Linecast(eye,p)) continue;
+            visible++;
+            if(!active) { missed++; continue; }
+            var uv=projection.MultiplyPoint(p);
+            if(Mathf.Abs(uv.x)>=1 || Mathf.Abs(uv.y)>=1) continue;
+            if(Mathf.Abs(mirror.cullingMatrix.MultiplyPoint(p).x)>1.001f) missed++;
+        }
+        report=$"{visible} water samples, {missed} outside reflection coverage, mirror active: {active}";
+        return missed==0;
+    }
+
     internal bool CheckTownLots(out string report)
     {
         float setback=float.PositiveInfinity;

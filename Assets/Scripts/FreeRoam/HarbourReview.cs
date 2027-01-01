@@ -16,7 +16,7 @@ public sealed partial class FreeRoamWorld
         internal Mesh Build(string title,bool outlined=false)
         {
             if(outlined) m.PreparePropInk();
-            return m.ToMesh(title);
+            return m.FinishPanels(title);
         }
     }
 
@@ -33,11 +33,38 @@ public sealed partial class FreeRoamWorld
     private sealed class BuildingView
     {
         internal LODGroup group;
+        internal Renderer[] renderers;
+        internal Bounds bounds;
+        internal bool hidden,far;
         internal Vector3 centre;
         internal float size;
         internal int level=-1;
     }
     private readonly List<BuildingView> buildings=new();
+    private Material[] inkedPanels,plainPanels,remotePanels;
+    private float inkReach;
+
+    // Preserve all three meshes and their shadows. Beyond both the SSAO
+    // volume and the last possible ink pixel, only the colour pass is needed.
+    private void CullBuildings(Vector3 eye,float reach,bool aboveGround)
+    {
+        float distance=Mathf.Max(reach,inkReach+3);
+        foreach(var b in buildings)
+        {
+            bool hidden=aboveGround && island.HiddenTile(eye,b.bounds);
+            if(hidden!=b.hidden)
+            {
+                b.hidden=hidden;
+                foreach(var r in b.renderers) r.forceRenderingOff=hidden;
+            }
+            if(hidden) continue;
+            bool far=b.bounds.SqrDistance(eye)>distance*distance;
+            if(far==b.far) continue;
+            b.far=far;
+            for(int i=0;i<b.renderers.Length;i++)
+                b.renderers[i].sharedMaterials=far ? remotePanels : i<2 ? inkedPanels : plainPanels;
+        }
+    }
 
     // A small chase-camera movement or FOV change at a threshold must not
     // alternate two meshes every frame. Hold the current detail level within
@@ -84,6 +111,8 @@ public sealed partial class FreeRoamWorld
         root.transform.localScale=Vector3.one*plot.scale;
         var group=root.AddComponent<LODGroup>();
         var levels=new LOD[3];
+        var renderers=new Renderer[3];
+        var envelope=new Bounds(plot.centre,Vector3.zero);
         for(int i=0;i<levels.Length;i++)
         {
             var mesh=design.meshes[i];
@@ -91,8 +120,9 @@ public sealed partial class FreeRoamWorld
             go.transform.SetParent(root.transform,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
-            if(i<2) renderer.sharedMaterials=new[]{joinery,harbourInk};
-            else renderer.sharedMaterial=joinery;
+            renderer.sharedMaterials=i<2 ? inkedPanels : plainPanels;
+            renderers[i]=renderer;
+            envelope.Encapsulate(renderer.bounds);
             renderer.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
             levels[i]=new LOD(i==0 ? NearHeight : i==1 ? MiddleHeight : .012f,new Renderer[]{renderer});
         }
@@ -100,7 +130,8 @@ public sealed partial class FreeRoamWorld
         group.RecalculateBounds();
         var pose=root.transform.localToWorldMatrix;
         if(Application.isPlaying)
-            buildings.Add(new BuildingView { group=group,size=group.size*plot.scale,centre=pose.MultiplyPoint3x4(group.localReferencePoint) });
+            buildings.Add(new BuildingView { group=group,renderers=renderers,bounds=envelope,
+                size=group.size*plot.scale,centre=pose.MultiplyPoint3x4(group.localReferencePoint) });
         if(shelter!=null)
         foreach(var (b,weight) in design.shade)
         {
@@ -195,7 +226,8 @@ public sealed partial class FreeRoamWorld
             draw.PreviewCamera(view);
 #endif
             foreach(var pose in plants) draw.Add(pose);
-            draw.Flush();
         }
+        for(int kind=0;kind<2;kind++)
+        for(int lod=0;lod<2;lod++) cropDraw[kind,lod].Flush();
     }
 }

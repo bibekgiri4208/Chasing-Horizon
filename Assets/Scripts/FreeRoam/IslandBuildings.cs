@@ -172,9 +172,7 @@ public sealed partial class FreeRoamWorld
                 if(type==House.AFrame) Chalet(roof,style%2==0);
                 else Cottage(wall,roof,style%2==0);
                 Box(Root,0,.22f,4.91f,7.64f,.43f,1.81f,Walnut);
-                int n=Near ? 10 : 1;
-                for(int i=0;i<n;i++)
-                    Box(Root,0,.45f,4.02f+1.8f*(i+.5f)/n,7.72f,.066f,1.8f/n-.009f,Cedar);
+                PorchBoards(Root.Offset(0,.483f,4.02f),7.72f,1.8f);
                 Steps(Root.Offset(0,0,5.85f),2.59f,.47f,3);
                 for(int s=-1;s<=1;s+=2)
                     Rail(Root.Offset(2.62f*s,.476f,5.72f),2.35f,.83f,Chestnut,.21f);

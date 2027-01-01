@@ -47,14 +47,15 @@ public sealed partial class FreeRoamWorld
         var decks=new AlpineMesh();
         foreach (int v in Piers)
         {
+            m.UsePanelUVs=true;
             Pier(decks,m,v);
-            Bake(m,"Wharf fittings "+v,props,530,shadows:true);
+            Bake(m,"Wharf fittings "+v,joinery,1550,shadows:true);
             Boat(m,Point(397,v-5,0), East, Indigo);
             if (v != 655) Boat(m,Point(385,v+5,0), -East, Vermilion);
             Bake(m,"Moored boats "+v,props,900,shadows:true);
             yield return 0;
         }
-        Bake(decks,"Pier deck",props,1550,TireEffectSurface.Kind.Road,shadows:true);
+        Bake(decks,"Pier deck",null,0,TireEffectSurface.Kind.Road);
         Boat(m,Point(362,606,0),Radial(1.2f),Indigo);
         Boat(m,Point(381,502,0),Radial(.62f),Vermilion);
         Bake(m,"Fishing fleet and pontoons",props,800,shadows:true);
@@ -141,6 +142,20 @@ public sealed partial class FreeRoamWorld
         Bake(m,"Town lanterns",joinery,640,shadows:true);
     }
 
+    // Cross sections follow the ramp. Adjacent boards meet at the bottom
+    // of the V, with no overlapping faces, even at the change in slope.
+    private static void Floorboard(AlpineMesh mesh,Vector3 start,Vector3 end,Vector3 half,Color tint)
+    {
+        var recess=Up*.014f;
+        var chamfer=(end-start)*.055f;
+        int first=mesh.VertexCount;
+        mesh.Quad(start-half-recess,start+chamfer-half,start+chamfer+half,start+half-recess,tint);
+        mesh.Quad(end-chamfer-half,end-half-recess,end+half-recess,end-chamfer+half,tint);
+        mesh.SetPanelFinish(first,219);
+        mesh.Quad(start+chamfer-half,end-chamfer-half,end-chamfer+half,start+chamfer+half,tint);
+        mesh.SetPanelFinish(mesh.VertexCount-6,223);
+    }
+
     private void Pier(AlpineMesh deck,AlpineMesh trim,int v)
     {
         var end=Point(378,v,1.42f);
@@ -156,22 +171,36 @@ public sealed partial class FreeRoamWorld
         }
         var lip=landing-Up*.018f;
         var ramp=lip-East*4;
+        Color tar=new Color32(64,50,51,255), oak=new Color32(145,88,53,255),
+            navy=new Color32(35,66,81,255), brass=new Color32(206,146,77,255);
+        void Fitting(Vector3 p,float width,float height,float depth,Color color) =>
+            trim.Box(p,East,North,new Vector3(width,height,depth),color);
+        void Beam(Vector3 a,Vector3 b,float width,float bottom,float top,Color tint,bool capStart=true,bool capEnd=true)
+        {
+            int first=trim.VertexCount;
+            trim.RibbonBox(a,b,North,North,width*.5f,bottom,top,tint,capStart,capEnd);
+            trim.SetPanelFinish(first,221);
+        }
         // A continuous tyre surface under the separate timber courses.
         void Span(Vector3 a,Vector3 b,bool rail)
         {
-            deck.RibbonBox(a,b,North,North,2.82f,-.39f,0,Timber,true,true);
-            int planks=CeilToInt((a-b).magnitude/.34f);
+            deck.RibbonBox(a,b,North,North,2.82f,-.39f,0,Timber,a==lip,b==end);
+            Beam(a,b,5.49f,-.21f,-.065f,tar,a==lip,b==end);
+            int planks=CeilToInt((a-b).magnitude/.297f);
             for(int i=0;i<planks;i++)
             {
-                var p=Vector3.Lerp(a,b,(i+.024f)/planks)+Up*.011f;
-                var q=Vector3.Lerp(a,b,(i+.976f)/planks)+Up*.011f;
-                Color wood=Color.Lerp(new Color32(152,107,71,255),new Color32(198,153,105,255),.5f+.46f*Sin(i*7.7f+v));
-                trim.Quad(p-North*2.8f,q-North*2.8f,q+North*2.8f,p+North*2.8f,wood);
+                var p=Vector3.Lerp(a,b,(float)i/planks);
+                var q=Vector3.Lerp(a,b,(i+1f)/planks);
+                Color wood=Color.Lerp(new Color32(161,105,69,255),new Color32(222,170,114,255),
+                    .52f+.29f*Sin(i*7.7f+v)+.18f*Sin(i*41.52f));
+                Floorboard(trim,p,q,North*2.66f,wood);
             }
             for(int side=-1;side<=1;side+=2)
             {
                 var edge=North*(side*2.74f);
-                trim.RibbonBox(a+edge,b+edge,North,North,.125f,-.47f,.12f,Timber,true,true);
+                Beam(a+edge,b+edge,.26f,-.48f,.052f,oak,a==lip,b==end);
+                Beam(a+edge,b+edge,.306f,.045f,.125f,new Color32(202,139,80,255),a==lip,b==end);
+                Beam(a+edge,b+edge,.276f,-.412f,-.335f,tar,a==lip,b==end);
                 if(!rail) continue;
                 int count=CeilToInt((a-b).magnitude/4.6f);
                 for(int j=0;j<=count;j++)
@@ -179,33 +208,77 @@ public sealed partial class FreeRoamWorld
                     if(b==foot && j==count) continue;
                     var p=Vector3.Lerp(a,b,(float)j/count)+edge;
                     var baseY=Min(p.y-.55f,island.Ground(p.x,p.z)-.6f);
-                    Tube(trim,new Vector3(p.x,baseY,p.z),p+Up*.89f,.21f,.168f,Timber,8);
-                    Tube(trim,p+Up*.65f,p+Up*.78f,.18f,.18f,Charcoal,8);
-                    trim.Box(p+Up*.9f,East,North,new Vector3(.38f,.065f,.38f),Ivory);
+                    var outside=North*side;
+                    var post=p+outside*.096f;
+                    int first=trim.VertexCount;
+                    Tube(trim,new Vector3(post.x,baseY,post.z),post+Up*.89f,.234f,.184f,oak,10);
+                    trim.SetPanelFinish(first,220);
+                    Tube(trim,post+Up*.14f,post+Up*.247f,.219f,.215f,navy,10);
+                    Tube(trim,post+Up*.609f,post+Up*.81f,.202f,.201f,navy,10);
+                    Tube(trim,post+Up*.799f,post+Up*.858f,.21f,.21f,brass,10);
+                    Fitting(post+Up*.89f,.438f,.092f,.438f,navy);
+                    Fitting(post+Up*.964f,.366f,.07f,.366f,Ivory);
+                    Fitting(post-Up*.216f+outside*.204f,.307f,.43f,.061f,navy);
+                    for(int k=-1;k<=1;k+=2)
+                        Fitting(post+Up*(-.216f+.119f*k)+outside*.241f,.085f,.083f,.039f,brass);
+                    if(side==1) Fitting(p-edge-Up*.544f,.324f,.23f,5.94f,Timber);
+                    if(p.y-baseY>1.55f)
+                    {
+                        if(j>0 || a==foot) Beam(p-Up*1.37f,p+East*1.18f-Up*.4f,.204f,-.135f,.135f,oak);
+                        if(j<count) Beam(p-Up*1.37f,p-East*1.18f-Up*.4f,.204f,-.135f,.135f,oak);
+                        Tube(trim,post-Up*1.3f,post-Up*1.16f,.233f,.233f,navy,10);
+                    }
                     if(j==count) continue;
                     var q=Vector3.Lerp(a,b,(j+1f)/count)+edge;
-                    for(int n=0;n<5;n++)
+                    first=trim.VertexCount;
+                    for(int n=0;n<8;n++)
                     {
-                        Vector3 Rope(float t)=>Vector3.Lerp(p,q,t)+Up*(.71f-.95f*t*(1-t));
-                        trim.RibbonBox(Rope(n*.2f),Rope((n+1)*.2f),North,North,.028f,-.026f,.026f,Ivory,false,false);
+                        Vector3 Rope(float t)=>Vector3.Lerp(p,q,t)+outside*.096f+Up*(.717f-.95f*t*(1-t));
+                        trim.RibbonBox(Rope(n/8f),Rope((n+1)/8f),North,North,.036f,-.035f,.035f,
+                            new Color32(225,193,139,255),false,false);
                     }
+                    trim.SetPanelFinish(first,222);
                 }
             }
         }
         Span(lip,ramp,false); Span(ramp,foot,true); Span(foot,end,true);
+        Fitting(end+East*.061f-Up*.139f,.14f,.25f,5.29f,oak);
         for(int side=-1;side<=1;side+=2)
         {
             var p=end+East*1.2f+North*(side*2.1f);
-            trim.Box(p+Up*.085f,East,North,new Vector3(.76f,.15f,.63f),Charcoal);
+            trim.Box(p+Up*.073f,East,North,new Vector3(.76f,.15f,.63f),Charcoal);
             Tube(trim,p,p+Up*.46f,.12f,.12f,Steel,8);
             trim.Box(p+Up*.48f,East,North,new Vector3(.62f,.12f,.24f),Charcoal);
             for(int j=0;j<5;j++)
             {
-                var crate=end+East*(3.4f+j%3*.83f)+North*(side*2.03f)+Up*(.28f+j/3*.54f);
-                trim.Box(crate,East,North,new Vector3(.79f,.52f,.71f),side<0 ? Indigo : Vermilion);
+                var crate=end+East*(3.4f+j%3*.89f)+North*(side*2.03f)+Up*(.245f+j/3*.491f);
+                var paint=side<0 ? Indigo : Vermilion;
+                Fitting(crate,.788f,.452f,.698f,paint);
                 for(int h=-1;h<=1;h+=2)
-                    trim.Box(crate+Up*(h*.2f),East,North,new Vector3(.82f,.064f,.75f),Ivory);
+                {
+                    Fitting(crate+Up*(h*.213f),.843f,.066f,.746f,h>0 ? Ivory : navy);
+                    Fitting(crate+East*(h*.399f)+Up*.091f,.029f,.069f,.231f,tar);
+                    Fitting(crate+East*(h*.306f),.058f,.399f,.728f,oak);
+                }
+                if(j>=2) for(int k=-2;k<=2;k++)
+                    Fitting(crate+North*(k*.134f)+Up*.245f,.769f,.028f,.126f,paint);
             }
+            // Hang the rescue ring from a crosspiece between the last pair
+            // of bollards. The whole assembly stays outside the wheel path.
+            var hook=end+East*2.22f+North*(side*2.78f);
+            Fitting(hook+Up*.617f,4.43f,.166f,.118f,navy);
+            Fitting(hook+Up*.68f,.087f,.203f,.339f,brass);
+            var centre=hook+Up*.424f-North*(side*.17f);
+            Vector3 Ring(int i,int j)
+            {
+                float theta=(i%32)*PI/16, phi=(j%6)*PI/3;
+                var axis=East*Cos(theta)+Up*Sin(theta);
+                return centre+axis*(.303f+.084f*Cos(phi))+North*(.084f*Sin(phi));
+            }
+            for(int i=0;i<32;i++)
+            for(int j=0;j<6;j++)
+                trim.Quad(Ring(i,j),Ring(i+1,j),Ring(i+1,j+1),Ring(i,j+1),
+                    (i+1)%8<2 ? Ivory : new Color32(248,80,42,255));
             for(int i=0;i<4;i++)
             {
                 var fender=end+East*(9+i*7.2f)+North*(side*2.99f);
@@ -375,6 +448,9 @@ public sealed partial class FreeRoamWorld
                     }
                 if (deep)
                 {
+                    for(int u=x;u<x+Tile;u+=PatchSize)
+                    for(int v=z;v<z+Tile;v+=PatchSize)
+                        waterPatches[(v+Radius)/PatchSize*PatchCount+(u+Radius)/PatchSize]=true;
                     Sea(x,z,Tile,Tile);
                     continue;
                 }
@@ -384,6 +460,7 @@ public sealed partial class FreeRoamWorld
                         int k = (u-x)/Step + 65*((v-z)/Step);
                         if (waterData[k].x<-1 && waterData[k+1].x<-1 &&
                             waterData[k+65].x<-1 && waterData[k+66].x<-1) continue;
+                        waterPatches[(v+Radius)/PatchSize*PatchCount+(u+Radius)/PatchSize]=true;
                         if(Abs(waterData[k].y)>24)
                         {
                             Tri(indices,k,k+65,k+66); Tri(indices,k,k+66,k+1);

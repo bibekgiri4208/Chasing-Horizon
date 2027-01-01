@@ -16,6 +16,24 @@ public sealed partial class FreeRoamWorld
         private Lot Root => new(m,Vector3.zero,North);
         private static Lot Turn(Lot f,int side) => new(f.mesh,f.centre,f.right*side);
 
+        private void PorchBoards(Lot origin,float width,float depth)
+        {
+            if(!Detail)
+            {
+                Box(origin,0,-.032f,depth*.5f,width,.064f,depth,Cedar);
+                return;
+            }
+            // Close the ends below the bevels against the veranda base.
+            Box(origin,0,-.039f,depth*.5f,width,.05f,depth,Chestnut);
+            for(int i=0;i<10;i++)
+            {
+                var a=origin.At(0,0,depth*i/10);
+                var b=origin.At(0,0,depth*(i+1)/10);
+                Floorboard(m,a,b,origin.right*(width*.5f),Tone(Cedar,1.07f+.078f*Sin(i*23)));
+            }
+            Box(origin,0,-.052f,depth,width+.04f,.08f,.058f,Chestnut);
+        }
+
         // Alpha stores the finish used by HarbourJoinery. RGB is sRGB.
         private static readonly Color32
             Lime=new(245,232,202,254), Porcelain=new(246,243,226,254), Sand=new(212,184,143,254),

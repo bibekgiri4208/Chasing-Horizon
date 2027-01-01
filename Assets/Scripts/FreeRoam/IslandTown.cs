@@ -122,6 +122,9 @@ public sealed partial class FreeRoamWorld
     {
         joinery=Local(Resources.Load<Material>("HarbourFinishes"));
         harbourInk=Resources.Load<Material>("HarbourInk");
+        inkedPanels=new[]{joinery,harbourInk};
+        plainPanels=new[]{joinery};
+        inkReach=harbourInk.GetFloat("_TreeInkReach");
         if(SystemInfo.supports3DTextures && SystemInfo.maxTexture3DSize>=912 &&
             SystemInfo.SupportsTextureFormat(TextureFormat.R8)) shelter=new HarbourShade();
         var asphalt=new AlpineMesh();

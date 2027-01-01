@@ -43,13 +43,14 @@ public sealed partial class FreeRoamWorld
     // motion. Avoid drawing those meshes a second time for the normals buffer.
     private void PrepareDistantMaterials()
     {
-        foreach(var paint in new[]{meadow,verge,cliff,road,architecture,broadleaf,cedar,blossom,scrub})
+        foreach(var paint in new[]{meadow,verge,cliff,road,architecture,joinery,broadleaf,cedar,blossom,scrub})
         {
             var distant=Local(paint);
             distant.SetShaderPassEnabled("DepthNormals",false);
             distant.SetShaderPassEnabled("DepthNormalsOnly",false);
             distantMaterials.Add(paint,distant);
         }
+        remotePanels=new[]{distantMaterials[joinery]};
         foreach(var item in scenery)
             distantMaterials.TryGetValue(item.paint,out item.distant);
         for(int i=0;i<ModelCount;i++)
@@ -70,6 +71,7 @@ public sealed partial class FreeRoamWorld
         foreach(var floor in submergedFloor)
             floor.renderer.enabled=eye.y<4 && floor.bounds.SqrDistance(eye)<45*45;
         bool aboveGround=eye.y>island.Ground(eye.x,eye.z);
+        CullBuildings(eye,reach,aboveGround);
         foreach(var grove in groves)
             grove.hidden=aboveGround && island.HiddenTile(eye,grove.bounds);
         foreach(var item in scenery)

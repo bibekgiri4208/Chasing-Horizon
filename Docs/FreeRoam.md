@@ -154,6 +154,7 @@ Choose **Tools → Chasing Horizon → Free Roam → Review Harbour Architecture
 in the Free Roam scene to centre the Scene view on Mugi Bakery. The preview
 and the game use the same harbour layout.
 
+[Waterfront decks, before and after](../Tests/FreeRoam/HarbourDecks.jpg) ·
 [Building scale beside the Syclone, before and after](../Tests/FreeRoam/HarbourScale.jpg) ·
 [Mugi Bakery before and after, including the driving view](../Tests/FreeRoam/MugiBakery.jpg) ·
 [Apartment walk, pass junction and parking](../Tests/FreeRoam/HarbourStreets.jpg) ·
@@ -166,8 +167,9 @@ and `ScaleWorkshop` use fixed camera positions with the player car in the lane.
 The test compares entrance heights and the workshop's collision width with
 the vehicle's rendered dimensions. It checks all three LODs of each shared
 design for overlapping visible faces from seven directions. It also compares
-16 consecutive frames from thirteen viewpoints during a slow sideways camera move at
-1080p High. The `*Pan.png` files in `IslandPlayer` mark large
+16 consecutive frames from sixteen viewpoints during a slow sideways camera move at
+1080p High. The two pier views and veranda use shorter camera steps for the
+close foreground and pause wave motion. The `*Pan.png` files in `IslandPlayer` mark large
 brightness changes in red for inspection. The checks sample camera views;
 they cannot rule out shimmer at every distance or quality setting.
 
@@ -226,6 +228,10 @@ they cannot rule out shimmer at every distance or quality setting.
   `UpdateHarbourLevels` uses the chase camera's final position, vertical field
   of view and quality bias. A 10% margin on either side of each transition
   prevents repeated mesh changes when the camera moves around a threshold.
+  `AlpineMesh.FinishPanels` shares matching corners after computing the ink
+  normals. The vertex count across the shared designs is 1,748,175 for
+  2,424,093 indices. Beyond the reach of both ink and screen-space occlusion,
+  a shared material skips the normals pass and keeps the colour and shadow passes.
 - `HarbourBakery.cs` opts into a second set of finishes on the same material
   after building the shared sidewalk. Only Mugi uses the Touge paddock's
   three light bands, brickwork, painted siding and layered window reflections.
@@ -234,8 +240,11 @@ they cannot rule out shimmer at every distance or quality setting.
   the street and the counter in the architecture run.
 - `IslandLandmarks.cs`: boats, lighthouse,
   rocks and water. Streetlamps follow the local road normal in plan view
-  and sit on the sampled terrain. Each pier has a continuous driving surface
-  under the boards, with posts, ropes, mooring fittings and cargo along the sides.
+  and sit on the sampled terrain. `Floorboard` shapes the bevels on both
+  pier and veranda boards. The joinery shader filters the grain and fixings
+  as the boards recede. A separate, continuous road collider runs under all
+  three piers. Each pier combines the visible boards, stringers, braced
+  pilings, rope rails and cargo into one mesh.
 - `Assets/Shaders/IslandTide.shader`: overlapping swells, a slower water-level
   cycle and two incoming breakers follow the coastline. Five directions of
   open water are sampled during generation to shelter the bays. The mesh
@@ -250,7 +259,11 @@ they cannot rule out shimmer at every distance or quality setting.
   surface depth for the atmosphere. **Medium** and above add animated
   caustics on sunlit sand and submerged rocks. **High** and **Ultra** add
   live planar reflections near shore during play, capped at 896 and 1,280
-  pixels wide respectively. The reflected camera excludes the Water and UI
+  pixels wide respectively. The camera checks 8 m patches of the water mesh
+  inside the reflection shader's 120 m range. When only part of the mirror
+  can contribute, it narrows the horizontal culling bounds with a margin for
+  waves and filtering. The projection and pixel density stay the same.
+  The reflected camera excludes the Water and UI
   layers and draws nearby trees at their lowest detail level. Lower settings
   and the editor preview use a sky tint that varies with viewing angle.
 - When the game camera crosses below the surface, `AlpineAtmosphereFeature`
@@ -332,8 +345,12 @@ they cannot rule out shimmer at every distance or quality setting.
   Effects. The intermediate meshes simplify the wood and omit the extra
   individual leaves and flowers. Beyond 130 m, only the larger forks retain
   wood, bushes use three sprays per tip and trees stop casting shadows.
-  The renderer skips distant plants
-  hidden by ridges or harbour buildings. `IslandTree.shader` uses the URP
+  The renderer skips distant plants hidden by ridges or harbour buildings.
+  `IndexWalls` groups the solid walls into 64 directions from the camera.
+  The renderer tests each tree against the walls in its direction, using
+  the same projected crown and trunk clearance as the full scan.
+  Flowers and crops share instance batches across visible beds.
+  `IslandTree.shader` uses the URP
   directional light, shadow map and the same leaf cutouts in every pass.
   Tree contact occlusion is confined to the base of the trunk.
   Trunk colliders come from a pool. **Graphics → Effects** adjusts scenery
@@ -347,6 +364,53 @@ they cannot rule out shimmer at every distance or quality setting.
 - `IslandChart.cs`: pause map drawn from the road and terrain samples.
 
 ## Windows validation
+
+### Harbour in Unity Play Mode
+
+Run `Tests/FreeRoam/Run.ps1 -PlayMode` on a Windows desktop. This launches
+an interactive copy of Unity in the disposable project. It verifies that
+the edit-mode preview draws all three piers without colliders, clears the
+preview and maximizes the Game view. The test checks for a Skyline, 1920×1080, Ultra,
+110% render scale, TAA, VSync off and an unlimited frame rate. It uses
+separate validation preferences. The default standalone test below uses
+the Syclone on High at 100% scale.
+
+After a four-second warm-up the editor records 480 frames at the harbour,
+360 each at the market, village and cape, another 480 on the return to town
+and a 2.4-second drive along the quay. `Results.txt` in the validation
+project contains the timings. The Game view and editor UI contribute to
+these frame times. Editor layout, other open windows and GPU power limits
+can change the results.
+
+Two pairs of runs on Unity 6000.7.0f1, Direct3D 12, RTX 3060 Laptop GPU
+and i7-12700H gave the following averages in FPS. Each cell lists the two
+runs in order. The baseline uses the same scaled harbour before the timber
+and rendering changes.
+
+| Play Mode view | Before (FPS) | Updated (FPS) |
+| --- | ---: | ---: |
+| Harbour | 115.5 / 118.3 | 137.6 / 144.1 |
+| Market | 116.4 / 120.5 | 142.2 / 141.2 |
+| Village | 119.2 / 125.0 | 159.5 / 157.5 |
+| Cape | 153.4 / 158.8 | 178.0 / 173.7 |
+| Harbour return | 113.9 / 114.6 | 143.7 / 143.4 |
+| Quay drive | 108.8 / 106.5 | 130.3 / 134.9 |
+
+On the quay drive, 95th-percentile frame times fell from 10.95 / 11.53 ms
+to 8.92 / 8.41 ms. Across both drives, 63 of 637 frames exceeded the
+8.33 ms budget for 120 Hz, down from 424 of 518. In the second harbour
+sample pair, vegetation CPU time fell from 2.53 to 0.80 ms, with 405 plants
+submitted in both runs. Draw
+calls fell from 1,484 to 1,368 and triangles from 3.86 to 3.79 million.
+GPU frame time rose from 5.70 to 6.01 ms in that view. The largest gain
+there came from reducing CPU work.
+
+An additional run after the veranda trim fix and the edit-mode preview
+check averaged 138.9 FPS at the harbour, 133.2 at the market, 143.4 in the
+village and 128.8 on the quay drive. The standalone checks found no
+differences from the full wall scan across 25,002 tree sightlines, no
+missed reflection coverage across 4,133 visible water samples, and no
+wheel-lane defects on any pier.
 
 ### Lighting and shadows
 

@@ -7,6 +7,7 @@ param(
     [switch]$Lap,
     [switch]$Water,
     [switch]$Lighting,
+    [switch]$PlayMode,
     [switch]$Architecture,
     [switch]$Captures
 )
@@ -26,6 +27,21 @@ foreach ($dir in 'Assets','Packages','ProjectSettings') {
     if ($LASTEXITCODE -ge 8) { throw "Failed to copy $dir" }
 }
 Copy-Item "$PSScriptRoot/IslandDrive.cs" "$Destination/Assets/" -Force
+if ($PlayMode) {
+    # The interactive editor draws a real Game view. Batch mode and a
+    # standalone player have different rendering and frame pacing costs.
+    if (Test-Path "$Destination/Results.txt") { Remove-Item "$Destination/Results.txt" }
+    $argsList="-projectPath `"$Destination`" -executeMethod IslandDrive.EditorDrive -logFile `"$Destination/editor-drive.log`" --editor-drive"
+    $editor=Start-Process $Unity -ArgumentList $argsList -PassThru
+    if (!$editor.WaitForExit(240000)) { $editor.Kill(); throw "Editor timed out: $Destination/editor-drive.log" }
+    if (Test-Path "$Destination/Results.txt") { Get-Content "$Destination/Results.txt" }
+    if ($editor.ExitCode -or !(Test-Path "$Destination/Results.txt") -or
+        !(Select-String -Quiet -Path "$Destination/Results.txt" -Pattern '^PASS High-speed wheel support') -or
+        (Select-String -Quiet -Path "$Destination/editor-drive.log" -Pattern 'Exception:|Shader error|error CS\d+|incomplete wheel contact')) {
+        throw "Play Mode failed: $Destination/editor-drive.log"
+    }
+    return
+}
 $argsList="-batchmode -noaudio -nographics -quit -projectPath `"$Destination`" -executeMethod IslandDrive.Build -job-worker-count 4 -logFile `"$Destination/build.log`""
 if ($Development) { $argsList+=' --development' }
 $build=Start-Process $Unity -ArgumentList $argsList -Wait -PassThru

@@ -177,12 +177,42 @@ Shader "Chasing Horizon/Harbour Joinery"
                 if(finish==251) ink=0;
                 return pigment*light;
             }
+            // Signed panel coordinates run along and across the sawn board,
+            // including on ramps and rotated house porches. A knot pulls the
+            // growth lines around it. Filter the fine rings and recessed pins
+            // independently as their footprints shrink towards the horizon.
+            half3 DeckTimber(half3 pigment,float2 panel,float2 footprint,half wash,half fleck)
+            {
+                float seed=frac(pigment.r*47.13+pigment.g*21.2);
+                float2 knot=(panel-float2(1.57*seed-.785,.83*sin(seed*49)))*float2(9,1.6);
+                float r=dot(knot,knot);
+                float along=panel.x*8+seed*97;
+                float bend=.11*sin(along*1.5)+.048*sin(4*along)+knot.y/(1+5*r);
+                float y=panel.y+bend;
+                float px=max(footprint.x*9,footprint.y);
+                half coarse=LandscapeWeatherNoise(float2(along*.57,y*3.6))-.5;
+                half fine=sin(39*y+3*coarse)+.57*sin(87*y+4*coarse);
+                half visible=1-smoothstep(.045,.34,px);
+                half wood=1+.23*wash+.14*fleck+visible*(.41*coarse-.48*saturate(1-4*r));
+                wood+=.085*fine*(1-smoothstep(.012,.067,px));
+                // Darkened edges under the stringers and paired iron fixings.
+                wood*=1-.29*smoothstep(.86,.99,abs(panel.x));
+                float2 bolt=(abs(panel)-float2(.885,.48))*float2(19,1);
+                float aa=max(.016,max(footprint.x*19,footprint.y)*.67);
+                half pin=1-smoothstep(.103-aa,.103+aa,length(bolt));
+                return lerp(pigment*wood,half3(.072,.052,.041),pin*(1-smoothstep(.07,.29,aa)));
+            }
             half4 Frag(V i, FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target
             {
                 half3 n=normalize(i.n)*IS_FRONT_VFACE(face,1,-1);
                 float3 eye=_WorldSpaceCameraPos-i.ws;
                 float range=length(eye);
                 half3 view=eye/max(.001,range);
+                uint finish=(uint)round(i.color.a*255);
+                // Ease the narrow cut into the board as it falls below a
+                // pixel. The geometric slope remains visible at the kerb.
+                half bevel=smoothstep(5,16,range);
+                if(finish==219) n=normalize(lerp(n,half3(0,1,0),bevel));
                 Light key=GetMainLight(TransformWorldToShadowCoord(i.ws));
                 half shadow=lerp(key.shadowAttenuation,1,GetMainLightShadowFade(i.ws));
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.p));
@@ -195,7 +225,6 @@ Shader "Chasing Horizon/Harbour Joinery"
                 half keyBand=lerp(shadow,smoothstep(.45-penumbra,.45+penumbra,shadow),.84);
                 half cloud=LandscapeCloudLight(i.ws,_Time.y);
                 half3 base=i.color.rgb;
-                uint finish=(uint)round(i.color.a*255);
                 float2 d=max(fwidth(i.panel),.00001);
                 float2 inside=1-abs(i.panel);
                 float2 pixels=inside/d;
@@ -241,6 +270,26 @@ Shader "Chasing Horizon/Harbour Joinery"
                 light+=half3(.085,.045,.023)*(1-saturate(n.y))*ambient*saturate((9-i.ws.y)*.19);
                 light*=lerp(.08,1.,saturate(key.color*.9));
                 half3 result=base*light;
+                [branch] if(finish==223)
+                {
+                    result=DeckTimber(base,i.panel,d,wash,fleck)*light;
+                    ink*=.28;
+                }
+                if(finish==219)
+                {
+                    result*=lerp(.41,.97,bevel);
+                    ink=0;
+                }
+                if(finish==222) ink=0; // continuous rope
+                if(finish==221 || finish==220) // stringers and pilings
+                {
+                    float2 axis=finish==220 ? float2(i.ws.y,i.ws.x+i.ws.z) :
+                        float2(i.ws.x,abs(n.y)>.72 ? i.ws.z : i.ws.y);
+                    half grain=LandscapeWeatherNoise(axis*float2(1.8,28)+wash)-.5;
+                    result*=1+.35*wash+.12*fleck+.33*grain*(1-smoothstep(.024,.083,blur));
+                    if(finish==220) result*=lerp(half3(.31,.46,.54),1,smoothstep(.12,.72,i.ws.y+.18*wash));
+                    ink*=.54;
+                }
                 if(finish==254) // limewash, warm ground splash and pale sun bleaching
                 {
                     half stain=1-smoothstep(4.15,5.65,i.ws.y+wash*.49);
